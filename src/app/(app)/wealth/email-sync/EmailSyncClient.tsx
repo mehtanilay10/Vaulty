@@ -452,7 +452,7 @@ export function EmailSyncClient({
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {/* Gmail Card */}
-          <Card className="flex flex-col justify-between p-5 transition-all">
+          <Card className="flex flex-col justify-between p-5 transition-colors">
             <div>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -555,7 +555,7 @@ export function EmailSyncClient({
           </Card>
 
           {/* Outlook Card */}
-          <Card className="flex flex-col justify-between p-5 transition-all">
+          <Card className="flex flex-col justify-between p-5 transition-colors">
             <div>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -752,7 +752,7 @@ export function EmailSyncClient({
               return (
                 <Card
                   key={candidate.id}
-                  className={`p-4 transition-all ${
+                  className={`p-4 transition-[background-color,border-color] duration-150 ${
                     selected ? "border-brand/40 bg-brand-subtle/15" : "hover:border-border"
                   }`}
                 >

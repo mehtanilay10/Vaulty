@@ -97,7 +97,7 @@ export function FamilyAcceptClient({
       <Card className="mt-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] uppercase tracking-wide text-text-muted">Invited by</p>
+            <p className="text-xs font-medium text-text-muted">Invited by</p>
             <p className="mt-0.5 truncate text-[15px] font-semibold text-text-primary">
               {invitation.owner?.name || invitation.owner?.email || "A Vaulty user"}
             </p>
@@ -119,9 +119,7 @@ export function FamilyAcceptClient({
         </div>
 
         <div className="mt-5">
-          <p className="mb-2 text-[11px] uppercase tracking-wide text-text-muted">
-            Modules you can view
-          </p>
+          <p className="mb-2 text-xs font-medium text-text-muted">Modules you can view</p>
           <FamilyModuleBadges flags={invitation} />
         </div>
 

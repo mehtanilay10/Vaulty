@@ -55,6 +55,38 @@ export const CURRENCY_OPTIONS = [
 ] as const;
 
 export const LIABILITY_ACCOUNT_TYPES: readonly string[] = ["CREDIT_CARD", "LOAN"];
+export const PAYMENT_DUE_ACCOUNT_TYPES: readonly string[] = ["CREDIT_CARD", "LOAN"];
+export const MATURITY_END_DATE_TYPES: readonly string[] = [
+  "FIXED_DEPOSIT",
+  "RECURRING_DEPOSIT",
+  "PPF",
+];
+export const GIFT_CARD_ACCOUNT_TYPES: readonly string[] = ["GIFT_CARD", "VOUCHER"];
+
+export function normalizeWealthAccountType(type: string): string {
+  return type === "VOUCHER" ? "GIFT_CARD" : type;
+}
+
+export function formatWealthAccountType(type: string): string {
+  if (type === "GIFT_CARD" || type === "VOUCHER") return "Gift Card / Voucher";
+  if (type === "PPF") return "PPF";
+  if (type === "PF") return "PF";
+  return type
+    .toLowerCase()
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
+export function getEffectiveAccountExpiryDate(account: {
+  type: string;
+  endDate?: Date | string | null;
+  expiryDate?: Date | string | null;
+}): Date | string | null {
+  if (MATURITY_END_DATE_TYPES.includes(account.type)) {
+    return account.endDate ?? account.expiryDate ?? null;
+  }
+  return account.expiryDate ?? null;
+}
 
 const ASSET_INCREASE_TYPES: readonly string[] = [
   "DEPOSIT",
@@ -208,39 +240,58 @@ export interface WealthReminderAccount {
   name: string;
   type: string;
   dueDate?: number | null;
+  endDate?: Date | string | null;
   expiryDate?: Date | string | null;
 }
 
 export function getUpcomingReminders(accounts: WealthReminderAccount[], today = new Date()) {
-  return accounts
-    .filter((account) => {
-      if (account.type === "CREDIT_CARD" && account.dueDate) {
-        const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
-        const dueDay = Math.min(account.dueDate, daysInMonth);
-        const currentDay = today.getDate();
-        const daysUntilDue =
-          dueDay >= currentDay ? dueDay - currentDay : daysInMonth - currentDay + dueDay;
-        return daysUntilDue <= 7;
-      }
+  const reminders: Array<{
+    accountId: string;
+    accountName: string;
+    type: string;
+    reminderType: "PAYMENT_DUE" | "EXPIRY";
+    dueDate: number | Date | string | null;
+  }> = [];
 
-      if (account.expiryDate) {
-        const expiry = new Date(account.expiryDate);
-        if (Number.isNaN(expiry.getTime())) return false;
+  for (const account of accounts) {
+    if (PAYMENT_DUE_ACCOUNT_TYPES.includes(account.type) && account.dueDate) {
+      const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+      const dueDay = Math.min(account.dueDate, daysInMonth);
+      const currentDay = today.getDate();
+      const daysUntilDue =
+        dueDay >= currentDay ? dueDay - currentDay : daysInMonth - currentDay + dueDay;
+      if (daysUntilDue <= 7) {
+        reminders.push({
+          accountId: account.id,
+          accountName: account.name,
+          type: account.type,
+          reminderType: "PAYMENT_DUE",
+          dueDate: account.dueDate,
+        });
+      }
+    }
+
+    const effectiveExpiry = getEffectiveAccountExpiryDate(account);
+    if (effectiveExpiry) {
+      const expiry = new Date(effectiveExpiry);
+      if (!Number.isNaN(expiry.getTime())) {
         const daysUntilExpiry = Math.ceil(
           (expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
         );
-        return daysUntilExpiry <= 30;
+        if (daysUntilExpiry <= 30) {
+          reminders.push({
+            accountId: account.id,
+            accountName: account.name,
+            type: account.type,
+            reminderType: "EXPIRY",
+            dueDate: effectiveExpiry,
+          });
+        }
       }
+    }
+  }
 
-      return false;
-    })
-    .map((account) => ({
-      accountId: account.id,
-      accountName: account.name,
-      type: account.type,
-      reminderType: account.type === "CREDIT_CARD" ? "PAYMENT_DUE" : "EXPIRY",
-      dueDate: account.dueDate ?? account.expiryDate ?? null,
-    }));
+  return reminders;
 }
 
 const MAX_STRING_LENGTH = 1000;
@@ -378,8 +429,15 @@ export function validateDueDate(
   return { valid: true };
 }
 
+export const DEFAULT_PAYMENT_NOTIFY_DAYS: readonly number[] = [7, 3, 1, 0];
+export const DEFAULT_EXPIRY_NOTIFY_DAYS: readonly number[] = [7, 0];
+
 export function isValidPin(pin: string): boolean {
   return /^\d{4,6}$/.test(pin.trim());
+}
+
+export function isValidVoucherPin(pin: string): boolean {
+  return /^[A-Za-z0-9_-]{4,32}$/.test(pin.trim());
 }
 
 export function isValidAccountNumber(accountNumber: string): boolean {
@@ -418,4 +476,81 @@ export function formatCurrency(
       maximumFractionDigits,
     }).format(numericAmount);
   }
+}
+
+export function formatAccountDuration(
+  startDate: Date | string | null | undefined,
+  endDate: Date | string | null | undefined,
+): string | null {
+  const start = parseOptionalDate(startDate);
+  const end = parseOptionalDate(endDate);
+  if (!start || !end) return null;
+
+  const y1 = start.getUTCFullYear();
+  const m1 = start.getUTCMonth();
+  const d1 = start.getUTCDate();
+  const y2 = end.getUTCFullYear();
+  const m2 = end.getUTCMonth();
+  const d2 = end.getUTCDate();
+
+  const startUtc = Date.UTC(y1, m1, d1);
+  const endUtc = Date.UTC(y2, m2, d2);
+  if (endUtc < startUtc) return null;
+
+  const totalDays = Math.round((endUtc - startUtc) / 86_400_000);
+
+  let years = y2 - y1;
+  let months = m2 - m1;
+  let days = d2 - d1;
+
+  if (days < 0) {
+    const prevMonthDays = new Date(Date.UTC(y2, m2, 0)).getUTCDate();
+    days += prevMonthDays;
+    months -= 1;
+  }
+  if (months < 0) {
+    months += 12;
+    years -= 1;
+  }
+
+  const parts: string[] = [];
+  if (years > 0) parts.push(`${years} ${years === 1 ? "year" : "years"}`);
+  if (months > 0) parts.push(`${months} ${months === 1 ? "month" : "months"}`);
+  if (days > 0 || parts.length === 0) parts.push(`${days} ${days === 1 ? "day" : "days"}`);
+
+  if (years > 0 || months > 0) {
+    return `${parts.join(", ")} (${totalDays} ${totalDays === 1 ? "day" : "days"})`;
+  }
+  return parts[0];
+}
+
+export function calculateInterestAmount(
+  principalAmount: unknown,
+  maturityAmount: unknown,
+): number | null {
+  const principal = parseOptionalNumber(principalAmount);
+  const maturity = parseOptionalNumber(maturityAmount);
+  if (principal === null || maturity === null) return null;
+  return Number((maturity - principal).toFixed(2));
+}
+
+export function calculateAccountInterestAmount(account: {
+  type: string;
+  currentBalance: unknown;
+  maturityAmount?: unknown;
+  emiAmount?: unknown;
+  tenureMonths?: unknown;
+}): number | null {
+  const maturity = parseOptionalNumber(account.maturityAmount);
+  if (maturity === null) return null;
+
+  if (account.type === "RECURRING_DEPOSIT") {
+    const installment = parseOptionalNumber(account.emiAmount);
+    const tenure = parseOptionalInteger(account.tenureMonths);
+    if (installment !== null && installment > 0 && tenure !== null && tenure > 0) {
+      return Number((maturity - installment * tenure).toFixed(2));
+    }
+  }
+
+  return calculateInterestAmount(account.currentBalance, maturity);
 }

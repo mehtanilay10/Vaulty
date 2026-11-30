@@ -559,7 +559,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
                               type="button"
                               onClick={() => handleColorChange(c.value)}
                               className={cn(
-                                "h-5 w-5 rounded-full border border-border-subtle transition-transform hover:scale-110",
+                                "h-5 w-5 rounded-full border border-border-subtle transition-colors",
                                 c.bgClass,
                                 draftColor === c.value && "ring-2 ring-brand",
                               )}

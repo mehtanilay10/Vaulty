@@ -25,6 +25,7 @@ Copy `.env.example` to `.env.local` or `.env`:
 | **Web Push (VAPID)**       | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `WEB_PUSH_SUBJECT`                                                                                                        |
 | **Webhooks, Cron & Admin** | `CRON_SECRET`, `GOOGLE_DRIVE_WEBHOOK_SECRET`, `ADMIN_EMAILS`, `DEV_LOGIN_EMAIL` (dev only)                                                                                     |
 | **Background Workers**     | `AI_WORKER_BATCH_SIZE`, `AI_WORKER_BATCH_INTERVAL_MS`, `AI_WORKER_ID`, `EMAIL_WORKER_POLL_INTERVAL_MS`                                                                         |
+| **Broker Integrations**    | `ZERODHA_API_BASE_URL`, `ZERODHA_LOGIN_URL`, `UPSTOX_API_BASE_URL`, `UPSTOX_LOGIN_URL`, `BROKER_TOKEN_SECRET` (optional key separation), `BROKER_HTTP_PROXY_URL`               |
 
 ---
 
@@ -39,7 +40,7 @@ Copy `.env.example` to `.env.local` or `.env`:
 | `yarn type-check`                    | `cross-env NODE_OPTIONS=--max-old-space-size=4096 tsc --noEmit`                                  | Run strict TypeScript check                           |
 | `yarn lint` / `yarn lint:fix`        | `eslint .` / `eslint . --fix`                                                                    | Run ESLint                                            |
 | `yarn prettier:fix`                  | `prettier --write .`                                                                             | Format repository files                               |
-| `yarn test` / `yarn test:watch`      | `vitest run` / `vitest`                                                                          | Run Vitest unit test suites (36 suites)               |
+| `yarn test` / `yarn test:watch`      | `vitest run` / `vitest`                                                                          | Run Vitest unit test suites (42 suites)               |
 | `yarn test:e2e` / `yarn test:e2e:ui` | `playwright test`                                                                                | Run Playwright browser E2E tests                      |
 | `yarn playwright:install`            | `playwright install --with-deps chromium`                                                        | Install Chromium binary for Playwright                |
 | `yarn db:generate`                   | `prisma generate`                                                                                | Regenerate Prisma Client                              |
@@ -60,7 +61,7 @@ Copy `.env.example` to `.env.local` or `.env`:
   - `ci.yml` — Lint, type-check, and Vitest verification
   - `playwright.yml` — End-to-end Playwright suite
   - `codeql.yml` — Static security analysis
-  - `ai-worker-cron.yml` & `email-sync-cron.yml` — Scheduled triggers calling protected cron endpoints
+  - `ai-worker-cron.yml`, `broker-sync-cron.yml`, and `email-sync-cron.yml` — Scheduled triggers calling protected cron endpoints
 
 ---
 

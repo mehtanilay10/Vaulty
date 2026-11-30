@@ -173,7 +173,7 @@ export function AuthenticatorCard({
   const timerColor = isExpiringSoon ? "text-danger" : isWarning ? "text-warning" : "text-brand";
 
   return (
-    <Card className="group relative overflow-hidden border border-border-subtle hover:border-brand/40 bg-surface transition-all p-4 sm:p-5">
+    <Card className="group relative overflow-hidden border border-border-subtle hover:border-border-strong bg-surface transition-[border-color,background-color] duration-150 p-4 sm:p-5">
       {/* Top row: Brand Icon, Name, Account, Action buttons */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
@@ -220,9 +220,7 @@ export function AuthenticatorCard({
       {/* Middle row: Large 6-digit TOTP code and countdown timer ring */}
       <div className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-border-subtle bg-surface-muted/50 p-3.5">
         <div className="flex flex-col">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-text-muted">
-            One-time code
-          </span>
+          <span className="font-mono text-[11px] font-medium text-text-muted">One-time code</span>
           <button
             type="button"
             onClick={handleCopyCode}
@@ -237,7 +235,7 @@ export function AuthenticatorCard({
               {formattedCode}
             </span>
             <span
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-all ${
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
                 copied
                   ? "bg-success-subtle text-success"
                   : "border border-border-subtle bg-surface text-text-muted shadow-2xs group-hover/code:border-brand/30 group-hover/code:text-brand"
@@ -267,7 +265,7 @@ export function AuthenticatorCard({
               d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
             />
             <path
-              className={`transition-all duration-1000 ease-linear ${timerColor}`}
+              className={`transition-[stroke-dashoffset,color] duration-1000 ease-linear ${timerColor}`}
               strokeDasharray="100, 100"
               strokeDashoffset={strokeDashoffset}
               strokeWidth="3.5"

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
-import { formatCurrency, isLiabilityType } from "@/lib/wealth";
+import { formatCurrency, formatWealthAccountType, isLiabilityType } from "@/lib/wealth";
 import type { WealthAccountDTO } from "@/types";
 import {
   Wallet,
@@ -79,10 +79,10 @@ export function AccountCard({ account, selectable, selected, onToggleSelect }: A
         )}
       </div>
 
-      <p className="mb-0.5 truncate font-mono text-[10px] uppercase tracking-wider text-text-muted">
-        {account.provider || account.bankName || account.type.replace(/_/g, " ")}
+      <p className="mb-0.5 truncate font-mono text-[11px] text-text-muted">
+        {account.provider || account.bankName || formatWealthAccountType(account.type)}
       </p>
-      <h3 className="mb-2 truncate text-[14px] font-semibold tracking-tight text-text-primary group-hover:text-brand">
+      <h3 className="mb-2 truncate text-sm font-medium text-text-primary group-hover:text-brand">
         {account.name}
       </h3>
       {account.category && (
@@ -93,7 +93,7 @@ export function AccountCard({ account, selectable, selected, onToggleSelect }: A
 
       <div className="mt-auto border-t border-border-subtle pt-3">
         <p
-          className={`font-mono text-lg font-bold tracking-tight tabular-nums leading-6 ${
+          className={`font-mono text-lg font-medium tracking-tight tabular-nums leading-6 ${
             liability ? "text-danger" : "text-text-primary"
           }`}
         >
@@ -114,7 +114,7 @@ export function AccountCard({ account, selectable, selected, onToggleSelect }: A
       <button
         type="button"
         onClick={() => onToggleSelect?.(account.id)}
-        className={`group flex flex-col rounded-xl border bg-surface p-4 text-left shadow-xs transition-all ${
+        className={`group flex flex-col rounded-xl border bg-surface p-4 text-left shadow-xs transition-[background-color,border-color] duration-150 ${
           selected
             ? "border-brand ring-2 ring-brand/25"
             : "border-border-subtle hover:border-border-strong hover:bg-surface-elevated"
@@ -128,7 +128,7 @@ export function AccountCard({ account, selectable, selected, onToggleSelect }: A
   return (
     <Link
       href={`/wealth/accounts/${account.id}`}
-      className="group flex flex-col rounded-xl border border-border-subtle bg-surface p-4 shadow-xs transition-all hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
+      className="group flex flex-col rounded-xl border border-border-subtle bg-surface p-4 shadow-xs transition-[background-color,border-color,box-shadow] duration-150 hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
     >
       {cardContent}
     </Link>

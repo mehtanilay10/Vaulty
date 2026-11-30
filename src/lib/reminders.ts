@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { PAYMENT_DUE_ACCOUNT_TYPES, getEffectiveAccountExpiryDate } from "@/lib/wealth";
 
 /**
  * Get documents expiring within a specified number of days
@@ -73,6 +74,7 @@ export async function getWealthReminders(userId: string) {
       name: true,
       type: true,
       dueDate: true,
+      endDate: true,
       expiryDate: true,
     },
   });
@@ -87,8 +89,8 @@ export async function getWealthReminders(userId: string) {
   }> = [];
 
   for (const account of accounts) {
-    // Credit card payment due (within 7 days)
-    if (account.type === "CREDIT_CARD" && account.dueDate) {
+    // Credit card / loan EMI payment due (within 7 days)
+    if (PAYMENT_DUE_ACCOUNT_TYPES.includes(account.type) && account.dueDate) {
       const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
       const dueDay = Math.min(account.dueDate, daysInMonth);
       const currentDay = today.getDate();
@@ -107,9 +109,10 @@ export async function getWealthReminders(userId: string) {
       }
     }
 
-    // Expiry date (within 30 days)
-    if (account.expiryDate) {
-      const expiry = new Date(account.expiryDate);
+    // Maturity / Expiry date (within 30 days)
+    const effectiveExpiry = getEffectiveAccountExpiryDate(account);
+    if (effectiveExpiry) {
+      const expiry = new Date(effectiveExpiry);
       const daysUntilExpiry = Math.ceil(
         (expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
       );
@@ -120,7 +123,7 @@ export async function getWealthReminders(userId: string) {
           accountName: account.name,
           type: account.type,
           reminderType: "EXPIRY",
-          dueDate: account.expiryDate,
+          dueDate: expiry,
           daysUntil: daysUntilExpiry,
         });
       }

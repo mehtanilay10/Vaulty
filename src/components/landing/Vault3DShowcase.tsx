@@ -12,8 +12,8 @@ import {
   KeyRound,
   Lock,
   Mail,
+  ScanText,
   ShieldCheck,
-  Sparkles,
   StickyNote,
   Users,
   Wallet,
@@ -50,7 +50,7 @@ const SCENES: SceneMeta[] = [
   {
     id: "vault",
     title: "Credentials, 2FA & App Lock",
-    eyebrow: "Zero-Knowledge Browser Crypto",
+    eyebrow: "Zero-knowledge browser crypto",
     icon: Lock,
     accent: "text-purple-600 dark:text-purple-400",
     summary:
@@ -64,7 +64,7 @@ const SCENES: SceneMeta[] = [
   {
     id: "wealth",
     title: "Wealth & Statement Parsing",
-    eyebrow: "Multi-Currency Precision",
+    eyebrow: "Multi-currency precision",
     icon: Wallet,
     accent: "text-emerald-600 dark:text-emerald-400",
     summary:
@@ -78,7 +78,7 @@ const SCENES: SceneMeta[] = [
   {
     id: "automation",
     title: "Email Sync, Notes & Family",
-    eyebrow: "Unified Household Workflow",
+    eyebrow: "Unified household workflow",
     icon: Mail,
     accent: "text-amber-600 dark:text-amber-400",
     summary:
@@ -197,13 +197,12 @@ export function Vault3DShowcase() {
                   <span className="absolute bottom-2.5 left-2.5 h-3 w-3 border-b-2 border-l-2 border-brand" />
                   <span className="absolute bottom-2.5 right-2.5 h-3 w-3 border-b-2 border-r-2 border-brand" />
 
-                  {/* Animated Laser Scan Beam */}
-                  <div className="vaulty-scan-line pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-brand to-transparent shadow-[0_0_12px_var(--brand)]" />
+                  <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-brand/60" />
 
                   <div className="space-y-2 px-2 pt-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] uppercase tracking-wider text-text-muted">
-                        Health Policy Certificate
+                      <span className="font-mono text-[11px] text-text-muted">
+                        Health policy certificate
                       </span>
                       <span className="font-mono text-[10px] text-success">Enhanced B&amp;W</span>
                     </div>
@@ -235,9 +234,9 @@ export function Vault3DShowcase() {
               {/* Front Floating Z=78 Card: Gemini AI Extraction + Reminder */}
               <div className="vaulty-layer-front absolute -right-2 top-14 w-56 rounded-xl border border-brand/30 bg-surface-elevated p-3 shadow-fluent-16 sm:right-0">
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 text-[11px] font-semibold text-brand">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Gemini Extraction
+                  <span className="flex items-center gap-1.5 text-[11px] font-medium text-brand">
+                    <ScanText className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    Document extraction
                   </span>
                   <span className="font-mono text-[10px] text-success">98% conf</span>
                 </div>
@@ -306,10 +305,10 @@ export function Vault3DShowcase() {
               {/* Mid Floating Z=48 Card: Live Ticking 2FA Authenticator */}
               <div className="vaulty-layer-mid absolute -right-2 bottom-4 flex w-64 items-center justify-between gap-3 rounded-xl border border-brand/35 bg-surface px-4 py-3 shadow-fluent-16 sm:right-0">
                 <div>
-                  <span className="font-mono text-[9.5px] font-semibold uppercase tracking-wider text-text-muted">
+                  <span className="font-mono text-[11px] font-medium text-text-muted">
                     Authenticator · 2FA
                   </span>
-                  <p className="mt-0.5 font-mono text-xl font-bold tracking-[0.14em] tabular-nums text-text-primary">
+                  <p className="mt-0.5 font-mono text-xl font-semibold tracking-[0.12em] tabular-nums text-text-primary">
                     {totpTick > 15 ? "482 910" : "731 049"}
                   </p>
                   <p className="text-[10px] text-text-muted">GitHub · RFC 6238</p>
@@ -373,15 +372,15 @@ export function Vault3DShowcase() {
                 className="absolute inset-x-4 top-4 bottom-6 rounded-xl border border-border bg-surface-elevated p-4 shadow-fluent-16"
                 style={{ transform: "translateZ(0px)" }}
               >
-                <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
+                <div className="flex items-center justify-between border-b border-border-subtle pb-3">
                   <div className="flex items-center gap-2">
-                    <Wallet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <Wallet className="h-4 w-4 text-brand" strokeWidth={1.5} />
                     <span className="text-xs font-semibold text-text-primary">
-                      Multi-Currency Wealth
+                      Multi-currency wealth
                     </span>
                   </div>
-                  <div className="flex gap-1 font-mono text-[10px]">
-                    <span className="rounded bg-brand px-1.5 py-0.5 font-semibold text-white">
+                  <div className="flex gap-1 font-mono text-[11px]">
+                    <span className="rounded bg-brand px-1.5 py-0.5 font-medium text-white">
                       INR
                     </span>
                     <span className="rounded bg-surface-muted px-1.5 py-0.5 text-text-muted">
@@ -391,15 +390,13 @@ export function Vault3DShowcase() {
                 </div>
 
                 <div className="mt-3">
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-text-muted">
-                    Net Worth Position
-                  </p>
-                  <p className="font-mono text-2xl font-bold tabular-nums text-text-primary">
+                  <p className="font-mono text-[11px] text-text-muted">Net worth position</p>
+                  <p className="font-mono text-2xl font-semibold tabular-nums text-text-primary">
                     ₹42,85,400
                   </p>
                   <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-surface-muted">
-                    <div className="w-[89%] bg-emerald-600 dark:bg-emerald-400" />
-                    <div className="w-[11%] bg-rose-500" />
+                    <div className="w-[89%] bg-brand" />
+                    <div className="w-[11%] bg-danger" />
                   </div>
                 </div>
 
@@ -420,15 +417,15 @@ export function Vault3DShowcase() {
               </div>
 
               {/* Mid Floating Z=48 Card: Local PDF Statement Decryption */}
-              <div className="vaulty-layer-mid absolute -left-2 bottom-2 flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-surface px-3.5 py-2.5 shadow-fluent-8 sm:left-0">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                  <ShieldCheck className="h-4 w-4" />
+              <div className="vaulty-layer-mid absolute -left-2 bottom-2 flex items-center gap-2.5 rounded-xl border border-border bg-surface px-3.5 py-2.5 shadow-fluent-8 sm:left-0">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-surface-muted text-success">
+                  <ShieldCheck className="h-4 w-4" strokeWidth={1.5} />
                 </span>
                 <div>
-                  <p className="text-[11.5px] font-semibold text-text-primary">
-                    Encrypted PDF Unlocked Locally
+                  <p className="text-xs font-medium text-text-primary">
+                    Encrypted PDF unlocked locally
                   </p>
-                  <p className="font-mono text-[10px] text-text-muted">
+                  <p className="font-mono text-[11px] text-text-muted">
                     pdfjs-dist · Never sent to AI
                   </p>
                 </div>
@@ -436,9 +433,7 @@ export function Vault3DShowcase() {
 
               {/* Front Floating Z=78 Card: Allocation Ring */}
               <div className="vaulty-layer-front absolute -right-2 top-16 rounded-xl border border-border bg-surface-elevated p-3 shadow-fluent-16 sm:right-0">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-text-muted">
-                  Assets Split
-                </p>
+                <p className="font-mono text-[11px] text-text-muted">Assets split</p>
                 <div className="mt-1.5 flex items-center gap-2.5">
                   <svg className="h-10 w-10 -rotate-90" viewBox="0 0 36 36">
                     <circle
@@ -454,7 +449,7 @@ export function Vault3DShowcase() {
                       cy="18"
                       r="14"
                       fill="none"
-                      stroke="#10b981"
+                      stroke="var(--brand)"
                       strokeWidth="5"
                       strokeDasharray="62, 100"
                     />
@@ -463,15 +458,15 @@ export function Vault3DShowcase() {
                       cy="18"
                       r="14"
                       fill="none"
-                      stroke="#3b82f6"
+                      stroke="var(--text-muted)"
                       strokeWidth="5"
                       strokeDasharray="28, 100"
                       strokeDashoffset="-64"
                     />
                   </svg>
-                  <div className="space-y-0.5 font-mono text-[10px]">
-                    <p className="text-emerald-600 dark:text-emerald-400">68% Equity</p>
-                    <p className="text-brand">32% Cash</p>
+                  <div className="space-y-0.5 font-mono text-[11px]">
+                    <p className="text-brand">68% Equity</p>
+                    <p className="text-text-secondary">32% Cash</p>
                   </div>
                 </div>
               </div>
@@ -489,48 +484,48 @@ export function Vault3DShowcase() {
                 className="absolute inset-x-4 top-4 bottom-6 rounded-xl border border-border bg-surface-elevated p-4 shadow-fluent-16"
                 style={{ transform: "translateZ(0px)" }}
               >
-                <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
+                <div className="flex items-center justify-between border-b border-border-subtle pb-3">
                   <div className="flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                    <Mail className="h-4 w-4 text-brand" strokeWidth={1.5} />
                     <span className="text-xs font-semibold text-text-primary">
-                      Email Sync &amp; Inbound Triage
+                      Email sync &amp; inbound triage
                     </span>
                   </div>
-                  <span className="font-mono text-[10px] text-brand">Gmail · Outlook · Resend</span>
+                  <span className="font-mono text-[11px] text-brand">Gmail · Outlook · Resend</span>
                 </div>
 
                 <div className="mt-3 space-y-2 text-xs">
                   <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-surface px-3 py-2">
                     <div className="flex items-center gap-2">
-                      <Wallet className="h-3.5 w-3.5 text-emerald-500" />
-                      <span className="font-medium text-text-primary">UPI Debit Auto-Imported</span>
+                      <Wallet className="h-3.5 w-3.5 text-success" strokeWidth={1.5} />
+                      <span className="font-medium text-text-primary">UPI debit auto-imported</span>
                     </div>
-                    <span className="font-mono text-[10px] text-success">96% match</span>
+                    <span className="font-mono text-[11px] text-success">96% match</span>
                   </div>
                   <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-surface px-3 py-2">
                     <div className="flex items-center gap-2">
-                      <FolderOpen className="h-3.5 w-3.5 text-brand" />
+                      <FolderOpen className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />
                       <span className="font-medium text-text-primary">
-                        Insurance Invoice Staged
+                        Insurance invoice staged
                       </span>
                     </div>
-                    <span className="font-mono text-[10px] text-brand">1-click Drive</span>
+                    <span className="font-mono text-[11px] text-brand">1-click Drive</span>
                   </div>
                   <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-surface px-3 py-2">
                     <div className="flex items-center gap-2">
-                      <Bot className="h-3.5 w-3.5 text-amber-500" />
-                      <span className="font-medium text-text-primary">EMI Due Reminder Added</span>
+                      <Bot className="h-3.5 w-3.5 text-warning" strokeWidth={1.5} />
+                      <span className="font-medium text-text-primary">EMI due reminder added</span>
                     </div>
-                    <span className="font-mono text-[10px] text-warning">05 Dec</span>
+                    <span className="font-mono text-[11px] text-warning">05 Dec</span>
                   </div>
                 </div>
               </div>
 
               {/* Mid Floating Z=48 Card: Interactive TipTap Checklist */}
-              <div className="vaulty-layer-mid absolute -left-2 bottom-2 w-60 rounded-xl border border-teal-500/30 bg-surface p-3 shadow-fluent-16 sm:left-0">
-                <div className="flex items-center gap-2 text-[11px] font-semibold text-teal-600 dark:text-teal-400">
-                  <StickyNote className="h-3.5 w-3.5" />
-                  <span>Markdown Notes &amp; To-Dos</span>
+              <div className="vaulty-layer-mid absolute -left-2 bottom-2 w-60 rounded-xl border border-border bg-surface p-3 shadow-fluent-16 sm:left-0">
+                <div className="flex items-center gap-2 text-xs font-medium text-text-primary">
+                  <StickyNote className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />
+                  <span>Markdown notes &amp; to-dos</span>
                 </div>
                 <div className="mt-2 space-y-1.5 text-[11px]">
                   <div className="flex items-center gap-2 text-text-primary">
@@ -588,7 +583,7 @@ export function Vault3DShowcase() {
                 type="button"
                 onClick={() => setActiveIndex(idx)}
                 className={cn(
-                  "relative w-full overflow-hidden rounded-xl border p-4 text-left transition-all",
+                  "relative w-full overflow-hidden rounded-xl border p-4 text-left transition-[background-color,border-color] duration-150",
                   active
                     ? "border-brand bg-surface shadow-fluent-4"
                     : "border-border-subtle bg-surface/60 hover:border-border-strong hover:bg-surface",
@@ -601,13 +596,13 @@ export function Vault3DShowcase() {
                       scene.accent,
                     )}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-4 w-4" strokeWidth={1.5} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-text-muted">
+                    <p className="font-mono text-[11px] font-medium text-text-muted">
                       {scene.eyebrow}
                     </p>
-                    <h3 className="text-sm font-semibold text-text-primary">{scene.title}</h3>
+                    <h3 className="text-sm font-medium text-text-primary">{scene.title}</h3>
                     {active && (
                       <div className="mt-2 space-y-2">
                         <p className="text-xs leading-relaxed text-text-secondary">

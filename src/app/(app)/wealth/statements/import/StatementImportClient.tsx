@@ -33,14 +33,20 @@ type StatementTransaction = {
 
 interface StatementImportClientProps {
   accounts: WealthAccountDTO[];
+  defaultAccountId?: string;
+  onImported?: (count: number) => void;
 }
 
-export function StatementImportClient({ accounts }: StatementImportClientProps) {
+export function StatementImportClient({
+  accounts,
+  defaultAccountId,
+  onImported,
+}: StatementImportClientProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
   const [extractedContent, setExtractedContent] = useState("");
   const [format, setFormat] = useState<"csv" | "text">("text");
-  const [accountId, setAccountId] = useState("");
+  const [accountId, setAccountId] = useState(defaultAccountId || "");
   const [parsed, setParsed] = useState<StatementTransaction[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -164,11 +170,13 @@ export function StatementImportClient({ accounts }: StatementImportClientProps) 
         throw new Error(data.error || "Failed to import transactions.");
       }
       const data = await res.json();
+      const importedCount = data.count ?? parsed.length;
       setImportResult({
         success: true,
-        message: `Successfully imported ${data.count ?? parsed.length} transactions into account!`,
+        message: `Successfully imported ${importedCount} transactions into account!`,
       });
       setParsed([]);
+      onImported?.(importedCount);
     } catch (err) {
       setImportResult({
         success: false,
@@ -177,7 +185,7 @@ export function StatementImportClient({ accounts }: StatementImportClientProps) 
     } finally {
       setIsImporting(false);
     }
-  }, [accountId, parsed]);
+  }, [accountId, parsed, onImported]);
 
   const handleRowChange = (index: number, field: keyof StatementTransaction, value: string) => {
     setParsed((prev) => {
@@ -254,7 +262,7 @@ export function StatementImportClient({ accounts }: StatementImportClientProps) 
         {/* Dropzone / File Picker */}
         <div
           onClick={triggerFilePicker}
-          className={`border-2 border-dashed rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all ${
+          className={`border-2 border-dashed rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-[border-color,background-color] duration-150 ${
             isFileSelected
               ? "border-brand/40 bg-brand/5 hover:border-brand/60"
               : "border-border hover:border-text-muted bg-surface-muted/30 hover:bg-surface-muted/60"

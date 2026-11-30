@@ -34,6 +34,13 @@ Credential secrets in `AppCredential` and `BankCredential` are encrypted and dec
 
 ---
 
+## Broker Credential & Token Encryption (`src/lib/broker/crypto.ts`)
+
+- Per-user Zerodha/Upstox `apiKey`, `apiSecret`, `accessToken`, and `analyticsToken` values are encrypted server-side before storage in `BrokerConnection` using AES-256-GCM keyed via `BROKER_TOKEN_SECRET` (falling back to `AUTH_SECRET`).
+- API error payloads, server logs, and GET `/api/integrations/brokers` responses mask credentials (`hasApiSecret`, `hasAccessToken`, `hasAnalyticsToken`) and never return plaintext secrets or session tokens to the client.
+
+---
+
 ## Local PDF Password Decryption
 
 - Bank statements often arrive password-protected (e.g., first name + DOB / PAN combinations).
@@ -54,13 +61,13 @@ Credential secrets in `AppCredential` and `BankCredential` are encrypted and dec
 
 - Implemented in `src/lib/security-rate-limit.ts` (`consumeSecurityAttempt`, `clearSecurityAttempts`, `userRateLimitResponse`) backed by PostgreSQL `SecurityRateLimit`.
 - Uses an atomic `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` raw query with strict key format validation (`^[A-Za-z0-9:_-]{1,200}$`) — failing closed on invalid keys.
-- Central presets live in `src/lib/rate-limits.ts` (`RATE_LIMITS`) and are overridable via `RATE_LIMIT_<SCOPE>_LIMIT` and `RATE_LIMIT_<SCOPE>_WINDOW_MS` env vars across search, document upload/AI/bulk, note images, statement parsing/import, user takeout, and password vault endpoints.
+- Central presets live in `src/lib/rate-limits.ts` (`RATE_LIMITS`) and are overridable via `RATE_LIMIT_<SCOPE>_LIMIT` and `RATE_LIMIT_<SCOPE>_WINDOW_MS` env vars across search, document upload/AI/bulk, note images, statement parsing/import, broker connect/sync/import (`brokerConnect`, `brokerSync`, `brokerImport`), user takeout, and password vault endpoints.
 
 ---
 
 ## Cron, Webhook & Admin Authentication
 
-- **Cron endpoints** (`/api/cron/ai-worker`, `/api/cron/email-sync`, `/api/cron/reminders`): Verified against `CRON_SECRET` Bearer authorization.
+- **Cron endpoints** (`/api/cron/ai-worker`, `/api/cron/broker-sync`, `/api/cron/email-sync`, `/api/cron/reminders`): Verified against `CRON_SECRET` Bearer authorization.
 - **Admin endpoints** (`/api/admin/ai-worker`, `/api/admin/cleanup-ai`): Require authenticated user email listed in `ADMIN_EMAILS` (`src/lib/admin-auth.ts`).
 - **Webhooks**:
   - Google Drive channel webhook verifies `GOOGLE_DRIVE_WEBHOOK_SECRET`.

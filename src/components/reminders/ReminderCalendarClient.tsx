@@ -267,7 +267,7 @@ export function ReminderCalendarClient({ events, embedded = false }: ReminderCal
               )}
             >
               <CreditCard className="h-3 w-3" />
-              Card Due
+              Payment / EMI Due
             </button>
           </div>
         </div>
@@ -276,7 +276,7 @@ export function ReminderCalendarClient({ events, embedded = false }: ReminderCal
       {/* Monthly Grid */}
       <Card className="overflow-hidden p-0 border border-border-subtle shadow-sm">
         {/* Day Header */}
-        <div className="grid grid-cols-7 border-b border-border-subtle bg-surface-muted/60 text-center font-mono text-[10.5px] font-semibold uppercase tracking-wider text-text-muted">
+        <div className="grid grid-cols-7 border-b border-border-subtle bg-surface-muted/60 text-center font-mono text-[11px] font-medium text-text-muted">
           {DAY_NAMES.map((name) => (
             <div key={name} className="py-2.5">
               {name}

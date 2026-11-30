@@ -1,14 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
+  calculateAccountInterestAmount,
+  calculateInterestAmount,
   calculateWealthSummary,
+  formatAccountDuration,
+  formatWealthAccountType,
   getBalanceDelta,
+  getEffectiveAccountExpiryDate,
+  getUpcomingReminders,
   isValidAccountNumber,
   isValidCurrency,
   isValidInterestRate,
   isValidPin,
   isValidTenureMonths,
+  isValidVoucherPin,
   normalizeCurrency,
   normalizeStringArray,
+  normalizeWealthAccountType,
   parseNotifyDays,
   validateDueDate,
 } from "./wealth";
@@ -250,5 +258,139 @@ describe("parseNotifyDays", () => {
   it("falls back to default days when null or undefined", () => {
     expect(parseNotifyDays(null)).toEqual([7, 3, 1, 0]);
     expect(parseNotifyDays(undefined, [30, 7, 1, 0])).toEqual([30, 7, 1, 0]);
+  });
+});
+
+describe("formatAccountDuration", () => {
+  it("formats full years, months, and days with total day count", () => {
+    expect(formatAccountDuration("2025-01-15", "2026-01-15")).toBe("1 year (365 days)");
+    expect(formatAccountDuration("2025-01-15", "2026-07-15")).toBe("1 year, 6 months (546 days)");
+    expect(formatAccountDuration("2025-01-01", "2025-03-16")).toBe("2 months, 15 days (74 days)");
+  });
+
+  it("formats sub-month durations in days", () => {
+    expect(formatAccountDuration("2025-01-01", "2025-01-21")).toBe("20 days");
+    expect(formatAccountDuration("2025-01-01", "2025-01-01")).toBe("0 days");
+  });
+
+  it("returns null when dates are missing, invalid, or endDate precedes startDate", () => {
+    expect(formatAccountDuration(null, "2026-01-01")).toBeNull();
+    expect(formatAccountDuration("2025-01-01", null)).toBeNull();
+    expect(formatAccountDuration("2026-01-01", "2025-01-01")).toBeNull();
+    expect(formatAccountDuration("invalid", "2025-01-01")).toBeNull();
+  });
+});
+
+describe("isValidVoucherPin", () => {
+  it("accepts 4 to 32 alphanumeric, hyphen, or underscore characters", () => {
+    expect(isValidVoucherPin("1234")).toBe(true);
+    expect(isValidVoucherPin("123456")).toBe(true);
+    expect(isValidVoucherPin("AB12-CD34_EF")).toBe(true);
+  });
+
+  it("rejects empty, too-short, or invalid characters", () => {
+    expect(isValidVoucherPin("123")).toBe(false);
+    expect(isValidVoucherPin("1234 5678")).toBe(false);
+    expect(isValidVoucherPin("A".repeat(33))).toBe(false);
+    expect(isValidVoucherPin("")).toBe(false);
+  });
+});
+
+describe("calculateInterestAmount", () => {
+  it("computes maturity minus principal rounded to 2 decimals", () => {
+    expect(calculateInterestAmount(100000, 107500)).toBe(7500);
+    expect(calculateInterestAmount("50000.25", "54125.80")).toBe(4125.55);
+  });
+
+  it("returns null if either value is missing or invalid", () => {
+    expect(calculateInterestAmount(100000, null)).toBeNull();
+    expect(calculateInterestAmount(null, 107500)).toBeNull();
+    expect(calculateInterestAmount(100000, "")).toBeNull();
+  });
+});
+
+describe("calculateAccountInterestAmount", () => {
+  it("uses installment * tenure for recurring deposits when both are provided", () => {
+    expect(
+      calculateAccountInterestAmount({
+        type: "RECURRING_DEPOSIT",
+        currentBalance: 10000,
+        emiAmount: 5000,
+        tenureMonths: 12,
+        maturityAmount: 62500,
+      }),
+    ).toBe(2500);
+  });
+
+  it("falls back to maturityAmount - currentBalance when installment or tenure is absent", () => {
+    expect(
+      calculateAccountInterestAmount({
+        type: "RECURRING_DEPOSIT",
+        currentBalance: 60000,
+        maturityAmount: 62500,
+      }),
+    ).toBe(2500);
+    expect(
+      calculateAccountInterestAmount({
+        type: "FIXED_DEPOSIT",
+        currentBalance: 100000,
+        maturityAmount: 107500,
+      }),
+    ).toBe(7500);
+  });
+});
+
+describe("wealth account type helpers & reminders", () => {
+  it("consolidates VOUCHER into GIFT_CARD and formats Gift Card / Voucher label", () => {
+    expect(normalizeWealthAccountType("VOUCHER")).toBe("GIFT_CARD");
+    expect(normalizeWealthAccountType("FIXED_DEPOSIT")).toBe("FIXED_DEPOSIT");
+    expect(formatWealthAccountType("GIFT_CARD")).toBe("Gift Card / Voucher");
+    expect(formatWealthAccountType("VOUCHER")).toBe("Gift Card / Voucher");
+    expect(formatWealthAccountType("PPF")).toBe("PPF");
+    expect(formatWealthAccountType("RECURRING_DEPOSIT")).toBe("Recurring Deposit");
+  });
+
+  it("uses endDate for maturity-based accounts and expiryDate otherwise", () => {
+    expect(
+      getEffectiveAccountExpiryDate({
+        type: "FIXED_DEPOSIT",
+        endDate: "2027-01-15",
+        expiryDate: "2026-12-01",
+      }),
+    ).toBe("2027-01-15");
+    expect(
+      getEffectiveAccountExpiryDate({
+        type: "GIFT_CARD",
+        endDate: "2027-01-15",
+        expiryDate: "2026-12-01",
+      }),
+    ).toBe("2026-12-01");
+  });
+
+  it("includes LOAN payment due and FD/RD/PPF endDate in upcoming reminders", () => {
+    const today = new Date("2026-11-30T00:00:00Z");
+    const reminders = getUpcomingReminders(
+      [
+        { id: "loan-1", name: "Home Loan", type: "LOAN", dueDate: 3 },
+        { id: "fd-1", name: "HDFC FD", type: "FIXED_DEPOSIT", endDate: "2026-12-10" },
+      ],
+      today,
+    );
+    expect(reminders).toEqual([
+      {
+        accountId: "loan-1",
+        accountName: "Home Loan",
+        type: "LOAN",
+        reminderType: "PAYMENT_DUE",
+        dueDate: 3,
+      },
+      {
+        accountId: "fd-1",
+        accountName: "HDFC FD",
+        type: "FIXED_DEPOSIT",
+        reminderType: "EXPIRY",
+        dueDate: "2026-12-10",
+      },
+    ]);
   });
 });

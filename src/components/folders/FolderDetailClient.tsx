@@ -40,7 +40,7 @@ import {
   Settings,
   Lock,
   Layers,
-  Sparkles,
+  ScanText,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
@@ -132,7 +132,7 @@ export function FolderDetailClient({
             )}
             {canAskAi && (
               <CommandBarButton
-                icon={<Sparkles className="h-3.5 w-3.5 text-brand" />}
+                icon={<ScanText className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />}
                 onClick={() => setIsQaOpen(true)}
               >
                 Ask AI
@@ -163,7 +163,7 @@ export function FolderDetailClient({
               <Link
                 key={sub.id}
                 href={`/folders/${sub.id}`}
-                className="group flex items-center gap-3 rounded-xl border border-border-subtle bg-surface p-3.5 shadow-xs transition-all hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
+                className="group flex items-center gap-3 rounded-xl border border-border-subtle bg-surface p-3.5 shadow-xs transition-[background-color,border-color,box-shadow] duration-150 hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
               >
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-muted text-brand transition-colors group-hover:border-brand/25 group-hover:bg-brand-subtle">
                   <Folder className="h-4 w-4" />
@@ -217,7 +217,7 @@ export function FolderDetailClient({
                     ? `/family/${owner.id}/documents/${doc.id}`
                     : `/documents/${doc.id}`
                 }
-                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-4 shadow-xs transition-all hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
+                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-4 shadow-xs transition-[background-color,border-color,box-shadow] duration-150 hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
               >
                 <div>
                   <div className="mb-3 flex items-start justify-between gap-2">

@@ -4,9 +4,12 @@ import { Prisma } from "@prisma/client";
 import type { WealthAccountType, WealthAccountStatus } from "@prisma/client";
 import { getCurrentUser } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { hashPin } from "@/lib/server-crypto";
+import { encryptWealthPin, withDecryptedPin } from "@/lib/server-crypto";
 import { validateCSRFRequest } from "@/lib/csrf";
 import {
+  DEFAULT_EXPIRY_NOTIFY_DAYS,
+  DEFAULT_PAYMENT_NOTIFY_DAYS,
+  GIFT_CARD_ACCOUNT_TYPES,
   WEALTH_ACCOUNT_STATUSES,
   WEALTH_ACCOUNT_TYPES,
   isValidAccountNumber,
@@ -14,9 +17,11 @@ import {
   isValidInterestRate,
   isValidPin,
   isValidTenureMonths,
+  isValidVoucherPin,
   normalizeCurrency,
   normalizeOptionalString,
   normalizeStringArray,
+  normalizeWealthAccountType,
   parseNotifyDays,
   parseOptionalInteger,
   parseOptionalNumber,
@@ -44,7 +49,11 @@ export async function GET(req: NextRequest) {
       if (!WEALTH_ACCOUNT_TYPES.includes(type as (typeof WEALTH_ACCOUNT_TYPES)[number])) {
         return NextResponse.json({ error: "Invalid account type." }, { status: 400 });
       }
-      where.type = type as WealthAccountType;
+      if (type === "GIFT_CARD" || type === "VOUCHER") {
+        where.type = { in: ["GIFT_CARD", "VOUCHER"] };
+      } else {
+        where.type = type as WealthAccountType;
+      }
     }
 
     if (status) {
@@ -83,16 +92,17 @@ export async function POST(req: NextRequest) {
     const body = await readJsonRecord(req);
     if (!body) return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
     const name = normalizeOptionalString(body.name);
-    const type = body.type;
+    const rawType = body.type;
     const status = body.status ?? "ACTIVE";
 
     if (!name) {
       return NextResponse.json({ error: "Name is required." }, { status: 400 });
     }
 
-    if (!WEALTH_ACCOUNT_TYPES.includes(type)) {
+    if (!WEALTH_ACCOUNT_TYPES.includes(rawType)) {
       return NextResponse.json({ error: "A valid account type is required." }, { status: 400 });
     }
+    const type = normalizeWealthAccountType(rawType) as WealthAccountType;
 
     if (!WEALTH_ACCOUNT_STATUSES.includes(status)) {
       return NextResponse.json({ error: "A valid account status is required." }, { status: 400 });
@@ -137,6 +147,19 @@ export async function POST(req: NextRequest) {
         );
       }
     }
+    if (
+      body.maturityAmount !== undefined &&
+      body.maturityAmount !== null &&
+      body.maturityAmount !== ""
+    ) {
+      const val = parseOptionalNumber(body.maturityAmount);
+      if (val === null || val < 0) {
+        return NextResponse.json(
+          { error: "Maturity amount must be a valid non-negative number." },
+          { status: 400 },
+        );
+      }
+    }
 
     if (body.currency !== undefined && body.currency !== null && body.currency !== "") {
       if (!isValidCurrency(body.currency)) {
@@ -172,16 +195,37 @@ export async function POST(req: NextRequest) {
     const creditLimit = parseOptionalNumber(body.creditLimit);
     const interestRate = parseOptionalNumber(body.interestRate);
     const emiAmount = parseOptionalNumber(body.emiAmount);
+    const maturityAmount = parseOptionalNumber(body.maturityAmount);
     const tenureMonths = parseOptionalInteger(body.tenureMonths);
     const dueDate = parseOptionalInteger(body.dueDate);
     const pin = normalizeOptionalString(body.pin);
     const startDate = parseOptionalDate(body.startDate);
+    const endDate = parseOptionalDate(body.endDate);
 
-    if (pin && !isValidPin(pin)) {
+    if (startDate && endDate && endDate.getTime() < startDate.getTime()) {
       return NextResponse.json(
-        { error: "PIN must be between 4 and 6 numeric digits." },
+        { error: "End date cannot be earlier than start date." },
         { status: 400 },
       );
+    }
+
+    if (pin) {
+      if (GIFT_CARD_ACCOUNT_TYPES.includes(type)) {
+        if (!isValidVoucherPin(pin)) {
+          return NextResponse.json(
+            {
+              error:
+                "PIN must be between 4 and 32 characters (letters, numbers, hyphens, or underscores).",
+            },
+            { status: 400 },
+          );
+        }
+      } else if (!isValidPin(pin)) {
+        return NextResponse.json(
+          { error: "PIN must be between 4 and 6 numeric digits." },
+          { status: 400 },
+        );
+      }
     }
 
     const dueDateValidation = validateDueDate(dueDate, startDate);
@@ -189,8 +233,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: dueDateValidation.error }, { status: 400 });
     }
 
-    // Hash PIN if provided
-    const hashedPin = pin ? await hashPin(pin) : null;
+    const encryptedPin = pin ? encryptWealthPin(pin) : null;
 
     const account = await prisma.wealthAccount.create({
       data: {
@@ -213,16 +256,21 @@ export async function POST(req: NextRequest) {
         interestRate: interestRate === null ? null : interestRate.toFixed(2),
         emiAmount: emiAmount === null ? null : emiAmount.toFixed(2),
         tenureMonths,
-        startDate: parseOptionalDate(body.startDate),
-        endDate: parseOptionalDate(body.endDate),
+        startDate,
+        endDate,
+        maturityAmount: maturityAmount === null ? null : maturityAmount.toFixed(2),
         provider: normalizeOptionalString(body.provider),
         expiryDate: parseOptionalDate(body.expiryDate),
-        pin: hashedPin,
+        pin: encryptedPin,
         notes: normalizeOptionalString(body.notes),
         category: normalizeOptionalString(body.category),
         tags: normalizeStringArray(body.tags),
-        paymentNotifyDaysBefore: parseNotifyDays(body.paymentNotifyDaysBefore),
-        expiryNotifyDaysBefore: parseNotifyDays(body.expiryNotifyDaysBefore),
+        paymentNotifyDaysBefore: parseNotifyDays(body.paymentNotifyDaysBefore, [
+          ...DEFAULT_PAYMENT_NOTIFY_DAYS,
+        ]),
+        expiryNotifyDaysBefore: parseNotifyDays(body.expiryNotifyDaysBefore, [
+          ...DEFAULT_EXPIRY_NOTIFY_DAYS,
+        ]),
       },
     });
 
@@ -234,7 +282,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return NextResponse.json({ account: withoutPin(account) }, { status: 201 });
+    return NextResponse.json({ account: withDecryptedPin(account) }, { status: 201 });
   } catch (error) {
     console.error("POST /api/wealth/accounts error:", error);
     return NextResponse.json({ error: "Failed to create account." }, { status: 500 });

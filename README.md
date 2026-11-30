@@ -14,8 +14,9 @@
   - Client-side Web Crypto envelope encryption (`AES-256-GCM`, random per-record DEK, `PBKDF2` SHA-256 at `600,000` iterations).
   - Manages app logins (including live 30-second TOTP codes via `otpauth://` QR scanner) and banking credentials (NetBanking, ATM PIN, UPI PIN, Mobile App PIN, Transaction PIN).
   - Offline recovery key + re-keying flow and optional cross-device App Lock PIN with inactivity auto-lock.
-- **Wealth & Local PDF Statement Parsing**
-  - Multi-currency net worth tracking across 8 currencies (`INR`, `USD`, `EUR`, `GBP`, `AED`, `CAD`, `AUD`, `SGD`) and 13 account types (assets & liabilities).
+- **Wealth, Broker Sync & Local PDF Statement Parsing**
+  - Multi-currency net worth tracking across 16 currencies and 14 account types (assets & liabilities).
+  - Connect **Zerodha (Kite Connect v3)** and **Upstox (Developer API v2)** via a dedicated Broker Integration blade (`/wealth/brokers`) using per-user encrypted API keys, automated morning/EOD cron sync, and historical Console/Tradebook CSV backfill.
   - Parse CSV, Excel, or encrypted PDF bank statements — protected PDFs are unlocked locally in the browser (`pdfjs-dist`) using configurable personal password templates before parsing.
 - **Notes, Reminders & Notifications**
   - Tri-mode Notes workspace (`NotePage` with TipTap Markdown/rich text, interactive checklists, and image attachments).
@@ -103,7 +104,7 @@ src/
   components/          Feature components & reusable primitives (ui/, shell/, landing/, passwords/, wealth/, documents/, notes/, reminders/, family/)
   lib/                 Authz, Web Crypto envelope encryption, TOTP, scanner, storage, AI, email & sync pipelines
   workers/             Standalone background workers (ai-worker.ts, email-worker.ts)
-prisma/                schema.prisma (39 models, 16 enums), migrations, seed
+prisma/                schema.prisma (41 models, 20 enums), migrations, seed
 public/                manifest.json, sw.js, SVG brand icons
 .agents/               Detailed engineering guides (PRODUCT, ARCHITECTURE, SECURITY_AND_CRYPTO, DATA_MODEL, API, DEVELOPMENT, CODING_CONVENTIONS, UI_DESIGN_SYSTEM)
 ```

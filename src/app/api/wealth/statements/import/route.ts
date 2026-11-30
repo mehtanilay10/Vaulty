@@ -122,102 +122,107 @@ export async function POST(req: NextRequest) {
 
     // Import only genuinely new rows in one transaction. Email alerts already
     // pending review and transactions already saved are excluded here.
-    const importedTransactions = await prisma.$transaction(async (dbTx) => {
-      // Prevent concurrent deadlocks by acquiring an exclusive row lock on the parent account
-      await dbTx.$executeRaw`SELECT 1 FROM "WealthAccount" WHERE "id" = ${accountId} FOR UPDATE`;
+    const importedTransactions = await prisma.$transaction(
+      async (dbTx) => {
+        // Prevent concurrent deadlocks by acquiring an exclusive row lock on the parent account
+        await dbTx.$executeRaw`SELECT 1 FROM "WealthAccount" WHERE "id" = ${accountId} FOR UPDATE`;
 
-      // 1. Sort candidate statement transactions ascending by date so chronological running balances are correct
-      const sortedTransactions = [...uniqueTransactions].sort(
-        (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
-      );
+        // 1. Sort candidate statement transactions ascending by date so chronological running balances are correct
+        const sortedTransactions = [...uniqueTransactions].sort(
+          (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+        );
 
-      const existingEarliest = await dbTx.wealthTransaction.findFirst({
-        where: { accountId },
-        orderBy: [{ date: "asc" }, { createdAt: "asc" }],
-      });
-
-      const existingPreBalance = existingEarliest
-        ? Number(existingEarliest.balanceAfter) -
-          getBalanceDelta(account.type, existingEarliest.type, Number(existingEarliest.amount))
-        : Number(account.currentBalance);
-
-      // If imported transactions are older than existingEarliest, compute true starting anchor:
-      let candidatePreDeltas = 0;
-      if (existingEarliest) {
-        const existingEarliestDate = new Date(existingEarliest.date).getTime();
-        for (const t of sortedTransactions) {
-          if (new Date(t.date).getTime() < existingEarliestDate) {
-            candidatePreDeltas += getBalanceDelta(
-              account.type,
-              t.type as TransactionType,
-              Number(t.amount),
-            );
-          }
-        }
-      }
-
-      const baseBalance = existingPreBalance - candidatePreDeltas;
-
-      const createdIds = new Set<string>();
-
-      for (const transaction of sortedTransactions) {
-        const { date, description, amount, type, referenceNumber } = transaction;
-        const numericAmount = Number(amount);
-        const storedAmount = getStoredTransactionAmount(type, numericAmount);
-
-        const created = await dbTx.wealthTransaction.create({
-          data: {
-            accountId,
-            type: type as TransactionType,
-            amount: storedAmount.toFixed(2),
-            currency: account.currency,
-            description,
-            referenceNumber,
-            date: new Date(date),
-            balanceAfter: "0.00",
-          },
+        const existingEarliest = await dbTx.wealthTransaction.findFirst({
+          where: { accountId },
+          orderBy: [{ date: "asc" }, { createdAt: "asc" }],
         });
 
-        createdIds.add(created.id);
-      }
+        const existingPreBalance = existingEarliest
+          ? Number(existingEarliest.balanceAfter) -
+            getBalanceDelta(account.type, existingEarliest.type, Number(existingEarliest.amount))
+          : Number(account.currentBalance);
 
-      // 2. Chronologically calculate running balances across all transactions in the account
-      const allTransactions = await dbTx.wealthTransaction.findMany({
-        where: { accountId },
-        orderBy: [{ date: "asc" }, { createdAt: "asc" }],
-      });
-
-      let running = baseBalance;
-      const resultTransactions = [];
-
-      for (const item of allTransactions) {
-        const delta = getBalanceDelta(account.type, item.type, Number(item.amount));
-        running += delta;
-        const newBalanceAfter = running.toFixed(2);
-
-        if (Number(item.balanceAfter).toFixed(2) !== newBalanceAfter) {
-          const updated = await dbTx.wealthTransaction.update({
-            where: { id: item.id },
-            data: { balanceAfter: newBalanceAfter },
-          });
-          if (createdIds.has(item.id)) {
-            resultTransactions.push(updated);
+        // If imported transactions are older than existingEarliest, compute true starting anchor:
+        let candidatePreDeltas = 0;
+        if (existingEarliest) {
+          const existingEarliestDate = new Date(existingEarliest.date).getTime();
+          for (const t of sortedTransactions) {
+            if (new Date(t.date).getTime() < existingEarliestDate) {
+              candidatePreDeltas += getBalanceDelta(
+                account.type,
+                t.type as TransactionType,
+                Number(t.amount),
+              );
+            }
           }
-        } else if (createdIds.has(item.id)) {
-          resultTransactions.push(item);
         }
-      }
 
-      // 3. Update account balance to the final running balance
-      await dbTx.wealthAccount.update({
-        where: { id: accountId },
-        data: {
-          currentBalance: running.toFixed(2),
-        },
-      });
+        const baseBalance = existingPreBalance - candidatePreDeltas;
 
-      return resultTransactions;
-    });
+        const createdIds = new Set<string>();
+
+        for (const transaction of sortedTransactions) {
+          const { date, description, amount, type, referenceNumber } = transaction;
+          const numericAmount = Number(amount);
+          const storedAmount = getStoredTransactionAmount(type, numericAmount);
+
+          const created = await dbTx.wealthTransaction.create({
+            data: {
+              accountId,
+              type: type as TransactionType,
+              amount: storedAmount.toFixed(2),
+              currency: account.currency,
+              description,
+              referenceNumber,
+              date: new Date(date),
+              balanceAfter: "0.00",
+            },
+          });
+
+          createdIds.add(created.id);
+        }
+
+        // 2. Chronologically calculate running balances across all transactions in the account
+        const allTransactions = await dbTx.wealthTransaction.findMany({
+          where: { accountId },
+          orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+        });
+
+        let running = baseBalance;
+        const resultTransactions = [];
+
+        for (const item of allTransactions) {
+          const delta = getBalanceDelta(account.type, item.type, Number(item.amount));
+          running += delta;
+          const newBalanceAfter = running.toFixed(2);
+
+          if (Number(item.balanceAfter).toFixed(2) !== newBalanceAfter) {
+            const updated = await dbTx.wealthTransaction.update({
+              where: { id: item.id },
+              data: { balanceAfter: newBalanceAfter },
+            });
+            if (createdIds.has(item.id)) {
+              resultTransactions.push(updated);
+            }
+          } else if (createdIds.has(item.id)) {
+            resultTransactions.push(item);
+          }
+        }
+
+        // 3. Update account balance to the final running balance unless managed by live broker holdings
+        if (!account.holdingsLastSyncedAt) {
+          await dbTx.wealthAccount.update({
+            where: { id: accountId },
+            data: {
+              currentBalance: running.toFixed(2),
+            },
+          });
+        }
+
+        return resultTransactions;
+      },
+      { maxWait: 10_000, timeout: 30_000 },
+    );
 
     await createAuditLog({
       userId: user.id,

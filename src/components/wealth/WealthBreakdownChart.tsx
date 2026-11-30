@@ -1,33 +1,33 @@
 import { Card } from "@/components/ui/Card";
-import { formatCurrency } from "@/lib/wealth";
+import { formatCurrency, formatWealthAccountType } from "@/lib/wealth";
 
 const ASSET_COLORS = [
-  "#1e40af",
-  "#0f766e",
   "#2563eb",
-  "#059669",
-  "#0284c7",
-  "#4f46e5",
-  "#65a30d",
-  "#d97706",
-  "#0d9488",
+  "#1d4ed8",
+  "#3b82f6",
   "#475569",
-  "#0369a1",
   "#64748b",
+  "#0284c7",
+  "#334155",
+  "#94a3b8",
+  "#1e40af",
+  "#60a5fa",
+  "#0369a1",
+  "#cbd5e1",
 ];
 
 const LIABILITY_COLORS = [
-  "#be123c",
   "#dc2626",
-  "#ea580c",
   "#e11d48",
-  "#d97706",
-  "#9f1239",
-  "#f43f5e",
   "#b91c1c",
-  "#f97316",
+  "#64748b",
+  "#475569",
+  "#94a3b8",
+  "#334155",
+  "#f43f5e",
+  "#9f1239",
   "#78716c",
-  "#fb7185",
+  "#fda4af",
   "#a8a29e",
 ];
 
@@ -35,13 +35,6 @@ interface WealthBreakdownItem {
   type: string;
   amount: number;
   percentage: number;
-}
-
-function humanizeType(type: string): string {
-  return type
-    .toLowerCase()
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
 function polarPoint(centerX: number, centerY: number, radius: number, angle: number) {
@@ -69,12 +62,14 @@ export function WealthBreakdownChart({
   currency = "INR",
   title,
   tone = "asset",
+  compact = false,
   emptyMessage,
 }: {
   items: WealthBreakdownItem[];
   currency?: string;
   title: string;
   tone?: "asset" | "liability";
+  compact?: boolean;
   emptyMessage: string;
 }) {
   const colors = tone === "liability" ? LIABILITY_COLORS : ASSET_COLORS;
@@ -87,70 +82,85 @@ export function WealthBreakdownChart({
   let cumulative = 0;
 
   return (
-    <Card className="p-5 sm:p-6">
-      <div className="mb-5">
-        <h3 className="text-base font-semibold text-text-primary">{title}</h3>
-        <p className="mt-0.5 text-xs text-text-muted">Breakdown by account type</p>
+    <Card className="flex flex-col p-5 sm:p-6">
+      <div className="mb-5 flex items-baseline justify-between gap-3">
+        <div>
+          <h3 className="text-base font-medium text-text-primary">{title}</h3>
+          <p className="mt-0.5 text-xs text-text-muted">Breakdown by account type</p>
+        </div>
+        {compact && total > 0 && (
+          <span className="font-mono text-sm font-medium tabular-nums text-text-primary">
+            {formatCurrency(total, currency)}
+          </span>
+        )}
       </div>
 
       {total <= 0 ? (
-        <div className="flex min-h-[13rem] items-center justify-center rounded-xl border border-dashed border-border-subtle bg-surface-muted/40 px-6 py-8">
+        <div className="flex min-h-[12rem] flex-1 items-center justify-center rounded-xl border border-dashed border-border-subtle bg-surface-muted/40 px-6 py-8">
           <p className="max-w-xs text-center text-sm text-text-muted">{emptyMessage}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 items-center gap-6 sm:grid-cols-[minmax(0,12rem)_1fr]">
-          <div className="relative mx-auto w-full max-w-[12rem]">
-            <svg
-              viewBox="0 0 160 160"
-              role="img"
-              aria-label={`${title} breakdown by account type`}
-              className="h-auto w-full"
-            >
-              {chartItems.length === 1 ? (
-                <circle cx={center} cy={center} r={radius} fill={colors[0]} />
-              ) : (
-                chartItems.map((item, index) => {
-                  const startAngle = (cumulative / total) * Math.PI * 2 - Math.PI / 2;
-                  cumulative += Number(item.amount);
-                  const endAngle = (cumulative / total) * Math.PI * 2 - Math.PI / 2;
-                  const start = polarPoint(center, center, radius, startAngle);
-                  const end = polarPoint(center, center, radius, endAngle);
-                  const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
+        <div
+          className={
+            compact
+              ? "flex-1 space-y-3"
+              : "grid grid-cols-1 items-center gap-6 sm:grid-cols-[minmax(0,12rem)_1fr]"
+          }
+        >
+          {!compact && (
+            <div className="relative mx-auto w-full max-w-[12rem]">
+              <svg
+                viewBox="0 0 160 160"
+                role="img"
+                aria-label={`${title} breakdown by account type`}
+                className="h-auto w-full"
+              >
+                {chartItems.length === 1 ? (
+                  <circle cx={center} cy={center} r={radius} fill={colors[0]} />
+                ) : (
+                  chartItems.map((item, index) => {
+                    const startAngle = (cumulative / total) * Math.PI * 2 - Math.PI / 2;
+                    cumulative += Number(item.amount);
+                    const endAngle = (cumulative / total) * Math.PI * 2 - Math.PI / 2;
+                    const start = polarPoint(center, center, radius, startAngle);
+                    const end = polarPoint(center, center, radius, endAngle);
+                    const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
 
-                  return (
-                    <path
-                      key={item.type}
-                      d={`M ${center} ${center} L ${start.x} ${start.y} A ${radius} ${radius} 0 ${largeArc} 1 ${end.x} ${end.y} Z`}
-                      fill={colors[index % colors.length]}
-                      stroke="var(--surface)"
-                      strokeWidth="2"
-                    />
-                  );
-                })
-              )}
-              <circle cx={center} cy={center} r={38} fill="var(--surface)" />
-              <text
-                x={center}
-                y={center - 5}
-                textAnchor="middle"
-                fill="var(--text-muted)"
-                fontSize="8"
-                fontWeight="500"
-              >
-                {tone === "liability" ? "Total Liabilities" : "Total Assets"}
-              </text>
-              <text
-                x={center}
-                y={center + 9}
-                textAnchor="middle"
-                fill="var(--text-primary)"
-                fontSize="10"
-                fontWeight="700"
-              >
-                {formatCompactCurrency(total, currency)}
-              </text>
-            </svg>
-          </div>
+                    return (
+                      <path
+                        key={item.type}
+                        d={`M ${center} ${center} L ${start.x} ${start.y} A ${radius} ${radius} 0 ${largeArc} 1 ${end.x} ${end.y} Z`}
+                        fill={colors[index % colors.length]}
+                        stroke="var(--surface)"
+                        strokeWidth="2"
+                      />
+                    );
+                  })
+                )}
+                <circle cx={center} cy={center} r={38} fill="var(--surface)" />
+                <text
+                  x={center}
+                  y={center - 5}
+                  textAnchor="middle"
+                  fill="var(--text-muted)"
+                  fontSize="8"
+                  fontWeight="500"
+                >
+                  {tone === "liability" ? "Total Liabilities" : "Total Assets"}
+                </text>
+                <text
+                  x={center}
+                  y={center + 9}
+                  textAnchor="middle"
+                  fill="var(--text-primary)"
+                  fontSize="10"
+                  fontWeight="600"
+                >
+                  {formatCompactCurrency(total, currency)}
+                </text>
+              </svg>
+            </div>
+          )}
 
           <div className="space-y-2.5">
             {chartItems.map((item, index) => {
@@ -165,12 +175,12 @@ export function WealthBreakdownChart({
                         className="h-2.5 w-2.5 shrink-0 rounded-sm"
                         style={{ backgroundColor: swatchColor }}
                       />
-                      <span className="truncate text-[13px] font-medium text-text-primary">
-                        {humanizeType(item.type)}
+                      <span className="truncate text-xs font-medium text-text-primary">
+                        {formatWealthAccountType(item.type)}
                       </span>
                     </div>
                     <div className="flex shrink-0 items-baseline gap-2.5 text-right font-mono tabular-nums">
-                      <span className="text-[13px] font-semibold text-text-primary">
+                      <span className="text-xs font-medium text-text-primary">
                         {formatCurrency(item.amount, currency)}
                       </span>
                       <span className="w-11 text-[11px] text-text-muted">
@@ -180,7 +190,7 @@ export function WealthBreakdownChart({
                   </div>
                   <div className="h-1 w-full overflow-hidden rounded-full bg-surface-muted">
                     <div
-                      className="h-full rounded-full transition-all duration-300"
+                      className="h-full rounded-full transition-[width] duration-300"
                       style={{
                         width: `${Math.max(percentage, 2)}%`,
                         backgroundColor: swatchColor,

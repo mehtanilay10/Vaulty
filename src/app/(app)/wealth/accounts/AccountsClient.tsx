@@ -27,6 +27,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Plus, Search, X, Wallet, GitMerge, Trash2, CheckSquare, Square } from "lucide-react";
 import { Tabs, Tab } from "@/components/ui/Tabs";
 import { cn } from "@/lib/utils";
+import { formatWealthAccountType, normalizeWealthAccountType } from "@/lib/wealth";
 import type { WealthAccountDTO } from "@/types";
 
 interface AccountsClientProps {
@@ -84,7 +85,8 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
   const typeCounts = useMemo(() => {
     const map = new Map<string, number>();
     for (const a of accounts) {
-      map.set(a.type, (map.get(a.type) || 0) + 1);
+      const normalized = normalizeWealthAccountType(a.type);
+      map.set(normalized, (map.get(normalized) || 0) + 1);
     }
     return map;
   }, [accounts]);
@@ -96,11 +98,7 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
     ];
     for (const [type, count] of typeCounts.entries()) {
       if (count > 1) {
-        const label = type
-          .replace(/_/g, " ")
-          .toLowerCase()
-          .replace(/\b\w/g, (c) => c.toUpperCase());
-        tabs.push({ id: type, label, count });
+        tabs.push({ id: type, label: formatWealthAccountType(type), count });
       }
     }
     return tabs;
@@ -109,7 +107,7 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
   const filteredAccounts = useMemo(() => {
     let result = accounts;
     if (activeTypeTab !== "ALL") {
-      result = result.filter((a) => a.type === activeTypeTab);
+      result = result.filter((a) => normalizeWealthAccountType(a.type) === activeTypeTab);
     }
     const normalizedQuery = deferredQuery.trim().toLowerCase();
     if (!normalizedQuery) return result;
@@ -158,7 +156,7 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
 
         <CommandBar
           farItems={
-            <div className="relative w-40 sm:w-56">
+            <div className="relative w-28 sm:w-56">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
               <input
                 type="text"

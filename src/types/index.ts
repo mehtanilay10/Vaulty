@@ -136,6 +136,7 @@ export interface WealthAccountDTO {
   tenureMonths?: number | null;
   startDate?: string | Date | null;
   endDate?: string | Date | null;
+  maturityAmount?: number | string | null;
   provider?: string | null;
   expiryDate?: string | Date | null;
   pin?: string | null;
@@ -146,10 +147,72 @@ export interface WealthAccountDTO {
   expiryNotifyDaysBefore?: number[];
   createdAt?: string | Date;
   updatedAt?: string | Date;
+  holdingsLastSyncedAt?: string | Date | null;
+  holdings?: BrokerHoldingDTO[];
   transactions?: WealthTransactionDTO[];
   _count?: {
     transactions: number;
   };
+}
+
+export interface BrokerHoldingDTO {
+  id: string;
+  accountId: string;
+  connectionId: string;
+  assetClass: "EQUITY" | "MUTUAL_FUND";
+  symbol: string;
+  isin?: string | null;
+  exchange: string;
+  instrumentName: string;
+  folio?: string | null;
+  quantity: number | string;
+  t1Quantity: number | string;
+  averagePrice: number | string;
+  lastPrice: number | string;
+  investedValue: number | string;
+  currentValue: number | string;
+  pnl: number | string;
+  dayChange?: number | string | null;
+  dayChangePct?: number | string | null;
+  lastSyncedAt: string | Date;
+}
+
+export interface BrokerConnectionDTO {
+  id: string;
+  label: string;
+  provider: "ZERODHA" | "UPSTOX";
+  authMode: "OAUTH_DAILY" | "ANALYTICS_TOKEN";
+  status: "CONNECTED" | "RECONNECT_REQUIRED" | "DISCONNECTED";
+  brokerUserId?: string | null;
+  brokerUserName?: string | null;
+  hasApiKey: boolean;
+  hasApiSecret: boolean;
+  hasAccessToken: boolean;
+  isTokenExpired: boolean;
+  tokenExpiresAt?: string | Date | null;
+  syncStocks: boolean;
+  syncMutualFunds: boolean;
+  stockAccountId?: string | null;
+  mfAccountId?: string | null;
+  stockAccount?: {
+    id: string;
+    name: string;
+    currentBalance: number | string;
+    currency: string;
+  } | null;
+  mfAccount?: {
+    id: string;
+    name: string;
+    currentBalance: number | string;
+    currency: string;
+  } | null;
+  lastSyncedAt?: string | Date | null;
+  lastTradeSyncedAt?: string | Date | null;
+  historicalBackfilledAt?: string | Date | null;
+  lastSyncError?: string | null;
+  lastSyncSummary?: Record<string, unknown> | null;
+  createdAt: string | Date;
+  updatedAt: string | Date;
 }
 
 export interface WealthTransactionDTO {

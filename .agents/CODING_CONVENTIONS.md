@@ -25,5 +25,5 @@
 
 - **Strict Mode**: Code must pass `yarn type-check` (`tsc --noEmit`) with zero errors and `yarn lint` without errors.
 - **Shared DTOs**: Put cross-layer interfaces in `src/types/` and shared domain constants in `src/lib/constants.ts`.
-- **Unit & Integration Tests**: Co-locate Vitest tests (`*.test.ts`) beside library modules and API routes (currently 36 test files across `src/lib/`, `src/app/api/`, and `src/types/`). Verify behavior with `yarn test`.
+- **Unit & Integration Tests**: Co-locate Vitest tests (`*.test.ts`) beside library modules and API routes (currently 42 test files across `src/lib/`, `src/app/api/`, and `src/types/`). Verify behavior with `yarn test`.
 - **Documentation Integrity**: Preserve existing comments/docstrings unless changed; update `.agents/*.md` and `README.md` alongside user-visible, schema, or API changes.

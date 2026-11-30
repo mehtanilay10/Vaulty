@@ -16,7 +16,10 @@ export default async function FamilyWealthAccountDetailPage({
 
   const account = await prisma.wealthAccount.findUnique({
     where: { id: accountId },
-    include: { transactions: { orderBy: { date: "desc" }, take: 20 } },
+    include: {
+      holdings: { orderBy: { currentValue: "desc" } },
+      transactions: { orderBy: { date: "desc" }, take: 20 },
+    },
   });
 
   if (!account) {

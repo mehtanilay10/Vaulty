@@ -89,6 +89,7 @@ model User {
   familyMembershipsOwned FamilyMembership[] @relation("FamilyMembershipsOwned")
   familyMembershipsJoined FamilyMembership[] @relation("FamilyMembershipsJoined")
   notes                NotePage[]
+  brokerConnections    BrokerConnection[]
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 }
@@ -470,6 +471,7 @@ model WealthAccount {
   tenureMonths    Int?
   startDate       DateTime?
   endDate         DateTime?
+  maturityAmount  Decimal?   @db.Decimal(18, 2)
 
   provider        String?
   expiryDate      DateTime?
@@ -480,7 +482,9 @@ model WealthAccount {
   tags            String[]
 
   paymentNotifyDaysBefore Int[]   @default([7, 3, 1, 0])
-  expiryNotifyDaysBefore  Int[]   @default([30, 7, 1, 0])
+  expiryNotifyDaysBefore  Int[]   @default([7, 0])
+
+  holdingsLastSyncedAt DateTime?
 
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
@@ -488,6 +492,9 @@ model WealthAccount {
   owner           User       @relation("UserWealthAccounts", fields: [ownerId], references: [id], onDelete: Cascade)
   transactions    WealthTransaction[]
   emailTransactionImports EmailTransactionImport[]
+  holdings        BrokerHolding[]
+  stockBrokerConnections BrokerConnection[] @relation("BrokerStockAccount")
+  mfBrokerConnections    BrokerConnection[] @relation("BrokerMfAccount")
 
   @@index([ownerId])
   @@index([ownerId, status])
@@ -504,6 +511,8 @@ model WealthTransaction {
 
   description     String
   referenceNumber String?
+  externalTradeId String?         @db.VarChar(120)
+  brokerSource    String?         @db.VarChar(24)
   date            DateTime        @default(now())
 
   balanceAfter    Decimal         @db.Decimal(18, 2)
@@ -522,10 +531,109 @@ model WealthTransaction {
 
   account         WealthAccount   @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
+  @@unique([accountId, externalTradeId])
   @@index([accountId])
   @@index([accountId, date])
   @@index([date])
   @@index([type])
+}
+
+enum BrokerProvider {
+  ZERODHA
+  UPSTOX
+}
+
+enum BrokerAuthMode {
+  OAUTH_DAILY
+  ANALYTICS_TOKEN
+}
+
+enum BrokerConnectionStatus {
+  CONNECTED
+  RECONNECT_REQUIRED
+  DISCONNECTED
+}
+
+enum BrokerAssetClass {
+  EQUITY
+  MUTUAL_FUND
+}
+
+model BrokerConnection {
+  id                     String                 @id @default(cuid())
+  ownerId                String
+  label                  String                 @db.VarChar(120)
+  provider               BrokerProvider
+  authMode               BrokerAuthMode         @default(OAUTH_DAILY)
+  status                 BrokerConnectionStatus @default(DISCONNECTED)
+
+  brokerUserId           String?                @db.VarChar(64)
+  brokerUserName         String?                @db.VarChar(120)
+
+  apiKeyEncrypted        String?                @db.Text
+  apiSecretEncrypted     String?                @db.Text
+  accessTokenEncrypted   String?                @db.Text
+  tokenExpiresAt         DateTime?
+
+  syncStocks             Boolean                @default(true)
+  syncMutualFunds        Boolean                @default(true)
+  stockAccountId         String?
+  mfAccountId            String?
+
+  lastSyncedAt           DateTime?
+  lastTradeSyncedAt      DateTime?
+  historicalBackfilledAt DateTime?
+  lastSyncError          String?                @db.Text
+  lastSyncSummary        Json?
+
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
+
+  owner                  User                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  stockAccount           WealthAccount?         @relation("BrokerStockAccount", fields: [stockAccountId], references: [id], onDelete: SetNull)
+  mfAccount              WealthAccount?         @relation("BrokerMfAccount", fields: [mfAccountId], references: [id], onDelete: SetNull)
+  holdings               BrokerHolding[]
+
+  @@index([ownerId])
+  @@index([ownerId, provider])
+  @@index([status])
+  @@index([stockAccountId])
+  @@index([mfAccountId])
+}
+
+model BrokerHolding {
+  id             String           @id @default(cuid())
+  accountId      String
+  connectionId   String
+  assetClass     BrokerAssetClass
+
+  symbol         String           @db.VarChar(80)
+  isin           String?          @db.VarChar(32)
+  exchange       String           @default("") @db.VarChar(24)
+  instrumentName String           @db.VarChar(240)
+  folio          String?          @db.VarChar(64)
+
+  quantity       Decimal          @db.Decimal(18, 4)
+  t1Quantity     Decimal          @default(0) @db.Decimal(18, 4)
+  averagePrice   Decimal          @db.Decimal(18, 4)
+  lastPrice      Decimal          @db.Decimal(18, 4)
+  investedValue  Decimal          @db.Decimal(18, 2)
+  currentValue   Decimal          @db.Decimal(18, 2)
+  pnl            Decimal          @db.Decimal(18, 2)
+  dayChange      Decimal?         @db.Decimal(18, 2)
+  dayChangePct   Decimal?         @db.Decimal(8, 4)
+
+  lastSyncedAt   DateTime         @default(now())
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  account        WealthAccount    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  connection     BrokerConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, connectionId, assetClass, symbol, exchange])
+  @@index([accountId])
+  @@index([connectionId])
+  @@index([isin])
 }
 
 enum CredentialType {

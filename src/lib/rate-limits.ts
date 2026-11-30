@@ -61,6 +61,11 @@ export const RATE_LIMITS = {
   statementsUpload: preset("statements-upload", "statements-upload", 15, MINUTE_MS),
   statementsImport: preset("statements-import", "statements-import", 20, MINUTE_MS),
 
+  // Broker integrations (Zerodha & Upstox)
+  brokerConnect: preset("broker-connect", "broker-connect", 20, MINUTE_MS),
+  brokerSync: preset("broker-sync", "broker-sync", 15, MINUTE_MS),
+  brokerImport: preset("broker-import", "broker-import", 15, MINUTE_MS),
+
   // Account data export is heavy — keep it rare.
   userTakeout: preset("user-takeout", "user-takeout", 5, HOUR_MS),
 

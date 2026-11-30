@@ -78,14 +78,17 @@ export function Navbar({
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent("vaulty:open-command-palette"))}
             aria-label="Search your vault"
-            title="Search documents, wealth, credentials, reminders (Ctrl+K)"
-            className="pointer-events-auto group flex h-8.5 w-full items-center justify-between rounded-lg border border-border bg-surface/90 px-3 text-left text-[12.5px] text-text-muted shadow-fluent-2 transition-colors hover:border-text-muted hover:bg-surface"
+            title="Search (Ctrl+K)"
+            className="pointer-events-auto group flex h-9 w-full items-center justify-between rounded-lg border border-border bg-surface/90 px-3 text-left text-[13px] text-text-muted transition-colors hover:border-text-muted hover:bg-surface"
           >
             <span className="flex items-center gap-2 truncate">
-              <Search className="h-3.5 w-3.5 shrink-0 text-text-muted transition-colors group-hover:text-brand" />
-              <span className="truncate">Search documents, accounts, keys…</span>
+              <Search
+                strokeWidth={1.5}
+                className="h-4 w-4 shrink-0 text-text-muted transition-colors group-hover:text-brand"
+              />
+              <span className="truncate">Search</span>
             </span>
-            <kbd className="hidden shrink-0 rounded border border-border-subtle bg-surface-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold text-text-muted sm:inline-block">
+            <kbd className="hidden shrink-0 rounded border border-border-subtle bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] font-medium text-text-muted sm:inline-block">
               Ctrl K
             </kbd>
           </button>
@@ -105,7 +108,6 @@ export function Navbar({
           <div className="hidden sm:inline-flex">
             <ThemeToggle />
           </div>
-          <PWAInstallButton />
 
           {onOpenUpload && (
             <div className="inline-flex items-center rounded-lg shadow-fluent-2">
@@ -137,20 +139,18 @@ export function Navbar({
                   </button>
                 }
               >
-                <div className="w-64 py-0.5 sm:w-72">
-                  <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-text-muted">
-                    Documents
-                  </div>
+                <div className="w-64 py-1 sm:w-72">
+                  <div className="px-2.5 py-1.5 text-xs font-medium text-text-muted">Documents</div>
                   <DropdownItem
                     onClick={() => {
                       router.push("/documents");
                       onOpenUpload();
                     }}
                   >
-                    <Upload className="h-4 w-4 text-brand shrink-0" />
+                    <Upload strokeWidth={1.5} className="h-4 w-4 text-brand shrink-0" />
                     <div className="flex flex-col text-left">
-                      <span className="font-medium text-text-primary">Upload Document</span>
-                      <span className="text-[11px] text-text-muted">Save & AI analysis</span>
+                      <span className="font-medium text-text-primary">Upload document</span>
+                      <span className="text-xs text-text-muted">Save and index in Drive</span>
                     </div>
                   </DropdownItem>
                   {onOpenScan && (
@@ -159,71 +159,83 @@ export function Navbar({
                         onOpenScan();
                       }}
                     >
-                      <Camera className="h-4 w-4 text-brand shrink-0" />
+                      <Camera strokeWidth={1.5} className="h-4 w-4 text-brand shrink-0" />
                       <div className="flex flex-col text-left">
-                        <span className="font-medium text-text-primary">Scan Document</span>
-                        <span className="text-[11px] text-text-muted">
-                          Camera scanner & auto-crop
-                        </span>
+                        <span className="font-medium text-text-primary">Scan document</span>
+                        <span className="text-xs text-text-muted">Camera scanner and crop</span>
                       </div>
                     </DropdownItem>
                   )}
 
                   <div className="my-1.5 border-t border-border-subtle" />
 
-                  <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-text-muted">
-                    Credentials
-                  </div>
+                  <div className="px-2.5 py-1 text-xs font-medium text-text-muted">Credentials</div>
                   <DropdownItem href="/credentials?tab=APP&action=new">
-                    <Globe className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0" />
+                    <Globe
+                      strokeWidth={1.5}
+                      className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0"
+                    />
                     <div className="flex flex-col text-left">
-                      <span className="font-medium text-text-primary">Add App Credential</span>
-                      <span className="text-[11px] text-text-muted">Website & app login</span>
+                      <span className="font-medium text-text-primary">Add app login</span>
+                      <span className="text-xs text-text-muted">Website or app credential</span>
                     </div>
                   </DropdownItem>
                   <DropdownItem href="/credentials?tab=BANK&action=new">
-                    <Building2 className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0" />
+                    <Building2
+                      strokeWidth={1.5}
+                      className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0"
+                    />
                     <div className="flex flex-col text-left">
-                      <span className="font-medium text-text-primary">Add Bank Credential</span>
-                      <span className="text-[11px] text-text-muted">Netbanking, PINs & ATM</span>
+                      <span className="font-medium text-text-primary">Add bank login</span>
+                      <span className="text-xs text-text-muted">Netbanking, PINs and ATM</span>
                     </div>
                   </DropdownItem>
                   <DropdownItem href="/credentials?tab=AUTH&action=new">
-                    <ShieldCheck className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0" />
+                    <ShieldCheck
+                      strokeWidth={1.5}
+                      className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0"
+                    />
                     <div className="flex flex-col text-left">
-                      <span className="font-medium text-text-primary">Set Up Authenticator</span>
-                      <span className="text-[11px] text-text-muted">
-                        2-Step verification & QR scan
-                      </span>
+                      <span className="font-medium text-text-primary">Set up authenticator</span>
+                      <span className="text-xs text-text-muted">2FA codes and QR scan</span>
                     </div>
                   </DropdownItem>
 
                   <div className="my-1.5 border-t border-border-subtle" />
 
-                  <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-text-muted">
-                    Wealth & Planning
+                  <div className="px-2.5 py-1 text-xs font-medium text-text-muted">
+                    Wealth &amp; planning
                   </div>
                   <DropdownItem href="/wealth/accounts?action=new">
-                    <Wallet className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <Wallet
+                      strokeWidth={1.5}
+                      className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0"
+                    />
                     <div className="flex flex-col text-left">
-                      <span className="font-medium text-text-primary">Add Wealth Account</span>
-                      <span className="text-[11px] text-text-muted">Bank, card, or asset</span>
+                      <span className="font-medium text-text-primary">Add wealth account</span>
+                      <span className="text-xs text-text-muted">Bank, card, or asset</span>
                     </div>
                   </DropdownItem>
                   <DropdownItem href="/notes?action=new">
-                    <StickyNote className="h-4 w-4 text-teal-600 dark:text-teal-400 shrink-0" />
+                    <StickyNote
+                      strokeWidth={1.5}
+                      className="h-4 w-4 text-teal-600 dark:text-teal-400 shrink-0"
+                    />
                     <div className="flex flex-col text-left">
-                      <span className="font-medium text-text-primary">New Note Page</span>
-                      <span className="text-[11px] text-text-muted">
-                        Rich text, to-dos & images
+                      <span className="font-medium text-text-primary">New note</span>
+                      <span className="text-xs text-text-muted">
+                        Rich text, checklists and images
                       </span>
                     </div>
                   </DropdownItem>
                   <DropdownItem href="/reminders?action=new">
-                    <Bell className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <Bell
+                      strokeWidth={1.5}
+                      className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0"
+                    />
                     <div className="flex flex-col text-left">
-                      <span className="font-medium text-text-primary">New Reminder</span>
-                      <span className="text-[11px] text-text-muted">Due date, bill, or task</span>
+                      <span className="font-medium text-text-primary">New reminder</span>
+                      <span className="text-xs text-text-muted">Due date, bill, or task</span>
                     </div>
                   </DropdownItem>
                 </div>
@@ -258,13 +270,14 @@ export function Navbar({
               <p className="truncate text-[11px] text-text-muted">{session?.user?.email}</p>
             </div>
             <DropdownItem href="/settings">
-              <User className="h-4 w-4" />
+              <User className="h-4 w-4 text-brand" />
               Account settings
             </DropdownItem>
             <DropdownItem onClick={() => setShowShortcutsModal(true)}>
-              <Keyboard className="h-4 w-4" />
+              <Keyboard className="h-4 w-4 text-text-secondary" />
               Keyboard shortcuts
             </DropdownItem>
+            <PWAInstallButton variant="menuitem" />
             <DropdownItem destructive onClick={() => signOut({ callbackUrl: "/" })}>
               <LogOut className="h-4 w-4" />
               Sign out

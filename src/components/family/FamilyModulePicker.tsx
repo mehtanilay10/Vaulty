@@ -75,7 +75,7 @@ export function FamilyModulePicker({
           <label
             key={module}
             className={cn(
-              "flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-all",
+              "flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-[background-color,border-color] duration-150",
               checked ? config.checkedClass : "border-border-subtle bg-surface hover:border-border",
               disabled && "cursor-not-allowed opacity-60",
             )}

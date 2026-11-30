@@ -3,8 +3,11 @@ import { readJsonRecord } from "@/lib/api-validation";
 import { validateCSRFRequest } from "@/lib/csrf";
 import { getCurrentUser } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { hashPin } from "@/lib/server-crypto";
+import { encryptWealthPin, withDecryptedPin } from "@/lib/server-crypto";
 import {
+  DEFAULT_EXPIRY_NOTIFY_DAYS,
+  DEFAULT_PAYMENT_NOTIFY_DAYS,
+  GIFT_CARD_ACCOUNT_TYPES,
   WEALTH_ACCOUNT_STATUSES,
   WEALTH_ACCOUNT_TYPES,
   isValidAccountNumber,
@@ -12,15 +15,16 @@ import {
   isValidInterestRate,
   isValidPin,
   isValidTenureMonths,
+  isValidVoucherPin,
   normalizeCurrency,
   normalizeOptionalString,
   normalizeStringArray,
+  normalizeWealthAccountType,
   parseNotifyDays,
   parseOptionalDate,
   parseOptionalInteger,
   parseOptionalNumber,
   validateDueDate,
-  withoutPin,
 } from "@/lib/wealth";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -35,6 +39,9 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     const account = await prisma.wealthAccount.findFirst({
       where: { id, ownerId: user.id },
       include: {
+        holdings: {
+          orderBy: { currentValue: "desc" },
+        },
         transactions: {
           orderBy: { date: "desc" },
           take: 20,
@@ -46,7 +53,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Account not found." }, { status: 404 });
     }
 
-    return NextResponse.json({ account: withoutPin(account) });
+    return NextResponse.json({ account: withDecryptedPin(account) });
   } catch (error) {
     console.error("GET /api/wealth/accounts/[id] error:", error);
     return NextResponse.json({ error: "Failed to fetch account." }, { status: 500 });
@@ -127,6 +134,20 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       }
     }
 
+    if (
+      body.maturityAmount !== undefined &&
+      body.maturityAmount !== null &&
+      body.maturityAmount !== ""
+    ) {
+      const maturityAmount = parseOptionalNumber(body.maturityAmount);
+      if (maturityAmount === null || maturityAmount < 0) {
+        return NextResponse.json(
+          { error: "Maturity amount must be a valid non-negative number." },
+          { status: 400 },
+        );
+      }
+    }
+
     if (body.currency !== undefined && body.currency !== null && body.currency !== "") {
       if (!isValidCurrency(body.currency)) {
         return NextResponse.json(
@@ -163,13 +184,20 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       }
     }
 
+    const nextStartDate =
+      body.startDate !== undefined ? parseOptionalDate(body.startDate) : existingAccount.startDate;
+    const nextEndDate =
+      body.endDate !== undefined ? parseOptionalDate(body.endDate) : existingAccount.endDate;
+    if (nextStartDate && nextEndDate && nextEndDate.getTime() < nextStartDate.getTime()) {
+      return NextResponse.json(
+        { error: "End date cannot be earlier than start date." },
+        { status: 400 },
+      );
+    }
+
     if (body.dueDate !== undefined) {
       const dueDate = parseOptionalInteger(body.dueDate);
-      const contextDate =
-        body.startDate !== undefined
-          ? parseOptionalDate(body.startDate)
-          : existingAccount.startDate;
-      const dueDateValidation = validateDueDate(dueDate, contextDate);
+      const dueDateValidation = validateDueDate(dueDate, nextStartDate);
       if (!dueDateValidation.valid) {
         return NextResponse.json({ error: dueDateValidation.error }, { status: 400 });
       }
@@ -177,7 +205,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     const data: Record<string, unknown> = {
       ...(body.name !== undefined && { name: normalizeOptionalString(body.name) }),
-      ...(body.type !== undefined && { type: body.type }),
+      ...(body.type !== undefined && { type: normalizeWealthAccountType(String(body.type)) }),
       ...(body.status !== undefined && { status: body.status }),
       ...(body.accountNumber !== undefined && {
         accountNumber: normalizeOptionalString(body.accountNumber),
@@ -231,6 +259,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       ...(body.endDate !== undefined && {
         endDate: parseOptionalDate(body.endDate),
       }),
+      ...(body.maturityAmount !== undefined && {
+        maturityAmount:
+          body.maturityAmount === null || body.maturityAmount === ""
+            ? null
+            : parseOptionalNumber(body.maturityAmount)!.toFixed(2),
+      }),
       ...(body.provider !== undefined && {
         provider: normalizeOptionalString(body.provider),
       }),
@@ -243,23 +277,42 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       }),
       ...(body.tags !== undefined && { tags: normalizeStringArray(body.tags) }),
       ...(body.paymentNotifyDaysBefore !== undefined && {
-        paymentNotifyDaysBefore: parseNotifyDays(body.paymentNotifyDaysBefore),
+        paymentNotifyDaysBefore: parseNotifyDays(body.paymentNotifyDaysBefore, [
+          ...DEFAULT_PAYMENT_NOTIFY_DAYS,
+        ]),
       }),
       ...(body.expiryNotifyDaysBefore !== undefined && {
-        expiryNotifyDaysBefore: parseNotifyDays(body.expiryNotifyDaysBefore),
+        expiryNotifyDaysBefore: parseNotifyDays(body.expiryNotifyDaysBefore, [
+          ...DEFAULT_EXPIRY_NOTIFY_DAYS,
+        ]),
       }),
     };
 
-    // Hash PIN if it's being updated
+    const effectiveType =
+      typeof body.type === "string" ? normalizeWealthAccountType(body.type) : existingAccount.type;
+
+    // Encrypt PIN if it's being updated
     if (body.pin !== undefined) {
       const pin = normalizeOptionalString(body.pin);
-      if (pin && !isValidPin(pin)) {
-        return NextResponse.json(
-          { error: "PIN must be between 4 and 6 numeric digits." },
-          { status: 400 },
-        );
+      if (pin) {
+        if (GIFT_CARD_ACCOUNT_TYPES.includes(effectiveType)) {
+          if (!isValidVoucherPin(pin)) {
+            return NextResponse.json(
+              {
+                error:
+                  "PIN must be between 4 and 32 characters (letters, numbers, hyphens, or underscores).",
+              },
+              { status: 400 },
+            );
+          }
+        } else if (!isValidPin(pin)) {
+          return NextResponse.json(
+            { error: "PIN must be between 4 and 6 numeric digits." },
+            { status: 400 },
+          );
+        }
       }
-      data.pin = pin ? await hashPin(pin) : null;
+      data.pin = pin ? encryptWealthPin(pin) : null;
     }
 
     const updatedAccount = await prisma.$transaction(async (tx) => {
@@ -307,7 +360,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       return acc;
     });
 
-    return NextResponse.json({ account: withoutPin(updatedAccount) });
+    return NextResponse.json({ account: withDecryptedPin(updatedAccount) });
   } catch (error) {
     console.error("PATCH /api/wealth/accounts/[id] error:", error);
     return NextResponse.json({ error: "Failed to update account." }, { status: 500 });

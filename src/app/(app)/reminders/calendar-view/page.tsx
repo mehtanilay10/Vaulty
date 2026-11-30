@@ -26,8 +26,13 @@ export default async function ReminderCalendarPage() {
       select: { id: true, name: true, expiryDate: true },
     }),
     prisma.wealthAccount.findMany({
-      where: { ownerId: userId, status: "ACTIVE", type: "CREDIT_CARD", dueDate: { not: null } },
-      select: { id: true, name: true, dueDate: true },
+      where: {
+        ownerId: userId,
+        status: "ACTIVE",
+        type: { in: ["CREDIT_CARD", "LOAN"] },
+        dueDate: { not: null },
+      },
+      select: { id: true, name: true, type: true, dueDate: true },
     }),
   ]);
 
@@ -59,21 +64,21 @@ export default async function ReminderCalendarPage() {
     }
   }
 
-  // Map credit card due dates for current year (all 12 months)
+  // Map credit card and loan EMI due dates for current year (all 12 months)
   const currentYear = new Date().getFullYear();
-  for (const cc of creditCards) {
-    if (cc.dueDate && cc.dueDate >= 1 && cc.dueDate <= 31) {
+  for (const acc of creditCards) {
+    if (acc.dueDate && acc.dueDate >= 1 && acc.dueDate <= 31) {
       for (let month = 0; month < 12; month++) {
         // Safe date creation for month
         const daysInMonth = new Date(currentYear, month + 1, 0).getDate();
-        const day = Math.min(cc.dueDate, daysInMonth);
+        const day = Math.min(acc.dueDate, daysInMonth);
         const dateStr = `${currentYear}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
         events.push({
-          id: `cc-${cc.id}-${month}`,
+          id: `cc-${acc.id}-${month}`,
           type: "CREDIT_CARD_DUE",
-          title: `${cc.name} payment due`,
+          title: `${acc.name} ${acc.type === "LOAN" ? "EMI due" : "payment due"}`,
           date: dateStr,
-          link: `/wealth/accounts/${cc.id}`,
+          link: `/wealth/accounts/${acc.id}`,
         });
       }
     }

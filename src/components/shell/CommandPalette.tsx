@@ -14,6 +14,10 @@ import {
   LayoutDashboard,
   Loader2,
   StickyNote,
+  MessageSquare,
+  Mail,
+  Users,
+  Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -91,6 +95,22 @@ const QUICK_NAV: SearchItem[] = [
     url: "/chat",
     type: "nav",
     meta: "AI",
+  },
+  {
+    id: "nav-email-sync",
+    title: "Email Sync",
+    subtitle: "Scan Gmail, Outlook, and inbound mail",
+    url: "/email-sync",
+    type: "nav",
+    meta: "Page",
+  },
+  {
+    id: "nav-family",
+    title: "Family Sharing",
+    subtitle: "Manage household members and access",
+    url: "/family",
+    type: "nav",
+    meta: "Page",
   },
   {
     id: "nav-settings",
@@ -246,18 +266,60 @@ export function CommandPalette() {
   const getItemIcon = (type: SearchItem["type"], url?: string) => {
     switch (type) {
       case "document":
-        return <FileText className="h-4 w-4 text-brand" />;
+        return <FileText strokeWidth={1.5} className="h-4 w-4 text-brand" />;
       case "folder":
-        return <Folder className="h-4 w-4 text-warning" />;
+        return <Folder strokeWidth={1.5} className="h-4 w-4 text-warning" />;
       case "wealth":
-        return <Wallet className="h-4 w-4 text-success" />;
+        return (
+          <Wallet strokeWidth={1.5} className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+        );
       case "credential":
-        return <Lock className="h-4 w-4 text-purple-600 dark:text-purple-400" />;
+        return <Lock strokeWidth={1.5} className="h-4 w-4 text-purple-600 dark:text-purple-400" />;
       case "reminder":
-        return <BellRing className="h-4 w-4 text-danger" />;
+        return (
+          <BellRing strokeWidth={1.5} className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+        );
       case "nav":
-        if (url?.startsWith("/notes")) return <StickyNote className="h-4 w-4 text-teal-500" />;
-        return <LayoutDashboard className="h-4 w-4 text-text-muted" />;
+        if (url?.startsWith("/documents")) {
+          return <FileText strokeWidth={1.5} className="h-4 w-4 text-brand" />;
+        }
+        if (url?.startsWith("/wealth")) {
+          return (
+            <Wallet strokeWidth={1.5} className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+          );
+        }
+        if (url?.startsWith("/credentials")) {
+          return (
+            <Lock strokeWidth={1.5} className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+          );
+        }
+        if (url?.startsWith("/reminders")) {
+          return (
+            <BellRing strokeWidth={1.5} className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+          );
+        }
+        if (url?.startsWith("/notes")) {
+          return (
+            <StickyNote strokeWidth={1.5} className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+          );
+        }
+        if (url?.startsWith("/chat")) {
+          return (
+            <MessageSquare strokeWidth={1.5} className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+          );
+        }
+        if (url?.startsWith("/email-sync")) {
+          return (
+            <Mail strokeWidth={1.5} className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+          );
+        }
+        if (url?.startsWith("/family")) {
+          return <Users strokeWidth={1.5} className="h-4 w-4 text-rose-600 dark:text-rose-400" />;
+        }
+        if (url?.startsWith("/settings")) {
+          return <Settings strokeWidth={1.5} className="h-4 w-4 text-text-secondary" />;
+        }
+        return <LayoutDashboard strokeWidth={1.5} className="h-4 w-4 text-brand" />;
     }
   };
 
@@ -388,9 +450,7 @@ export function CommandPalette() {
               <span className="text-text-secondary">Open</span>
             </span>
           </div>
-          <span className="font-mono text-[10px] uppercase tracking-wider text-text-muted">
-            Vaulty Omnibox
-          </span>
+          <span className="font-mono text-[11px] text-text-muted">Vaulty omnibox</span>
         </div>
       </div>
     </dialog>

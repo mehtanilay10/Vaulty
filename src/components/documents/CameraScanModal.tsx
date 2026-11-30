@@ -11,7 +11,7 @@ import {
   ArrowLeft,
   X,
   FileCheck,
-  Sparkles,
+  ScanText,
   Plus,
   Trash2,
   ChevronLeft,
@@ -936,7 +936,7 @@ export function CameraScanModal({
                   onClick={handleRotate}
                   title="Rotate 90° clockwise"
                   aria-label="Rotate 90 degrees clockwise"
-                  className="flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 text-xs text-text-secondary hover:bg-surface-muted active:scale-95 transition-all shadow-2xs"
+                  className="flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 text-xs text-text-secondary hover:bg-surface-muted transition-colors shadow-2xs"
                 >
                   <RotateCw className="h-3.5 w-3.5" />
                   <span>Rotate 90°</span>
@@ -947,7 +947,7 @@ export function CameraScanModal({
                   onClick={handleResetCorners}
                   title="Reset corners"
                   aria-label="Reset corners to full page"
-                  className="flex items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 text-xs text-text-secondary hover:bg-surface-muted active:scale-95 transition-all shadow-2xs"
+                  className="flex items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 text-xs text-text-secondary hover:bg-surface-muted transition-colors shadow-2xs"
                 >
                   Reset
                 </button>
@@ -967,10 +967,10 @@ export function CameraScanModal({
                   }}
                   title="Auto-detect document boundaries"
                   aria-label="Auto-detect document corners"
-                  className="flex items-center gap-1 rounded-lg border border-brand/40 bg-brand-subtle px-2.5 py-1 text-xs font-semibold text-brand hover:bg-brand/20 active:scale-95 transition-all shadow-2xs"
+                  className="flex items-center gap-1 rounded-lg border border-brand/40 bg-brand-subtle px-2.5 py-1 text-xs font-medium text-brand hover:bg-brand/20 transition-colors shadow-2xs"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-brand" />
-                  <span>Auto Crop</span>
+                  <ScanText className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />
+                  <span>Auto crop</span>
                 </button>
 
                 {ASPECT_PRESETS.map((preset) => (
@@ -1054,7 +1054,7 @@ export function CameraScanModal({
                     transform: "translate(-50%, -50%)",
                   }}
                   className={`absolute z-10 flex h-11 w-11 items-center justify-center cursor-grab active:cursor-grabbing touch-none ${
-                    activeCorner === key ? "scale-125" : "hover:scale-110"
+                    activeCorner === key ? "scale-110" : ""
                   } transition-transform`}
                 >
                   <div className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-brand shadow-lg ring-2 ring-brand/40">
@@ -1123,7 +1123,7 @@ export function CameraScanModal({
                     onDrop={(e) => handleDrop(e, idx)}
                     onDragEnd={() => setDraggedPageIndex(null)}
                     onClick={() => setActiveReviewPageIndex(idx)}
-                    className={`relative group shrink-0 rounded-xl border p-1.5 cursor-grab active:cursor-grabbing transition-all ${
+                    className={`relative group shrink-0 rounded-xl border p-1.5 cursor-grab active:cursor-grabbing transition-[border-color,background-color,opacity] duration-150 ${
                       draggedPageIndex === idx
                         ? "opacity-40 border-dashed border-brand scale-95"
                         : activeReviewPageIndex === idx
@@ -1270,7 +1270,7 @@ export function CameraScanModal({
                   htmlFor="camera-scan-generate-ai"
                   className="flex items-center gap-1.5 text-xs text-text-secondary cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                  <ScanText className="w-3.5 h-3.5 text-brand" strokeWidth={1.5} />
                   <span>Extract text, dates, and multi-page summary with Gemini AI</span>
                 </label>
               </div>
@@ -1280,7 +1280,7 @@ export function CameraScanModal({
           {targetDocumentId && (
             <div className="rounded-xl border border-sky-500/20 bg-sky-500/10 p-3 text-xs text-sky-800 dark:text-sky-300">
               <p className="flex items-center gap-1.5 font-medium">
-                <Sparkles className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                <ScanText className="h-4 w-4 text-brand shrink-0" strokeWidth={1.5} />
                 <span>
                   After appending, Vaulty will automatically re-run Gemini AI processing across all
                   pages to update the extracted text, summary, and dates.

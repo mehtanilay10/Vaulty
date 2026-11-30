@@ -121,7 +121,7 @@ export function SignInButtons({
 
       <div className="flex items-center gap-3 w-full">
         <div className="h-px bg-border-subtle flex-1" />
-        <span className="font-mono text-[10px] text-text-muted uppercase tracking-widest">or</span>
+        <span className="font-mono text-xs text-text-muted">or</span>
         <div className="h-px bg-border-subtle flex-1" />
       </div>
 

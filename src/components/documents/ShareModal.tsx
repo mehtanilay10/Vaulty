@@ -22,7 +22,6 @@ import {
   Lock,
   Trash2,
   KeyRound,
-  Sparkles,
   ShieldCheck,
 } from "lucide-react";
 
@@ -403,7 +402,7 @@ export function ShareModal({
                   onClick={generatePassword}
                   className="text-[11px] text-brand hover:text-brand-hover inline-flex items-center gap-1 font-medium transition-colors"
                 >
-                  <Sparkles className="w-3 h-3" />
+                  <KeyRound className="w-3 h-3" strokeWidth={1.5} />
                   Generate PIN / Password
                 </button>
               </div>

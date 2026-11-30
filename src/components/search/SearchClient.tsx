@@ -145,7 +145,7 @@ export function SearchClient({ initialQuery }: { initialQuery: string }) {
         </form>
 
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
-          <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
             <SlidersHorizontal className="h-3.5 w-3.5" />
             Filters
           </span>
@@ -284,7 +284,7 @@ export function SearchClient({ initialQuery }: { initialQuery: string }) {
           <Link
             key={doc.id}
             href={`/documents/${doc.id}`}
-            className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-4 shadow-xs transition-all hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
+            className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-4 shadow-xs transition-[background-color,border-color,box-shadow] duration-150 hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
           >
             <div>
               <div className="mb-3 flex items-center justify-between gap-2">
@@ -304,7 +304,7 @@ export function SearchClient({ initialQuery }: { initialQuery: string }) {
                 </Badge>
               </div>
 
-              <p className="mb-0.5 truncate font-mono text-[10px] uppercase tracking-wider text-text-muted">
+              <p className="mb-0.5 truncate font-mono text-[11px] text-text-muted">
                 {doc.folder?.name || "Unfiled"}
               </p>
               <h3 className="mb-2 truncate text-[13.5px] font-semibold tracking-tight text-text-primary group-hover:text-brand">

@@ -412,8 +412,8 @@ export function PasswordCard({
     decryptedData.name || (nameLooksEncrypted ? "Encrypted credential" : credential.name);
 
   return (
-    <Card className="overflow-hidden p-0 transition-all hover:border-border-strong">
-      <div className="flex items-center gap-2 px-4 py-3.5">
+    <Card className="overflow-hidden p-0 transition-colors hover:border-border-strong">
+      <div className="flex items-center gap-2 px-4 py-3">
         <button
           type="button"
           onClick={handleExpand}
@@ -447,7 +447,7 @@ export function PasswordCard({
               )}
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-text-muted">
-              <span className="font-mono text-[10.5px] uppercase tracking-wider">
+              <span className="font-mono text-[11px]">
                 {type === "APP" ? "Application" : "Banking"}
               </span>
               {readOnly && (
@@ -551,8 +551,8 @@ export function PasswordCard({
                               <path
                                 className={
                                   totpRemaining <= 5
-                                    ? "text-danger transition-all duration-300"
-                                    : "text-brand transition-all duration-300"
+                                    ? "text-danger transition-colors duration-300"
+                                    : "text-brand transition-colors duration-300"
                                 }
                                 strokeDasharray={`${(totpRemaining / 30) * 100}, 100`}
                                 strokeWidth="3.5"
@@ -609,7 +609,7 @@ export function PasswordCard({
 
                       <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-surface-muted">
                         <div
-                          className={`h-full transition-all duration-1000 ease-linear ${
+                          className={`h-full transition-[width,background-color] duration-1000 ease-linear ${
                             totpRemaining <= 5 ? "bg-danger" : "bg-brand"
                           }`}
                           style={{ width: `${(totpRemaining / 30) * 100}%` }}

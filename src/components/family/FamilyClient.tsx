@@ -844,7 +844,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                         {membership.shareDocuments && (
                           <Link
                             href={`/family/${membership.ownerId}/documents`}
-                            className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-[12px] font-medium text-text-secondary transition-all hover:border-brand/40 hover:bg-brand-subtle/40 hover:text-brand"
+                            className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-medium text-text-secondary transition-[background-color,border-color,color] duration-150 hover:border-brand/40 hover:bg-brand-subtle/40 hover:text-brand"
                           >
                             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-subtle text-brand">
                               <FileText className="h-3.5 w-3.5 shrink-0" />
@@ -856,7 +856,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                         {membership.shareWealth && (
                           <Link
                             href={`/family/${membership.ownerId}/wealth`}
-                            className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-[12px] font-medium text-text-secondary transition-all hover:border-success/40 hover:bg-success-subtle/40 hover:text-success"
+                            className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-medium text-text-secondary transition-[background-color,border-color,color] duration-150 hover:border-success/40 hover:bg-success-subtle/40 hover:text-success"
                           >
                             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-success-subtle text-success">
                               <Wallet className="h-3.5 w-3.5 shrink-0" />
@@ -868,7 +868,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                         {membership.shareCredentials && (
                           <Link
                             href={`/family/${membership.ownerId}/credentials`}
-                            className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-[12px] font-medium text-text-secondary transition-all hover:border-brand/40 hover:bg-brand-subtle/40 hover:text-brand"
+                            className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-medium text-text-secondary transition-[background-color,border-color,color] duration-150 hover:border-brand/40 hover:bg-brand-subtle/40 hover:text-brand"
                           >
                             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-subtle text-brand">
                               <KeyRound className="h-3.5 w-3.5 shrink-0" />
@@ -880,7 +880,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                         {membership.shareReminders && (
                           <Link
                             href={`/family/${membership.ownerId}/reminders`}
-                            className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-[12px] font-medium text-text-secondary transition-all hover:border-warning/40 hover:bg-warning-subtle/40 hover:text-warning"
+                            className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-medium text-text-secondary transition-[background-color,border-color,color] duration-150 hover:border-warning/40 hover:bg-warning-subtle/40 hover:text-warning"
                           >
                             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-warning-subtle text-warning">
                               <Bell className="h-3.5 w-3.5 shrink-0" />
@@ -892,7 +892,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                         {membership.shareNotes && (
                           <Link
                             href={`/family/${membership.ownerId}/notes`}
-                            className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-[12px] font-medium text-text-secondary transition-all hover:border-info/40 hover:bg-info-subtle/40 hover:text-info"
+                            className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-medium text-text-secondary transition-[background-color,border-color,color] duration-150 hover:border-info/40 hover:bg-info-subtle/40 hover:text-info"
                           >
                             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-info-subtle text-info">
                               <StickyNote className="h-3.5 w-3.5 shrink-0" />

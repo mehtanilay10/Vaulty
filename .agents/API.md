@@ -15,6 +15,7 @@ All API handlers live under `src/app/api/`. Unless otherwise noted:
 | `/api/auth/[...nextauth]`      | `GET`, `POST` | Auth.js v5 OAuth (Google) & Email Magic Link handlers                                         |
 | `/api/dev-login`               | `GET`         | Local `NODE_ENV=development` bypass for `DEV_LOGIN_EMAIL`                                     |
 | `/api/cron/ai-worker`          | `GET`, `POST` | `CRON_SECRET` Bearer-authenticated Gemini AI batch processor                                  |
+| `/api/cron/broker-sync`        | `GET`, `POST` | `CRON_SECRET` Bearer-authenticated Zerodha/Upstox portfolio & trade sync sweep                |
 | `/api/cron/email-sync`         | `GET`, `POST` | `CRON_SECRET` Bearer-authenticated Gmail/Outlook sync sweep                                   |
 | `/api/cron/reminders`          | `GET`         | `CRON_SECRET` Bearer-authenticated daily reminder dispatcher (`vercel.json`)                  |
 | `/api/admin/ai-worker`         | `GET`, `POST` | `ADMIN_EMAILS`-restricted AI queue inspection & trigger                                       |
@@ -115,32 +116,41 @@ All API handlers live under `src/app/api/`. Unless otherwise noted:
 
 ## Integrations (Google Drive, Gmail, Outlook, Email Staging)
 
-| Endpoint                                    | Methods        | Purpose                                                          |
-| :------------------------------------------ | :------------- | :--------------------------------------------------------------- |
-| `/api/integrations/google-drive/connect`    | `GET`          | Initiate Google Drive OAuth flow                                 |
-| `/api/integrations/google-drive/callback`   | `GET`          | Handle Drive OAuth callback                                      |
-| `/api/integrations/google-drive/status`     | `GET`          | Read `StorageConnection` status                                  |
-| `/api/integrations/google-drive/sync`       | `POST`         | Trigger manual Drive delta sync                                  |
-| `/api/integrations/google-drive/disconnect` | `DELETE`       | Disconnect Drive integration                                     |
-| `/api/integrations/google-drive/webhook`    | `GET`, `POST`  | Receive Drive push notifications (`GOOGLE_DRIVE_WEBHOOK_SECRET`) |
-| `/api/integrations/gmail/connect`           | `GET`          | Initiate Gmail OAuth flow                                        |
-| `/api/integrations/gmail/callback`          | `GET`          | Handle Gmail OAuth callback                                      |
-| `/api/integrations/gmail/status`            | `GET`          | Read `GmailConnection` status                                    |
-| `/api/integrations/gmail/sync`              | `POST`         | Scan recent Gmail messages into email staging queues             |
-| `/api/integrations/gmail/disconnect`        | `POST`         | Disconnect Gmail account                                         |
-| `/api/integrations/gmail/imports`           | `GET`, `PATCH` | List/edit staged `EmailTransactionImport` rows                   |
-| `/api/integrations/gmail/imports/commit`    | `POST`         | Commit approved email transactions into `WealthTransaction`      |
-| `/api/integrations/outlook/connect`         | `GET`          | Initiate Microsoft Outlook OAuth flow                            |
-| `/api/integrations/outlook/callback`        | `GET`          | Handle Outlook OAuth callback                                    |
-| `/api/integrations/outlook/status`          | `GET`          | Read `OutlookConnection` status                                  |
-| `/api/integrations/outlook/sync`            | `POST`         | Scan recent Outlook messages into email staging queues           |
-| `/api/integrations/outlook/disconnect`      | `POST`         | Disconnect Outlook account                                       |
-| `/api/integrations/email/documents`         | `GET`, `PATCH` | List/update staged `EmailDocumentImport` attachments             |
-| `/api/integrations/email/documents/import`  | `POST`         | Import staged email attachment into Google Drive + `Document`    |
-| `/api/integrations/email/documents/dismiss` | `POST`         | Dismiss staged email document                                    |
-| `/api/integrations/email/reminders`         | `GET`, `PATCH` | List/update staged `EmailReminderImport` bills/due dates         |
-| `/api/integrations/email/reminders/import`  | `POST`         | Promote staged email alert into a `Reminder`                     |
-| `/api/integrations/email/reminders/dismiss` | `POST`         | Dismiss staged email reminder                                    |
+| Endpoint                                              | Methods        | Purpose                                                                         |
+| :---------------------------------------------------- | :------------- | :------------------------------------------------------------------------------ |
+| `/api/integrations/google-drive/connect`              | `GET`          | Initiate Google Drive OAuth flow                                                |
+| `/api/integrations/google-drive/callback`             | `GET`          | Handle Drive OAuth callback                                                     |
+| `/api/integrations/google-drive/status`               | `GET`          | Read `StorageConnection` status                                                 |
+| `/api/integrations/google-drive/sync`                 | `POST`         | Trigger manual Drive delta sync                                                 |
+| `/api/integrations/google-drive/disconnect`           | `DELETE`       | Disconnect Drive integration                                                    |
+| `/api/integrations/google-drive/webhook`              | `GET`, `POST`  | Receive Drive push notifications (`GOOGLE_DRIVE_WEBHOOK_SECRET`)                |
+| `/api/integrations/gmail/connect`                     | `GET`          | Initiate Gmail OAuth flow                                                       |
+| `/api/integrations/gmail/callback`                    | `GET`          | Handle Gmail OAuth callback                                                     |
+| `/api/integrations/gmail/status`                      | `GET`          | Read `GmailConnection` status                                                   |
+| `/api/integrations/gmail/sync`                        | `POST`         | Scan recent Gmail messages into email staging queues                            |
+| `/api/integrations/gmail/disconnect`                  | `POST`         | Disconnect Gmail account                                                        |
+| `/api/integrations/gmail/imports`                     | `GET`, `PATCH` | List/edit staged `EmailTransactionImport` rows                                  |
+| `/api/integrations/gmail/imports/commit`              | `POST`         | Commit approved email transactions into `WealthTransaction`                     |
+| `/api/integrations/outlook/connect`                   | `GET`          | Initiate Microsoft Outlook OAuth flow                                           |
+| `/api/integrations/outlook/callback`                  | `GET`          | Handle Outlook OAuth callback                                                   |
+| `/api/integrations/outlook/status`                    | `GET`          | Read `OutlookConnection` status                                                 |
+| `/api/integrations/outlook/sync`                      | `POST`         | Scan recent Outlook messages into email staging queues                          |
+| `/api/integrations/outlook/disconnect`                | `POST`         | Disconnect Outlook account                                                      |
+| `/api/integrations/email/documents`                   | `GET`, `PATCH` | List/update staged `EmailDocumentImport` attachments                            |
+| `/api/integrations/email/documents/import`            | `POST`         | Import staged email attachment into Google Drive + `Document`                   |
+| `/api/integrations/email/documents/dismiss`           | `POST`         | Dismiss staged email document                                                   |
+| `/api/integrations/email/reminders`                   | `GET`, `PATCH` | List/update staged `EmailReminderImport` bills/due dates                        |
+| `/api/integrations/email/reminders/import`            | `POST`         | Promote staged email alert into a `Reminder`                                    |
+| `/api/integrations/email/reminders/dismiss`           | `POST`         | Dismiss staged email reminder                                                   |
+| `/api/integrations/brokers`                           | `GET`, `POST`  | List or save encrypted Zerodha/Upstox `BrokerConnection` configs                |
+| `/api/integrations/brokers/[connectionId]`            | `DELETE`       | Remove a `BrokerConnection` (retains accounts & trades)                         |
+| `/api/integrations/brokers/[connectionId]/sync`       | `POST`         | Trigger manual holdings & trade sync (rate limit: `brokerSync`)                 |
+| `/api/integrations/brokers/[connectionId]/disconnect` | `POST`         | Clear active broker session token                                               |
+| `/api/integrations/brokers/zerodha/connect`           | `GET`          | Initiate Zerodha Kite Connect v3 OAuth redirect                                 |
+| `/api/integrations/brokers/zerodha/callback`          | `GET`          | Handle Kite callback, exchange `request_token`, and sync                        |
+| `/api/integrations/brokers/upstox/connect`            | `GET`          | Initiate Upstox API v2 OAuth redirect                                           |
+| `/api/integrations/brokers/upstox/callback`           | `GET`          | Handle Upstox callback, exchange `code`, and sync                               |
+| `/api/integrations/brokers/import-csv`                | `POST`         | Backfill Zerodha Console/Coin or Upstox CSV trades (rate limit: `brokerImport`) |
 
 ---
 

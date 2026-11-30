@@ -417,7 +417,7 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
                       <span className="absolute -bottom-1 -left-1 h-4 w-4 border-b-3 border-l-3 border-brand" />
                       <span className="absolute -bottom-1 -right-1 h-4 w-4 border-b-3 border-r-3 border-brand" />
                       {/* Scanning laser animation */}
-                      <div className="h-0.5 w-full bg-brand shadow-[0_0_8px_rgba(37,99,235,0.8)] animate-pulse" />
+                      <div className="h-px w-full bg-brand/70" />
                     </div>
                   </div>
 

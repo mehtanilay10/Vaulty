@@ -1,7 +1,7 @@
 "use client";
 
 import { Modal } from "@/components/ui/Modal";
-import { Search, FileText, Sparkles } from "lucide-react";
+import { Search, FileText, Terminal } from "lucide-react";
 
 interface ShortcutItem {
   keys: string[];
@@ -27,7 +27,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
   },
   {
     title: "Omnibox / Command Palette",
-    icon: Sparkles,
+    icon: Terminal,
     items: [
       { keys: ["↑", "↓"], description: "Select previous / next search result" },
       { keys: ["Enter"], description: "Navigate to selected item or page" },
@@ -59,7 +59,7 @@ export function KeyboardShortcutsModal({ open, onClose }: { open: boolean; onClo
           const Icon = group.icon;
           return (
             <div key={group.title} className="space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
+              <div className="flex items-center gap-2 text-xs font-medium text-text-muted">
                 <Icon className="h-3.5 w-3.5 text-brand" />
                 <span>{group.title}</span>
               </div>

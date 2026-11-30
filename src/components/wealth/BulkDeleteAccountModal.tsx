@@ -101,9 +101,7 @@ export function BulkDeleteAccountModal({
 
         {/* Accounts to be deleted */}
         <div className="space-y-1.5">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">
-            Accounts to be deleted
-          </p>
+          <p className="text-xs font-medium text-text-muted">Accounts to be deleted</p>
           <div className="rounded-lg border border-danger/30 bg-danger-subtle divide-y divide-danger/20">
             {accounts.map((acc) => (
               <div key={acc.id} className="flex items-center justify-between gap-3 px-3 py-2">

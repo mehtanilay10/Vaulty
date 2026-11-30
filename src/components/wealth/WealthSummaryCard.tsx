@@ -50,16 +50,16 @@ export function WealthSummaryCard({
         <StatCard
           label="Accounts tracked"
           value={accountCount}
-          icon={<PiggyBank className="h-4 w-4" />}
-          tone="warning"
+          icon={<PiggyBank className="h-4 w-4" strokeWidth={1.5} />}
+          tone="neutral"
           hint="Portfolio"
         />
       </div>
 
       {grossVolume > 0 && (
         <div className="rounded-xl border border-border-subtle bg-surface px-4 py-3 shadow-xs">
-          <div className="mb-1.5 flex items-center justify-between text-[11px]">
-            <span className="font-mono uppercase tracking-wider text-text-muted">
+          <div className="mb-1.5 flex items-center justify-between text-xs">
+            <span className="font-mono text-[11px] font-medium text-text-muted">
               Balance sheet ratio
             </span>
             <span className="font-mono tabular-nums text-text-secondary">
@@ -68,12 +68,12 @@ export function WealthSummaryCard({
           </div>
           <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-muted">
             <div
-              className="bg-success transition-all duration-300"
+              className="bg-success transition-[width] duration-300"
               style={{ width: `${assetRatio}%` }}
             />
             {100 - assetRatio > 0 && (
               <div
-                className="bg-danger transition-all duration-300"
+                className="bg-danger transition-[width] duration-300"
                 style={{ width: `${100 - assetRatio}%` }}
               />
             )}

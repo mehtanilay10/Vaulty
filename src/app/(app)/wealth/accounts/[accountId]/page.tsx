@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { withoutPin } from "@/lib/wealth";
+import { withDecryptedPin } from "@/lib/server-crypto";
+import { sanitizeBrokerConnection } from "@/lib/broker/crypto";
 import { notFound } from "next/navigation";
 import { AccountDetailClient } from "./AccountDetailClient";
 
@@ -18,6 +19,11 @@ export default async function AccountDetailPage({
     prisma.wealthAccount.findFirst({
       where: { id: accountId, ownerId: session.user.id },
       include: {
+        holdings: {
+          orderBy: { currentValue: "desc" },
+        },
+        stockBrokerConnections: true,
+        mfBrokerConnections: true,
         transactions: {
           orderBy: { date: "desc" },
           take: 25,
@@ -33,9 +39,14 @@ export default async function AccountDetailPage({
     notFound();
   }
 
+  const linkedBrokers = [...account.stockBrokerConnections, ...account.mfBrokerConnections].map(
+    sanitizeBrokerConnection,
+  );
+
   return (
     <AccountDetailClient
-      account={JSON.parse(JSON.stringify(withoutPin(account)))}
+      account={JSON.parse(JSON.stringify(withDecryptedPin(account)))}
+      linkedBrokers={JSON.parse(JSON.stringify(linkedBrokers))}
       initialTotal={totalTransactions}
     />
   );

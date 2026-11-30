@@ -30,7 +30,7 @@ import {
   Users,
   Upload,
   FolderPlus,
-  Sparkles,
+  ScanText,
   ChevronRight,
   Clock,
   AlertTriangle,
@@ -171,7 +171,7 @@ export function DocumentsOverviewClient({
         <StatCard
           label="AI summaries ready"
           value={stats.aiSummaries}
-          icon={<Sparkles className="h-4 w-4" />}
+          icon={<ScanText className="h-4 w-4" strokeWidth={1.5} />}
           tone="success"
           href="/documents/library"
         />
@@ -265,7 +265,7 @@ export function DocumentsOverviewClient({
               <Link
                 key={doc.id}
                 href={`/documents/${doc.id}`}
-                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-4 shadow-xs transition-all hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
+                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-4 shadow-xs transition-[background-color,border-color,box-shadow] duration-150 hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
               >
                 <div>
                   <div className="mb-3.5 flex items-start justify-between gap-2">
@@ -286,7 +286,7 @@ export function DocumentsOverviewClient({
                     />
                   </div>
 
-                  <p className="mb-0.5 truncate font-mono text-[10px] uppercase tracking-wider text-text-muted">
+                  <p className="mb-0.5 truncate font-mono text-[11px] text-text-muted">
                     {doc.folder?.name || "Unfiled"}
                   </p>
                   <h3 className="truncate text-[13.5px] font-semibold tracking-tight text-text-primary transition-colors group-hover:text-brand">

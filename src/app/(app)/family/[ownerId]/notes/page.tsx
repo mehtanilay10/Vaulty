@@ -104,7 +104,7 @@ export default async function FamilyOwnerNotesPage({
                         className="flex flex-col rounded-xl overflow-hidden"
                         style={note.color ? { borderTop: `4px solid ${note.color}` } : undefined}
                       >
-                        <Card className="flex flex-col flex-1 transition-all hover:shadow-md h-full">
+                        <Card className="flex flex-col flex-1 transition-shadow hover:shadow-md h-full">
                           <div className="space-y-3 flex-1 flex flex-col">
                             <div className="flex items-start justify-between gap-2">
                               <h3 className="text-sm font-semibold text-text-primary line-clamp-1">
@@ -183,7 +183,7 @@ export default async function FamilyOwnerNotesPage({
                                       <img
                                         src={img.url}
                                         alt={img.name || "Attachment"}
-                                        className="h-full w-full object-cover group-hover:scale-105 transition-transform"
+                                        className="h-full w-full object-cover transition-opacity group-hover:opacity-90"
                                       />
                                     </a>
                                   ))}

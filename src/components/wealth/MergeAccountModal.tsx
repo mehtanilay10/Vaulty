@@ -166,7 +166,7 @@ export function MergeAccountModal({
           <>
             {/* Sources → Target visual */}
             <div className="space-y-1.5">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+              <p className="text-xs font-medium text-text-muted">
                 Accounts being merged away (will be deleted)
               </p>
               <div className="rounded-lg border border-border-subtle bg-surface-muted divide-y divide-border-subtle">

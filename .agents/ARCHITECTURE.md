@@ -41,7 +41,10 @@ Vaulty is a full-stack Next.js `16.4.5` App Router application (`React 19.3.1`, 
 2. **Email Auto-Sync**:
    - Polls Gmail (`src/lib/gmail/`) and Outlook (`src/lib/outlook/`) via `/api/cron/email-sync` or standalone `src/workers/email-worker.ts` (`yarn worker:email`).
    - Also triggered via `.github/workflows/email-sync-cron.yml`.
-3. **Inbound Forwarding Webhook**:
+3. **Broker Portfolio Sync (Zerodha & Upstox)**:
+   - Syncs Zerodha Kite Connect v3 (`src/lib/broker/zerodha.ts`) and Upstox API v2 (`src/lib/broker/upstox.ts`) via `/api/cron/broker-sync` (`.github/workflows/broker-sync-cron.yml`) and `src/lib/broker/sync-engine.ts`.
+   - Reads base URLs from `.env` (`src/lib/broker/config.ts`) and per-user AES-256-GCM encrypted credentials (`src/lib/broker/crypto.ts`). Expired daily OAuth sessions emit `BROKER_RECONNECT_REQUIRED` notifications for 1-click refresh.
+4. **Inbound Forwarding Webhook**:
    - Resend Inbound posts signed payloads to `POST /api/webhooks/resend/inbound`.
    - `src/lib/sync/resend-webhook-verifier.ts` verifies the webhook signature (`RESEND_INBOUND_WEBHOOK_SECRET`), and `src/lib/sync/inbound-email-service.ts` extracts text/attachments into `InboundEmailAttachment` and multi-module import queues.
 

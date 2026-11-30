@@ -7,7 +7,13 @@ import { validateSharePassword, hashSharePassword, verifySharePassword } from "@
 import { normalizeOptionalString, normalizeStringArray } from "@/lib/wealth";
 import { createProvider } from "@/lib/storage/factory";
 import type { StorageProviderType, StorageProviderContext } from "@/lib/storage/provider";
-import { sha256Hex, hashResetToken } from "@/lib/server-crypto";
+import {
+  sha256Hex,
+  hashResetToken,
+  encryptWealthPin,
+  decryptWealthPin,
+  withDecryptedPin,
+} from "@/lib/server-crypto";
 
 describe("Web Crypto SSR Guards", () => {
   it("provides crypto instance across environments without throwing", () => {
@@ -162,5 +168,27 @@ describe("Server Crypto SHA-256 Helpers", () => {
     const hashed = hashResetToken(token);
     expect(hashed).toBe(sha256Hex(token));
     expect(hashed).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it("encrypts and decrypts wealth PINs at rest and ignores legacy bcrypt hashes", () => {
+    const prevSecret = process.env.AUTH_SECRET;
+    process.env.AUTH_SECRET = "test-secret-key-with-at-least-32-characters";
+    try {
+      const encrypted = encryptWealthPin("AB12-9876");
+      expect(encrypted).toMatch(/^enc:v1:/);
+      expect(encrypted).not.toContain("AB12-9876");
+      expect(decryptWealthPin(encrypted)).toBe("AB12-9876");
+      expect(decryptWealthPin("$2b$12$legacyBcryptHashValue")).toBeNull();
+      expect(withDecryptedPin({ id: "acc-1", pin: encrypted })).toEqual({
+        id: "acc-1",
+        pin: "AB12-9876",
+      });
+    } finally {
+      if (prevSecret === undefined) {
+        delete process.env.AUTH_SECRET;
+      } else {
+        process.env.AUTH_SECRET = prevSecret;
+      }
+    }
   });
 });

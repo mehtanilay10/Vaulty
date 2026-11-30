@@ -38,6 +38,9 @@ export function Dropdown({ trigger, children, align = "right" }: DropdownProps) 
 
   const handleChildClick = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
+    if (target.closest("[data-keep-open='true']")) {
+      return;
+    }
     if (target.closest("button") || target.closest("[role='button']") || target.closest("a")) {
       setTimeout(close, 0);
     }
@@ -69,22 +72,39 @@ export function DropdownItem({
   onClick,
   href,
   destructive,
+  disabled,
+  active,
+  title,
 }: {
   children: React.ReactNode;
   onClick?: () => void;
   href?: string;
   destructive?: boolean;
+  disabled?: boolean;
+  active?: boolean;
+  title?: string;
 }) {
   const className = cn(
-    "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors cursor-pointer",
-    destructive
-      ? "text-danger hover:bg-danger-subtle"
-      : "text-text-secondary hover:bg-surface-muted hover:text-text-primary",
+    "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors",
+    disabled
+      ? "pointer-events-none opacity-50"
+      : destructive
+        ? "cursor-pointer text-danger hover:bg-danger-subtle"
+        : active
+          ? "cursor-pointer bg-brand-subtle font-semibold text-brand"
+          : "cursor-pointer text-text-secondary hover:bg-surface-muted hover:text-text-primary",
   );
 
   if (href) {
     return (
-      <Link href={href} role="menuitem" onClick={onClick} className={className}>
+      <Link
+        href={href}
+        role="menuitem"
+        title={title}
+        aria-disabled={disabled || undefined}
+        onClick={disabled ? (e) => e.preventDefault() : onClick}
+        className={className}
+      >
         {children}
       </Link>
     );
@@ -94,8 +114,10 @@ export function DropdownItem({
     <button
       type="button"
       role="menuitem"
+      title={title}
+      disabled={disabled}
       onClick={() => {
-        onClick?.();
+        if (!disabled) onClick?.();
       }}
       className={className}
     >

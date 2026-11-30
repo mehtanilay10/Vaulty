@@ -16,7 +16,7 @@ Vaulty is a private personal and family information workspace for Google Drive-b
 | [**`PRODUCT.md`**](file:///d:/GitHub/Vaulty/.agents/PRODUCT.md)                         | App surfaces, sidebar navigation order, feature modules, and end-to-end user workflows                                                                       |
 | [**`ARCHITECTURE.md`**](file:///d:/GitHub/Vaulty/.agents/ARCHITECTURE.md)               | Next.js runtime topology, `src/proxy.ts` request gate, Google Drive, Gemini workers, Email/Push, PWA, and `@vercel/analytics`                                |
 | [**`SECURITY_AND_CRYPTO.md`**](file:///d:/GitHub/Vaulty/.agents/SECURITY_AND_CRYPTO.md) | Client-side AES-256-GCM envelope encryption, PBKDF2, offline recovery, App Lock, local PDF decryption, CSRF, and PostgreSQL rate limiting                    |
-| [**`DATA_MODEL.md`**](file:///d:/GitHub/Vaulty/.agents/DATA_MODEL.md)                   | PostgreSQL & Prisma schema (`prisma/schema.prisma`): 39 models, 16 enums, compound indexes, and migration rules                                              |
+| [**`DATA_MODEL.md`**](file:///d:/GitHub/Vaulty/.agents/DATA_MODEL.md)                   | PostgreSQL & Prisma schema (`prisma/schema.prisma`): 41 models, 20 enums, compound indexes, and migration rules                                              |
 | [**`API.md`**](file:///d:/GitHub/Vaulty/.agents/API.md)                                 | Verified REST API catalog across all route handlers under `src/app/api/`, including auth, CSRF, and cron/webhook protection                                  |
 | [**`DEVELOPMENT.md`**](file:///d:/GitHub/Vaulty/.agents/DEVELOPMENT.md)                 | Environment setup, `.env.example` keys, Yarn 4.5.3 scripts, standalone workers, Vitest/Playwright testing, and troubleshooting                               |
 | [**`CODING_CONVENTIONS.md`**](file:///d:/GitHub/Vaulty/.agents/CODING_CONVENTIONS.md)   | Server/client boundaries, $N+1$ query prevention, validation, error sanitization, and TypeScript rules                                                       |
@@ -74,17 +74,17 @@ src/
     shared/            SharedClient (documents shared with user)
     shell/             AppShell, Sidebar, Navbar, MobileNav, PageHeader, CommandPalette, NotificationsBell, AppFooter, SiteFooter
     ui/                Badge, Blade, Breadcrumbs, Button, Card, CommandBar, DocumentViewer, Dropdown, FolderTreeSelect, Modal (<dialog>), Skeleton, StatCard, Tabs, etc.
-    wealth/            AccountCard, AccountList, AccountFormModal, TransactionList, TransactionFormModal, MergeAccountModal, BulkDeleteAccountModal, WealthBreakdownChart, WealthSummaryCard
-  lib/                 Authz, envelope-crypto, family-crypto, key-wrap, key-recovery, totp, pdf-passwords, statement-parser, ai/, gmail/, outlook/, google-drive/, scanner/, storage/, sync/
+    wealth/            AccountCard, AccountList, AccountFormModal, BrokerIntegrationBlade, BrokerIntegrationPanel, TransactionList, TransactionFormModal, MergeAccountModal, BulkDeleteAccountModal, WealthBreakdownChart, WealthSummaryCard
+  lib/                 Authz, broker/, envelope-crypto, family-crypto, key-wrap, key-recovery, totp, pdf-passwords, statement-parser, ai/, gmail/, outlook/, google-drive/, scanner/, storage/, sync/
   types/               Shared TypeScript domain and DTO definitions
   workers/             Standalone background runners (ai-worker.ts, email-worker.ts)
 prisma/
-  schema.prisma        PostgreSQL schema (39 models, 16 enums)
+  schema.prisma        PostgreSQL schema (41 models, 20 enums)
   migrations/          Ordered SQL migrations
 public/
   manifest.json        PWA web app manifest
   sw.js                Service worker
-.github/workflows/     CI, CodeQL, Playwright E2E, ai-worker-cron, email-sync-cron
+.github/workflows/     CI, CodeQL, Playwright E2E, ai-worker-cron, broker-sync-cron, email-sync-cron
 ```
 
 ---

@@ -21,9 +21,14 @@ const StatementImportClient = dynamic(
     ),
   { ssr: false },
 );
+const BrokerIntegrationBlade = dynamic(
+  () =>
+    import("@/components/wealth/BrokerIntegrationBlade").then((mod) => mod.BrokerIntegrationBlade),
+  { ssr: false },
+);
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Modal } from "@/components/ui/Modal";
-import { Plus, ChevronRight, Wallet, PieChart, Upload, Mail } from "lucide-react";
+import { Plus, ChevronRight, Wallet, PieChart, Upload, Mail, TrendingUp } from "lucide-react";
 import type { WealthAccountDTO } from "@/types";
 import Link from "next/link";
 
@@ -57,6 +62,7 @@ export function WealthClient({ summary, breakdown, accounts }: WealthClientProps
   const router = useRouter();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isBrokersOpen, setIsBrokersOpen] = useState(false);
 
   // Filter out USD as requested ("on wealth usd should not be visible")
   const visibleTotals = (summary.currencyTotals || []).filter((t) => t.currency !== "USD");
@@ -128,6 +134,12 @@ export function WealthClient({ summary, breakdown, accounts }: WealthClientProps
           >
             Import statement
           </CommandBarButton>
+          <CommandBarButton
+            icon={<TrendingUp className="h-3.5 w-3.5" />}
+            onClick={() => setIsBrokersOpen(true)}
+          >
+            Connect brokers
+          </CommandBarButton>
           <CommandBarDivider />
           <CommandBarButton
             icon={<Mail className="h-3.5 w-3.5" />}
@@ -150,19 +162,22 @@ export function WealthClient({ summary, breakdown, accounts }: WealthClientProps
           title="Portfolio breakdown"
           description="How your assets and liabilities are distributed by account type."
         />
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <WealthBreakdownChart
-            title="Assets"
-            items={assetBreakdown}
-            currency={currentCurrency}
-            emptyMessage="Add an asset account to see your asset breakdown."
-          />
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+          <div className="xl:col-span-2">
+            <WealthBreakdownChart
+              title="Assets"
+              items={assetBreakdown}
+              currency={currentCurrency}
+              emptyMessage="Add an asset account to see your asset breakdown"
+            />
+          </div>
           <WealthBreakdownChart
             title="Liabilities"
             tone="liability"
+            compact
             items={liabilityBreakdown}
             currency={currentCurrency}
-            emptyMessage="Add a credit card or loan to see your liability breakdown."
+            emptyMessage="Add a credit card or loan to see your liability breakdown"
           />
         </div>
       </section>
@@ -202,6 +217,14 @@ export function WealthClient({ summary, breakdown, accounts }: WealthClientProps
         >
           <StatementImportClient accounts={accounts} />
         </Modal>
+      )}
+
+      {isBrokersOpen && (
+        <BrokerIntegrationBlade
+          open={isBrokersOpen}
+          onClose={() => setIsBrokersOpen(false)}
+          onChanged={handleSaved}
+        />
       )}
     </div>
   );

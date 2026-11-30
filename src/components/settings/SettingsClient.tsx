@@ -20,7 +20,7 @@ import {
   ExternalLink,
   Unplug,
   AlertTriangle,
-  Sparkles,
+  ScanText,
   FileText,
   AlertCircle,
   HardDrive,
@@ -810,7 +810,7 @@ export function SettingsClient({
     { id: "profile", label: "Profile", icon: User },
     { id: "security", label: "Security", icon: ShieldCheck },
     { id: "drive", label: "Cloud & Email Sync", icon: Cloud },
-    { id: "ai", label: "AI Summary", icon: Sparkles },
+    { id: "ai", label: "AI Summary", icon: ScanText },
     { id: "danger", label: "Danger zone", icon: AlertOctagon },
   ] as const;
 
@@ -847,8 +847,8 @@ export function SettingsClient({
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[14rem_minmax(0,1fr)]">
         <aside className="hidden xl:block">
           <nav className="sticky top-20 space-y-1 rounded-xl border border-border-subtle bg-surface p-2.5 shadow-xs">
-            <p className="px-2.5 pb-1.5 pt-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-text-muted">
-              Workspace Settings
+            <p className="px-2.5 pb-1.5 pt-1 font-mono text-[11px] font-medium text-text-muted">
+              Workspace settings
             </p>
             {tabs.map((tab) => {
               const Icon = tab.icon;
@@ -934,7 +934,7 @@ export function SettingsClient({
                       } catch {}
                     }}
                     className={cn(
-                      "group flex flex-col gap-3 rounded-xl border p-3.5 text-left transition-all",
+                      "group flex flex-col gap-3 rounded-xl border p-3.5 text-left transition-[background-color,border-color] duration-150",
                       theme === "light" || (!theme && resolvedTheme === "light")
                         ? "border-brand bg-brand-subtle/35 ring-1 ring-brand/30"
                         : "border-border-subtle bg-surface hover:border-border-strong",
@@ -971,7 +971,7 @@ export function SettingsClient({
                       } catch {}
                     }}
                     className={cn(
-                      "group flex flex-col gap-3 rounded-xl border p-3.5 text-left transition-all",
+                      "group flex flex-col gap-3 rounded-xl border p-3.5 text-left transition-[background-color,border-color] duration-150",
                       theme === "dark"
                         ? "border-brand bg-brand-subtle/35 ring-1 ring-brand/30"
                         : "border-border-subtle bg-surface hover:border-border-strong",
@@ -1013,7 +1013,7 @@ export function SettingsClient({
                       } catch {}
                     }}
                     className={cn(
-                      "group flex flex-col gap-3 rounded-xl border p-3.5 text-left transition-all",
+                      "group flex flex-col gap-3 rounded-xl border p-3.5 text-left transition-[background-color,border-color] duration-150",
                       theme === "system"
                         ? "border-brand bg-brand-subtle/35 ring-1 ring-brand/30"
                         : "border-border-subtle bg-surface hover:border-border-strong",
@@ -1615,7 +1615,7 @@ export function SettingsClient({
               {stats && (
                 <SettingsSection
                   id="ai-summary"
-                  icon={<Sparkles className="h-4 w-4" />}
+                  icon={<ScanText className="h-4 w-4" strokeWidth={1.5} />}
                   title="AI summary"
                   description="Document interpretation coverage and batch actions."
                 >
@@ -1664,7 +1664,7 @@ export function SettingsClient({
                         {processingAi ? (
                           <LoadingSpinner className="w-4 h-4" />
                         ) : (
-                          <Sparkles className="w-4 h-4" />
+                          <ScanText className="w-4 h-4" strokeWidth={1.5} />
                         )}
                         Process all eligible
                       </Button>
@@ -1691,7 +1691,7 @@ export function SettingsClient({
                           {processingAi ? (
                             <LoadingSpinner className="w-4 h-4" />
                           ) : (
-                            <Sparkles className="w-4 h-4" />
+                            <ScanText className="w-4 h-4" strokeWidth={1.5} />
                           )}
                           Process pending AI ({stats.aiQueued + stats.aiProcessing})
                         </Button>
@@ -1704,7 +1704,7 @@ export function SettingsClient({
                         {processingAi ? (
                           <LoadingSpinner className="w-4 h-4" />
                         ) : (
-                          <Sparkles className="w-4 h-4" />
+                          <ScanText className="w-4 h-4" strokeWidth={1.5} />
                         )}
                         Queue unprocessed
                       </Button>
@@ -1865,13 +1865,13 @@ export function SettingsClient({
           onClose={() => setShowAiActivity(false)}
           title="AI Processing History"
           description="Recent document interpretation jobs and their status."
-          icon={<Sparkles className="h-4 w-4" />}
+          icon={<ScanText className="h-4 w-4" strokeWidth={1.5} />}
           size="md"
         >
           <div className="space-y-2">
             {recentAiProcessing.length === 0 ? (
               <EmptyState
-                icon={<Sparkles className="w-10 h-10" />}
+                icon={<ScanText className="w-10 h-10" strokeWidth={1.5} />}
                 title="No AI processing history yet"
               />
             ) : (

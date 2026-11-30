@@ -4,7 +4,7 @@ Schema source of truth: [`prisma/schema.prisma`](file:///d:/GitHub/Vaulty/prisma
 
 ---
 
-## Models by Domain (39 Models, 16 Enums)
+## Models by Domain (41 Models, 20 Enums)
 
 ### 1. Identity, Auth & Preferences
 
@@ -26,8 +26,10 @@ Schema source of truth: [`prisma/schema.prisma`](file:///d:/GitHub/Vaulty/prisma
 
 ### 3. Wealth & Statement Imports
 
-- **`WealthAccount`**: User accounts across 13 `WealthAccountType` variants (`SAVINGS`, `CHECKING`, `CREDIT_CARD`, `INVESTMENT`, `FIXED_DEPOSIT`, `RECURRING_DEPOSIT`, `PROVIDENT_FUND`, `REAL_ESTATE`, `GOLD`, `CRYPTO`, `LOAN`, `INSURANCE`, `OTHER`), 4 `WealthAccountStatus` values (`ACTIVE`, `INACTIVE`, `CLOSED`, `FROZEN`), currency, and balance metadata.
-- **`WealthTransaction`**: Ledger entries categorized by 10 `TransactionType` values (`INCOME`, `EXPENSE`, `TRANSFER`, `INVESTMENT_BUY`, `INVESTMENT_SELL`, `DIVIDEND`, `INTEREST`, `FEE`, `TAX`, `ADJUSTMENT`).
+- **`WealthAccount`**: User accounts across 14 `WealthAccountType` variants (`SAVINGS_ACCOUNT`, `CURRENT_ACCOUNT`, `CREDIT_CARD`, `MUTUAL_FUND`, `STOCK_PORTFOLIO`, `LOAN`, `PPF`, `PF`, `GIFT_CARD`, `VOUCHER` [normalized with `GIFT_CARD`], `FIXED_DEPOSIT`, `RECURRING_DEPOSIT`, `CASH`, `OTHER`), 4 `WealthAccountStatus` values (`ACTIVE`, `INACTIVE`, `CLOSED`, `FROZEN`), currency, balance metadata, `holdingsLastSyncedAt`, loan/fixed-deposit/recurring-deposit terms (`interestRate`, `emiAmount`, `tenureMonths`, `startDate`, `endDate`, `maturityAmount`), and AES-256-GCM encrypted `pin` (`expiryNotifyDaysBefore` defaults to `[7, 0]`).
+- **`WealthTransaction`**: Ledger entries categorized by 12 `TransactionType` values (`DEPOSIT`, `WITHDRAWAL`, `PURCHASE`, `SALE`, `INTEREST`, `DIVIDEND`, `FEE`, `PAYMENT`, `REFUND`, `TRANSFER_IN`, `TRANSFER_OUT`, `ADJUSTMENT`), with optional `units`, `navPrice`, `brokerSource`, and `externalTradeId` (`@@unique([accountId, externalTradeId])`).
+- **`BrokerConnection`**: Per-user encrypted Zerodha / Upstox credentials (`BrokerProvider`, `BrokerAuthMode`, `BrokerConnectionStatus`), token expiry, segment toggles (`syncStocks`, `syncMutualFunds`), and linked `WealthAccount` IDs (`stockAccountId`, `mfAccountId`).
+- **`BrokerHolding`**: Local snapshot of synced equity/mutual fund holdings (`symbol`, `isin`, `exchange`, `instrumentName`, `folio`, `quantity`, `t1Quantity`, `averagePrice`, `lastPrice`, `investedValue`, `currentValue`, `pnl`, `dayChange`, `dayChangePct`).
 - **`PdfPasswordSettings`**: Per-user encrypted personal template configuration (`encryptedConfig`) for client-side PDF statement decryption.
 
 ### 4. Email Connections & Auto-Sync Staging Queues
@@ -62,13 +64,14 @@ Schema source of truth: [`prisma/schema.prisma`](file:///d:/GitHub/Vaulty/prisma
 
 ---
 
-## Enums Summary (16)
+## Enums Summary (20)
 
 | Category           | Enums                                                                                                          |
 | :----------------- | :------------------------------------------------------------------------------------------------------------- |
 | **Storage & Sync** | `StorageProvider`, `StorageConnectionStatus`, `DocumentStorageStatus`, `SyncEventStatus`, `SyncEventOperation` |
 | **AI**             | `AiStatus`, `AiJobStatus`                                                                                      |
 | **Wealth**         | `WealthAccountType`, `WealthAccountStatus`, `TransactionType`                                                  |
+| **Brokers**        | `BrokerProvider`, `BrokerAuthMode`, `BrokerConnectionStatus`, `BrokerAssetClass`                               |
 | **Credentials**    | `CredentialType`                                                                                               |
 | **Email Sync**     | `GmailConnectionStatus`, `EmailTransactionImportStatus`                                                        |
 | **Family**         | `FamilyInvitationStatus`                                                                                       |

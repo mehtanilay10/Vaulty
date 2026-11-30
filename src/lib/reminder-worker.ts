@@ -1,3 +1,4 @@
+import type { WealthAccountType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
 import { sendEmail } from "@/lib/email";
@@ -5,6 +6,13 @@ import { sendPushToUser } from "@/lib/web-push";
 import { getAppBaseUrl } from "@/lib/url";
 import { escapeHtml } from "@/lib/utils";
 import { ONE_DAY_MS as DAY_MS, REMINDER_OFFSETS } from "@/lib/constants";
+import {
+  DEFAULT_EXPIRY_NOTIFY_DAYS,
+  DEFAULT_PAYMENT_NOTIFY_DAYS,
+  MATURITY_END_DATE_TYPES,
+  PAYMENT_DUE_ACCOUNT_TYPES,
+  getEffectiveAccountExpiryDate,
+} from "@/lib/wealth";
 
 function startOfUtcDay(date: Date) {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
@@ -122,7 +130,14 @@ export async function processReminderNotifications(now = new Date()) {
         status: "ACTIVE",
         OR: [
           { expiryDate: { not: null, lte: endOfWindow } },
-          { type: "CREDIT_CARD", dueDate: { not: null } },
+          {
+            type: { in: [...MATURITY_END_DATE_TYPES] as WealthAccountType[] },
+            endDate: { not: null, lte: endOfWindow },
+          },
+          {
+            type: { in: [...PAYMENT_DUE_ACCOUNT_TYPES] as WealthAccountType[] },
+            dueDate: { not: null },
+          },
         ],
       },
       select: {
@@ -131,6 +146,7 @@ export async function processReminderNotifications(now = new Date()) {
         name: true,
         type: true,
         dueDate: true,
+        endDate: true,
         expiryDate: true,
         paymentNotifyDaysBefore: true,
         expiryNotifyDaysBefore: true,
@@ -213,29 +229,34 @@ export async function processReminderNotifications(now = new Date()) {
   for (const account of accounts) {
     const user = userById.get(account.ownerId);
     if (!user) continue;
-    if (account.expiryDate) {
-      const days = daysBetween(today, account.expiryDate);
+    const effectiveExpiryRaw = getEffectiveAccountExpiryDate(account);
+    const effectiveExpiry = effectiveExpiryRaw ? new Date(effectiveExpiryRaw) : null;
+    if (effectiveExpiry && !Number.isNaN(effectiveExpiry.getTime())) {
+      const days = daysBetween(today, effectiveExpiry);
       const expiryNotifyDays = Array.isArray(account.expiryNotifyDaysBefore)
         ? account.expiryNotifyDaysBefore
-        : REMINDER_OFFSETS;
+        : [...DEFAULT_EXPIRY_NOTIFY_DAYS];
       if (expiryNotifyDays.includes(days)) {
+        const isMaturity = MATURITY_END_DATE_TYPES.includes(account.type);
         const sent = await deliver({
           userId: user.id,
           email: user.email,
           emailEnabled: user.reminderEmailsEnabled,
           inAppEnabled: user.reminderInAppEnabled,
           pushEnabled: user.pushNotificationsEnabled,
-          key: `wealth-expiry:${account.id}:${account.expiryDate.toISOString().slice(0, 10)}:${days}`,
-          title: "Account or policy expiry approaching",
+          key: `wealth-expiry:${account.id}:${effectiveExpiry.toISOString().slice(0, 10)}:${days}`,
+          title: isMaturity
+            ? "Account maturity approaching"
+            : "Account or policy expiry approaching",
           message: dueMessage(account.name, days),
-          actionUrl: "/wealth",
+          actionUrl: `/wealth/accounts/${account.id}`,
           metadata: { accountId: account.id, daysUntil: days },
         });
         if (sent) created++;
       }
     }
     if (
-      account.type === "CREDIT_CARD" &&
+      PAYMENT_DUE_ACCOUNT_TYPES.includes(account.type) &&
       typeof account.dueDate === "number" &&
       account.dueDate >= 1 &&
       account.dueDate <= 31
@@ -257,8 +278,9 @@ export async function processReminderNotifications(now = new Date()) {
       const days = daysBetween(today, nextDue);
       const paymentNotifyDays = Array.isArray(account.paymentNotifyDaysBefore)
         ? account.paymentNotifyDaysBefore
-        : [7, 3, 1, 0];
+        : [...DEFAULT_PAYMENT_NOTIFY_DAYS];
       if (paymentNotifyDays.includes(days)) {
+        const isLoan = account.type === "LOAN";
         const sent = await deliver({
           userId: user.id,
           email: user.email,
@@ -266,9 +288,15 @@ export async function processReminderNotifications(now = new Date()) {
           inAppEnabled: user.reminderInAppEnabled,
           pushEnabled: user.pushNotificationsEnabled,
           key: `wealth-payment:${account.id}:${nextDue.toISOString().slice(0, 10)}:${days}`,
-          title: days === 0 ? "Credit card payment due today" : "Credit card payment coming up",
-          message: dueMessage(`${account.name} payment`, days),
-          actionUrl: "/wealth",
+          title: isLoan
+            ? days === 0
+              ? "Loan EMI due today"
+              : "Loan EMI coming up"
+            : days === 0
+              ? "Credit card payment due today"
+              : "Credit card payment coming up",
+          message: dueMessage(isLoan ? `${account.name} EMI` : `${account.name} payment`, days),
+          actionUrl: `/wealth/accounts/${account.id}`,
           metadata: { accountId: account.id, dueAt: nextDue.toISOString(), daysUntil: days },
         });
         if (sent) created++;

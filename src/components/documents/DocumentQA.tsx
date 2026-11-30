@@ -5,7 +5,6 @@ import { csrfHeaders } from "@/lib/csrf-client";
 import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
 import {
-  Sparkles,
   Send,
   Bot,
   Copy,
@@ -153,7 +152,7 @@ export function DocumentQA({
         isFolder ? (
           <Folder className="h-5 w-5 text-brand" />
         ) : (
-          <Sparkles className="h-5 w-5 text-brand" />
+          <Bot className="h-5 w-5 text-brand" strokeWidth={1.5} />
         )
       }
       size={isMaximized ? "full" : "xl"}
@@ -242,7 +241,7 @@ export function DocumentQA({
               </p>
             </div>
             <div className="w-full max-w-xl pt-2">
-              <span className="block text-[11px] font-semibold text-text-muted text-left uppercase tracking-wider mb-2.5">
+              <span className="block text-xs font-medium text-text-muted text-left mb-2.5">
                 Suggested prompts
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -250,7 +249,7 @@ export function DocumentQA({
                   <button
                     key={i}
                     onClick={() => handleSend(prompt)}
-                    className="text-left px-3.5 py-2.5 rounded-xl border border-border-subtle bg-surface-muted/50 hover:bg-surface-muted text-xs text-text-secondary hover:text-text-primary transition-all flex items-center justify-between group"
+                    className="text-left px-3.5 py-2.5 rounded-xl border border-border-subtle bg-surface-muted/50 hover:bg-surface-muted text-xs text-text-secondary hover:text-text-primary transition-colors flex items-center justify-between group"
                   >
                     <span className="line-clamp-2 pr-1">{prompt}</span>
                     <Send className="w-3.5 h-3.5 text-text-muted shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -306,8 +305,8 @@ export function DocumentQA({
 
         {loading && (
           <div className="flex gap-3 justify-start">
-            <div className="h-8 w-8 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0 mt-0.5 animate-pulse">
-              <Bot className="h-4.5 w-4.5" />
+            <div className="h-8 w-8 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0 mt-0.5">
+              <Bot className="h-4.5 w-4.5" strokeWidth={1.5} />
             </div>
             <div className="bg-surface-muted border border-border-subtle rounded-2xl rounded-bl-sm px-4 py-3 text-xs sm:text-sm text-text-muted flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin text-brand" />

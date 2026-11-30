@@ -68,9 +68,7 @@ function ShareFrame({ children }: { children: React.ReactNode }) {
               <span className="text-[17px] font-semibold tracking-tight text-text-primary">
                 Vaulty
               </span>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-brand">
-                Secure document share
-              </span>
+              <span className="text-[11px] font-medium text-brand">Secure document share</span>
             </div>
           </Link>
 
@@ -261,9 +259,7 @@ export function ShareClient({ token }: { token: string }) {
               <FileText className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">
-                Encrypted Share Record
-              </p>
+              <p className="font-mono text-[11px] text-text-muted">Encrypted share record</p>
               <h1 className="mt-0.5 truncate text-[1.4rem] font-semibold leading-tight tracking-tight text-text-primary">
                 {document.name}
               </h1>

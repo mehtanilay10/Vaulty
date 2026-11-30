@@ -314,9 +314,9 @@ export function AppLockScreen() {
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-brand/20 bg-brand text-white shadow-fluent-4">
               <Lock className="h-5 w-5" />
             </div>
-            <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-brand">
+            <div className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-brand">
               <VaultLogo size={14} className="text-brand" />
-              Vaulty Security Gate
+              Vaulty security gate
             </div>
             <h1 className="mt-1.5 text-[1.25rem] font-semibold tracking-tight text-text-primary">
               {isFirstSetup ? "Setup App Lock" : "Vaulty Locked"}
@@ -514,10 +514,8 @@ export function AppLockScreen() {
                     return (
                       <div
                         key={i}
-                        className={`h-3.5 w-3.5 rounded-full border-2 transition-all ${
-                          filled
-                            ? "scale-110 border-brand bg-brand"
-                            : "border-border bg-surface-muted"
+                        className={`h-3.5 w-3.5 rounded-full border-2 transition-colors ${
+                          filled ? "border-brand bg-brand" : "border-border bg-surface-muted"
                         }`}
                       />
                     );
@@ -563,7 +561,7 @@ export function AppLockScreen() {
                         }
                         className={`flex h-13 items-center justify-center rounded-lg border font-mono text-lg font-semibold tabular-nums transition-colors active:scale-[0.97] ${
                           isAction
-                            ? "border-transparent bg-transparent text-xs uppercase tracking-wider text-text-muted hover:bg-surface-muted hover:text-text-secondary"
+                            ? "border-transparent bg-transparent text-xs text-text-muted hover:bg-surface-muted hover:text-text-secondary"
                             : "border-border-subtle bg-surface text-text-primary shadow-fluent-2 hover:border-border hover:bg-surface-muted"
                         }`}
                       >

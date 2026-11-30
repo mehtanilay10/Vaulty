@@ -9,10 +9,13 @@ import { ArrowUpRight, ArrowDownRight, Receipt, Pencil, Trash2 } from "lucide-re
 
 interface TransactionListProps {
   transactions: WealthTransactionDTO[];
+  accountType?: string;
   showAccount?: boolean;
   onEdit?: (transaction: WealthTransactionDTO) => void;
   onDelete?: (transaction: WealthTransactionDTO) => void;
 }
+
+const INVESTMENT_ACCOUNT_TYPES = new Set(["STOCK_PORTFOLIO", "MUTUAL_FUND"]);
 
 const transactionTypeStyles: Record<string, string> = {
   DEPOSIT: "border-success/20 bg-success-subtle text-success",
@@ -30,18 +33,33 @@ const transactionTypeStyles: Record<string, string> = {
 };
 
 const positiveTypes = ["DEPOSIT", "SALE", "INTEREST", "DIVIDEND", "REFUND", "TRANSFER_IN"];
+const investmentPositiveTypes = [
+  "DEPOSIT",
+  "PURCHASE",
+  "INTEREST",
+  "DIVIDEND",
+  "REFUND",
+  "TRANSFER_IN",
+];
 
 export function TransactionList({
   transactions,
+  accountType,
   showAccount = false,
   onEdit,
   onDelete,
 }: TransactionListProps) {
+  const isInvestmentAccount = (transaction: WealthTransactionDTO) => {
+    const resolved = accountType ?? transaction.account?.type;
+    return Boolean(resolved && INVESTMENT_ACCOUNT_TYPES.has(resolved));
+  };
+
   const isPositive = (transaction: WealthTransactionDTO) => {
     if (transaction.type === "ADJUSTMENT") {
       return Number(transaction.amount) >= 0;
     }
-    return positiveTypes.includes(transaction.type);
+    const list = isInvestmentAccount(transaction) ? investmentPositiveTypes : positiveTypes;
+    return list.includes(transaction.type);
   };
 
   if (transactions.length === 0) {
@@ -64,9 +82,14 @@ export function TransactionList({
     <Card className="overflow-hidden p-0">
       <div className="divide-y divide-border-subtle">
         {transactions.map((transaction) => {
+          const investment = isInvestmentAccount(transaction);
           const positive = isPositive(transaction);
           const toneStyle =
-            transactionTypeStyles[transaction.type] || transactionTypeStyles.ADJUSTMENT;
+            investment && transaction.type === "PURCHASE"
+              ? "border-success/20 bg-success-subtle text-success"
+              : investment && transaction.type === "SALE"
+                ? "border-danger/20 bg-danger-subtle text-danger"
+                : transactionTypeStyles[transaction.type] || transactionTypeStyles.ADJUSTMENT;
           const amount = Math.abs(Number(transaction.amount));
 
           return (
@@ -102,6 +125,17 @@ export function TransactionList({
                     ) : null}
                     {new Date(transaction.date).toLocaleDateString()} ·{" "}
                     {transaction.type.replace(/_/g, " ")}
+                    {transaction.units !== null &&
+                    transaction.units !== undefined &&
+                    Number(transaction.units) > 0
+                      ? ` · ${Number(transaction.units).toLocaleString("en-IN", { maximumFractionDigits: 4 })} units${
+                          transaction.navPrice !== null &&
+                          transaction.navPrice !== undefined &&
+                          Number(transaction.navPrice) > 0
+                            ? ` @ ${formatCurrency(transaction.navPrice, transaction.currency, 2)}`
+                            : ""
+                        }`
+                      : ""}
                   </p>
                 </div>
               </div>

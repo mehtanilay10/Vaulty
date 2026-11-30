@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { csrfHeaders } from "@/lib/csrf-client";
-import { AlertCircle, Check, Info, Tags, Wallet, X } from "lucide-react";
+import { AlertCircle, Check, Eye, EyeOff, Info, Tags, Wallet, X } from "lucide-react";
 import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -11,7 +11,15 @@ import { Label } from "@/components/ui/Label";
 import { Textarea } from "@/components/ui/Textarea";
 import { Alert } from "@/components/ui/Alert";
 import { MultiSelectPills, type MultiSelectOption } from "@/components/ui/MultiSelectPills";
-import { CURRENCY_OPTIONS } from "@/lib/wealth";
+import {
+  CURRENCY_OPTIONS,
+  DEFAULT_EXPIRY_NOTIFY_DAYS,
+  DEFAULT_PAYMENT_NOTIFY_DAYS,
+  GIFT_CARD_ACCOUNT_TYPES,
+  MATURITY_END_DATE_TYPES,
+  isValidVoucherPin,
+  normalizeWealthAccountType,
+} from "@/lib/wealth";
 import type { WealthAccountDTO } from "@/types";
 
 const PAYMENT_REMINDER_OPTIONS: MultiSelectOption[] = [
@@ -50,8 +58,7 @@ const ACCOUNT_TYPES = [
   ["LOAN", "Loan"],
   ["PPF", "PPF"],
   ["PF", "PF"],
-  ["GIFT_CARD", "Gift Card"],
-  ["VOUCHER", "Voucher"],
+  ["GIFT_CARD", "Gift Card / Voucher"],
   ["FIXED_DEPOSIT", "Fixed Deposit"],
   ["RECURRING_DEPOSIT", "Recurring Deposit"],
   ["CASH", "Cash"],
@@ -67,6 +74,7 @@ const ACCOUNT_STATUSES = [
 
 const INVESTMENT_TYPES = ["MUTUAL_FUND", "STOCK_PORTFOLIO"];
 const BANK_TYPES = ["SAVINGS_ACCOUNT", "CURRENT_ACCOUNT"];
+const NO_EXPIRY_TYPES = ["SAVINGS_ACCOUNT", "CURRENT_ACCOUNT", "CASH"];
 
 interface AccountFormState {
   name: string;
@@ -90,7 +98,9 @@ interface AccountFormState {
   tenureMonths: string;
   startDate: string;
   endDate: string;
+  maturityAmount: string;
   expiryDate: string;
+  pin: string;
   notes: string;
   tags: string[];
   paymentNotifyDaysBefore: number[];
@@ -119,11 +129,13 @@ const EMPTY_FORM: AccountFormState = {
   tenureMonths: "",
   startDate: "",
   endDate: "",
+  maturityAmount: "",
   expiryDate: "",
+  pin: "",
   notes: "",
   tags: [],
-  paymentNotifyDaysBefore: [7, 3, 1, 0],
-  expiryNotifyDaysBefore: [30, 7, 1, 0],
+  paymentNotifyDaysBefore: [...DEFAULT_PAYMENT_NOTIFY_DAYS],
+  expiryNotifyDaysBefore: [...DEFAULT_EXPIRY_NOTIFY_DAYS],
 };
 
 function toInputValue(value: unknown): string {
@@ -139,15 +151,14 @@ function toDateInputValue(value: unknown): string {
 
 function parseDaysArray(val: unknown, fallback: number[]): number[] {
   if (Array.isArray(val)) {
-    const nums = val.map(Number).filter((n) => Number.isInteger(n) && n >= 0);
-    return nums.length > 0 ? nums : fallback;
+    return val.map(Number).filter((n) => Number.isInteger(n) && n >= 0);
   }
   if (typeof val === "string") {
-    const nums = val
+    if (!val.trim()) return [];
+    return val
       .split(",")
       .map((s) => parseInt(s.trim(), 10))
       .filter((n) => Number.isInteger(n) && n >= 0);
-    return nums.length > 0 ? nums : fallback;
   }
   return fallback;
 }
@@ -170,7 +181,7 @@ function buildForm(account?: Partial<WealthAccountDTO>): AccountFormState {
 
   return {
     name: toInputValue(account.name),
-    type: toInputValue(account.type) || "SAVINGS_ACCOUNT",
+    type: normalizeWealthAccountType(toInputValue(account.type) || "SAVINGS_ACCOUNT"),
     status: toInputValue(account.status) || "ACTIVE",
     currentBalance: toInputValue(account.currentBalance),
     currency: toInputValue(account.currency) || "INR",
@@ -190,11 +201,17 @@ function buildForm(account?: Partial<WealthAccountDTO>): AccountFormState {
     tenureMonths: toInputValue(account.tenureMonths),
     startDate: toDateInputValue(account.startDate),
     endDate: toDateInputValue(account.endDate),
+    maturityAmount: toInputValue(account.maturityAmount),
     expiryDate: toDateInputValue(account.expiryDate),
+    pin: toInputValue(account.pin),
     notes: toInputValue(account.notes),
     tags: parseTagsArray(account.tags),
-    paymentNotifyDaysBefore: parseDaysArray(account.paymentNotifyDaysBefore, [7, 3, 1, 0]),
-    expiryNotifyDaysBefore: parseDaysArray(account.expiryNotifyDaysBefore, [30, 7, 1, 0]),
+    paymentNotifyDaysBefore: parseDaysArray(account.paymentNotifyDaysBefore, [
+      ...DEFAULT_PAYMENT_NOTIFY_DAYS,
+    ]),
+    expiryNotifyDaysBefore: parseDaysArray(account.expiryNotifyDaysBefore, [
+      ...DEFAULT_EXPIRY_NOTIFY_DAYS,
+    ]),
   };
 }
 
@@ -252,6 +269,8 @@ export function AccountFormModal({
   const [form, setForm] = useState<AccountFormState>(() => buildForm(account || undefined));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showPin, setShowPin] = useState(false);
+  const [pinDirty, setPinDirty] = useState(false);
 
   const update = <K extends keyof AccountFormState>(field: K, value: AccountFormState[K]) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -260,8 +279,20 @@ export function AccountFormModal({
   const isEditing = Boolean(account?.id);
   const isCreditCard = form.type === "CREDIT_CARD";
   const isLoan = form.type === "LOAN";
+  const isFixedDeposit = form.type === "FIXED_DEPOSIT";
+  const isRecurringDeposit = form.type === "RECURRING_DEPOSIT";
+  const isPf = form.type === "PF";
+  const isGiftCard = GIFT_CARD_ACCOUNT_TYPES.includes(form.type);
   const isInvestment = INVESTMENT_TYPES.includes(form.type);
   const isBank = BANK_TYPES.includes(form.type);
+  const hasPaymentDue = isCreditCard || isLoan;
+  const hasMaturityEndDate = MATURITY_END_DATE_TYPES.includes(form.type);
+  const hasExpiryDate =
+    !isBank && !isLoan && !hasMaturityEndDate && !NO_EXPIRY_TYPES.includes(form.type);
+  const hasExpiryOrMaturityReminders = hasExpiryDate || hasMaturityEndDate;
+  const hasAccountNumber =
+    isBank || isCreditCard || isLoan || hasMaturityEndDate || isPf || isGiftCard;
+  const hasBranchName = isBank || isCreditCard || isLoan || hasMaturityEndDate;
   const currencySymbol = getCurrencySymbol(form.currency);
   const currencyOptions = CURRENCY_OPTIONS.some((option) => option.code === form.currency)
     ? CURRENCY_OPTIONS
@@ -275,16 +306,33 @@ export function AccountFormModal({
       return;
     }
 
+    if (form.startDate && form.endDate && form.endDate < form.startDate) {
+      setError("End date cannot be earlier than start date.");
+      return;
+    }
+
+    if (isGiftCard && form.pin.trim() && !isValidVoucherPin(form.pin)) {
+      setError(
+        "PIN must be between 4 and 32 characters (letters, numbers, hyphens, or underscores).",
+      );
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
     try {
+      const payload: Partial<AccountFormState> = { ...form };
+      if (!isGiftCard || (isEditing && account?.pin === undefined && !pinDirty)) {
+        delete payload.pin;
+      }
+
       const res = await fetch(
         isEditing ? `/api/wealth/accounts/${account?.id}` : "/api/wealth/accounts",
         {
           method: isEditing ? "PATCH" : "POST",
           headers: csrfHeaders({ "Content-Type": "application/json" }),
-          body: JSON.stringify(form),
+          body: JSON.stringify(payload),
         },
       );
 
@@ -422,7 +470,9 @@ export function AccountFormModal({
               <p className="mt-1.5 text-xs text-text-muted">
                 {isCreditCard || isLoan
                   ? "Enter the amount owed as a positive number."
-                  : "Enter the current available balance."}
+                  : isFixedDeposit
+                    ? "Enter the deposit principal / current balance."
+                    : "Enter the current available balance."}
               </p>
             </div>
           </div>
@@ -459,28 +509,34 @@ export function AccountFormModal({
               />
             </div>
 
-            {(isBank || isCreditCard || isLoan) && (
-              <>
-                <div>
-                  <Label className="mb-1.5 block">Account Number</Label>
-                  <Input
-                    value={form.accountNumber}
-                    onChange={(event) => update("accountNumber", event.target.value)}
-                    placeholder="Optional"
-                    className="h-10"
-                  />
-                </div>
+            {hasAccountNumber && (
+              <div>
+                <Label className="mb-1.5 block">
+                  {isPf
+                    ? "Account Number / UAN"
+                    : isGiftCard
+                      ? "Card / Code Number"
+                      : "Account Number"}
+                </Label>
+                <Input
+                  value={form.accountNumber}
+                  onChange={(event) => update("accountNumber", event.target.value)}
+                  placeholder="Optional"
+                  className="h-10"
+                />
+              </div>
+            )}
 
-                <div>
-                  <Label className="mb-1.5 block">Branch Name</Label>
-                  <Input
-                    value={form.branchName}
-                    onChange={(event) => update("branchName", event.target.value)}
-                    placeholder="Optional"
-                    className="h-10"
-                  />
-                </div>
-              </>
+            {hasBranchName && (
+              <div>
+                <Label className="mb-1.5 block">Branch Name</Label>
+                <Input
+                  value={form.branchName}
+                  onChange={(event) => update("branchName", event.target.value)}
+                  placeholder="Optional"
+                  className="h-10"
+                />
+              </div>
             )}
 
             {isCreditCard && (
@@ -553,32 +609,27 @@ export function AccountFormModal({
             )}
 
             {isLoan && (
+              <div>
+                <Label className="mb-1.5 block">Loan Type</Label>
+                <Input
+                  value={form.loanType}
+                  onChange={(event) => update("loanType", event.target.value)}
+                  placeholder="e.g. Home loan"
+                  className="h-10"
+                />
+              </div>
+            )}
+
+            {(isLoan || isRecurringDeposit) && (
               <>
                 <div>
-                  <Label className="mb-1.5 block">Loan Type</Label>
-                  <Input
-                    value={form.loanType}
-                    onChange={(event) => update("loanType", event.target.value)}
-                    placeholder="e.g. Home loan"
-                    className="h-10"
-                  />
-                </div>
-                <div>
-                  <Label className="mb-1.5 block">Interest Rate (%)</Label>
+                  <Label className="mb-1.5 block">
+                    {isRecurringDeposit ? "Monthly Installment" : "EMI Amount"}
+                  </Label>
                   <Input
                     type="number"
                     step="0.01"
-                    value={form.interestRate}
-                    onChange={(event) => update("interestRate", event.target.value)}
-                    placeholder="e.g. 8.5"
-                    className="h-10"
-                  />
-                </div>
-                <div>
-                  <Label className="mb-1.5 block">EMI Amount</Label>
-                  <Input
-                    type="number"
-                    step="0.01"
+                    min={0}
                     value={form.emiAmount}
                     onChange={(event) => update("emiAmount", event.target.value)}
                     placeholder="0.00"
@@ -592,7 +643,40 @@ export function AccountFormModal({
                     min={0}
                     value={form.tenureMonths}
                     onChange={(event) => update("tenureMonths", event.target.value)}
-                    placeholder="e.g. 240"
+                    placeholder={isRecurringDeposit ? "e.g. 24" : "e.g. 240"}
+                    className="h-10"
+                  />
+                </div>
+              </>
+            )}
+
+            {isLoan && (
+              <div>
+                <Label className="mb-1.5 block">EMI Due Day</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={31}
+                  value={form.dueDate}
+                  onChange={(event) => update("dueDate", event.target.value)}
+                  placeholder="e.g. 5"
+                  className="h-10"
+                />
+              </div>
+            )}
+
+            {(isLoan || hasMaturityEndDate) && (
+              <>
+                <div>
+                  <Label className="mb-1.5 block">Interest Rate (%)</Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min={0}
+                    max={100}
+                    value={form.interestRate}
+                    onChange={(event) => update("interestRate", event.target.value)}
+                    placeholder="e.g. 7.5"
                     className="h-10"
                   />
                 </div>
@@ -617,7 +701,53 @@ export function AccountFormModal({
               </>
             )}
 
-            {!isBank && (
+            {(isFixedDeposit || isRecurringDeposit) && (
+              <div>
+                <Label className="mb-1.5 block">Maturity Amount</Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  min={0}
+                  value={form.maturityAmount}
+                  onChange={(event) => update("maturityAmount", event.target.value)}
+                  placeholder="0.00"
+                  className="h-10"
+                />
+              </div>
+            )}
+
+            {isGiftCard && (
+              <div>
+                <Label className="mb-1.5 block">PIN (Optional)</Label>
+                <div className="relative">
+                  <Input
+                    type={showPin ? "text" : "password"}
+                    value={form.pin}
+                    onChange={(event) => {
+                      setPinDirty(true);
+                      update("pin", event.target.value);
+                    }}
+                    autoComplete="off"
+                    placeholder={
+                      isEditing && account?.pin === undefined && !pinDirty
+                        ? "Leave blank to keep existing PIN"
+                        : "e.g. 123456"
+                    }
+                    className="h-10 pr-10 font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPin((prev) => !prev)}
+                    className="absolute inset-y-0 right-2 flex items-center rounded p-1 text-text-muted transition-colors hover:text-text-primary"
+                    aria-label={showPin ? "Hide PIN" : "Show PIN"}
+                  >
+                    {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {hasExpiryDate && (
               <div>
                 <Label className="mb-1.5 block">Expiry Date</Label>
                 <Input
@@ -631,14 +761,14 @@ export function AccountFormModal({
           </div>
         </FieldSection>
 
-        {(isCreditCard || !isBank) && (
+        {(hasPaymentDue || hasExpiryOrMaturityReminders) && (
           <FieldSection
             icon={<Info className="h-4 w-4" />}
             title="Reminder notifications"
             description="Customize when you receive notifications for this account."
           >
             <div className="space-y-4">
-              {isCreditCard && (
+              {hasPaymentDue && (
                 <div>
                   <Label className="mb-1.5 block">Payment Reminder Schedule</Label>
                   <MultiSelectPills
@@ -654,9 +784,11 @@ export function AccountFormModal({
                   </p>
                 </div>
               )}
-              {!isBank && (
+              {hasExpiryOrMaturityReminders && (
                 <div>
-                  <Label className="mb-1.5 block">Expiry Reminder Schedule</Label>
+                  <Label className="mb-1.5 block">
+                    {hasMaturityEndDate ? "Maturity Reminder Schedule" : "Expiry Reminder Schedule"}
+                  </Label>
                   <MultiSelectPills
                     options={EXPIRY_REMINDER_OPTIONS}
                     value={form.expiryNotifyDaysBefore}
@@ -665,7 +797,9 @@ export function AccountFormModal({
                     badgeClassName="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20"
                   />
                   <p className="mt-1.5 text-xs text-text-muted">
-                    Choose when to be notified before account expiry.
+                    {hasMaturityEndDate
+                      ? "Choose when to be notified before the account end date."
+                      : "Choose when to be notified before account expiry."}
                   </p>
                 </div>
               )}

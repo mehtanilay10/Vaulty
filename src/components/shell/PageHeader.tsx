@@ -46,6 +46,11 @@ const STATIC_CRUMBS: Record<string, Crumb[]> = {
     { label: "Wealth", href: "/wealth" },
     { label: "Accounts" },
   ],
+  "/wealth/brokers": [
+    { label: "Dashboard", href: "/dashboard" },
+    { label: "Wealth", href: "/wealth" },
+    { label: "Brokers" },
+  ],
   "/wealth/statements/import": [
     { label: "Dashboard", href: "/dashboard" },
     { label: "Wealth", href: "/wealth" },

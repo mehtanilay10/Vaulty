@@ -10,9 +10,9 @@ Authenticated navigation (`src/components/shell/Sidebar.tsx`) is ordered intenti
 
 ### Your Space
 
-1. **Dashboard** (`/dashboard`) — 3-column desktop bento overview (`lg:grid-cols-3`, `md:grid-cols-2`, `grid-cols-1`) presenting Documents, Wealth, Credentials (including 2FA authenticator count and `Manage credentials` CTA), and Reminders in sidebar module order.
+1. **Dashboard** (`/dashboard`) — Clean `Overview` header (without a top `CommandBar` toolbar), setup checklist card while onboarding tasks remain, and 3-column desktop bento overview (`lg:grid-cols-3`, `md:grid-cols-2`, `grid-cols-1`) presenting Documents, Wealth, Credentials (including 2FA authenticator count and `Manage credentials` CTA), and Reminders with per-module icon colors.
 2. **Documents** (`/documents`, `/documents/library`, `/documents/[documentId]`, `/folders`, `/folders/[folderId]`) — Google Drive-backed file library, hierarchical folders, AI summaries & Q&A, expiry dates, direct sharing, and camera multi-page scanning.
-3. **Wealth** (`/wealth`, `/wealth/accounts`, `/wealth/accounts/[accountId]`, `/wealth/transactions`, `/wealth/statements/import`) — Multi-currency net worth tracking, 13 account types, transaction ledgers, account merging, and local password-decrypted PDF/CSV/Excel statement parsing.
+3. **Wealth** (`/wealth`, `/wealth/accounts`, `/wealth/accounts/[accountId]`, `/wealth/brokers`, `/wealth/transactions`, `/wealth/statements/import`) — Multi-currency net worth tracking across 16 currencies and 14 account types, asymmetric Assets donut + compact Liabilities breakdown, Zerodha/Upstox broker integrations, tabbed Holdings breakdown & Transactions on investment accounts (`STOCK_PORTFOLIO`, `MUTUAL_FUND`), inline `Import statement` actions, account merging, and local password-decrypted PDF/CSV/Excel statement parsing.
 4. **Credentials** (`/credentials`, `/credentials/account`, `/credentials/bank`) — Zero-knowledge password manager for apps (with 2FA TOTP authenticator & QR scanning) and banking credentials (NetBanking password, ATM PIN, UPI PIN, Mobile App PIN, Transaction PIN).
 5. **Reminders** (`/reminders`, `/reminders/calendar-view`) — Scheduled reminders with categories, recurrence rules (`NONE`, `DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`), custom advance offsets, list & calendar views, email + web push delivery.
 6. **Notes** (`/notes`) — Tri-mode notes workspace (Markdown/Rich TipTap notes, checklist/todos, image attachments), pinning, archiving, and color tagging.
@@ -25,9 +25,9 @@ Authenticated navigation (`src/components/shell/Sidebar.tsx`) is ordered intenti
 
 ### Additional App & Public Routes
 
-- **Search** (`/search`) + Global Command Palette (`Cmd/Ctrl + K` via `CommandPalette.tsx` hitting `/api/search/omni`)
+- **Search** (`/search`) + Global Command Palette (`Cmd/Ctrl + K` via `CommandPalette.tsx` hitting `/api/search/omni`; default Quick Navigation displays page entries using matching sidebar module icons & colors across Dashboard, Documents, Wealth, Credentials, Reminders, Notes, AI Chat, Email Sync, Family, and Settings)
 - **Shared With Me** (`/shared`) + Tokenized public share links (`/share/[token]`)
-- **Notifications** (`/notifications`) + Navbar `NotificationsBell`
+- **Notifications** (`/notifications`) + Navbar `NotificationsBell` + Profile dropdown (`Account settings`, `Keyboard shortcuts`, mobile `PWAInstallButton` `variant="menuitem"`, `Sign out`)
 - **Settings** (`/settings`) — Master password management, offline recovery setup, cross-device App Lock PIN, reusable PDF statement password patterns, inbound email alias configuration, audit logs, ZIP takeout export, Drive cleanup, session revocation, and account deletion
 - **Public & Auth Surfaces**: Landing page (`/`), Auth pages (`/auth/signin`, `/auth/signout`, `/auth/verify-request`, `/auth/reset-password`), Offline fallback (`/offline`)
 
@@ -50,8 +50,9 @@ Authenticated navigation (`src/components/shell/Sidebar.tsx`) is ordered intenti
 
 ### 3. Wealth & Local Statement Decryption
 
-- **Multi-Currency Portfolios**: Supports 8 currencies (`INR`, `USD`, `EUR`, `GBP`, `AED`, `CAD`, `AUD`, `SGD`), 13 account types (asset & liability split distinguishing `CREDIT_CARD` and `LOAN`), manual transactions, balance tracking, and duplicate account merging (`/api/wealth/accounts/[id]/merge`).
-- **Statement Parser & PDF Unlocking**: Statements uploaded to `/api/wealth/statements/parse` are parsed (CSV/Excel/PDF, with Gemini fallback via `src/lib/statement-parser.ts`). Password-protected bank PDFs can be unlocked locally in the browser using `pdfjs-dist` against user-configured `PdfPasswordSettings` personal templates (`firstName`, `lastName`, `mobile`, `dateOfBirth`, `pan` via `src/lib/pdf-passwords.ts`) before transmitting extracted content.
+- **Multi-Currency Portfolios**: Supports 16 currencies (`INR`, `USD`, `EUR`, `GBP`, `AED`, `SGD`, `AUD`, `CAD`, `CHF`, `JPY`, `CNY`, `SAR`, `QAR`, `KWD`, `NZD`, `HKD`), 14 `WealthAccountType` variants (asset & liability split distinguishing `CREDIT_CARD` and `LOAN`), manual transactions, balance tracking, and duplicate account merging (`/api/wealth/accounts/[id]/merge`).
+- **Statement Parser & PDF Unlocking**: Statements uploaded to `/api/wealth/statements/parse` are parsed (CSV/Excel/PDF, with Gemini fallback via `src/lib/statement-parser.ts`) from both `/wealth/statements/import` and the `Import statement` action inside `/wealth/accounts/[accountId]`. Password-protected bank PDFs can be unlocked locally in the browser using `pdfjs-dist` against user-configured `PdfPasswordSettings` personal templates (`firstName`, `lastName`, `mobile`, `dateOfBirth`, `pan` via `src/lib/pdf-passwords.ts`) before transmitting extracted content.
+- **Broker Integrations (Zerodha & Upstox)**: Dedicated `BrokerIntegrationBlade` (and `/wealth/brokers`) lets users configure Zerodha Kite Connect v3 and/or Upstox API v2 using their own encrypted credentials against `.env`-configured API base URLs, sync Equity and Mutual Fund holdings (`BrokerHolding`) and trades (`WealthTransaction` with deterministic `externalTradeId` deduplication and `PURCHASE` invested styling), view accurate P&L on mutual funds and stocks inside tabbed `Holdings breakdown` & `Transactions` views, backfill historical Zerodha Console / Coin / Upstox tradebook CSVs, and automate morning/EOD refreshes via `/api/cron/broker-sync`.
 
 ### 4. Email Auto-Sync & Inbound Alias
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Trash2, AlertTriangle, Check, Sparkles, RefreshCw, X } from "lucide-react";
+import { Trash2, AlertTriangle, Check, ScanText, RefreshCw, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
@@ -255,9 +255,9 @@ export function DocumentPropertiesModal({
         {isOwner && (
           <Card>
             <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2 text-brand font-semibold text-xs">
-                <Sparkles className="w-4 h-4" />
-                <span>Gemini AI Processing</span>
+              <div className="flex items-center gap-2 text-brand font-medium text-xs">
+                <ScanText className="w-4 h-4" strokeWidth={1.5} />
+                <span>Gemini AI processing</span>
               </div>
               <Badge variant="info" className="text-[10px]">
                 {document.aiProcessing?.status || "NOT_REQUESTED"}

@@ -38,7 +38,7 @@ import remarkGfm from "remark-gfm";
 import {
   FileText,
   Download,
-  Sparkles,
+  ScanText,
   Eye,
   FileCode,
   AlertTriangle,
@@ -365,7 +365,7 @@ export function DocumentDetailClient({
             }
           >
             <CommandBarButton
-              icon={<Sparkles className="h-3.5 w-3.5 text-brand" />}
+              icon={<ScanText className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />}
               onClick={() => setIsQaOpen(true)}
             >
               Ask AI
@@ -429,7 +429,7 @@ export function DocumentDetailClient({
           <div className="flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
             <div className="flex min-w-0 items-start gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-warning/25 bg-warning-subtle/60 text-warning">
-                <Sparkles className="h-4 w-4" />
+                <ScanText className="h-4 w-4" strokeWidth={1.5} />
               </span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -448,7 +448,7 @@ export function DocumentDetailClient({
                     {(document.aiProcessing?.status || "NOT_REQUESTED").replace(/_/g, " ")}
                   </Badge>
                   {isAiPending && (
-                    <span className="inline-flex items-center gap-1.5 text-[11px] text-warning animate-pulse">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] text-warning">
                       <RefreshCw className="h-3 w-3 animate-spin" />
                       <span>Processing in background...</span>
                     </span>
@@ -492,7 +492,7 @@ export function DocumentDetailClient({
           {extractedMetadata?.expiryDate && (
             <div className="border-t border-border-subtle bg-success-subtle/30 px-5 py-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-text-primary">
+                <p className="font-mono text-xs font-medium text-text-primary">
                   Expiry date detected
                 </p>
                 <div className="flex items-center gap-2">
@@ -613,7 +613,7 @@ export function DocumentDetailClient({
               value="summary"
               active={activeTab === "summary"}
               onClick={() => setActiveTab("summary")}
-              icon={<Sparkles className="h-4 w-4 text-warning" />}
+              icon={<ScanText className="h-4 w-4 text-warning" strokeWidth={1.5} />}
             >
               Summary
             </Tab>

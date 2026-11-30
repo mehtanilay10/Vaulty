@@ -18,6 +18,13 @@ const MergeAccountModal = dynamic(
   () => import("@/components/wealth/MergeAccountModal").then((mod) => mod.MergeAccountModal),
   { ssr: false },
 );
+const StatementImportClient = dynamic(
+  () =>
+    import("@/app/(app)/wealth/statements/import/StatementImportClient").then(
+      (mod) => mod.StatementImportClient,
+    ),
+  { ssr: false },
+);
 import { PageHeader } from "@/components/shell/PageHeader";
 import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
@@ -27,8 +34,18 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Alert } from "@/components/ui/Alert";
 import { Blade } from "@/components/ui/Blade";
-import { formatCurrency, isLiabilityType, type WealthAccountType } from "@/lib/wealth";
-import type { WealthAccountDTO, WealthTransactionDTO } from "@/types";
+import { Modal } from "@/components/ui/Modal";
+import { Tabs, Tab } from "@/components/ui/Tabs";
+import {
+  GIFT_CARD_ACCOUNT_TYPES,
+  calculateAccountInterestAmount,
+  formatAccountDuration,
+  formatCurrency,
+  formatWealthAccountType,
+  isLiabilityType,
+  type WealthAccountType,
+} from "@/lib/wealth";
+import type { BrokerConnectionDTO, WealthAccountDTO, WealthTransactionDTO } from "@/types";
 import {
   Plus,
   Edit,
@@ -45,11 +62,17 @@ import {
   X,
   Copy,
   Check,
+  Eye,
+  EyeOff,
   GitMerge,
-  Sparkles,
+  Mail,
   ChevronLeft,
   ChevronRight,
   Loader2,
+  RefreshCw,
+  Link2,
+  Upload,
+  FileSpreadsheet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -79,6 +102,7 @@ const statusColors: Record<string, string> = {
 
 interface AccountDetailClientProps {
   account: WealthAccountDTO & { transactions: WealthTransactionDTO[] };
+  linkedBrokers?: BrokerConnectionDTO[];
   readOnly?: boolean;
   familyOwner?: { id: string; name: string | null; email: string | null } | null;
   initialTotal?: number;
@@ -86,14 +110,28 @@ interface AccountDetailClientProps {
 
 export function AccountDetailClient({
   account,
+  linkedBrokers = [],
   readOnly = false,
   familyOwner = null,
   initialTotal,
 }: AccountDetailClientProps) {
   const { toast, confirmAction } = useFeedback();
   const router = useRouter();
+  const [isSyncingBroker, setIsSyncingBroker] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isMergeOpen, setIsMergeOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
+  const [importMode, setImportMode] = useState<"statement" | "broker-csv">(
+    account.type === "STOCK_PORTFOLIO" || account.type === "MUTUAL_FUND"
+      ? "broker-csv"
+      : "statement",
+  );
+  const [csvText, setCsvText] = useState("");
+  const [csvFilename, setCsvFilename] = useState("");
+  const [csvImporting, setCsvImporting] = useState(false);
+  const [activeSectionTab, setActiveSectionTab] = useState<"holdings" | "transactions">(
+    account.holdings && account.holdings.length > 0 ? "holdings" : "transactions",
+  );
   const [availableAccounts, setAvailableAccounts] = useState<WealthAccountDTO[]>([]);
   const [isFetchingAccounts, setIsFetchingAccounts] = useState(false);
   const [isAddTransactionOpen, setIsAddTransactionOpen] = useState(false);
@@ -102,6 +140,7 @@ export function AccountDetailClient({
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [showPin, setShowPin] = useState(false);
 
   // Paginated transactions
   const [transactions, setTransactions] = useState<WealthTransactionDTO[]>(
@@ -162,6 +201,8 @@ export function AccountDetailClient({
 
   const statusColor = statusColors[account.status] || statusColors.INACTIVE;
   const liability = isLiabilityType(account.type);
+  const duration = formatAccountDuration(account.startDate, account.endDate);
+  const interestAmount = calculateAccountInterestAmount(account);
 
   const isAutoDiscovered =
     account.name.includes("(Auto-Discovered)") ||
@@ -244,6 +285,30 @@ export function AccountDetailClient({
     }
   };
 
+  const handleSyncLinkedBroker = async (broker: BrokerConnectionDTO) => {
+    setIsSyncingBroker(true);
+    try {
+      const res = await fetch(`/api/integrations/brokers/${broker.id}/sync`, {
+        method: "POST",
+        headers: csrfHeaders(),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Broker sync failed.");
+      }
+      if (data.result?.status === "RECONNECT_REQUIRED") {
+        toast(data.result.error || "Broker session expired. Refresh session to sync.", "info");
+      } else {
+        toast("Portfolio holdings & trades synced.", "success");
+      }
+      await refreshTransactions(1);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to sync broker.", "error");
+    } finally {
+      setIsSyncingBroker(false);
+    }
+  };
+
   return (
     <>
       <div className="space-y-3">
@@ -283,11 +348,55 @@ export function AccountDetailClient({
                 Edit account
               </CommandBarButton>
               <CommandBarButton
+                icon={<Upload className="h-3.5 w-3.5" />}
+                onClick={() => setIsImportOpen(true)}
+              >
+                Import statement
+              </CommandBarButton>
+              <CommandBarButton
                 icon={<GitMerge className="h-3.5 w-3.5" />}
                 onClick={handleOpenMerge}
               >
                 Merge
               </CommandBarButton>
+              {linkedBrokers.map((broker) => {
+                const needsReconnect =
+                  broker.authMode === "OAUTH_DAILY" &&
+                  (broker.status !== "CONNECTED" ||
+                    !broker.hasAccessToken ||
+                    broker.isTokenExpired);
+                if (needsReconnect) {
+                  const href =
+                    broker.provider === "ZERODHA"
+                      ? `/api/integrations/brokers/zerodha/connect?connectionId=${encodeURIComponent(broker.id)}`
+                      : `/api/integrations/brokers/upstox/connect?connectionId=${encodeURIComponent(broker.id)}`;
+                  return (
+                    <CommandBarButton
+                      key={broker.id}
+                      icon={<Link2 className="h-3.5 w-3.5" />}
+                      item={{
+                        key: `reconnect-${broker.id}`,
+                        label: `Reconnect ${broker.label}`,
+                        href,
+                      }}
+                    />
+                  );
+                }
+                return (
+                  <CommandBarButton
+                    key={broker.id}
+                    icon={
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${isSyncingBroker ? "animate-spin" : ""}`}
+                      />
+                    }
+                    onClick={() => handleSyncLinkedBroker(broker)}
+                    disabled={isSyncingBroker}
+                  >
+                    {isSyncingBroker ? "Syncing..." : `Sync ${broker.label}`}
+                  </CommandBarButton>
+                );
+              })}
               <CommandBarDivider />
               <CommandBarButton
                 danger
@@ -305,7 +414,7 @@ export function AccountDetailClient({
         <div className="mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border border-brand/20 bg-brand-subtle p-3.5">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
-              <Sparkles className="h-4 w-4" />
+              <Mail className="h-4 w-4" strokeWidth={1.5} />
             </div>
             <div>
               <p className="text-[13px] font-semibold text-text-primary">
@@ -348,7 +457,7 @@ export function AccountDetailClient({
                   {account.name}
                 </h3>
                 <p className="truncate text-[11px] text-text-muted">
-                  {account.type.replace(/_/g, " ")}
+                  {formatWealthAccountType(account.type)}
                 </p>
               </div>
               <Badge className={statusColor}>{account.status}</Badge>
@@ -379,16 +488,33 @@ export function AccountDetailClient({
 
               {account.accountNumber && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Account number</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {account.type === "PF"
+                      ? "Account number / UAN"
+                      : GIFT_CARD_ACCOUNT_TYPES.includes(account.type)
+                        ? "Card / Code number"
+                        : "Account number"}
+                  </dt>
                   <dd className="flex items-center gap-1.5 truncate font-mono text-[12px] font-medium text-text-primary">
                     <span>{account.accountNumber}</span>
                     <button
                       type="button"
-                      onClick={() => handleCopy(account.accountNumber!, "Account number")}
+                      onClick={() =>
+                        handleCopy(
+                          account.accountNumber!,
+                          account.type === "PF"
+                            ? "Account number / UAN"
+                            : GIFT_CARD_ACCOUNT_TYPES.includes(account.type)
+                              ? "Card / Code number"
+                              : "Account number",
+                        )
+                      }
                       className="rounded p-1 text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
                       aria-label="Copy account number"
                     >
-                      {copiedField === "Account number" ? (
+                      {copiedField === "Account number" ||
+                      copiedField === "Account number / UAN" ||
+                      copiedField === "Card / Code number" ? (
                         <Check className="h-3.5 w-3.5 text-success" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
@@ -427,7 +553,9 @@ export function AccountDetailClient({
 
               {account.dueDate !== null && account.dueDate !== undefined && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Due date (day)</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {account.type === "LOAN" ? "EMI due day" : "Due date (day)"}
+                  </dt>
                   <dd className="text-[13px] font-medium text-text-primary">{account.dueDate}</dd>
                 </div>
               )}
@@ -452,7 +580,9 @@ export function AccountDetailClient({
 
               {account.emiAmount !== null && account.emiAmount !== undefined && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">EMI</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {account.type === "RECURRING_DEPOSIT" ? "Monthly installment" : "EMI"}
+                  </dt>
                   <dd className="text-[13px] font-medium text-text-primary">
                     {formatCurrency(account.emiAmount, account.currency)}
                   </dd>
@@ -482,6 +612,43 @@ export function AccountDetailClient({
                   <dt className="text-[11px] text-text-muted">End date</dt>
                   <dd className="text-[13px] font-medium text-text-primary">
                     {new Date(account.endDate).toLocaleDateString()}
+                  </dd>
+                </div>
+              )}
+
+              {duration && (
+                <div className="flex items-center justify-between gap-4 px-5 py-2.5">
+                  <dt className="text-[11px] text-text-muted">Duration</dt>
+                  <dd className="text-[13px] font-medium text-text-primary">{duration}</dd>
+                </div>
+              )}
+
+              {account.maturityAmount !== null && account.maturityAmount !== undefined && (
+                <div className="flex items-center justify-between gap-4 px-5 py-2.5">
+                  <dt className="text-[11px] text-text-muted">Maturity amount</dt>
+                  <dd className="text-[13px] font-medium text-text-primary">
+                    {formatCurrency(
+                      account.maturityAmount,
+                      account.currency,
+                      Number.isInteger(Number(account.maturityAmount)) ? 0 : 2,
+                    )}
+                  </dd>
+                </div>
+              )}
+
+              {interestAmount !== null && (
+                <div className="flex items-center justify-between gap-4 px-5 py-2.5">
+                  <dt className="text-[11px] text-text-muted">Interest amount</dt>
+                  <dd
+                    className={`text-[13px] font-medium ${
+                      interestAmount > 0 ? "text-success" : "text-text-primary"
+                    }`}
+                  >
+                    {formatCurrency(
+                      interestAmount,
+                      account.currency,
+                      Number.isInteger(interestAmount) ? 0 : 2,
+                    )}
                   </dd>
                 </div>
               )}
@@ -562,8 +729,34 @@ export function AccountDetailClient({
               {account.pin && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
                   <dt className="text-[11px] text-text-muted">PIN</dt>
-                  <dd className="truncate font-mono text-[12px] font-medium text-text-primary">
-                    {account.pin}
+                  <dd className="flex items-center gap-1.5 truncate font-mono text-[12px] font-medium text-text-primary">
+                    <span>
+                      {showPin ? account.pin : "•".repeat(Math.min(account.pin.length, 8))}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowPin((prev) => !prev)}
+                      className="rounded p-1 text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
+                      aria-label={showPin ? "Hide PIN" : "Show PIN"}
+                    >
+                      {showPin ? (
+                        <EyeOff className="h-3.5 w-3.5" />
+                      ) : (
+                        <Eye className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(account.pin!, "PIN")}
+                      className="rounded p-1 text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
+                      aria-label="Copy PIN"
+                    >
+                      {copiedField === "PIN" ? (
+                        <Check className="h-3.5 w-3.5 text-success" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </button>
                   </dd>
                 </div>
               )}
@@ -589,67 +782,287 @@ export function AccountDetailClient({
           </Card>
         </div>
 
-        <div className="lg:col-span-2 space-y-3">
-          <SectionHeader
-            icon={<Wallet className="h-4 w-4" />}
-            title="Transactions"
-            description="Movements recorded against this account."
-            count={totalTransactions}
-            action={
-              readOnly ? undefined : (
-                <Button size="sm" onClick={() => setIsAddTransactionOpen(true)}>
-                  <Plus className="h-4 w-4" />
-                  Add transaction
-                </Button>
-              )
-            }
-          />
-          <div className="relative">
-            {isLoadingPage && (
-              <div className="absolute inset-0 z-10 bg-surface/50 backdrop-blur-[1px] flex items-center justify-center rounded-xl">
-                <Loader2 className="h-6 w-6 animate-spin text-brand" />
-              </div>
-            )}
-            <TransactionList
-              transactions={transactions}
-              onEdit={readOnly ? undefined : (t) => setEditingTransaction(t)}
-              onDelete={readOnly ? undefined : handleDeleteTransaction}
-            />
-          </div>
+        <div className="lg:col-span-2 space-y-4">
+          {(() => {
+            const isInvestmentAccount =
+              account.type === "STOCK_PORTFOLIO" ||
+              account.type === "MUTUAL_FUND" ||
+              Boolean(account.holdings && account.holdings.length > 0);
+            const holdingsList = account.holdings ?? [];
+            const showHoldingsPanel = !isInvestmentAccount || activeSectionTab === "holdings";
+            const showTransactionsPanel =
+              !isInvestmentAccount || activeSectionTab === "transactions";
 
-          {totalTransactions > pageSize && (
-            <div className="flex items-center justify-between border-t border-border-subtle px-1 pt-3 text-xs text-text-muted">
-              <span className="font-mono text-[11px] tabular-nums">
-                Showing {Math.min((page - 1) * pageSize + 1, totalTransactions)}–
-                {Math.min(page * pageSize, totalTransactions)} of {totalTransactions}
-              </span>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => fetchPage(page - 1)}
-                  disabled={page <= 1 || isLoadingPage}
-                  aria-label="Previous page"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  Previous
-                </Button>
-                <span className="px-2 font-mono text-[11px] font-medium tabular-nums">
-                  Page {page} of {Math.ceil(totalTransactions / pageSize)}
-                </span>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => fetchPage(page + 1)}
-                  disabled={page * pageSize >= totalTransactions || isLoadingPage}
-                  aria-label="Next page"
-                >
-                  Next
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          )}
+            return (
+              <>
+                {isInvestmentAccount && (
+                  <Tabs>
+                    <Tab
+                      value="holdings"
+                      active={activeSectionTab === "holdings"}
+                      onClick={() => setActiveSectionTab("holdings")}
+                      icon={<TrendingUp className="h-3.5 w-3.5" />}
+                    >
+                      Holdings ({holdingsList.length})
+                    </Tab>
+                    <Tab
+                      value="transactions"
+                      active={activeSectionTab === "transactions"}
+                      onClick={() => setActiveSectionTab("transactions")}
+                      icon={<Wallet className="h-3.5 w-3.5" />}
+                    >
+                      Transactions ({totalTransactions})
+                    </Tab>
+                  </Tabs>
+                )}
+
+                {isInvestmentAccount && showHoldingsPanel && (
+                  <div className="space-y-3">
+                    {holdingsList.length > 0 ? (
+                      (() => {
+                        const totalInvested = holdingsList.reduce(
+                          (acc, h) => acc + Number(h.investedValue || 0),
+                          0,
+                        );
+                        const totalCurrent = holdingsList.reduce(
+                          (acc, h) => acc + Number(h.currentValue || 0),
+                          0,
+                        );
+                        const totalPnl = holdingsList.reduce(
+                          (acc, h) => acc + Number(h.pnl || 0),
+                          0,
+                        );
+                        const pnlPct = totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0;
+
+                        return (
+                          <>
+                            <SectionHeader
+                              icon={<TrendingUp className="h-4 w-4" />}
+                              title="Holdings breakdown"
+                              description={
+                                account.holdingsLastSyncedAt
+                                  ? `Synced ${new Date(account.holdingsLastSyncedAt).toLocaleString()}`
+                                  : "Live broker holdings snapshot stored locally."
+                              }
+                              count={holdingsList.length}
+                              action={
+                                <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums">
+                                  <span className="text-text-muted">
+                                    Invested:{" "}
+                                    <strong className="text-text-primary">
+                                      {formatCurrency(totalInvested, account.currency, 2)}
+                                    </strong>
+                                  </span>
+                                  <span
+                                    className={
+                                      totalPnl >= 0
+                                        ? "font-semibold text-success"
+                                        : "font-semibold text-danger"
+                                    }
+                                  >
+                                    P&amp;L: {totalPnl >= 0 ? "+" : ""}
+                                    {formatCurrency(totalPnl, account.currency, 2)} (
+                                    {totalPnl >= 0 ? "+" : ""}
+                                    {pnlPct.toFixed(2)}%)
+                                  </span>
+                                </div>
+                              }
+                            />
+                            <Card className="overflow-hidden p-0">
+                              <div className="overflow-x-auto">
+                                <table className="w-full text-left text-xs">
+                                  <thead className="border-b border-border-subtle bg-surface-muted/60 font-mono text-[11px] font-medium text-text-muted">
+                                    <tr>
+                                      <th className="px-4 py-2.5">Instrument</th>
+                                      <th className="px-3 py-2.5 text-right">Qty</th>
+                                      <th className="px-3 py-2.5 text-right">Avg</th>
+                                      <th className="px-3 py-2.5 text-right">LTP / NAV</th>
+                                      <th className="px-3 py-2.5 text-right">Value</th>
+                                      <th className="px-4 py-2.5 text-right">P&amp;L</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-border-subtle">
+                                    {holdingsList.map((holding) => {
+                                      const totalQty =
+                                        Number(holding.quantity || 0) +
+                                        Number(holding.t1Quantity || 0);
+                                      const pnl = Number(holding.pnl || 0);
+                                      const invested = Number(holding.investedValue || 0);
+                                      const pct = invested > 0 ? (pnl / invested) * 100 : 0;
+
+                                      return (
+                                        <tr
+                                          key={holding.id}
+                                          className="transition-colors hover:bg-surface-muted/40"
+                                        >
+                                          <td className="px-4 py-2.5">
+                                            <p className="font-semibold text-text-primary">
+                                              {holding.instrumentName}
+                                            </p>
+                                            <p className="font-mono text-[10px] text-text-muted">
+                                              {holding.symbol}
+                                              {holding.exchange ? ` · ${holding.exchange}` : ""}
+                                              {holding.folio ? ` · Folio ${holding.folio}` : ""}
+                                            </p>
+                                          </td>
+                                          <td className="px-3 py-2.5 text-right font-mono tabular-nums text-text-primary">
+                                            {totalQty.toLocaleString("en-IN", {
+                                              maximumFractionDigits: 4,
+                                            })}
+                                            {Number(holding.t1Quantity || 0) > 0 && (
+                                              <span className="block text-[10px] text-text-muted">
+                                                T1: {Number(holding.t1Quantity)}
+                                              </span>
+                                            )}
+                                          </td>
+                                          <td className="px-3 py-2.5 text-right font-mono tabular-nums text-text-secondary">
+                                            {formatCurrency(
+                                              holding.averagePrice,
+                                              account.currency,
+                                              2,
+                                            )}
+                                          </td>
+                                          <td className="px-3 py-2.5 text-right font-mono tabular-nums text-text-primary">
+                                            {formatCurrency(holding.lastPrice, account.currency, 2)}
+                                          </td>
+                                          <td className="px-3 py-2.5 text-right font-mono font-semibold tabular-nums text-text-primary">
+                                            {formatCurrency(
+                                              holding.currentValue,
+                                              account.currency,
+                                              2,
+                                            )}
+                                          </td>
+                                          <td
+                                            className={`px-4 py-2.5 text-right font-mono font-semibold tabular-nums ${
+                                              pnl >= 0 ? "text-success" : "text-danger"
+                                            }`}
+                                          >
+                                            {pnl >= 0 ? "+" : ""}
+                                            {formatCurrency(pnl, account.currency, 2)}
+                                            <span className="block text-[10px] font-normal">
+                                              {pnl >= 0 ? "+" : ""}
+                                              {pct.toFixed(2)}%
+                                            </span>
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                  <tfoot className="border-t border-border-subtle bg-surface-muted/40 font-mono text-xs font-semibold tabular-nums">
+                                    <tr>
+                                      <td className="px-4 py-2.5 text-text-secondary" colSpan={4}>
+                                        Total ({holdingsList.length} holdings)
+                                      </td>
+                                      <td className="px-3 py-2.5 text-right text-text-primary">
+                                        {formatCurrency(totalCurrent, account.currency, 2)}
+                                      </td>
+                                      <td
+                                        className={`px-4 py-2.5 text-right ${
+                                          totalPnl >= 0 ? "text-success" : "text-danger"
+                                        }`}
+                                      >
+                                        {totalPnl >= 0 ? "+" : ""}
+                                        {formatCurrency(totalPnl, account.currency, 2)}
+                                      </td>
+                                    </tr>
+                                  </tfoot>
+                                </table>
+                              </div>
+                            </Card>
+                          </>
+                        );
+                      })()
+                    ) : (
+                      <Card className="p-6 text-center space-y-2">
+                        <p className="text-[13px] font-semibold text-text-primary">
+                          No holdings synced yet
+                        </p>
+                        <p className="text-xs text-text-muted">
+                          Connect Zerodha or Upstox from Wealth Brokers to populate live holdings.
+                        </p>
+                      </Card>
+                    )}
+                  </div>
+                )}
+
+                {showTransactionsPanel && (
+                  <div className="space-y-3">
+                    <SectionHeader
+                      icon={<Wallet className="h-4 w-4" />}
+                      title="Transactions"
+                      description="Movements recorded against this account."
+                      count={totalTransactions}
+                      action={
+                        readOnly ? undefined : (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => setIsImportOpen(true)}
+                            >
+                              <Upload className="h-3.5 w-3.5" />
+                              Import
+                            </Button>
+                            <Button size="sm" onClick={() => setIsAddTransactionOpen(true)}>
+                              <Plus className="h-4 w-4" />
+                              Add transaction
+                            </Button>
+                          </div>
+                        )
+                      }
+                    />
+                    <div className="relative">
+                      {isLoadingPage && (
+                        <div className="absolute inset-0 z-10 bg-surface/50 backdrop-blur-[1px] flex items-center justify-center rounded-xl">
+                          <Loader2 className="h-6 w-6 animate-spin text-brand" />
+                        </div>
+                      )}
+                      <TransactionList
+                        transactions={transactions}
+                        accountType={account.type}
+                        onEdit={readOnly ? undefined : (t) => setEditingTransaction(t)}
+                        onDelete={readOnly ? undefined : handleDeleteTransaction}
+                      />
+                    </div>
+
+                    {totalTransactions > pageSize && (
+                      <div className="flex items-center justify-between border-t border-border-subtle px-1 pt-3 text-xs text-text-muted">
+                        <span className="font-mono text-[11px] tabular-nums">
+                          Showing {Math.min((page - 1) * pageSize + 1, totalTransactions)}–
+                          {Math.min(page * pageSize, totalTransactions)} of {totalTransactions}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => fetchPage(page - 1)}
+                            disabled={page <= 1 || isLoadingPage}
+                            aria-label="Previous page"
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                            Previous
+                          </Button>
+                          <span className="px-2 font-mono text-[11px] font-medium tabular-nums">
+                            Page {page} of {Math.ceil(totalTransactions / pageSize)}
+                          </span>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => fetchPage(page + 1)}
+                            disabled={page * pageSize >= totalTransactions || isLoadingPage}
+                            aria-label="Next page"
+                          >
+                            Next
+                            <ChevronRight className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </div>
       </div>
 
@@ -698,6 +1111,113 @@ export function AccountDetailClient({
           availableAccounts={availableAccounts}
           isLoading={isFetchingAccounts}
         />
+      )}
+
+      {isImportOpen && (
+        <Modal
+          open={isImportOpen}
+          onClose={() => setIsImportOpen(false)}
+          title={`Import Transactions — ${account.name}`}
+        >
+          <div className="space-y-4">
+            {(account.type === "STOCK_PORTFOLIO" || account.type === "MUTUAL_FUND") && (
+              <Tabs>
+                <Tab
+                  value="broker-csv"
+                  active={importMode === "broker-csv"}
+                  onClick={() => setImportMode("broker-csv")}
+                  icon={<FileSpreadsheet className="h-3.5 w-3.5" />}
+                >
+                  Broker Tradebook CSV (Zerodha / Upstox)
+                </Tab>
+                <Tab
+                  value="statement"
+                  active={importMode === "statement"}
+                  onClick={() => setImportMode("statement")}
+                  icon={<Upload className="h-3.5 w-3.5" />}
+                >
+                  Statement (PDF / CSV / Excel)
+                </Tab>
+              </Tabs>
+            )}
+
+            {(account.type === "STOCK_PORTFOLIO" || account.type === "MUTUAL_FUND") &&
+            importMode === "broker-csv" ? (
+              <div className="space-y-4">
+                <p className="text-xs text-text-muted">
+                  Upload a Zerodha Console / Coin MF or Upstox tradebook CSV to bulk import
+                  historical buy/sell trades into <strong>{account.name}</strong>. Existing API or
+                  CSV trade IDs are deduplicated automatically.
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs font-medium text-text-primary hover:bg-surface-elevated">
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>{csvFilename || "Choose Tradebook CSV file"}</span>
+                    <input
+                      type="file"
+                      accept=".csv,text/csv"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setCsvFilename(file.name);
+                        setCsvText(await file.text());
+                      }}
+                    />
+                  </label>
+                  <Button
+                    size="sm"
+                    disabled={csvImporting || !csvText.trim()}
+                    onClick={async () => {
+                      setCsvImporting(true);
+                      try {
+                        const res = await fetch("/api/integrations/brokers/import-csv", {
+                          method: "POST",
+                          headers: csrfHeaders({ "Content-Type": "application/json" }),
+                          body: JSON.stringify({
+                            accountId: account.id,
+                            csvText,
+                          }),
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                          throw new Error(data.error || "Failed to import CSV.");
+                        }
+                        toast(
+                          `Imported ${data.importedCount} trades (${data.skippedDuplicates} duplicates skipped).`,
+                          "success",
+                        );
+                        setCsvText("");
+                        setCsvFilename("");
+                        setIsImportOpen(false);
+                        setActiveSectionTab("transactions");
+                        await refreshTransactions(1);
+                      } catch (err) {
+                        toast(err instanceof Error ? err.message : "CSV import failed.", "error");
+                      } finally {
+                        setCsvImporting(false);
+                      }
+                    }}
+                  >
+                    {csvImporting ? "Importing..." : "Import Tradebook CSV"}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <StatementImportClient
+                accounts={[account]}
+                defaultAccountId={account.id}
+                onImported={async () => {
+                  setIsImportOpen(false);
+                  if (account.type === "STOCK_PORTFOLIO" || account.type === "MUTUAL_FUND") {
+                    setActiveSectionTab("transactions");
+                  }
+                  await refreshTransactions(1);
+                }}
+              />
+            )}
+          </div>
+        </Modal>
       )}
 
       {isDeleteOpen && (

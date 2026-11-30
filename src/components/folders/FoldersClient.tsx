@@ -92,7 +92,7 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
               <Link
                 key={folder.id}
                 href={`/folders/${folder.id}`}
-                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-4 shadow-xs transition-all hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
+                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-4 shadow-xs transition-[background-color,border-color,box-shadow] duration-150 hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
               >
                 <div>
                   <div className="mb-4 flex items-start justify-between gap-2">

@@ -25,7 +25,7 @@ interface SidebarItem {
 
 const primaryGroups: { label: string; items: SidebarItem[] }[] = [
   {
-    label: "Your Space",
+    label: "Your space",
     items: [
       {
         name: "Dashboard",
@@ -38,8 +38,8 @@ const primaryGroups: { label: string; items: SidebarItem[] }[] = [
         name: "Documents",
         href: "/documents",
         icon: FileText,
-        dotColor: "bg-blue-600 dark:bg-blue-400",
-        activeText: "text-blue-600 dark:text-blue-400",
+        dotColor: "bg-brand",
+        activeText: "text-brand",
       },
       {
         name: "Wealth",
@@ -72,7 +72,7 @@ const primaryGroups: { label: string; items: SidebarItem[] }[] = [
     ],
   },
   {
-    label: "AI & Sharing",
+    label: "AI & sharing",
     items: [
       {
         name: "AI Chat",
@@ -111,19 +111,19 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
     <aside
       className={cn(
         "mica-panel fixed left-0 top-14 z-30 hidden h-[calc(100vh-3.5rem)] shrink-0 flex-col border-r border-border-subtle transition-[width] duration-200 md:flex",
-        collapsed ? "w-[4.5rem]" : "w-60",
+        collapsed ? "w-[72px]" : "w-60",
       )}
       aria-label="Main navigation"
     >
-      <nav className={cn("flex-1 space-y-5 overflow-y-auto py-4", collapsed ? "px-2" : "px-3")}>
-        {primaryGroups.map((group) => (
-          <div key={group.label}>
+      <nav className={cn("flex-1 overflow-y-auto py-4", collapsed ? "px-2" : "px-3")}>
+        {primaryGroups.map((group, groupIndex) => (
+          <div key={group.label} className={groupIndex > 0 ? "mt-6" : undefined}>
             {!collapsed ? (
-              <p className="section-eyebrow px-2.5 pb-1.5">{group.label}</p>
+              <p className="section-eyebrow px-2.5 pb-2">{group.label}</p>
             ) : (
-              <div className="mx-auto mb-2 h-px w-6 bg-border-subtle" />
+              groupIndex > 0 && <div className="mx-auto mb-3 h-px w-6 bg-border-subtle" />
             )}
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const active = isItemActive(item.href);
@@ -135,28 +135,28 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
                     aria-current={active ? "page" : undefined}
                     title={collapsed ? item.name : undefined}
                     className={cn(
-                      "group relative flex items-center rounded-lg py-2 text-[13px] transition-colors",
+                      "group relative flex h-9 items-center rounded-lg text-[13.5px] transition-colors duration-150",
                       collapsed ? "justify-center px-2" : "gap-2.5 px-2.5",
                       active
-                        ? "bg-surface font-semibold text-text-primary shadow-fluent-2 border border-border-subtle"
-                        : "font-medium text-text-secondary hover:bg-surface-muted/75 hover:text-text-primary border border-transparent",
+                        ? "bg-surface font-medium text-text-primary border border-border-subtle"
+                        : "font-normal text-text-secondary hover:bg-surface-muted/75 hover:text-text-primary border border-transparent",
                     )}
                   >
                     {active && (
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full",
+                          "absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full",
                           item.dotColor || "bg-brand",
                         )}
                       />
                     )}
                     <Icon
+                      strokeWidth={1.5}
                       className={cn(
-                        "h-4 w-4 shrink-0 transition-colors",
-                        active
-                          ? item.activeText || "text-brand"
-                          : "text-text-muted group-hover:text-text-primary",
+                        "h-4 w-4 shrink-0 transition-[color,opacity] duration-150",
+                        item.activeText || "text-brand",
+                        active ? "opacity-100" : "opacity-85 group-hover:opacity-100",
                       )}
                     />
                     {!collapsed && <span className="truncate">{item.name}</span>}

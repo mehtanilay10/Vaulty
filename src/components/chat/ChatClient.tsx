@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import {
   MessageSquare,
   Send,
-  Sparkles,
+  Bot,
   FileText,
   Plus,
   PanelLeftClose,
@@ -419,7 +419,7 @@ export function ChatClient({
                 {messages.length === 0 && (
                   <div className="flex h-full flex-col items-center justify-center px-4 py-12 text-center">
                     <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-brand/20 bg-brand-subtle text-brand">
-                      <Sparkles className="h-5 w-5" />
+                      <Bot className="h-5 w-5" strokeWidth={1.5} />
                     </div>
                     <h3 className="mb-1.5 text-[18px] font-semibold tracking-tight text-text-primary">
                       Ask anything about your archive
@@ -467,7 +467,7 @@ export function ChatClient({
                         msg.referencedDocs &&
                         msg.referencedDocs.length > 0 && (
                           <div className="mt-3 border-t border-border-subtle pt-2.5">
-                            <p className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+                            <p className="mb-1.5 font-mono text-[11px] font-medium text-text-muted">
                               Sources
                             </p>
                             <div className="flex flex-wrap gap-1.5">
@@ -522,7 +522,7 @@ export function ChatClient({
                       onClick={toggleListening}
                       disabled={isMicDisabled}
                       className={cn(
-                        "inline-flex h-9 w-9 items-center justify-center rounded-md font-medium shadow-fluent-2 transition-all",
+                        "inline-flex h-9 w-9 items-center justify-center rounded-md font-medium shadow-fluent-2 transition-colors",
                         isListening
                           ? "bg-danger text-white"
                           : "bg-brand text-white hover:bg-brand-hover",
@@ -554,7 +554,7 @@ export function ChatClient({
                 </div>
                 {isListening && (
                   <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-danger">
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-danger" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-danger" />
                     Listening... speak now
                   </p>
                 )}

@@ -27,7 +27,7 @@ import {
   ArrowLeft,
   LayoutGrid,
   List,
-  Sparkles,
+  ScanText,
   FileImage,
   File as FileIcon,
   Cloud,
@@ -397,7 +397,7 @@ export function DocumentsClient({
             <>
               <CommandBarDivider />
               <CommandBarButton
-                icon={<Sparkles className="h-3.5 w-3.5 text-brand" />}
+                icon={<ScanText className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />}
                 onClick={handleBulkAi}
                 disabled={bulkBusy}
               >
@@ -552,12 +552,12 @@ export function DocumentsClient({
 
         {selectedIds.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand/25 bg-brand-subtle/40 px-4 py-3 shadow-xs">
-            <span className="font-mono text-xs font-semibold uppercase tracking-wider text-brand">
+            <span className="font-mono text-xs font-medium text-brand">
               {selectedIds.length} selected
             </span>
             <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" onClick={handleBulkAi} disabled={bulkBusy}>
-                <Sparkles className="h-3.5 w-3.5" />
+                <ScanText className="h-3.5 w-3.5" strokeWidth={1.5} />
                 {bulkBusy ? "Queueing…" : "Generate AI summaries"}
               </Button>
               <Button
@@ -632,7 +632,7 @@ export function DocumentsClient({
                 href={`/documents/${doc.id}`}
                 className={
                   viewMode === "grid"
-                    ? "group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-4 shadow-xs transition-all hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
+                    ? "group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-4 shadow-xs transition-[background-color,border-color,box-shadow] duration-150 hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
                     : "group/doc-row flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-surface-muted/70 sm:flex-row sm:items-center sm:justify-between"
                 }
                 onClick={(event) => {
@@ -726,7 +726,7 @@ export function DocumentsClient({
                       </div>
                     )}
 
-                    <p className="truncate font-mono text-[10px] uppercase tracking-wider text-text-muted">
+                    <p className="truncate font-mono text-[11px] text-text-muted">
                       {doc.folder?.name || "Unfiled"}
                     </p>
                     <h3 className="mb-1 truncate text-[13.5px] font-semibold tracking-tight text-text-primary group-hover:text-brand group-hover/doc-row:text-brand">
