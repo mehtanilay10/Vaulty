@@ -8254,9 +8254,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"resend@npm:^6.37.0":
-  version: 6.37.0
-  resolution: "resend@npm:6.37.0"
+"resend@npm:^6.40.1":
+  version: 6.40.1
+  resolution: "resend@npm:6.40.1"
   dependencies:
     postal-mime: "npm:2.7.6"
     standardwebhooks: "npm:1.1.1"
@@ -8265,7 +8265,7 @@ __metadata:
   peerDependenciesMeta:
     "@react-email/render":
       optional: true
-  checksum: 10c0/784cc63ae291ea88c4d3273828b15887f13ee1e5b93385368cc4901d7d34ac546f61358aa7543b593d9dc736c8f8c66246a7fa66120351fa40f2a6a5bd6b96b8
+  checksum: 10c0/387d3c55f1a7489640cb211ee58bc807e39f8fb4746c3dee02f83ad3cc5f670876b739b329eaa8bc532046f08f6cdd69019637bb7505837c88f25f413a563207
   languageName: node
   linkType: hard
 
@@ -9412,7 +9412,7 @@ __metadata:
     react-markdown: "npm:^10.1.0"
     react-pdf: "npm:^11.0.0"
     remark-gfm: "npm:^4.0.1"
-    resend: "npm:^6.37.0"
+    resend: "npm:^6.40.1"
     tailwind-merge: "npm:^3.7.0"
     tailwindcss: "npm:^4"
     tsx: "npm:^4.23.13"
