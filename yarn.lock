@@ -6470,16 +6470,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lucide-react@npm:^1.70.0":
-  version: 1.70.0
-  resolution: "lucide-react@npm:1.70.0"
+"lucide-react@npm:^1.81.0":
+  version: 1.81.0
+  resolution: "lucide-react@npm:1.81.0"
   peerDependencies:
     "@types/react": "*"
     react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/bce0a8b5f77c78933a4b6c2037d4ce371d1eaff8986849ef7fb28da131be3fa6964e4d2459ff40c9ac719402cddced55311af3d34397b178449817d312dfa4c5
+  checksum: 10c0/67443e6a69852dfe11d690ad8feabc13e1232876189c5cfa618bdfbd0a89dc1f3f601383fd174da674d301a7c681c16a6193e05ef2050a40deaea5237e6fd25b
   languageName: node
   linkType: hard
 
@@ -9398,7 +9398,7 @@ __metadata:
     husky: "npm:^9.1.7"
     jsqr: "npm:^1.4.0"
     lint-staged: "npm:^17.6.0"
-    lucide-react: "npm:^1.70.0"
+    lucide-react: "npm:^1.81.0"
     mermaid: "npm:^12.3.0"
     next: "npm:16.4.5"
     next-auth: "npm:^5.0.0-beta.32"
