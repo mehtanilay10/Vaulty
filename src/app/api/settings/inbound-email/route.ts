@@ -43,7 +43,7 @@ export async function GET() {
       return NextResponse.json({ error: "User not found." }, { status: 404 });
     }
 
-    const domain = process.env.INBOUND_EMAIL_DOMAIN || "vaulty.mnilay.com";
+    const domain = process.env.INBOUND_EMAIL_DOMAIN || "inbound.example.com";
     const defaultSlug =
       userData.inboundEmailSlug ||
       userData.email
@@ -135,7 +135,7 @@ export async function PATCH(req: NextRequest) {
       },
     });
 
-    const domain = process.env.INBOUND_EMAIL_DOMAIN || "vaulty.mnilay.com";
+    const domain = process.env.INBOUND_EMAIL_DOMAIN || "inbound.example.com";
     const activeSlug =
       updated.inboundEmailSlug ||
       updated.email

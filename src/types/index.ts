@@ -24,6 +24,30 @@ export type {
   ShareLink,
 };
 
+export interface LinkedDocumentDTO {
+  id: string;
+  name: string;
+  mimeType: string;
+  expiryDate?: string | Date | null;
+  folder?: { id: string; name: string } | null;
+}
+
+export interface LinkedReminderDTO {
+  id: string;
+  title: string;
+  category: string;
+  dueAt: string | Date;
+  isCompleted: boolean;
+}
+
+export interface WealthAccountDocumentDTO {
+  id: string;
+  accountId: string;
+  documentId: string;
+  createdAt?: string | Date;
+  document: LinkedDocumentDTO;
+}
+
 export interface DocumentWithRelations extends Document {
   folder?: {
     id: string;
@@ -39,6 +63,29 @@ export interface DocumentWithRelations extends Document {
     email?: string | null;
     image: string | null;
   } | null;
+  wealthAccounts?: {
+    id: string;
+    accountId: string;
+    documentId: string;
+    account: {
+      id: string;
+      name: string;
+      type: string;
+      currency: string;
+      currentBalance: number | string;
+    };
+  }[];
+  wealthTransactions?: {
+    id: string;
+    accountId: string;
+    type: string;
+    amount: number | string;
+    currency: string;
+    description: string;
+    date: string | Date;
+    account: { id: string; name: string };
+  }[];
+  reminders?: LinkedReminderDTO[];
 }
 
 export interface DocumentTag {
@@ -150,6 +197,8 @@ export interface WealthAccountDTO {
   holdingsLastSyncedAt?: string | Date | null;
   holdings?: BrokerHoldingDTO[];
   transactions?: WealthTransactionDTO[];
+  linkedDocuments?: WealthAccountDocumentDTO[];
+  reminders?: LinkedReminderDTO[];
   _count?: {
     transactions: number;
   };
@@ -231,6 +280,8 @@ export interface WealthTransactionDTO {
   navPrice?: number | string | null;
   notes?: string | null;
   attachments?: string[];
+  documentId?: string | null;
+  document?: LinkedDocumentDTO | null;
   account?: {
     id: string;
     name: string;

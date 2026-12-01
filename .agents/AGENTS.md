@@ -27,8 +27,8 @@ Vaulty is a private **personal and family information space** combining:
 | [**`.agents/PRODUCT.md`**](file:///d:/GitHub/Vaulty/.agents/PRODUCT.md)                         | App surfaces, navigation, feature modules, business rules, and end-to-end user workflows                              |
 | [**`.agents/ARCHITECTURE.md`**](file:///d:/GitHub/Vaulty/.agents/ARCHITECTURE.md)               | Next.js 16 runtime topology, `src/proxy.ts`, Auth.js, Storage, AI workers, Email sync, Brokers, Push & PWA            |
 | [**`.agents/SECURITY_AND_CRYPTO.md`**](file:///d:/GitHub/Vaulty/.agents/SECURITY_AND_CRYPTO.md) | Client-side envelope encryption, App Lock, Recovery, RSA-OAEP family keys, Server AES-256-GCM, CSRF, Rate limits      |
-| [**`.agents/DATA_MODEL.md`**](file:///d:/GitHub/Vaulty/.agents/DATA_MODEL.md)                   | PostgreSQL & Prisma schema (`prisma/schema.prisma`): 41 models, 20 enums, compound indexes, 7 migrations              |
-| [**`.agents/API.md`**](file:///d:/GitHub/Vaulty/.agents/API.md)                                 | Verified catalog of all 106 API route handlers (`src/app/api/`) with auth, CSRF, rate limits & validation             |
+| [**`.agents/DATA_MODEL.md`**](file:///d:/GitHub/Vaulty/.agents/DATA_MODEL.md)                   | PostgreSQL & Prisma schema (`prisma/schema.prisma`): 42 models, 22 enums, compound indexes, 9 migrations              |
+| [**`.agents/API.md`**](file:///d:/GitHub/Vaulty/.agents/API.md)                                 | Verified catalog of all 122 API route handlers (`src/app/api/`) with auth, CSRF, rate limits & validation             |
 | [**`.agents/DEVELOPMENT.md`**](file:///d:/GitHub/Vaulty/.agents/DEVELOPMENT.md)                 | Environment setup, `.env` keys, Yarn 4.5.3 scripts, standalone workers, Vitest/Playwright, troubleshooting            |
 | [**`.agents/CODING_CONVENTIONS.md`**](file:///d:/GitHub/Vaulty/.agents/CODING_CONVENTIONS.md)   | Server/client boundaries, transaction safety (`UNNEST`), error sanitization, Zod validation, `pdf-lib` & Buffer rules |
 | [**`.agents/UI_DESIGN_SYSTEM.md`**](file:///d:/GitHub/Vaulty/.agents/UI_DESIGN_SYSTEM.md)       | Obsidian Atelier / Warm Alabaster tokens, typography, UI primitives, `<dialog>`/`Blade`, breadcrumbs & 3D showcase    |
@@ -74,8 +74,8 @@ Vaulty is a private **personal and family information space** combining:
 
 ```text
 prisma/
-  schema.prisma                 # 41 Prisma models, 20 enums (PostgreSQL)
-  migrations/                   # 7 ordered SQL migrations (20261121 -> 20261201)
+  schema.prisma                 # 42 Prisma models, 22 enums (PostgreSQL)
+  migrations/                   # 9 ordered SQL migrations (20261121 -> 20261201)
 
 public/
   manifest.json                 # PWA manifest (dark #0b0e14 theme, standalone mode)
@@ -109,7 +109,7 @@ src/
     auth/                       # Sign-in, Sign-out, Verify Request, Vault Master Password Reset
     contexts/UploadContext.tsx  # Shared modal/folder state for UploadModal & CameraScanModal
     (app)/                      # Authenticated workspace routes + loading.tsx skeletons + error boundaries
-    api/                        # 106 REST API, cron, webhook, OAuth callback, and admin route handlers
+    api/                        # 120 REST API, cron, webhook, OAuth callback, and admin route handlers
   components/
     app-lock/                   # AppLockProvider (PIN + WebAuthn Passkey wrapping) & full-screen AppLockScreen
     auth/                       # AuthShell, SignInButton(s)

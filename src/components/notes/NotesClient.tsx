@@ -118,6 +118,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
   const dirtyRef = useRef(false);
   const searchParams = useSearchParams();
   const hasTriggeredActionRef = useRef(false);
+  const handledNoteIdRef = useRef<string | null>(null);
 
   // Latest draft snapshot for debounced saves (avoids stale closures)
   const draftRef = useRef({
@@ -292,11 +293,22 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
   }, [toast]);
 
   useEffect(() => {
+    const requestedNoteId = searchParams?.get("noteId");
+    if (
+      requestedNoteId &&
+      handledNoteIdRef.current !== requestedNoteId &&
+      notes.some((n) => n.id === requestedNoteId)
+    ) {
+      handledNoteIdRef.current = requestedNoteId;
+      setSelectedNoteId(requestedNoteId);
+      setMobileView("editor");
+      return;
+    }
     if (searchParams?.get("action") === "new" && !hasTriggeredActionRef.current) {
       hasTriggeredActionRef.current = true;
       handleCreatePage();
     }
-  }, [searchParams, handleCreatePage]);
+  }, [searchParams, notes, handleCreatePage]);
 
   // Delete page
   const handleDeletePage = async (id: string, e?: React.MouseEvent) => {

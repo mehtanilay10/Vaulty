@@ -28,14 +28,14 @@ Validated in [`src/env.ts`](file:///d:/GitHub/Vaulty/src/env.ts) and enumerated 
 
 ### OAuth, Storage, Email & Push
 
-| Variable                                                                | Required                                     | Notes                                                                                               |
-| :---------------------------------------------------------------------- | :------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                              | **Yes (for Google sign-in / Drive / Gmail)** | Google OAuth client (`drive.file`, `drive.readonly`, `gmail.readonly`)                              |
-| `GOOGLE_DRIVE_WEBHOOK_SECRET`                                           | Optional (min 32 chars)                      | Authenticates Google Drive watch channel push webhook                                               |
-| `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT_ID` | Optional                                     | Outlook Microsoft Graph integration (`consumers` default for personal MS accounts)                  |
-| `RESEND_API_KEY`, `EMAIL_FROM`                                          | Optional                                     | Magic-link login, family invites, vault reset links, and reminder alerts                            |
-| `RESEND_INBOUND_WEBHOOK_SECRET`, `INBOUND_EMAIL_DOMAIN`                 | Optional                                     | Svix webhook verification (`whsec_...`) and inbound forwarding domain (default `vaulty.mnilay.com`) |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `WEB_PUSH_SUBJECT` | Optional                                     | Web Push notifications (P-256 VAPID keys + `mailto:` subject)                                       |
+| Variable                                                                | Required                                     | Notes                                                                                                 |
+| :---------------------------------------------------------------------- | :------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                              | **Yes (for Google sign-in / Drive / Gmail)** | Google OAuth client (`drive.file`, `drive.readonly`, `gmail.readonly`)                                |
+| `GOOGLE_DRIVE_WEBHOOK_SECRET`                                           | Optional (min 32 chars)                      | Authenticates Google Drive watch channel push webhook                                                 |
+| `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT_ID` | Optional                                     | Outlook Microsoft Graph integration (`consumers` default for personal MS accounts)                    |
+| `RESEND_API_KEY`, `EMAIL_FROM`                                          | Optional                                     | Magic-link login, family invites, vault reset links, and reminder alerts                              |
+| `RESEND_INBOUND_WEBHOOK_SECRET`, `INBOUND_EMAIL_DOMAIN`                 | Optional                                     | Svix webhook verification (`whsec_...`) and inbound forwarding domain (default `inbound.example.com`) |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `WEB_PUSH_SUBJECT` | Optional                                     | Web Push notifications (P-256 VAPID keys + `mailto:` subject)                                         |
 
 ### Dedicated Encryption Key Overrides
 

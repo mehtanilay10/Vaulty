@@ -96,7 +96,7 @@ export default async function EmailSyncPage({
     }),
   ]);
 
-  const domain = process.env.INBOUND_EMAIL_DOMAIN || "vaulty.mnilay.com";
+  const domain = process.env.INBOUND_EMAIL_DOMAIN || "inbound.example.com";
   const defaultSlug =
     userRecord?.inboundEmailSlug ||
     userRecord?.email

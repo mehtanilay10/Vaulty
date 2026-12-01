@@ -3,6 +3,7 @@ import { readJsonRecord } from "@/lib/api-validation";
 import { getCurrentUser } from "@/auth";
 import { validateCSRFRequest } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
+import { validateLinkedDocumentId } from "@/lib/cross-module-links";
 import {
   WEALTH_ACCOUNT_TYPES,
   WEALTH_TRANSACTION_TYPES,
@@ -55,6 +56,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         orderBy: { date: "desc" },
         take: limit,
         skip: offset,
+        include: {
+          document: { select: { id: true, name: true, mimeType: true } },
+        },
       }),
       prisma.wealthTransaction.count({ where }),
     ]);
@@ -125,6 +129,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const units = parseOptionalNumber(body.units);
     const navPrice = parseOptionalNumber(body.navPrice);
 
+    const docLink = await validateLinkedDocumentId(user.id, body.documentId);
+    if (!docLink.ok) {
+      return NextResponse.json({ error: docLink.error }, { status: docLink.status });
+    }
+
     const result = await prisma.$transaction(async (tx) => {
       const latestAccount = await tx.wealthAccount.findFirst({
         where: { id, ownerId: user.id },
@@ -165,6 +174,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           navPrice: navPrice === null ? null : navPrice.toFixed(4),
           notes: normalizeOptionalString(body.notes),
           attachments: normalizeStringArray(body.attachments),
+          documentId: docLink.documentId,
+        },
+        include: {
+          document: { select: { id: true, name: true, mimeType: true } },
         },
       });
 

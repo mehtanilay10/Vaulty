@@ -182,6 +182,9 @@ model Document {
   auditLogs    AuditLog[]
   syncEvents   SyncEvent[]
   shareLinks   ShareLink[]
+  wealthAccounts     WealthAccountDocument[]
+  wealthTransactions WealthTransaction[] @relation("TransactionDocument")
+  reminders          Reminder[]              @relation("ReminderDocument")
 
   @@index([ownerId])
   @@index([folderId])
@@ -227,12 +230,16 @@ model DocumentTag {
   @@index([tagId])
 }
 
+enum FolderSharePermission {
+  READ_ONLY
+}
+
 model FolderShare {
   id               String   @id @default(cuid())
   folderId         String
   sharedWithUserId String
   createdById      String
-  permission       String   @default("READ_ONLY")
+  permission       FolderSharePermission @default(READ_ONLY)
   createdAt        DateTime @default(now())
 
   folder     Folder @relation(fields: [folderId], references: [id], onDelete: Cascade)
@@ -501,6 +508,8 @@ model WealthAccount {
   holdings        BrokerHolding[]
   stockBrokerConnections BrokerConnection[] @relation("BrokerStockAccount")
   mfBrokerConnections    BrokerConnection[] @relation("BrokerMfAccount")
+  linkedDocuments WealthAccountDocument[]
+  reminders       Reminder[]              @relation("ReminderWealthAccount")
 
   @@index([ownerId])
   @@index([ownerId, status])
@@ -531,17 +540,34 @@ model WealthTransaction {
 
   notes           String?         @db.Text
   attachments     String[]
+  documentId      String?
 
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
   account         WealthAccount   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  document        Document?       @relation("TransactionDocument", fields: [documentId], references: [id], onDelete: SetNull)
 
   @@unique([accountId, externalTradeId])
   @@index([accountId])
   @@index([accountId, date])
   @@index([date])
   @@index([type])
+  @@index([documentId])
+}
+
+model WealthAccountDocument {
+  id         String   @id @default(cuid())
+  accountId  String
+  documentId String
+  createdAt  DateTime @default(now())
+
+  account  WealthAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  document Document      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, documentId])
+  @@index([accountId])
+  @@index([documentId])
 }
 
 enum BrokerProvider {
@@ -900,12 +926,17 @@ model BankCredential {
   @@index([vaultId, isFavorite])
 }
 
+enum VaultSharePermission {
+  READ_ONLY
+  FULL_ACCESS
+}
+
 model VaultShare {
   id           String   @id @default(cuid())
   vaultId      String
   sharedWithId String
   sharedById   String
-  permission   String   @default("READ_ONLY")
+  permission   VaultSharePermission @default(READ_ONLY)
   createdAt    DateTime @default(now())
 
   vault        PasswordVault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
@@ -1070,14 +1101,20 @@ model Reminder {
   notifyByEmail  Boolean            @default(true)
   isCompleted    Boolean            @default(false)
   isActive       Boolean            @default(true)
+  documentId     String?
+  wealthAccountId String?
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document      Document?      @relation("ReminderDocument", fields: [documentId], references: [id], onDelete: SetNull)
+  wealthAccount WealthAccount? @relation("ReminderWealthAccount", fields: [wealthAccountId], references: [id], onDelete: SetNull)
 
   @@index([userId, dueAt, isActive])
   @@index([userId, isCompleted])
   @@index([isActive, isCompleted, dueAt])
+  @@index([documentId])
+  @@index([wealthAccountId])
 }
 
 

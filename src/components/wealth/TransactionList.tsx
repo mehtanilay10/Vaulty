@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { formatCurrency } from "@/lib/wealth";
 import type { WealthTransactionDTO } from "@/types";
-import { ArrowUpRight, ArrowDownRight, Receipt, Pencil, Trash2 } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, Receipt, Pencil, Trash2, FileText } from "lucide-react";
 
 interface TransactionListProps {
   transactions: WealthTransactionDTO[];
@@ -111,6 +111,15 @@ export function TransactionList({
                   <p className="truncate text-[13px] font-semibold text-text-primary">
                     {transaction.description}
                   </p>
+                  {transaction.document && (
+                    <Link
+                      href={`/documents/${transaction.document.id}`}
+                      className="mt-1 inline-flex max-w-full items-center gap-1 rounded-md border border-brand/20 bg-brand-subtle/60 px-1.5 py-0.5 text-[10.5px] font-medium text-brand hover:underline"
+                    >
+                      <FileText className="h-3 w-3 shrink-0" />
+                      <span className="truncate">{transaction.document.name}</span>
+                    </Link>
+                  )}
                   <p className="truncate font-mono text-[11px] tabular-nums text-text-muted">
                     {showAccount && transaction.account?.name ? (
                       <>

@@ -75,12 +75,15 @@ export async function GET() {
       },
     });
 
-    // 2. Fetch wealth accounts and transactions
+    // 2. Fetch wealth accounts, transactions, and broker holdings
     const accounts = await prisma.wealthAccount.findMany({
       where: { ownerId: user.id },
       include: {
         transactions: {
           orderBy: { date: "desc" },
+        },
+        holdings: {
+          orderBy: { currentValue: "desc" },
         },
       },
       orderBy: { createdAt: "desc" },
@@ -122,6 +125,29 @@ export async function GET() {
       })),
     );
 
+    const holdingsCsvRows = accounts.flatMap((acc) =>
+      acc.holdings.map((h) => ({
+        id: h.id,
+        accountName: acc.name,
+        assetClass: h.assetClass,
+        symbol: h.symbol,
+        isin: h.isin || "",
+        exchange: h.exchange,
+        instrumentName: h.instrumentName,
+        folio: h.folio || "",
+        quantity: h.quantity.toString(),
+        t1Quantity: h.t1Quantity.toString(),
+        averagePrice: h.averagePrice.toString(),
+        lastPrice: h.lastPrice.toString(),
+        investedValue: h.investedValue.toString(),
+        currentValue: h.currentValue.toString(),
+        pnl: h.pnl.toString(),
+        dayChange: h.dayChange?.toString() || "",
+        dayChangePct: h.dayChangePct?.toString() || "",
+        lastSyncedAt: h.lastSyncedAt.toISOString(),
+      })),
+    );
+
     // 3. Fetch encrypted credentials (never decrypted on server)
     const vault = await prisma.passwordVault.findUnique({
       where: { userId: user.id },
@@ -144,11 +170,17 @@ export async function GET() {
       metadata: log.metadata || "",
     }));
 
-    // 4. Fetch reminders
-    const reminders = await prisma.reminder.findMany({
-      where: { userId: user.id },
-      orderBy: { dueAt: "asc" },
-    });
+    // 4. Fetch reminders & notes
+    const [reminders, notes] = await Promise.all([
+      prisma.reminder.findMany({
+        where: { userId: user.id },
+        orderBy: { dueAt: "asc" },
+      }),
+      prisma.notePage.findMany({
+        where: { userId: user.id },
+        orderBy: [{ isPinned: "desc" }, { updatedAt: "desc" }],
+      }),
+    ]);
 
     // 5. Fetch documents metadata
     const documents = await prisma.document.findMany({
@@ -185,9 +217,12 @@ Archive Contents:
 - profile.json: Basic user profile details and settings.
 - wealth/accounts.csv: All configured wealth and banking accounts.
 - wealth/transactions.csv: Full transaction history across all accounts.
+- wealth/broker-holdings.csv: Synced stock and mutual fund holdings across broker-linked accounts.
 - credentials/encrypted-vault-export.json: Client-side envelope-encrypted credentials (AES-256-GCM / PBKDF2). These cannot be decrypted by the server; retain your master password or offline recovery key to decrypt.
 - documents/documents.json: Metadata, classifications, tags, dates, and AI analysis for your documents.
 - documents/originals/: Original uploaded document files (PDFs, images) retrieved from storage.
+- notes/notes.json: Structured export of all notes, checklists, and metadata.
+- notes/*.md: Readable Markdown copies of your notes and checklists.
 - reminders/reminders.json: Active and completed reminders.
 - audit-logs.csv: Security and password audit event log.
 
@@ -241,6 +276,59 @@ This export contains sensitive personal data. Store this archive in an encrypted
         transactionsCsvRows,
       ),
     );
+
+    zipFiles["wealth/broker-holdings.csv"] = strToU8(
+      arrayToCsv(
+        [
+          "id",
+          "accountName",
+          "assetClass",
+          "symbol",
+          "isin",
+          "exchange",
+          "instrumentName",
+          "folio",
+          "quantity",
+          "t1Quantity",
+          "averagePrice",
+          "lastPrice",
+          "investedValue",
+          "currentValue",
+          "pnl",
+          "dayChange",
+          "dayChangePct",
+          "lastSyncedAt",
+        ],
+        holdingsCsvRows,
+      ),
+    );
+
+    // Notes JSON & Markdown files
+    zipFiles["notes/notes.json"] = strToU8(JSON.stringify(notes, null, 2));
+    for (const note of notes) {
+      const safeTitle = (note.title || "Untitled")
+        .replace(/[/\\?%*:|"<>]/g, "_")
+        .trim()
+        .slice(0, 60);
+      const todoItems = Array.isArray(note.todos)
+        ? (note.todos as Array<{ text?: string; completed?: boolean }>)
+        : [];
+      const todoMarkdown =
+        todoItems.length > 0
+          ? `\n\n## Checklist\n\n${todoItems
+              .map((t) => `- [${t.completed ? "x" : " "}] ${t.text || ""}`)
+              .join("\n")}`
+          : "";
+      const metaFlags = [
+        note.isPinned ? "Pinned" : null,
+        note.isArchived ? "Archived" : null,
+        `Updated: ${note.updatedAt.toISOString()}`,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      const mdContent = `# ${note.title || "Untitled Page"}\n\n> ${metaFlags}\n\n${note.content || ""}${todoMarkdown}\n`;
+      zipFiles[`notes/${note.id.slice(0, 8)}_${safeTitle || "note"}.md`] = strToU8(mdContent);
+    }
 
     // Credentials Export (client-side encrypted envelopes)
     zipFiles["credentials/encrypted-vault-export.json"] = strToU8(

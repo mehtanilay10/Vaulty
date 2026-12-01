@@ -45,6 +45,34 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
         transactions: {
           orderBy: { date: "desc" },
           take: 20,
+          include: {
+            document: { select: { id: true, name: true, mimeType: true } },
+          },
+        },
+        linkedDocuments: {
+          orderBy: { createdAt: "desc" },
+          include: {
+            document: {
+              select: {
+                id: true,
+                name: true,
+                mimeType: true,
+                expiryDate: true,
+                folder: { select: { id: true, name: true } },
+              },
+            },
+          },
+        },
+        reminders: {
+          where: { isActive: true },
+          orderBy: { dueAt: "asc" },
+          select: {
+            id: true,
+            title: true,
+            category: true,
+            dueAt: true,
+            isCompleted: true,
+          },
         },
       },
     });

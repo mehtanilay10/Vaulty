@@ -65,6 +65,20 @@ import type {
   StorageConnection,
 } from "@/types";
 
+interface SyncConflictItem {
+  id: string;
+  name: string;
+  mimeType: string;
+  sizeBytes: number;
+  updatedAt: string;
+  storageFileId: string | null;
+  storageModifiedAt: string | null;
+  storageWebViewLink: string | null;
+  folder: { id: string; name: string } | null;
+  conflictDetectedAt: string | null;
+  conflictMeta: { vaultyModified?: string; driveModified?: string };
+}
+
 const metricTones = {
   brand: "border-brand/15 bg-brand-subtle text-brand",
   success: "border-success/20 bg-success-subtle text-success",
@@ -493,6 +507,47 @@ export function SettingsClient({
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deletingDriveDocs, setDeletingDriveDocs] = useState(false);
   const [isDownloadingTakeout, setIsDownloadingTakeout] = useState(false);
+  const [syncConflicts, setSyncConflicts] = useState<SyncConflictItem[]>([]);
+  const [resolvingConflictId, setResolvingConflictId] = useState<string | null>(null);
+
+  const fetchSyncConflicts = async () => {
+    try {
+      const res = await fetch("/api/documents/conflicts");
+      if (res.ok) {
+        const data = await res.json();
+        setSyncConflicts(data.conflicts ?? []);
+      }
+    } catch (err) {
+      console.error("Failed to fetch sync conflicts:", err);
+    }
+  };
+
+  const handleResolveConflict = async (documentId: string, resolution: "drive" | "vaulty") => {
+    setResolvingConflictId(documentId);
+    setErrorMessage(null);
+    try {
+      const res = await fetch(`/api/documents/${documentId}/resolve-conflict`, {
+        method: "POST",
+        headers: csrfHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ resolution }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to resolve conflict.");
+      setSyncConflicts((prev) => prev.filter((c) => c.id !== documentId));
+      toast(
+        resolution === "drive"
+          ? "Conflict resolved using the Google Drive version."
+          : "Conflict resolved using the Vaulty version.",
+        "success",
+      );
+      router.refresh();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to resolve conflict.";
+      setErrorMessage(message);
+    } finally {
+      setResolvingConflictId(null);
+    }
+  };
 
   const fetchConnectionStatus = async () => {
     try {
@@ -524,6 +579,7 @@ export function SettingsClient({
     queueMicrotask(() => {
       void fetchConnectionStatus();
       void fetchStats();
+      void fetchSyncConflicts();
       void fetch("/api/user/audit-logs?limit=10")
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
@@ -1419,7 +1475,7 @@ export function SettingsClient({
                   />
                   <MetricTile
                     label="Conflicts"
-                    value={recentEvents.filter((e) => e.operation === "CONFLICT").length}
+                    value={syncConflicts.length}
                     tone="brand"
                     icon={<ShieldCheck className="h-3.5 w-3.5" />}
                   />
@@ -1443,6 +1499,64 @@ export function SettingsClient({
                     View recent activity
                   </Button>
                 </div>
+
+                {syncConflicts.length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    <p className="text-xs font-medium text-text-muted">
+                      {syncConflicts.length} document
+                      {syncConflicts.length === 1 ? "" : "s"} with unresolved sync conflicts
+                    </p>
+                    {syncConflicts.map((doc) => {
+                      const isResolving = resolvingConflictId === doc.id;
+                      return (
+                        <div
+                          key={doc.id}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/25 bg-warning-subtle/40 px-4 py-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-text-primary">
+                              {doc.name}
+                            </p>
+                            <p className="mt-0.5 text-xs text-text-muted">
+                              {doc.folder?.name ? `${doc.folder.name} • ` : ""}
+                              {doc.conflictMeta.vaultyModified && doc.conflictMeta.driveModified
+                                ? `Vaulty ${new Date(doc.conflictMeta.vaultyModified).toLocaleDateString()} vs Drive ${new Date(doc.conflictMeta.driveModified).toLocaleDateString()}`
+                                : doc.conflictDetectedAt
+                                  ? `Detected ${new Date(doc.conflictDetectedAt).toLocaleString()}`
+                                  : "Sync conflict detected"}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <Button
+                              variant="secondary"
+                              disabled={isResolving}
+                              onClick={() => handleResolveConflict(doc.id, "drive")}
+                            >
+                              {isResolving ? (
+                                <LoadingSpinner className="w-4 h-4" />
+                              ) : (
+                                <Cloud className="w-4 h-4" />
+                              )}
+                              Use Drive version
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              disabled={isResolving}
+                              onClick={() => handleResolveConflict(doc.id, "vaulty")}
+                            >
+                              {isResolving ? (
+                                <LoadingSpinner className="w-4 h-4" />
+                              ) : (
+                                <HardDrive className="w-4 h-4" />
+                              )}
+                              Use Vaulty version
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </SettingsSection>
 
               {/* Gmail Sync Details */}

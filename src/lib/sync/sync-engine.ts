@@ -6,6 +6,15 @@ import { StorageFile, StorageFolder } from "@/lib/storage/provider";
 import { processDocumentWithGemini, GEMINI_MODEL } from "@/lib/gemini";
 import { decryptDriveRefreshToken } from "@/lib/google-drive/oauth";
 
+// Verbose per-file sync tracing. Enabled in development, or in production by
+// setting VAULTY_SYNC_DEBUG=true — keeps error-level logs clean by default.
+const SYNC_DEBUG_ENABLED =
+  process.env.NODE_ENV !== "production" || process.env.VAULTY_SYNC_DEBUG === "true";
+
+function debugLog(...args: unknown[]) {
+  if (SYNC_DEBUG_ENABLED) console.error(...args);
+}
+
 export interface SyncResult {
   success: boolean;
   documentsProcessed: number;
@@ -138,7 +147,7 @@ export async function syncGoogleDriveForUser(userId: string): Promise<SyncResult
         if (!item) break;
         const { id, depth } = item;
         if (depth >= MAX_DEPTH) {
-          console.warn(
+          debugLog(
             `[Sync Debug] Reached maximum folder depth (${MAX_DEPTH}), skipping further discovery.`,
           );
           continue;
@@ -165,7 +174,7 @@ export async function syncGoogleDriveForUser(userId: string): Promise<SyncResult
         if (!item) break;
         const { id, depth } = item;
         if (depth >= MAX_DEPTH) {
-          console.warn(
+          debugLog(
             `[Sync Debug] Reached maximum folder depth (${MAX_DEPTH}), skipping further discovery.`,
           );
           continue;
@@ -208,23 +217,20 @@ export async function syncGoogleDriveForUser(userId: string): Promise<SyncResult
         .map((d) => [d.storageFileId, d.id]),
     );
 
-    console.error("[Sync Debug] docsFolderId:", docsFolderId);
-    console.error(
+    debugLog("[Sync Debug] docsFolderId:", docsFolderId);
+    debugLog(
       "[Sync Debug] discovered folders:",
       allDriveFolders.map((f) => ({ id: f.id, name: f.name, parentId: f.parentId })),
     );
-    console.error(
+    debugLog(
       "[Sync Debug] discovered files:",
       allDriveFiles.map((f) => ({ id: f.id, name: f.name, parentId: f.parentId })),
     );
-    console.error(
-      "[Sync Debug] existingFolderMappings:",
-      Array.from(existingFolderMappings.entries()),
-    );
-    console.error("[Sync Debug] existingFileMappings count:", existingFileMappings.size);
+    debugLog("[Sync Debug] existingFolderMappings:", Array.from(existingFolderMappings.entries()));
+    debugLog("[Sync Debug] existingFileMappings count:", existingFileMappings.size);
 
     for (const driveFolder of allDriveFolders) {
-      console.error(
+      debugLog(
         "[Sync Debug] processing folder:",
         driveFolder.id,
         driveFolder.name,
@@ -289,7 +295,7 @@ export async function syncGoogleDriveForUser(userId: string): Promise<SyncResult
         });
 
         result.foldersProcessed++;
-        console.error(
+        debugLog(
           "[Sync Debug] imported new folder:",
           driveFolder.id,
           driveFolder.name,
@@ -300,7 +306,7 @@ export async function syncGoogleDriveForUser(userId: string): Promise<SyncResult
     }
 
     for (const driveFile of allDriveFiles) {
-      console.error(
+      debugLog(
         "[Sync Debug] processing file:",
         driveFile.id,
         driveFile.name,
@@ -313,7 +319,7 @@ export async function syncGoogleDriveForUser(userId: string): Promise<SyncResult
           where: { id: vaultyDocId },
         });
 
-        console.error(
+        debugLog(
           "[Sync Debug] existing file check:",
           driveFile.id,
           "status:",
@@ -329,7 +335,7 @@ export async function syncGoogleDriveForUser(userId: string): Promise<SyncResult
         );
 
         if (doc && doc.storageStatus === "CONFLICT") {
-          console.error("[Sync Debug] skipping due to CONFLICT status");
+          debugLog("[Sync Debug] skipping due to CONFLICT status");
           continue;
         }
 
@@ -338,7 +344,7 @@ export async function syncGoogleDriveForUser(userId: string): Promise<SyncResult
           doc.storageModifiedAt &&
           new Date(doc.storageModifiedAt) >= driveFile.modifiedAt
         ) {
-          console.error("[Sync Debug] skipping due to storageModifiedAt >= driveModifiedAt");
+          debugLog("[Sync Debug] skipping due to storageModifiedAt >= driveModifiedAt");
           continue;
         }
 
@@ -348,7 +354,7 @@ export async function syncGoogleDriveForUser(userId: string): Promise<SyncResult
           doc.storageChecksum === driveFile.checksum &&
           doc.name === driveFile.name
         ) {
-          console.error("[Sync Debug] skipping due to checksum+name match");
+          debugLog("[Sync Debug] skipping due to checksum+name match");
           continue;
         }
 
@@ -412,12 +418,12 @@ export async function syncGoogleDriveForUser(userId: string): Promise<SyncResult
         });
 
         result.documentsProcessed++;
-        console.error("[Sync Debug] updated existing file:", driveFile.id);
+        debugLog("[Sync Debug] updated existing file:", driveFile.id);
       } else {
         const parentDriveId = driveFile.parentId;
 
         if (!parentDriveId) {
-          console.error("[Sync Debug] skipping file (no parent):", driveFile.id, driveFile.name);
+          debugLog("[Sync Debug] skipping file (no parent):", driveFile.id, driveFile.name);
           continue;
         }
 
@@ -443,7 +449,7 @@ export async function syncGoogleDriveForUser(userId: string): Promise<SyncResult
         }
 
         if (!targetFolderId) {
-          console.error(
+          debugLog(
             "[Sync Debug] skipping file (no target folder):",
             driveFile.id,
             driveFile.name,
@@ -453,7 +459,7 @@ export async function syncGoogleDriveForUser(userId: string): Promise<SyncResult
           continue;
         }
 
-        console.error(
+        debugLog(
           "[Sync Debug] importing new file:",
           driveFile.id,
           driveFile.name,

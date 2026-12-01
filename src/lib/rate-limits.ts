@@ -69,6 +69,9 @@ export const RATE_LIMITS = {
   // Account data export is heavy — keep it rare.
   userTakeout: preset("user-takeout", "user-takeout", 5, HOUR_MS),
 
+  // App Lock PIN verification across devices.
+  appLockVerify: preset("app-lock-verify", "app-lock-verify", 15, MINUTE_MS),
+
   // Password vault — PBKDF2 verify is CPU-expensive; these are defense-in-depth
   // on top of the vault's own lockout counters.
   passwordsUnlock: preset("passwords-unlock", "passwords-unlock", 15, MINUTE_MS),

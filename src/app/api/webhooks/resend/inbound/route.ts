@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isIP } from "node:net";
 import { verifyResendWebhookSignature } from "@/lib/sync/resend-webhook-verifier";
+import { consumeSecurityAttempt } from "@/lib/security-rate-limit";
+import { sha256Hex } from "@/lib/server-crypto";
 import {
   resolveUserForInboundEmail,
   processInboundEmail,
@@ -55,6 +57,21 @@ function resolveTrustedAttachmentUrl(rawUrl: string): URL | null {
 
 export async function POST(req: NextRequest) {
   try {
+    const forwardedFor = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const clientIp = forwardedFor || req.headers.get("x-real-ip") || "unknown";
+    const rate = await consumeSecurityAttempt({
+      key: `webhook:resend-inbound:${sha256Hex(clientIp)}`,
+      limit: 300,
+      windowMs: 60_000,
+    });
+    if (!rate.allowed) {
+      const retryAfter = rate.retryAfterSeconds ?? 60;
+      return NextResponse.json(
+        { error: "Too many requests." },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } },
+      );
+    }
+
     const rawBody = await req.text();
     const webhookSecret = process.env.RESEND_INBOUND_WEBHOOK_SECRET;
 

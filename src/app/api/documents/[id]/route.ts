@@ -32,6 +32,49 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       },
       tags: { include: { tag: true } },
       aiProcessing: true,
+      ...(access.isOwner
+        ? {
+            wealthAccounts: {
+              orderBy: { createdAt: "desc" as const },
+              include: {
+                account: {
+                  select: {
+                    id: true,
+                    name: true,
+                    type: true,
+                    currency: true,
+                    currentBalance: true,
+                  },
+                },
+              },
+            },
+            wealthTransactions: {
+              orderBy: { date: "desc" as const },
+              take: 10,
+              select: {
+                id: true,
+                accountId: true,
+                type: true,
+                amount: true,
+                currency: true,
+                description: true,
+                date: true,
+                account: { select: { id: true, name: true } },
+              },
+            },
+            reminders: {
+              where: { userId: user.id, isActive: true },
+              orderBy: { dueAt: "asc" as const },
+              select: {
+                id: true,
+                title: true,
+                category: true,
+                dueAt: true,
+                isCompleted: true,
+              },
+            },
+          }
+        : {}),
     } as const;
 
     // Only update lastOpenedAt if the requester is the document owner.

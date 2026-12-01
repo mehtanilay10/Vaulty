@@ -93,7 +93,7 @@ const capabilities = [
     icon: Mail,
     title: "Email sync & PDF unlocking",
     description:
-      "Discover transactions, invoices, and due dates from Gmail, Outlook, or your private forwarding address (@vaulty.mnilay.com) with local encrypted PDF statement decryption.",
+      "Discover transactions, invoices, and due dates from Gmail, Outlook, or your private forwarding address (@inbound.example.com) with local encrypted PDF statement decryption.",
     detail: "Gmail & Outlook · Inbound forwarding · Local PDF rules",
     accent: "text-indigo-600 dark:text-indigo-400",
   },
@@ -509,7 +509,9 @@ export default function LandingPage() {
                         </div>
                       </div>
                       <div className="flex items-center justify-between rounded-lg border border-border-subtle px-3.5 py-2.5 text-[11px] text-text-muted">
-                        <span>Gmail, Outlook &amp; @vaulty.mnilay.com forwarding + PDF unlock</span>
+                        <span>
+                          Gmail, Outlook &amp; @inbound.example.com forwarding + PDF unlock
+                        </span>
                         <span className="font-mono text-[10px] font-semibold text-brand">
                           Email Sync
                         </span>

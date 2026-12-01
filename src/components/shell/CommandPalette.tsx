@@ -18,6 +18,7 @@ import {
   Mail,
   Users,
   Settings,
+  ArrowLeftRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +27,8 @@ interface SearchItem {
   title: string;
   subtitle: string;
   url: string;
-  type: "document" | "folder" | "wealth" | "credential" | "reminder" | "nav";
+  type:
+    "document" | "folder" | "wealth" | "transaction" | "credential" | "reminder" | "note" | "nav";
   meta?: string;
 }
 
@@ -34,8 +36,10 @@ interface SearchResults {
   documents: SearchItem[];
   folders: SearchItem[];
   wealth: SearchItem[];
+  transactions: SearchItem[];
   credentials: SearchItem[];
   reminders: SearchItem[];
+  notes: SearchItem[];
   suggestions?: SearchItem[];
 }
 
@@ -130,8 +134,10 @@ export function CommandPalette() {
     documents: [],
     folders: [],
     wealth: [],
+    transactions: [],
     credentials: [],
     reminders: [],
+    notes: [],
   });
   const [suggestions, setSuggestions] = useState<SearchItem[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -200,8 +206,10 @@ export function CommandPalette() {
               documents: [],
               folders: [],
               wealth: [],
+              transactions: [],
               credentials: [],
               reminders: [],
+              notes: [],
             },
           );
           setSuggestions(data.suggestions || []);
@@ -222,11 +230,13 @@ export function CommandPalette() {
 
   const isSearchActive = query.trim().length >= 2;
   const resultItems: SearchItem[] = [
-    ...results.documents,
-    ...results.folders,
-    ...results.wealth,
-    ...results.credentials,
-    ...results.reminders,
+    ...(results.documents || []),
+    ...(results.folders || []),
+    ...(results.notes || []),
+    ...(results.wealth || []),
+    ...(results.transactions || []),
+    ...(results.credentials || []),
+    ...(results.reminders || []),
   ];
   const showingSuggestions = isSearchActive && resultItems.length === 0 && suggestions.length > 0;
   const flatItems: SearchItem[] = isSearchActive
@@ -272,6 +282,17 @@ export function CommandPalette() {
       case "wealth":
         return (
           <Wallet strokeWidth={1.5} className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+        );
+      case "transaction":
+        return (
+          <ArrowLeftRight
+            strokeWidth={1.5}
+            className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
+          />
+        );
+      case "note":
+        return (
+          <StickyNote strokeWidth={1.5} className="h-4 w-4 text-teal-600 dark:text-teal-400" />
         );
       case "credential":
         return <Lock strokeWidth={1.5} className="h-4 w-4 text-purple-600 dark:text-purple-400" />;
@@ -351,7 +372,7 @@ export function CommandPalette() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search documents, wealth, credentials, reminders, or pages..."
+            placeholder="Search documents, notes, wealth, transactions, credentials, or pages..."
             className="flex-1 !border-0 !border-none bg-transparent !px-0 !py-1 text-base sm:text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-0 !shadow-none"
           />
           {loading && <Loader2 className="h-4 w-4 text-brand animate-spin shrink-0" />}

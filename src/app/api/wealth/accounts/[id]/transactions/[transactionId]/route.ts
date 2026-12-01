@@ -3,6 +3,7 @@ import { readJsonRecord } from "@/lib/api-validation";
 import { getCurrentUser } from "@/auth";
 import { validateCSRFRequest } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
+import { validateLinkedDocumentId } from "@/lib/cross-module-links";
 import {
   WEALTH_TRANSACTION_TYPES,
   getBalanceDelta,
@@ -32,6 +33,9 @@ export async function GET(
         id: transactionId,
         accountId: id,
         account: { ownerId: user.id },
+      },
+      include: {
+        document: { select: { id: true, name: true, mimeType: true } },
       },
     });
 
@@ -75,6 +79,15 @@ export async function PATCH(
     }
 
     const transactionDate = body.date !== undefined ? parseOptionalDate(body.date) : null;
+
+    let linkedDocumentId: string | null | undefined = undefined;
+    if (body.documentId !== undefined) {
+      const docLink = await validateLinkedDocumentId(user.id, body.documentId);
+      if (!docLink.ok) {
+        return NextResponse.json({ error: docLink.error }, { status: docLink.status });
+      }
+      linkedDocumentId = docLink.documentId;
+    }
 
     const result = await prisma.$transaction(
       async (tx) => {
@@ -159,6 +172,9 @@ export async function PATCH(
             }),
             ...(body.attachments !== undefined && {
               attachments: normalizeStringArray(body.attachments),
+            }),
+            ...(linkedDocumentId !== undefined && {
+              documentId: linkedDocumentId,
             }),
           },
         });

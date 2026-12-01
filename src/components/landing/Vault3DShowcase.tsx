@@ -84,7 +84,7 @@ const SCENES: SceneMeta[] = [
     summary:
       "Auto-triage Gmail, Outlook, or forwarded emails into transactions, documents, and reminders—alongside tri-mode Markdown notes and per-module family sharing.",
     highlights: [
-      "Private @vaulty.mnilay.com forwarding + Gmail/Outlook",
+      "Private @inbound.example.com forwarding + Gmail/Outlook",
       "Rich Text / Markdown / Preview checklists & images",
       "Granular read-only family sharing per module",
     ],

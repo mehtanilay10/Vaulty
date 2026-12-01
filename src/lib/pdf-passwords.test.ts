@@ -5,7 +5,7 @@ describe("generatePdfPasswordCandidates", () => {
   it("combines personal and custom tokens for matching institutions", () => {
     const candidates = generatePdfPasswordCandidates(
       {
-        values: { firstName: "Nilay", dateOfBirth: "01011990" },
+        values: { firstName: "Asha", dateOfBirth: "01011990" },
         customValues: { customerId: "ABC123" },
         templates: [
           { id: "1", institution: "HDFC", pattern: "{{firstName}}{{dateOfBirth}}", enabled: true },
@@ -16,7 +16,7 @@ describe("generatePdfPasswordCandidates", () => {
       "HDFC Bank",
       "",
     );
-    expect(candidates).toEqual(["Nilay01011990", "ABC123"]);
+    expect(candidates).toEqual(["Asha01011990", "ABC123"]);
   });
 
   it("prioritizes explicit password hints and removes duplicates", () => {

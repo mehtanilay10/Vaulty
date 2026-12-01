@@ -18,7 +18,7 @@ const envSchema = z
     MICROSOFT_CLIENT_SECRET: z.string().optional(),
     RESEND_API_KEY: z.string().optional(),
     RESEND_INBOUND_WEBHOOK_SECRET: z.string().optional(),
-    INBOUND_EMAIL_DOMAIN: z.string().optional().default("vaulty.mnilay.com"),
+    INBOUND_EMAIL_DOMAIN: z.string().optional().default("inbound.example.com"),
     EMAIL_FROM: z.string().optional(),
     GEMINI_API_KEY_1: z.string().optional(),
     GEMINI_API_KEY_2: z.string().optional(),

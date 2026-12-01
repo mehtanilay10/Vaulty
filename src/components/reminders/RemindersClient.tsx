@@ -22,6 +22,7 @@ import {
   Smartphone,
   Trash2,
   Users,
+  Wallet,
 } from "lucide-react";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
@@ -37,7 +38,9 @@ import { StatCard } from "@/components/ui/StatCard";
 import { Switch } from "@/components/ui/Switch";
 import { Textarea } from "@/components/ui/Textarea";
 import { Blade } from "@/components/ui/Blade";
+import { DocumentLinkPicker } from "@/components/ui/DocumentLinkPicker";
 import { MultiSelectPills, type MultiSelectOption } from "@/components/ui/MultiSelectPills";
+import type { LinkedDocumentDTO } from "@/types";
 import {
   ReminderCalendarClient,
   type CalendarEvent,
@@ -59,7 +62,17 @@ interface Reminder {
   notifyInApp: boolean;
   notifyByEmail: boolean;
   isCompleted: boolean;
+  documentId?: string | null;
+  wealthAccountId?: string | null;
+  document?: LinkedDocumentDTO | null;
+  wealthAccount?: { id: string; name: string; type: string } | null;
   createdAt: string;
+}
+
+interface WealthAccountOption {
+  id: string;
+  name: string;
+  type: string;
 }
 
 const categoryLabels: Record<Category, string> = {
@@ -228,6 +241,28 @@ function ReminderRow({
             </span>
           )}
         </div>
+        {(item.document || item.wealthAccount) && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {item.document && (
+              <Link
+                href={`/documents/${item.document.id}`}
+                className="inline-flex items-center gap-1 rounded-md border border-brand/20 bg-brand-subtle/60 px-2 py-0.5 text-[11px] font-medium text-brand hover:underline"
+              >
+                <FileText className="h-3 w-3 shrink-0" />
+                <span className="max-w-[200px] truncate">{item.document.name}</span>
+              </Link>
+            )}
+            {item.wealthAccount && (
+              <Link
+                href={`/wealth/accounts/${item.wealthAccount.id}`}
+                className="inline-flex items-center gap-1 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 hover:underline"
+              >
+                <Wallet className="h-3 w-3 shrink-0" />
+                <span className="max-w-[200px] truncate">{item.wealthAccount.name}</span>
+              </Link>
+            )}
+          </div>
+        )}
       </div>
       <div className="flex items-center gap-1">
         {!completed && (
@@ -289,18 +324,77 @@ export function RemindersClient({
   const [notifyDaysBefore, setNotifyDaysBefore] = useState<number[]>([7, 1, 0]);
   const [notifyInApp, setNotifyInApp] = useState(true);
   const [notifyByEmail, setNotifyByEmail] = useState(true);
+  const [documentId, setDocumentId] = useState<string | null>(null);
+  const [linkedDocument, setLinkedDocument] = useState<LinkedDocumentDTO | null>(null);
+  const [wealthAccountId, setWealthAccountId] = useState<string>("");
+  const [wealthAccounts, setWealthAccounts] = useState<WealthAccountOption[]>([]);
 
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (searchParams.get("action") === "new") {
       setEditingId(null);
-      setTitle("");
+      setTitle(searchParams.get("title") || "");
       setDescription("");
       setDueAt("");
+      const preCat = searchParams.get("category");
+      if (
+        preCat &&
+        ["DOCUMENT", "PAYMENT", "INSURANCE", "SUBSCRIPTION", "PERSONAL"].includes(preCat)
+      ) {
+        setCategory(preCat as Category);
+      }
+      const preDocId = searchParams.get("documentId");
+      setDocumentId(preDocId || null);
+      setLinkedDocument(null);
+      const preAccountId = searchParams.get("wealthAccountId");
+      setWealthAccountId(preAccountId || "");
       setShowForm(true);
     }
   }, [searchParams]);
   /* eslint-enable react-hooks/set-state-in-effect */
+
+  useEffect(() => {
+    if (!showForm || wealthAccounts.length > 0) return;
+    let active = true;
+    fetch("/api/wealth/accounts")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && Array.isArray(data?.accounts)) {
+          setWealthAccounts(
+            data.accounts.map((a: WealthAccountOption) => ({
+              id: a.id,
+              name: a.name,
+              type: a.type,
+            })),
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [showForm, wealthAccounts.length]);
+
+  useEffect(() => {
+    if (!showForm || !documentId || linkedDocument?.id === documentId) return;
+    let active = true;
+    fetch(`/api/documents/${encodeURIComponent(documentId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.document) {
+          setLinkedDocument({
+            id: data.document.id,
+            name: data.document.name,
+            mimeType: data.document.mimeType,
+            folder: data.document.folder,
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [showForm, documentId, linkedDocument]);
 
   const load = useCallback(async (isInitial = false) => {
     if (isInitial) setLoading(true);
@@ -338,6 +432,9 @@ export function RemindersClient({
     setNotifyDaysBefore([7, 1, 0]);
     setNotifyInApp(true);
     setNotifyByEmail(true);
+    setDocumentId(null);
+    setLinkedDocument(null);
+    setWealthAccountId("");
     setError("");
   };
 
@@ -351,6 +448,9 @@ export function RemindersClient({
     setNotifyDaysBefore(item.notifyDaysBefore);
     setNotifyInApp(item.notifyInApp);
     setNotifyByEmail(item.notifyByEmail);
+    setDocumentId(item.documentId ?? item.document?.id ?? null);
+    setLinkedDocument(item.document ?? null);
+    setWealthAccountId(item.wealthAccountId ?? item.wealthAccount?.id ?? "");
     setError("");
     setShowForm(true);
   };
@@ -377,6 +477,8 @@ export function RemindersClient({
                 notifyDaysBefore,
                 notifyInApp,
                 notifyByEmail,
+                documentId: documentId || null,
+                wealthAccountId: wealthAccountId || null,
               }
             : {
                 title,
@@ -387,6 +489,8 @@ export function RemindersClient({
                 notifyDaysBefore,
                 notifyInApp,
                 notifyByEmail,
+                documentId: documentId || null,
+                wealthAccountId: wealthAccountId || null,
               },
         ),
       });
@@ -797,6 +901,41 @@ export function RemindersClient({
                 </option>
               ))}
             </Select>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <Label className="mb-1.5 block">
+                Linked document <span className="font-normal text-text-muted">(optional)</span>
+              </Label>
+              <DocumentLinkPicker
+                value={documentId}
+                selectedDocument={linkedDocument}
+                onChange={(docId, doc) => {
+                  setDocumentId(docId);
+                  setLinkedDocument(doc ?? null);
+                }}
+                placeholder="Search policy, bill, or ID..."
+              />
+            </div>
+            <div>
+              <Label htmlFor="reminder-wealth-account" className="mb-1.5 block">
+                Linked wealth account{" "}
+                <span className="font-normal text-text-muted">(optional)</span>
+              </Label>
+              <Select
+                id="reminder-wealth-account"
+                value={wealthAccountId}
+                onChange={(e) => setWealthAccountId(e.target.value)}
+              >
+                <option value="">None</option>
+                {wealthAccounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
           </div>
 
           <div>

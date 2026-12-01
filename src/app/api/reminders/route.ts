@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { validateCSRFRequest } from "@/lib/csrf";
+import { validateLinkedDocumentId, validateLinkedWealthAccountId } from "@/lib/cross-module-links";
 
 const categories = ["DOCUMENT", "PAYMENT", "INSURANCE", "SUBSCRIPTION", "PERSONAL"] as const;
 type ReminderCategory = (typeof categories)[number];
@@ -18,6 +19,8 @@ const reminderInput = z
     notifyDaysBefore: z.array(z.number().int().min(0).max(365)).min(1).max(8).default([7, 1, 0]),
     notifyInApp: z.boolean().default(true),
     notifyByEmail: z.boolean().default(true),
+    documentId: z.string().trim().max(128).optional().nullable(),
+    wealthAccountId: z.string().trim().max(128).optional().nullable(),
   })
   .refine((value) => value.notifyInApp || value.notifyByEmail, {
     message: "Choose at least one notification channel.",
@@ -54,6 +57,10 @@ export async function GET() {
       prisma.reminder.findMany({
         where: { userId: user.id, isActive: true },
         orderBy: [{ isCompleted: "asc" }, { dueAt: "asc" }],
+        include: {
+          document: { select: { id: true, name: true, mimeType: true } },
+          wealthAccount: { select: { id: true, name: true, type: true } },
+        },
       }),
       prisma.user.findUnique({
         where: { id: user.id },
@@ -80,6 +87,15 @@ export async function POST(req: NextRequest) {
     if (!parsed.success)
       return NextResponse.json({ error: "Please check the reminder details." }, { status: 400 });
     const data = parsed.data;
+    const [docCheck, accCheck] = await Promise.all([
+      validateLinkedDocumentId(user.id, data.documentId),
+      validateLinkedWealthAccountId(user.id, data.wealthAccountId),
+    ]);
+    if (!docCheck.ok)
+      return NextResponse.json({ error: docCheck.error }, { status: docCheck.status });
+    if (!accCheck.ok)
+      return NextResponse.json({ error: accCheck.error }, { status: accCheck.status });
+
     const reminder = await prisma.reminder.create({
       data: {
         ...data,
@@ -87,6 +103,12 @@ export async function POST(req: NextRequest) {
         notifyDaysBefore: [...new Set(data.notifyDaysBefore)].sort((a, b) => b - a),
         dueAt: new Date(data.dueAt),
         userId: user.id,
+        documentId: docCheck.documentId,
+        wealthAccountId: accCheck.wealthAccountId,
+      },
+      include: {
+        document: { select: { id: true, name: true, mimeType: true } },
+        wealthAccount: { select: { id: true, name: true, type: true } },
       },
     });
     return NextResponse.json({ reminder }, { status: 201 });
@@ -114,6 +136,8 @@ export async function PATCH(req: NextRequest) {
       notifyDaysBefore?: unknown;
       notifyInApp?: unknown;
       notifyByEmail?: unknown;
+      documentId?: unknown;
+      wealthAccountId?: unknown;
     } | null;
     if (
       body?.preferences &&
@@ -213,6 +237,18 @@ export async function PATCH(req: NextRequest) {
         return NextResponse.json({ error: "Invalid email notification setting." }, { status: 400 });
       editData.notifyByEmail = body.notifyByEmail;
     }
+    if (body.documentId !== undefined) {
+      const docCheck = await validateLinkedDocumentId(user.id, body.documentId);
+      if (!docCheck.ok)
+        return NextResponse.json({ error: docCheck.error }, { status: docCheck.status });
+      editData.documentId = docCheck.documentId;
+    }
+    if (body.wealthAccountId !== undefined) {
+      const accCheck = await validateLinkedWealthAccountId(user.id, body.wealthAccountId);
+      if (!accCheck.ok)
+        return NextResponse.json({ error: accCheck.error }, { status: accCheck.status });
+      editData.wealthAccountId = accCheck.wealthAccountId;
+    }
     if (Object.keys(editData).length === 0)
       return NextResponse.json({ error: "No changes provided." }, { status: 400 });
     if (editData.notifyInApp !== undefined && editData.notifyByEmail !== undefined) {
@@ -225,6 +261,10 @@ export async function PATCH(req: NextRequest) {
     const updated = await prisma.reminder.update({
       where: { id: reminder.id },
       data: editData,
+      include: {
+        document: { select: { id: true, name: true, mimeType: true } },
+        wealthAccount: { select: { id: true, name: true, type: true } },
+      },
     });
     return NextResponse.json({ reminder: updated });
   } catch (error) {

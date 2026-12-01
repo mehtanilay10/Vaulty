@@ -1107,7 +1107,7 @@ export function EmailSyncClient({
 
               <div className="flex items-center gap-2 bg-surface-raised border border-border-subtle rounded-lg px-2.5 py-1.5">
                 <code className="text-xs font-mono text-text-primary select-all flex-1 truncate">
-                  {initialInboundConfig?.forwardingAddress || "username+token@vaulty.mnilay.com"}
+                  {initialInboundConfig?.forwardingAddress || "username+token@inbound.example.com"}
                 </code>
                 <Button
                   variant="ghost"

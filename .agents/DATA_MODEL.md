@@ -1,6 +1,6 @@
 # Vaulty — PostgreSQL & Prisma Data Model
 
-> **Source of truth:** [`prisma/schema.prisma`](file:///d:/GitHub/Vaulty/prisma/schema.prisma) — **41 models** and **20 enums** running on PostgreSQL (`DATABASE_URL`).
+> **Source of truth:** [`prisma/schema.prisma`](file:///d:/GitHub/Vaulty/prisma/schema.prisma) — **42 models** and **22 enums** running on PostgreSQL (`DATABASE_URL`).
 
 ---
 
@@ -15,6 +15,8 @@
 | `20261130083000_consolidate_gift_card_voucher` | Normalize `VOUCHER` usage alongside `GIFT_CARD`                                                                                                                                                                   |
 | `20261130085000_add_broker_integrations`       | `BrokerProvider`, `BrokerAuthMode`, `BrokerConnectionStatus`, `BrokerAssetClass`, `BrokerConnection`, `BrokerHolding`, `WealthAccount.holdingsLastSyncedAt`, `WealthTransaction.externalTradeId` & `brokerSource` |
 | `20261201083000_add_physical_asset_types`      | Extended `WealthAccountType` enum with `REAL_ESTATE`, `GOLD`, `SILVER`, `JEWELLERY`, `VEHICLE`, `COLLECTIBLE`                                                                                                     |
+| `20261201153000_add_cross_module_links`        | Added `WealthAccountDocument`, `WealthTransaction.documentId`, and `Reminder.documentId` / `Reminder.wealthAccountId` for cross-module linking                                                                    |
+| `20261201180000_share_permission_enums`        | Promoted `FolderShare.permission` → `FolderSharePermission` (`READ_ONLY`) and `VaultShare.permission` → `VaultSharePermission` (`READ_ONLY`, `FULL_ACCESS`) from free-text `String`                               |
 
 **Migration Rules:**
 
@@ -23,7 +25,7 @@
 
 ---
 
-## Enum Reference (20 Enums)
+## Enum Reference (22 Enums)
 
 ### Storage & Sync (5)
 
@@ -48,8 +50,10 @@
 - `BrokerConnectionStatus`: `CONNECTED`, `RECONNECT_REQUIRED`, `DISCONNECTED`
 - `BrokerAssetClass`: `EQUITY`, `MUTUAL_FUND`
 
-### Credentials, Email Sync, Family & Reminders (6)
+### Credentials, Email Sync, Family, Sharing & Reminders (8)
 
+- `FolderSharePermission`: `READ_ONLY`
+- `VaultSharePermission`: `READ_ONLY`, `FULL_ACCESS`
 - `CredentialType`: `APP`, `BANK`
 - `GmailConnectionStatus`: `CONNECTED`, `RECONNECT_REQUIRED`, `DISCONNECTED` _(reused by `OutlookConnection`)_
 - `EmailTransactionImportStatus`: `PENDING`, `IMPORTED`, `DISMISSED` _(reused by `EmailDocumentImport` and `EmailReminderImport`)_
@@ -59,7 +63,7 @@
 
 ---
 
-## Model Catalog (41 Models)
+## Model Catalog (42 Models)
 
 ### 1. Identity & Auth.js (`User`, `Account`, `Session`, `VerificationToken`)
 
@@ -86,7 +90,7 @@
 - **`StorageConnection`**: Per-user per-provider (`@@unique([userId, provider])`) Drive connection storing `rootFolderId`, `docsFolderId`, `summaryFolderId`, `textFolderId`, `interpretationFolderId`, AES-256-GCM encrypted `refreshToken`, `accessToken`, `expiresAt`, changes `pageToken`, and Drive webhook watch fields (`channelId`, `channelResourceId`, `channelExpiration`, `lastSyncedAt`).
 - **`SyncEvent`**: Detailed upload/download/rename/move/delete/import/conflict log tied to `User`, optional `Document`, and optional `StorageConnection`.
 
-### 5. Wealth Ledger & Broker Integrations (`WealthAccount`, `WealthTransaction`, `BrokerConnection`, `BrokerHolding`)
+### 5. Wealth Ledger & Broker Integrations (`WealthAccount`, `WealthTransaction`, `WealthAccountDocument`, `BrokerConnection`, `BrokerHolding`)
 
 - **`WealthAccount`**:
   - Core fields: `ownerId`, `name`, `type` (`WealthAccountType`), `status` (`WealthAccountStatus`), `currentBalance` (`Decimal(18, 2)`), `currency` (default `"INR"`), `category`, `tags` String[], `notes`.
@@ -96,8 +100,9 @@
   - Gift Card / Voucher & Asset metadata: `provider`, `expiryDate`, `pin` (server AES-256-GCM `"enc:v1:..."` encrypted via `encryptWealthPin`).
   - Notification offsets: `paymentNotifyDaysBefore` (`[7, 3, 1, 0]`), `expiryNotifyDaysBefore` (`[7, 0]`).
   - Indexes: `[ownerId]`, `[ownerId, status]`, `[type]`, `[status]`.
-- **`WealthTransaction`**: Ledger entry (`accountId`, `type`, `amount` `Decimal(18,2)`, `currency`, `description`, `referenceNumber`, `externalTradeId` varchar(120), `brokerSource` varchar(24), `date`, `balanceAfter` `Decimal(18,2)`, `category`, `subcategory`, `units` `Decimal(18,4)`, `navPrice` `Decimal(18,4)`, `notes`, `attachments`).
-  - Constraints & Indexes: `@@unique([accountId, externalTradeId])` for idempotent broker trade imports, `[accountId]`, `[accountId, date]`, `[date]`, `[type]`.
+- **`WealthTransaction`**: Ledger entry (`accountId`, `type`, `amount` `Decimal(18,2)`, `currency`, `description`, `referenceNumber`, `externalTradeId` varchar(120), `brokerSource` varchar(24), `date`, `balanceAfter` `Decimal(18,2)`, `category`, `subcategory`, `units` `Decimal(18,4)`, `navPrice` `Decimal(18,4)`, `notes`, `attachments`, optional `documentId` linking to `Document` with `onDelete: SetNull`).
+  - Constraints & Indexes: `@@unique([accountId, externalTradeId])` for idempotent broker trade imports, `[accountId]`, `[accountId, date]`, `[date]`, `[type]`, `[documentId]`.
+- **`WealthAccountDocument`**: Join table linking `WealthAccount` and `Document` (`@@unique([accountId, documentId])`, `onDelete: Cascade` on both sides). Indexes: `[accountId]`, `[documentId]`.
 - **`BrokerConnection`**: Zerodha / Upstox connection per user (`label`, `provider`, `authMode`, `status`, `brokerUserId`, `brokerUserName`, AES-256-GCM encrypted `apiKeyEncrypted`, `apiSecretEncrypted`, `accessTokenEncrypted`, `tokenExpiresAt`, toggles `syncStocks`, `syncMutualFunds`, linked `stockAccountId` (`"BrokerStockAccount"`), `mfAccountId` (`"BrokerMfAccount"`), `lastSyncedAt`, `lastTradeSyncedAt`, `historicalBackfilledAt`, `lastSyncError`, `lastSyncSummary` Json).
 - **`BrokerHolding`**: Equity & Mutual Fund snapshot rows (`accountId`, `connectionId`, `assetClass`, `symbol`, `isin`, `exchange`, `instrumentName`, `folio`, `quantity`, `t1Quantity`, `averagePrice`, `lastPrice`, `investedValue`, `currentValue`, `pnl`, `dayChange`, `dayChangePct`, `lastSyncedAt`).
   - Unique constraint: `@@unique([accountId, connectionId, assetClass, symbol, exchange])`.
@@ -126,7 +131,7 @@
 
 ### 9. Reminders, Notifications, Push, Notes, PDF Settings & Rate Limiting (`Reminder`, `Notification`, `PushSubscription`, `NotePage`, `PdfPasswordSettings`, `SecurityRateLimit`)
 
-- **`Reminder`**: Scheduled personal/payment/document/insurance/subscription items (`dueAt`, `recurrence`, `notifyDaysBefore` `[7, 1, 0]`, `notifyInApp`, `notifyByEmail`, `isCompleted`, `isActive`). Compound index `[isActive, isCompleted, dueAt]` powers the daily reminder worker.
+- **`Reminder`**: Scheduled personal/payment/document/insurance/subscription items (`dueAt`, `recurrence`, `notifyDaysBefore` `[7, 1, 0]`, `notifyInApp`, `notifyByEmail`, `isCompleted`, `isActive`, optional `documentId` & `wealthAccountId` with `onDelete: SetNull`). Compound index `[isActive, isCompleted, dueAt]` powers the daily reminder worker; indexed on `[documentId]` and `[wealthAccountId]`.
 - **`Notification`**: Unified inbox feed (`type`, `title`, `message`, `metadata`, `actionUrl`, `idempotencyKey` unique to prevent duplicate cron alerts, `read`, `emailSentAt`, `emailLastError`, `pushSentAt`, `pushLastError`).
 - **`PushSubscription`**: VAPID browser subscriptions (`endpoint` unique, encrypted `p256dh` & `auth`, `userAgent`).
 - **`PdfPasswordSettings`**: 1-to-1 per user (`userId` unique) holding server AES-256-GCM `encryptedConfig` (personal tokens `firstName`, `lastName`, `mobile`, `dateOfBirth`, `pan`, custom variables, and institution pattern templates).

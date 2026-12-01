@@ -31,13 +31,87 @@ const DOWNLOAD_DIR = process.env.LOCAL_EMAILS_DIR || "D:\\TempHub\\Emails";
 const SENDER_REGISTRY_PATH = path.join(DOWNLOAD_DIR, "_bank_senders.json");
 const AI_CACHE_PATH = path.join(DOWNLOAD_DIR, "_gemini_ai_cache.json");
 
+// Personal details used to generate PDF password candidates. Supply via env —
+// never commit real values. See .env.example (LOCAL_USER_*).
 const USER_PROFILE = {
-  firstName: "Nilay",
-  lastName: "Mehta",
-  pan: "CHTPM7813D",
-  mobile: "9898210102",
-  dateOfBirth: "07-10-1994", // 07 Oct 1994
+  firstName: process.env.LOCAL_USER_FIRST_NAME || "",
+  lastName: process.env.LOCAL_USER_LAST_NAME || "",
+  pan: process.env.LOCAL_USER_PAN || "",
+  mobile: process.env.LOCAL_USER_MOBILE || "",
+  dateOfBirth: process.env.LOCAL_USER_DOB || "", // DD-MM-YYYY or YYYY-MM-DD
 };
+
+const MONTH_ABBR = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
+] as const;
+
+interface DobParts {
+  dd: string;
+  mm: string;
+  yyyy: string;
+  yy: string;
+  monthName: string;
+}
+
+function parseDob(dob: string): DobParts | null {
+  const trimmed = dob.trim();
+  let dd = "";
+  let mm = "";
+  let yyyy = "";
+  // DD-MM-YYYY / DD/MM/YYYY
+  let m = trimmed.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (m) {
+    dd = m[1].padStart(2, "0");
+    mm = m[2].padStart(2, "0");
+    yyyy = m[3];
+  } else {
+    // YYYY-MM-DD
+    m = trimmed.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+    if (m) {
+      yyyy = m[1];
+      mm = m[2].padStart(2, "0");
+      dd = m[3].padStart(2, "0");
+    }
+  }
+  if (!dd || !mm || !yyyy) return null;
+  const monthIndex = Number(mm) - 1;
+  return {
+    dd,
+    mm,
+    yyyy,
+    yy: yyyy.slice(-2),
+    monthName: MONTH_ABBR[monthIndex] ?? "",
+  };
+}
+
+function dobVariants(dob: string) {
+  const p = parseDob(dob);
+  if (!p) return {};
+  const { dd, mm, yyyy, yy, monthName } = p;
+  return {
+    ddmmyyyy: `${dd}${mm}${yyyy}`,
+    ddmmyy: `${dd}${mm}${yy}`,
+    ddmm: `${dd}${mm}`,
+    mmdd: `${mm}${dd}`,
+    yyyymmdd: `${yyyy}${mm}${dd}`,
+    hyphen: `${dd}-${mm}-${yyyy}`,
+    slash: `${dd}/${mm}/${yyyy}`,
+    dayMonYear: `${dd}${monthName}${yyyy}`,
+    dayMonYearLower: `${dd}${monthName.toLowerCase()}${yyyy}`,
+    human: `${dd} ${monthName} ${yyyy}`,
+  };
+}
 
 interface LocalEmailRecord {
   messageId: string;
@@ -180,16 +254,17 @@ function getRuleBasedCandidates(subject: string, body: string): string[] {
   const lnFirst4Lower = lnLower.slice(0, 4);
   const lnFirst4Upper = lnUpper.slice(0, 4);
 
-  // DOB variations (07 Oct 1994)
-  const dobDDMMYYYY = "07101994";
-  const dobDDMMYY = "071094";
-  const dobDDMM = "0710";
-  const dobMMDD = "1007";
-  const dobYYYYMMDD = "19941007";
-  const dobHyphen = "07-10-1994";
-  const dobSlash = "07/10/1994";
-  const dobOctUpper = "07OCT1994";
-  const dobOctLower = "07oct1994";
+  // DOB variations derived from LOCAL_USER_DOB
+  const dob = dobVariants(USER_PROFILE.dateOfBirth);
+  const dobDDMMYYYY = dob.ddmmyyyy || "";
+  const dobDDMMYY = dob.ddmmyy || "";
+  const dobDDMM = dob.ddmm || "";
+  const dobMMDD = dob.mmdd || "";
+  const dobYYYYMMDD = dob.yyyymmdd || "";
+  const dobHyphen = dob.hyphen || "";
+  const dobSlash = dob.slash || "";
+  const dobOctUpper = dob.dayMonYear || "";
+  const dobOctLower = dob.dayMonYearLower || "";
 
   const set = new Set<string>();
 
@@ -206,41 +281,41 @@ function getRuleBasedCandidates(subject: string, body: string): string[] {
 
   // 2. Name + DOB combinations (Very common for HDFC, SBI, ICICI, Axis)
   // First 4 of name + DOB in DDMM
-  set.add(`${fnFirst4Lower}${dobDDMM}`); // nila0710
-  set.add(`${fnFirst4Upper}${dobDDMM}`); // NILA0710
-  set.add(`${fnLower}${dobDDMM}`); // nilay0710
-  set.add(`${fnUpper}${dobDDMM}`); // NILAY0710
-  set.add(`${fnFirst4Lower}${dobDDMMYYYY}`); // nila07101994
-  set.add(`${fnFirst4Upper}${dobDDMMYYYY}`); // NILA07101994
-  set.add(`${fnFirst4Lower}${dobDDMMYY}`); // nila071094
-  set.add(`${fnFirst4Upper}${dobDDMMYY}`); // NILA071094
+  set.add(`${fnFirst4Lower}${dobDDMM}`);
+  set.add(`${fnFirst4Upper}${dobDDMM}`);
+  set.add(`${fnLower}${dobDDMM}`);
+  set.add(`${fnUpper}${dobDDMM}`);
+  set.add(`${fnFirst4Lower}${dobDDMMYYYY}`);
+  set.add(`${fnFirst4Upper}${dobDDMMYYYY}`);
+  set.add(`${fnFirst4Lower}${dobDDMMYY}`);
+  set.add(`${fnFirst4Upper}${dobDDMMYY}`);
 
   // Last name + DOB
-  set.add(`${lnFirst4Lower}${dobDDMM}`); // meht0710
-  set.add(`${lnFirst4Upper}${dobDDMM}`); // MEHT0710
+  set.add(`${lnFirst4Lower}${dobDDMM}`);
+  set.add(`${lnFirst4Upper}${dobDDMM}`);
 
   // 3. PAN combinations
   set.add(panUpper);
   set.add(panLower);
   // PAN + DOB (CAMS, KFintech, CDSL, NSDL, Mutual Funds)
-  set.add(`${panFirst5Upper}${dobDDMM}`); // CHTPM0710
-  set.add(`${panFirst5Lower}${dobDDMM}`); // chtpm0710
-  set.add(`${panUpper.slice(0, 4)}${dobDDMM}`); // CHTP0710
-  set.add(`${panLower.slice(0, 4)}${dobDDMM}`); // chtp0710
-  set.add(`${panLast4Upper}${dobDDMM}`); // 813D0710
-  set.add(`${panLast4Lower}${dobDDMM}`); // 813d0710
+  set.add(`${panFirst5Upper}${dobDDMM}`);
+  set.add(`${panFirst5Lower}${dobDDMM}`);
+  set.add(`${panUpper.slice(0, 4)}${dobDDMM}`);
+  set.add(`${panLower.slice(0, 4)}${dobDDMM}`);
+  set.add(`${panLast4Upper}${dobDDMM}`);
+  set.add(`${panLast4Lower}${dobDDMM}`);
   set.add(`${panUpper}${dobDDMM}`);
   set.add(`${panLower}${dobDDMM}`);
 
   // 4. Name + Mobile combinations
-  set.add(`${fnFirst4Lower}${mobLast4}`); // nila0102
-  set.add(`${fnFirst4Upper}${mobLast4}`); // NILA0102
+  set.add(`${fnFirst4Lower}${mobLast4}`);
+  set.add(`${fnFirst4Upper}${mobLast4}`);
   set.add(`${fnLower}${mobLast4}`);
   set.add(`${fnUpper}${mobLast4}`);
 
   // 5. Name + PAN combinations
-  set.add(`${fnFirst4Lower}${panLast4Lower}`); // nila813d
-  set.add(`${fnFirst4Upper}${panLast4Upper}`); // NILA813D
+  set.add(`${fnFirst4Lower}${panLast4Lower}`);
+  set.add(`${fnFirst4Upper}${panLast4Upper}`);
   set.add(`${fnFirst4Upper}${panLast4Lower}`);
   set.add(`${fnFirst4Lower}${panLast4Upper}`);
 
@@ -276,7 +351,7 @@ function getRuleBasedCandidates(subject: string, body: string): string[] {
     }
   }
 
-  return [...set];
+  return [...set].filter((c) => c.length >= 4);
 }
 
 async function getAiPasswordCandidates(subject: string, body: string): Promise<string[]> {
@@ -296,21 +371,32 @@ async function getAiPasswordCandidates(subject: string, body: string): Promise<s
 
     if (!relevantLines.trim()) return [];
 
+    const fnLower = USER_PROFILE.firstName.toLowerCase();
+    const fnUpper = USER_PROFILE.firstName.toUpperCase();
+    const lnLower = USER_PROFILE.lastName.toLowerCase();
+    const lnUpper = USER_PROFILE.lastName.toUpperCase();
+    const pan = USER_PROFILE.pan;
+    const panUpper = pan.toUpperCase();
+    const panLower = pan.toLowerCase();
+    const mob = USER_PROFILE.mobile;
+    const dob = dobVariants(USER_PROFILE.dateOfBirth);
+
+    const profileLines = [
+      `- First Name: "${USER_PROFILE.firstName}" (lower: "${fnLower}", upper: "${fnUpper}", first 4 letters: "${fnLower.slice(0, 4)}" / "${fnUpper.slice(0, 4)}")`,
+      `- Last Name: "${USER_PROFILE.lastName}" (lower: "${lnLower}", upper: "${lnUpper}", first 4 letters: "${lnLower.slice(0, 4)}" / "${lnUpper.slice(0, 4)}")`,
+      dob.human
+        ? `- Date of Birth: ${dob.human}\n  * DDMM format: "${dob.ddmm}"\n  * DDMMYYYY format: "${dob.ddmmyyyy}"\n  * DDMMYY format: "${dob.ddmmyy}"\n  * MMDD format: "${dob.mmdd}"\n  * Day: "${parseDob(USER_PROFILE.dateOfBirth)?.dd}", Month: "${parseDob(USER_PROFILE.dateOfBirth)?.mm}" (or "${parseDob(USER_PROFILE.dateOfBirth)?.monthName}" / lowercase), Year: "${parseDob(USER_PROFILE.dateOfBirth)?.yyyy}" (or "${parseDob(USER_PROFILE.dateOfBirth)?.yy}")`
+        : "- Date of Birth: (not provided)",
+      `- PAN Card: "${pan}" (upper: "${panUpper}", lower: "${panLower}", first 5: "${panUpper.slice(0, 5)}" / "${panLower.slice(0, 5)}", last 4: "${panUpper.slice(-4)}" / "${panLower.slice(-4)}")`,
+      `- Mobile Number: "${mob}" (last 4: "${mob.slice(-4)}", first 5: "${mob.slice(0, 5)}")`,
+    ].join("\n");
+
     const prompt = `You are an expert at deciphering Indian bank, credit card, mutual fund, and broker PDF statement password rules.
 Analyze the following email instructions and use the provided customer profile to generate the exact password candidate string(s).
 Carefully read the email text to find what elements should be clubbed/combined (e.g. first 4 letters of name, DOB in DDMM format, PAN, mobile, etc.).
 
 Customer Profile:
-- First Name: "${USER_PROFILE.firstName}" (lower: "nilay", upper: "NILAY", first 4 letters: "nila" / "NILA")
-- Last Name: "${USER_PROFILE.lastName}" (lower: "mehta", upper: "MEHTA", first 4 letters: "meht" / "MEHT")
-- Date of Birth: 07 Oct 1994
-  * DDMM format: "0710"
-  * DDMMYYYY format: "07101994"
-  * DDMMYY format: "071094"
-  * MMDD format: "1007"
-  * Day: "07", Month: "10" (or "OCT" / "oct"), Year: "1994" (or "94")
-- PAN Card: "${USER_PROFILE.pan}" (upper: "CHTPM7813D", lower: "chtpm7813d", first 5: "CHTPM" / "chtpm", last 4: "813D" / "813d")
-- Mobile Number: "${USER_PROFILE.mobile}" (last 4: "0102", first 5: "98982")
+${profileLines}
 
 Email text:
 """
@@ -318,10 +404,10 @@ ${relevantLines}
 """
 
 Instructions:
-1. Carefully read the email instructions to determine what fields should be clubbed/combined (e.g., first 4 letters of name + date of birth in DDMM format -> "nila0710" or "NILA0710").
+1. Carefully read the email instructions to determine what fields should be clubbed/combined (e.g., first 4 letters of name + date of birth in DDMM format).
 2. Follow the exact formula and casing specified in the email.
 3. Return a JSON array of up to 8 candidate passwords in order of highest likelihood.
-4. Return ONLY a valid JSON array of strings, e.g. ["nila0710", "NILA0710", "07101994"]. No extra text or commentary.`;
+4. Return ONLY a valid JSON array of strings, e.g. ["abcd0710", "ABCD0710", "07101994"]. No extra text or commentary.`;
 
     const res = await ai.models.generateContent({
       model: GEMINI_MODEL,
@@ -573,6 +659,23 @@ async function main() {
     : onlyOutlook
       ? "Outlook Only"
       : "Both (Gmail & Outlook)";
+
+  const missingProfileVars = [
+    ["LOCAL_USER_FIRST_NAME", USER_PROFILE.firstName],
+    ["LOCAL_USER_LAST_NAME", USER_PROFILE.lastName],
+    ["LOCAL_USER_PAN", USER_PROFILE.pan],
+    ["LOCAL_USER_MOBILE", USER_PROFILE.mobile],
+    ["LOCAL_USER_DOB", USER_PROFILE.dateOfBirth],
+  ]
+    .filter(([, value]) => !value)
+    .map(([key]) => key);
+  if (missingProfileVars.length > 0) {
+    console.error(
+      `Missing required env vars for PDF password candidates: ${missingProfileVars.join(", ")}\n` +
+        `Set them in .env (see .env.example). These are YOUR details — never commit real values.`,
+    );
+    return;
+  }
 
   console.log(`============================================================`);
   console.log(`Email Local Processor & Gemini Classifier`);

@@ -67,8 +67,10 @@ export async function GET(req: NextRequest) {
           documents: [],
           folders: [],
           wealth: [],
+          transactions: [],
           credentials: [],
           reminders: [],
+          notes: [],
         },
         totalCount: 0,
       });
@@ -107,154 +109,209 @@ export async function GET(req: NextRequest) {
       c.toLowerCase().includes(queryStr.toLowerCase()),
     );
 
-    // Run parallel queries across all 5 modules
-    const [documents, folders, wealthAccounts, appCredentials, bankCredentials, reminders] =
-      await Promise.all([
-        // Documents
-        prisma.document.findMany({
-          where: {
-            AND: [
-              {
-                OR: [
-                  { ownerId: user.id },
-                  ...(sharedFolderIds.length ? [{ folderId: { in: sharedFolderIds } }] : []),
-                  {
-                    owner: {
-                      familyMembershipsOwned: {
-                        some: { memberId: user.id, shareDocuments: true },
-                      },
+    // Run parallel queries across all modules
+    const [
+      documents,
+      folders,
+      wealthAccounts,
+      wealthTransactions,
+      appCredentials,
+      bankCredentials,
+      reminders,
+      notePages,
+    ] = await Promise.all([
+      // Documents
+      prisma.document.findMany({
+        where: {
+          AND: [
+            {
+              OR: [
+                { ownerId: user.id },
+                ...(sharedFolderIds.length ? [{ folderId: { in: sharedFolderIds } }] : []),
+                {
+                  owner: {
+                    familyMembershipsOwned: {
+                      some: { memberId: user.id, shareDocuments: true },
                     },
                   },
-                ],
-              },
-              {
-                OR: [
-                  { name: { contains: queryStr, mode: MODE } },
-                  { folder: { name: { contains: queryStr, mode: MODE } } },
-                  { tags: { some: { tag: { name: { contains: queryStr, mode: MODE } } } } },
-                ],
-              },
-            ],
-          },
-          select: {
-            id: true,
-            name: true,
-            mimeType: true,
-            folder: { select: { id: true, name: true } },
-            updatedAt: true,
-          },
-          take: limit * 4,
-          orderBy: { updatedAt: "desc" },
-        }),
+                },
+              ],
+            },
+            {
+              OR: [
+                { name: { contains: queryStr, mode: MODE } },
+                { folder: { name: { contains: queryStr, mode: MODE } } },
+                { tags: { some: { tag: { name: { contains: queryStr, mode: MODE } } } } },
+              ],
+            },
+          ],
+        },
+        select: {
+          id: true,
+          name: true,
+          mimeType: true,
+          folder: { select: { id: true, name: true } },
+          updatedAt: true,
+        },
+        take: limit * 4,
+        orderBy: { updatedAt: "desc" },
+      }),
 
-        // Folders
-        prisma.folder.findMany({
-          where: {
-            OR: [
-              { ownerId: user.id, name: { contains: queryStr, mode: MODE } },
-              {
-                id: { in: sharedFolderIds },
-                name: { contains: queryStr, mode: MODE },
-              },
-            ],
-          },
-          select: {
-            id: true,
-            name: true,
-            _count: { select: { documents: true } },
-          },
-          take: limit * 4,
-          orderBy: { name: "asc" },
-        }),
+      // Folders
+      prisma.folder.findMany({
+        where: {
+          OR: [
+            { ownerId: user.id, name: { contains: queryStr, mode: MODE } },
+            {
+              id: { in: sharedFolderIds },
+              name: { contains: queryStr, mode: MODE },
+            },
+          ],
+        },
+        select: {
+          id: true,
+          name: true,
+          _count: { select: { documents: true } },
+        },
+        take: limit * 4,
+        orderBy: { name: "asc" },
+      }),
 
-        // Wealth Accounts
-        prisma.wealthAccount.findMany({
-          where: {
-            ownerId: user.id,
-            OR: [
-              { name: { contains: queryStr, mode: MODE } },
-              { category: { contains: queryStr, mode: MODE } },
-              { currency: { contains: queryStr, mode: MODE } },
-              ...(matchingWealthTypes.length ? [{ type: { in: matchingWealthTypes } }] : []),
-            ],
-          },
-          select: {
-            id: true,
-            name: true,
-            type: true,
-            currency: true,
-            currentBalance: true,
-            status: true,
-          },
-          take: limit * 4,
-          orderBy: { updatedAt: "desc" },
-        }),
+      // Wealth Accounts
+      prisma.wealthAccount.findMany({
+        where: {
+          ownerId: user.id,
+          OR: [
+            { name: { contains: queryStr, mode: MODE } },
+            { category: { contains: queryStr, mode: MODE } },
+            { currency: { contains: queryStr, mode: MODE } },
+            ...(matchingWealthTypes.length ? [{ type: { in: matchingWealthTypes } }] : []),
+          ],
+        },
+        select: {
+          id: true,
+          name: true,
+          type: true,
+          currency: true,
+          currentBalance: true,
+          status: true,
+        },
+        take: limit * 4,
+        orderBy: { updatedAt: "desc" },
+      }),
 
-        // App Credentials (names and usernames only - NO passwords)
-        prisma.appCredential.findMany({
-          where: {
-            vault: { userId: user.id },
-            OR: [
-              { name: { contains: queryStr, mode: MODE } },
-              { username: { contains: queryStr, mode: MODE } },
-              { url: { contains: queryStr, mode: MODE } },
-            ],
-          },
-          select: {
-            id: true,
-            name: true,
-            username: true,
-            url: true,
-            icon: true,
-            iconColor: true,
-            isFavorite: true,
-          },
-          take: limit * 4,
-          orderBy: { updatedAt: "desc" },
-        }),
+      // Wealth Transactions
+      prisma.wealthTransaction.findMany({
+        where: {
+          account: { ownerId: user.id },
+          OR: [
+            { description: { contains: queryStr, mode: MODE } },
+            { category: { contains: queryStr, mode: MODE } },
+            { referenceNumber: { contains: queryStr, mode: MODE } },
+            { account: { name: { contains: queryStr, mode: MODE } } },
+          ],
+        },
+        select: {
+          id: true,
+          accountId: true,
+          type: true,
+          amount: true,
+          currency: true,
+          description: true,
+          date: true,
+          category: true,
+          account: { select: { name: true } },
+        },
+        take: limit * 4,
+        orderBy: { date: "desc" },
+      }),
 
-        // Bank Credentials (names and usernames only - NO PINs or passwords)
-        prisma.bankCredential.findMany({
-          where: {
-            vault: { userId: user.id },
-            OR: [
-              { name: { contains: queryStr, mode: MODE } },
-              { username: { contains: queryStr, mode: MODE } },
-            ],
-          },
-          select: {
-            id: true,
-            name: true,
-            username: true,
-            icon: true,
-            iconColor: true,
-            isFavorite: true,
-          },
-          take: limit * 4,
-          orderBy: { updatedAt: "desc" },
-        }),
+      // App Credentials (names and usernames only - NO passwords)
+      prisma.appCredential.findMany({
+        where: {
+          vault: { userId: user.id },
+          OR: [
+            { name: { contains: queryStr, mode: MODE } },
+            { username: { contains: queryStr, mode: MODE } },
+            { url: { contains: queryStr, mode: MODE } },
+          ],
+        },
+        select: {
+          id: true,
+          name: true,
+          username: true,
+          url: true,
+          icon: true,
+          iconColor: true,
+          isFavorite: true,
+        },
+        take: limit * 4,
+        orderBy: { updatedAt: "desc" },
+      }),
 
-        // Reminders
-        prisma.reminder.findMany({
-          where: {
-            userId: user.id,
-            OR: [
-              { title: { contains: queryStr, mode: MODE } },
-              ...(matchingCategories.length ? [{ category: { in: matchingCategories } }] : []),
-            ],
-          },
-          select: {
-            id: true,
-            title: true,
-            category: true,
-            dueAt: true,
-            recurrence: true,
-            isCompleted: true,
-          },
-          take: limit * 4,
-          orderBy: { dueAt: "asc" },
-        }),
-      ]);
+      // Bank Credentials (names and usernames only - NO PINs or passwords)
+      prisma.bankCredential.findMany({
+        where: {
+          vault: { userId: user.id },
+          OR: [
+            { name: { contains: queryStr, mode: MODE } },
+            { username: { contains: queryStr, mode: MODE } },
+          ],
+        },
+        select: {
+          id: true,
+          name: true,
+          username: true,
+          icon: true,
+          iconColor: true,
+          isFavorite: true,
+        },
+        take: limit * 4,
+        orderBy: { updatedAt: "desc" },
+      }),
+
+      // Reminders
+      prisma.reminder.findMany({
+        where: {
+          userId: user.id,
+          OR: [
+            { title: { contains: queryStr, mode: MODE } },
+            ...(matchingCategories.length ? [{ category: { in: matchingCategories } }] : []),
+          ],
+        },
+        select: {
+          id: true,
+          title: true,
+          category: true,
+          dueAt: true,
+          recurrence: true,
+          isCompleted: true,
+        },
+        take: limit * 4,
+        orderBy: { dueAt: "asc" },
+      }),
+
+      // Notes
+      prisma.notePage.findMany({
+        where: {
+          userId: user.id,
+          isArchived: false,
+          OR: [
+            { title: { contains: queryStr, mode: MODE } },
+            { content: { contains: queryStr, mode: MODE } },
+          ],
+        },
+        select: {
+          id: true,
+          title: true,
+          content: true,
+          isPinned: true,
+          updatedAt: true,
+        },
+        take: limit * 4,
+        orderBy: [{ isPinned: "desc" }, { updatedAt: "desc" }],
+      }),
+    ]);
 
     // Format results uniformly, then re-rank by match quality and slice to limit
     const formattedDocs = rankByRelevance(
@@ -336,12 +393,49 @@ export async function GET(req: NextRequest) {
       (r) => r.title,
     ).slice(0, limit);
 
+    const formattedTransactions = rankByRelevance(
+      wealthTransactions.map((tx) => ({
+        id: tx.id,
+        title: tx.description,
+        subtitle: `${tx.account.name} • ${tx.currency} ${Math.abs(Number(tx.amount)).toLocaleString()} • ${new Date(tx.date).toLocaleDateString()}`,
+        url: `/wealth/accounts/${tx.accountId}`,
+        type: "transaction" as const,
+        meta: tx.category || tx.type.replace(/_/g, " "),
+      })),
+      queryStr,
+      (tx) => tx.title,
+    ).slice(0, limit);
+
+    const formattedNotes = rankByRelevance(
+      notePages.map((note) => {
+        const preview = note.content
+          ? note.content
+              .replace(/[#*_`>\-\[\]()!]/g, " ")
+              .replace(/\s+/g, " ")
+              .trim()
+              .slice(0, 80)
+          : "";
+        return {
+          id: note.id,
+          title: note.title || "Untitled Page",
+          subtitle: preview || "Empty note",
+          url: `/notes?noteId=${encodeURIComponent(note.id)}`,
+          type: "note" as const,
+          meta: note.isPinned ? "Pinned Note" : "Note",
+        };
+      }),
+      queryStr,
+      (n) => n.title,
+    ).slice(0, limit);
+
     const totalCount =
       formattedDocs.length +
       formattedFolders.length +
       formattedWealth.length +
+      formattedTransactions.length +
       rankedCredentials.length +
-      formattedReminders.length;
+      formattedReminders.length +
+      formattedNotes.length;
 
     // When nothing matches, offer recent items so the palette isn't a dead end.
     let suggestions: typeof formattedDocs = [];
@@ -375,8 +469,10 @@ export async function GET(req: NextRequest) {
         documents: formattedDocs,
         folders: formattedFolders,
         wealth: formattedWealth,
+        transactions: formattedTransactions,
         credentials: rankedCredentials,
         reminders: formattedReminders,
+        notes: formattedNotes,
       },
       suggestions,
       totalCount,

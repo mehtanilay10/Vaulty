@@ -2,9 +2,11 @@
 
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { TransactionList } from "@/components/wealth/TransactionList";
+import { DocumentLinkPicker } from "@/components/ui/DocumentLinkPicker";
 
 const AccountFormModal = dynamic(
   () => import("@/components/wealth/AccountFormModal").then((mod) => mod.AccountFormModal),
@@ -78,6 +80,8 @@ import {
   Link2,
   Upload,
   FileSpreadsheet,
+  FileText,
+  BellRing,
   Coins,
   Gem,
   Car,
@@ -156,6 +160,9 @@ export function AccountDetailClient({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [showPin, setShowPin] = useState(false);
+  const [linkedDocuments, setLinkedDocuments] = useState(account.linkedDocuments || []);
+  const [showDocLinker, setShowDocLinker] = useState(false);
+  const [linkingDoc, setLinkingDoc] = useState(false);
 
   // Paginated transactions
   const [transactions, setTransactions] = useState<WealthTransactionDTO[]>(
@@ -204,6 +211,7 @@ export function AccountDetailClient({
     if (account.transactions) {
       setTransactions(account.transactions);
     }
+    setLinkedDocuments(account.linkedDocuments || []);
   }
 
   const [prevTotal, setPrevTotal] = useState(initialTotal);
@@ -803,6 +811,161 @@ export function AccountDetailClient({
                 </div>
               )}
             </dl>
+          </Card>
+
+          <Card className="overflow-hidden p-0">
+            <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3.5">
+              <div className="flex items-center gap-2">
+                <Link2 className="h-4 w-4 text-brand" />
+                <h2 className="text-[13px] font-semibold text-text-primary">
+                  Linked documents &amp; reminders
+                </h2>
+              </div>
+              {!readOnly && (
+                <button
+                  type="button"
+                  onClick={() => setShowDocLinker((prev) => !prev)}
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-brand transition-colors hover:bg-brand-subtle/60"
+                >
+                  <Plus className="h-3 w-3" />
+                  Link doc
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-3 p-4">
+              {showDocLinker && !readOnly && (
+                <div className="rounded-lg border border-border-subtle bg-surface-muted/40 p-2.5">
+                  <DocumentLinkPicker
+                    value={null}
+                    excludeDocumentIds={linkedDocuments.map((l) => l.documentId)}
+                    placeholder={linkingDoc ? "Linking..." : "Search document to link..."}
+                    onChange={async (docId) => {
+                      if (!docId || linkingDoc) return;
+                      setLinkingDoc(true);
+                      try {
+                        const res = await fetch(`/api/wealth/accounts/${account.id}/documents`, {
+                          method: "POST",
+                          headers: csrfHeaders({ "Content-Type": "application/json" }),
+                          body: JSON.stringify({ documentId: docId }),
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.error || "Failed to link document.");
+                        if (data.link) {
+                          setLinkedDocuments((prev) => [
+                            data.link,
+                            ...prev.filter((item) => item.documentId !== docId),
+                          ]);
+                        }
+                        setShowDocLinker(false);
+                        toast("Document linked to account.", "success");
+                      } catch (err) {
+                        toast(
+                          err instanceof Error ? err.message : "Failed to link document.",
+                          "error",
+                        );
+                      } finally {
+                        setLinkingDoc(false);
+                      }
+                    }}
+                  />
+                </div>
+              )}
+
+              <div>
+                <p className="mb-1.5 text-[11px] font-medium text-text-muted">Documents</p>
+                {linkedDocuments.length === 0 ? (
+                  <p className="text-xs text-text-muted">
+                    No documents linked yet (policies, statements, or deeds).
+                  </p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {linkedDocuments.map((link) => (
+                      <div
+                        key={link.id}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-muted/30 px-2.5 py-2"
+                      >
+                        <Link
+                          href={`/documents/${link.document.id}`}
+                          className="flex min-w-0 items-center gap-2 text-xs font-medium text-text-primary hover:text-brand hover:underline"
+                        >
+                          <FileText className="h-3.5 w-3.5 shrink-0 text-brand" />
+                          <span className="truncate">{link.document.name}</span>
+                        </Link>
+                        {!readOnly && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                const res = await fetch(
+                                  `/api/wealth/accounts/${account.id}/documents?documentId=${encodeURIComponent(link.documentId)}`,
+                                  {
+                                    method: "DELETE",
+                                    headers: csrfHeaders(),
+                                  },
+                                );
+                                if (!res.ok) throw new Error("Failed to unlink document.");
+                                setLinkedDocuments((prev) =>
+                                  prev.filter((item) => item.documentId !== link.documentId),
+                                );
+                                toast("Document unlinked.", "success");
+                              } catch (err) {
+                                toast(
+                                  err instanceof Error ? err.message : "Failed to unlink document.",
+                                  "error",
+                                );
+                              }
+                            }}
+                            aria-label={`Unlink ${link.document.name}`}
+                            className="rounded p-1 text-text-muted transition-colors hover:bg-danger-subtle hover:text-danger"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="border-t border-border-subtle pt-3">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <p className="text-[11px] font-medium text-text-muted">Reminders</p>
+                  {!readOnly && (
+                    <Link
+                      href={`/reminders?action=new&wealthAccountId=${encodeURIComponent(account.id)}`}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:underline"
+                    >
+                      <Plus className="h-3 w-3" />
+                      Add reminder
+                    </Link>
+                  )}
+                </div>
+                {!account.reminders || account.reminders.length === 0 ? (
+                  <p className="text-xs text-text-muted">No reminders linked to this account.</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {account.reminders.map((rem) => (
+                      <Link
+                        key={rem.id}
+                        href="/reminders"
+                        className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-muted/30 px-2.5 py-2 text-xs transition-colors hover:bg-surface-muted"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <BellRing className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                          <span className="truncate font-medium text-text-primary">
+                            {rem.title}
+                          </span>
+                        </span>
+                        <span className="shrink-0 font-mono text-[10.5px] text-text-muted">
+                          {new Date(rem.dueAt).toLocaleDateString()}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </Card>
         </div>
 

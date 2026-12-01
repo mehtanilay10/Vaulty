@@ -164,6 +164,7 @@ Uses an atomic PostgreSQL `INSERT ... ON CONFLICT ("key") DO UPDATE ... RETURNIN
 | `brokerSync`                                      | 15 / 60s                             | `/api/integrations/brokers/[connectionId]/sync` |
 | `brokerImport`                                    | 15 / 60s                             | `/api/integrations/brokers/import-csv`          |
 | `userTakeout`                                     | 5 / 3600s                            | `/api/user/takeout`                             |
+| `appLockVerify`                                   | 15 / 60s                             | `/api/user/app-lock/verify`                     |
 | `passwordsUnlock`                                 | 15 / 60s                             | `/api/passwords/unlock`                         |
 | `passwordsSetup`                                  | 10 / 60s                             | `/api/passwords/setup`                          |
 | `passwordsChangeMaster`                           | 10 / 60s                             | `/api/passwords/change-master-password`         |

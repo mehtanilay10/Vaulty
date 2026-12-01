@@ -83,17 +83,17 @@ describe("inbound-email-service", () => {
     it("resolves user by inboundEmailToken tag e.g. username+token@domain", async () => {
       vi.mocked(prisma.user.findFirst).mockResolvedValueOnce({
         id: "user-123",
-        email: "nilay@gmail.com",
-        name: "Nilay",
+        email: "user@example.com",
+        name: "Asha",
         inboundAllowedSenders: [],
         inboundEmailEnabled: true,
       } as never);
 
-      const resolved = await resolveUserForInboundEmail("nilay+a8f3b2@vaulty.mnilay.com");
+      const resolved = await resolveUserForInboundEmail("user+a8f3b2@inbound.example.com");
       expect(resolved).toEqual({
         id: "user-123",
-        email: "nilay@gmail.com",
-        name: "Nilay",
+        email: "user@example.com",
+        name: "Asha",
       });
       expect(prisma.user.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -107,30 +107,30 @@ describe("inbound-email-service", () => {
     it("enforces allowedSenders whitelist when configured", async () => {
       vi.mocked(prisma.user.findFirst).mockResolvedValueOnce({
         id: "user-123",
-        email: "nilay@gmail.com",
-        name: "Nilay",
+        email: "user@example.com",
+        name: "Asha",
         inboundAllowedSenders: ["trusted@example.com"],
         inboundEmailEnabled: true,
       } as never);
 
       // Sender not in whitelist
       const rejected = await resolveUserForInboundEmail(
-        "nilay+docs@vaulty.mnilay.com",
+        "user+docs@inbound.example.com",
         "spammer@evil.com",
       );
       expect(rejected).toBeNull();
 
       vi.mocked(prisma.user.findFirst).mockResolvedValueOnce({
         id: "user-123",
-        email: "nilay@gmail.com",
-        name: "Nilay",
+        email: "user@example.com",
+        name: "Asha",
         inboundAllowedSenders: ["trusted@example.com"],
         inboundEmailEnabled: true,
       } as never);
 
       // Sender in whitelist
       const accepted = await resolveUserForInboundEmail(
-        "nilay+docs@vaulty.mnilay.com",
+        "user+docs@inbound.example.com",
         "trusted@example.com",
       );
       expect(accepted).not.toBeNull();
@@ -149,7 +149,7 @@ describe("inbound-email-service", () => {
         },
       ] as never);
 
-      const resolved = await resolveUserForInboundEmail("john+docs@vaulty.mnilay.com");
+      const resolved = await resolveUserForInboundEmail("john+docs@inbound.example.com");
       expect(resolved).toEqual({
         id: "user-456",
         email: "john@example.com",
@@ -164,7 +164,7 @@ describe("inbound-email-service", () => {
       const result = await processInboundEmail({
         userId: "user-123",
         from: "alerts@hdfclife.com",
-        to: "nilay+docs@vaulty.mnilay.com",
+        to: "user+docs@inbound.example.com",
         subject: "Your Annual Policy Renewal Statement",
         textBody: "Your policy renewal is due on 2027-01-01.",
         messageId: "resend-msg-1",

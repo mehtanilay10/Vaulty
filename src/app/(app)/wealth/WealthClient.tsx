@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { WealthSummaryCard } from "@/components/wealth/WealthSummaryCard";
 import { AccountList } from "@/components/wealth/AccountList";
 import { WealthBreakdownChart } from "@/components/wealth/WealthBreakdownChart";
+import { WealthInsights } from "@/components/wealth/WealthInsights";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
 import { Badge } from "@/components/ui/Badge";
@@ -213,6 +214,15 @@ export function WealthClient({ summary, breakdown, accounts }: WealthClientProps
             emptyMessage="Add a credit card or loan to see your liability breakdown"
           />
         </div>
+      </section>
+
+      <section className="space-y-3">
+        <SectionHeader
+          icon={<TrendingUp className="h-4 w-4" />}
+          title="Insights"
+          description="Net worth trend, spending patterns, recurring payments, and investment returns."
+        />
+        <WealthInsights currency={currentCurrency} />
       </section>
 
       <section className="space-y-3">

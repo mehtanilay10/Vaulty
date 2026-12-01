@@ -95,7 +95,7 @@ Vaulty organizes personal and household life into **9 interconnected modules** b
 
 ### 3.8 Email Sync (`/email-sync` & `/wealth/email-sync`)
 
-- Connect **Gmail**, **Outlook**, or configure a custom **Inbound Forwarding** alias (`@vaulty.mnilay.com`) + allowed senders whitelist.
+- Connect **Gmail**, **Outlook**, or configure a custom **Inbound Forwarding** alias (`@inbound.example.com`) + allowed senders whitelist.
 - Manual or background-cron scan discovers **Transactions**, **Documents**, and **Reminders**, surfacing confidence badges and one-click **Import** / **Account Assignment** / **Dismiss** controls.
 
 ### 3.9 Granular Family Sharing (`/family`, `/family/accept`, `/family/[ownerId]/*`, `/family/documents`, `/family/wealth`, `/family/credentials`, `/family/notes`, `/family/reminders`)

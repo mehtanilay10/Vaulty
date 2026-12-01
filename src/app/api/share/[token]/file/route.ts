@@ -2,10 +2,40 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getProviderForDocument } from "@/lib/storage/factory";
 import { getShareAuthCookieName, verifyShareAuthToken } from "@/lib/share-crypto";
+import { consumeSecurityAttempt } from "@/lib/security-rate-limit";
+import { sha256Hex } from "@/lib/server-crypto";
+
+const FILE_RATE_LIMIT = 120;
+const FILE_RATE_WINDOW_MS = 60_000;
+
+function shareFileRateKey(token: string, req: NextRequest) {
+  const forwardedFor = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const clientIp = forwardedFor || req.headers.get("x-real-ip") || "unknown";
+  return `share-file:${sha256Hex(`${token}:${clientIp}`)}`;
+}
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   try {
     const { token } = await params;
+
+    const rate = await consumeSecurityAttempt({
+      key: shareFileRateKey(token, req),
+      limit: FILE_RATE_LIMIT,
+      windowMs: FILE_RATE_WINDOW_MS,
+    });
+    if (!rate.allowed) {
+      const retryAfter = rate.retryAfterSeconds ?? 60;
+      return NextResponse.json(
+        { error: "Too many requests. Try again later.", retryAfter },
+        {
+          status: 429,
+          headers: {
+            "Cache-Control": "private, no-store",
+            "Retry-After": String(retryAfter),
+          },
+        },
+      );
+    }
 
     const shareLink = await prisma.shareLink.findUnique({
       where: { token },

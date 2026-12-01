@@ -29,6 +29,11 @@ yarn db:migrate
 yarn dev
 ```
 
+> **Note on the `xlsx` dependency:** it is installed from the SheetJS CDN
+> tarball (`cdn.sheetjs.com`), not the npm registry. SheetJS no longer
+> publishes to npm — this is intentional and not a supply-chain red flag.
+> Do not "fix" it by switching to the stale npm package.
+
 ## Workflow
 
 1. Create a focused branch from `main`.

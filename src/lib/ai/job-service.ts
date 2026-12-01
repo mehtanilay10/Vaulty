@@ -323,6 +323,7 @@ export async function markJobCompleted(
             await tx.reminder.create({
               data: {
                 userId: document.ownerId,
+                documentId: job.documentId,
                 title,
                 category,
                 dueAt,

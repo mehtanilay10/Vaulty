@@ -42,7 +42,7 @@ It brings together **Google Drive-backed documents & multi-page camera scans**, 
 
 ### 6. Multi-Source Email Auto-Sync & Inbound Forwarding
 
-- Connect **Gmail**, **Outlook (Microsoft Graph)**, or forward bills/statements directly to your private `@vaulty.mnilay.com` alias (verified with Svix webhooks + sender allowlists).
+- Connect **Gmail**, **Outlook (Microsoft Graph)**, or forward bills/statements directly to your private `@inbound.example.com` alias (verified with Svix webhooks + sender allowlists).
 - AI discovers transactions, PDF documents/policies/invoices, and upcoming payment reminders, auto-importing high-confidence matches and queuing ambiguous items for review.
 
 ### 7. Reminders, Multi-Channel Notifications & Family Sharing

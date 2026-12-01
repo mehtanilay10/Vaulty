@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/Select";
 import { Label } from "@/components/ui/Label";
 import { Textarea } from "@/components/ui/Textarea";
 import { Alert } from "@/components/ui/Alert";
+import { DocumentLinkPicker } from "@/components/ui/DocumentLinkPicker";
 import { isLiabilityType } from "@/lib/wealth";
 import type { WealthTransactionDTO } from "@/types";
 
@@ -36,6 +37,7 @@ interface TransactionFormState {
   category: string;
   referenceNumber: string;
   notes: string;
+  documentId: string | null;
 }
 
 function todayInputValue(): string {
@@ -115,6 +117,7 @@ export function TransactionFormModal({
     category: "",
     referenceNumber: "",
     notes: "",
+    documentId: null,
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -133,6 +136,7 @@ export function TransactionFormModal({
         category: transaction.category || "",
         referenceNumber: transaction.referenceNumber || "",
         notes: transaction.notes || "",
+        documentId: transaction.documentId ?? transaction.document?.id ?? null,
       });
     } else {
       setForm({
@@ -143,6 +147,7 @@ export function TransactionFormModal({
         category: "",
         referenceNumber: "",
         notes: "",
+        documentId: null,
       });
     }
   }, [isOpen, transaction, accountType]);
@@ -347,13 +352,30 @@ export function TransactionFormModal({
           </p>
         </FieldSection>
 
-        <FieldSection icon={<FileText className="h-4 w-4" />} title="Notes">
-          <Label className="mb-1.5 block">Notes</Label>
-          <Textarea
-            value={form.notes}
-            onChange={(event) => update("notes", event.target.value)}
-            placeholder="Optional notes about this transaction"
-          />
+        <FieldSection
+          icon={<FileText className="h-4 w-4" />}
+          title="Notes & Document"
+          description="Attach an invoice, receipt, or statement stored in Documents."
+        >
+          <div className="space-y-4">
+            <div>
+              <Label className="mb-1.5 block">Linked Document</Label>
+              <DocumentLinkPicker
+                value={form.documentId}
+                selectedDocument={transaction?.document ?? null}
+                onChange={(docId) => setForm((current) => ({ ...current, documentId: docId }))}
+                placeholder="Search receipt, invoice, or statement..."
+              />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Notes</Label>
+              <Textarea
+                value={form.notes}
+                onChange={(event) => update("notes", event.target.value)}
+                placeholder="Optional notes about this transaction"
+              />
+            </div>
+          </div>
         </FieldSection>
       </form>
     </Blade>

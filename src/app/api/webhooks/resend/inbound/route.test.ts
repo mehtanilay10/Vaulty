@@ -49,8 +49,8 @@ describe("POST /api/webhooks/resend/inbound", () => {
   it("accepts valid request and routes to processInboundEmail", async () => {
     vi.mocked(inboundService.resolveUserForInboundEmail).mockResolvedValueOnce({
       id: "user-1",
-      email: "nilay@gmail.com",
-      name: "Nilay",
+      email: "user@example.com",
+      name: "Asha",
     });
 
     vi.mocked(inboundService.processInboundEmail).mockResolvedValueOnce({
@@ -67,7 +67,7 @@ describe("POST /api/webhooks/resend/inbound", () => {
       data: {
         email_id: "resend-msg-99",
         from: "alerts@bank.com",
-        to: ["nilay+docs@vaulty.mnilay.com"],
+        to: ["user+docs@inbound.example.com"],
         subject: "Your Monthly Account Statement",
         text: "Please find attached your statement.",
         attachments: [
@@ -89,7 +89,7 @@ describe("POST /api/webhooks/resend/inbound", () => {
     expect(data.status).toBe("PROCESSED");
 
     expect(inboundService.resolveUserForInboundEmail).toHaveBeenCalledWith(
-      "nilay+docs@vaulty.mnilay.com",
+      "user+docs@inbound.example.com",
       "alerts@bank.com",
     );
 
@@ -97,7 +97,7 @@ describe("POST /api/webhooks/resend/inbound", () => {
       expect.objectContaining({
         userId: "user-1",
         from: "alerts@bank.com",
-        to: "nilay+docs@vaulty.mnilay.com",
+        to: "user+docs@inbound.example.com",
         subject: "Your Monthly Account Statement",
         messageId: "resend-msg-99",
         attachments: [
@@ -113,8 +113,8 @@ describe("POST /api/webhooks/resend/inbound", () => {
   it("skips untrusted attachment download URLs to prevent SSRF", async () => {
     vi.mocked(inboundService.resolveUserForInboundEmail).mockResolvedValueOnce({
       id: "user-1",
-      email: "nilay@gmail.com",
-      name: "Nilay",
+      email: "user@example.com",
+      name: "Asha",
     });
 
     vi.mocked(inboundService.processInboundEmail).mockResolvedValueOnce({
@@ -133,7 +133,7 @@ describe("POST /api/webhooks/resend/inbound", () => {
         data: {
           email_id: "resend-msg-ssrf",
           from: "alerts@bank.com",
-          to: ["nilay+docs@vaulty.mnilay.com"],
+          to: ["user+docs@inbound.example.com"],
           subject: "SSRF Check",
           text: "Attachment test",
           attachments: [

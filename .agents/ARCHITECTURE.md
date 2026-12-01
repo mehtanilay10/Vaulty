@@ -17,7 +17,7 @@ src/proxy.ts (Next.js 16 Middleware Gate)
    │
    ▼
 Next.js App Router (src/app/(app)/* & src/app/api/*)
-   ├─ PostgreSQL / Neon (Prisma ORM: 41 models, 20 enums, atomic SecurityRateLimit, AiJob queue)
+   ├─ PostgreSQL / Neon (Prisma ORM: 42 models, 22 enums, atomic SecurityRateLimit, AiJob queue)
    ├─ Storage Provider (src/lib/storage/drive-provider.ts -> Google Drive REST v3 + watch webhooks)
    ├─ Gemini AI Pool (src/lib/gemini.ts -> GEMINI_API_KEY_1..3 rotation + 30s 429 cooldown + fallback model)
    ├─ Email Sync & Forwarding (Gmail API + Microsoft Graph Outlook + Resend SVIX inbound webhook)
@@ -113,7 +113,7 @@ Three ingestion channels converge into a unified multi-module AI classification 
 
 1. **Gmail OAuth (`gmail.readonly`):** Cursor/history-tracked incremental & lookback syncing via Gmail API.
 2. **Outlook Microsoft Graph (`Mail.Read`, `offline_access`):** Personal Microsoft account (`MICROSOFT_TENANT_ID="consumers"`) syncing via Graph v1.0.
-3. **Resend Inbound Email Forwarding (`/api/webhooks/resend/inbound`):** Private address (`<slug|token>@INBOUND_EMAIL_DOMAIN`, default `vaulty.mnilay.com`), SVIX signature verified, optional sender allowlist (`User.inboundAllowedSenders`), attachment staging (`InboundEmailAttachment`).
+3. **Resend Inbound Email Forwarding (`/api/webhooks/resend/inbound`):** Private address (`<slug|token>@INBOUND_EMAIL_DOMAIN`, default `inbound.example.com`), SVIX signature verified, optional sender allowlist (`User.inboundAllowedSenders`), attachment staging (`InboundEmailAttachment`).
 
 **Processing Flow (`email-sync-engine.ts` / `inbound-email-service.ts`):**
 

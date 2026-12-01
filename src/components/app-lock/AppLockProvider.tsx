@@ -207,15 +207,19 @@ export function AppLockProvider({ children }: { children: ReactNode }) {
       setStatus("idle");
     }
 
-    setLoading(false);
-
-    // Sync from server for cross-device consistency
+    // Sync from server for cross-device consistency.
+    // Wait before finishing loading when no local lock state exists yet so a
+    // second device does not flash the first-time setup prompt while syncing.
     if (session?.user?.id) {
+      const shouldWaitForServerSync =
+        lockEnabled && !isSessionUnlocked && !hasPasskeyStored && !hasPinStored;
+      if (!shouldWaitForServerSync) {
+        setLoading(false);
+      }
       fetch("/api/user/app-lock")
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
-          if (data?.hasPin && data.pinHash) {
-            localStorage.setItem(PIN_STORAGE_KEY, data.pinHash);
+          if (data?.hasPin) {
             localStorage.setItem(INITIALIZED_KEY, "true");
             if (data.wrappedKey) {
               localStorage.setItem(WRAPPED_VAULT_KEY, data.wrappedKey);
@@ -233,36 +237,49 @@ export function AppLockProvider({ children }: { children: ReactNode }) {
             localStorage.removeItem(PIN_STORAGE_KEY);
             localStorage.removeItem(WRAPPED_VAULT_KEY);
             setHasPin(false);
+            if (!hasPasskeyStored) {
+              setStatus((prev) => (prev === "locked" ? "idle" : prev));
+            }
           }
         })
         .catch((err) => {
           console.warn("Could not sync app-lock configuration from server:", err);
+        })
+        .finally(() => {
+          if (shouldWaitForServerSync) {
+            setLoading(false);
+          }
         });
+    } else {
+      setLoading(false);
     }
   }, [session?.user?.id]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  const setEnabled = useCallback((value: boolean) => {
-    setEnabledState(value);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(ENABLED_KEY, String(value));
-    }
+  const setEnabled = useCallback(
+    (value: boolean) => {
+      setEnabledState(value);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(ENABLED_KEY, String(value));
+      }
 
-    const hasPasskeyStored =
-      typeof window !== "undefined" && !!localStorage.getItem(PASSKEY_STORAGE_KEY);
-    const hasPinStored = typeof window !== "undefined" && !!localStorage.getItem(PIN_STORAGE_KEY);
+      const hasPasskeyStored =
+        typeof window !== "undefined" && !!localStorage.getItem(PASSKEY_STORAGE_KEY);
+      const hasPinStored = typeof window !== "undefined" && !!localStorage.getItem(PIN_STORAGE_KEY);
 
-    if (!value) {
-      // Disabled: keep the app open.
-      setStatus("unlocked");
-    } else if (hasPasskeyStored || hasPinStored) {
-      // Enabling App Lock takes effect immediately.
-      setStatus("locked");
-    } else {
-      // Enabled but no method yet: show the setup flow immediately.
-      setStatus("idle");
-    }
-  }, []);
+      if (!value) {
+        // Disabled: keep the app open.
+        setStatus("unlocked");
+      } else if (hasPasskeyStored || hasPinStored || hasPin) {
+        // Enabling App Lock takes effect immediately.
+        setStatus("locked");
+      } else {
+        // Enabled but no method yet: show the setup flow immediately.
+        setStatus("idle");
+      }
+    },
+    [hasPin],
+  );
 
   useEffect(() => {
     if (!enabled || status !== "unlocked") return;
@@ -369,10 +386,46 @@ export function AppLockProvider({ children }: { children: ReactNode }) {
 
   const unlockWithPin = useCallback(
     async (pin: string): Promise<boolean> => {
-      const storedHash = localStorage.getItem(PIN_STORAGE_KEY);
-      if (!storedHash) return false;
       const inputHash = await sha256(pin);
-      if (inputHash !== storedHash) return false;
+      const storedHash =
+        typeof window !== "undefined" ? localStorage.getItem(PIN_STORAGE_KEY) : null;
+
+      if (storedHash && inputHash === storedHash) {
+        unlock();
+        return true;
+      }
+
+      // Cross-device verification (or PIN rotated from another device):
+      // verify against the server without ever fetching the stored hash.
+      const res = await fetch("/api/user/app-lock/verify", {
+        method: "POST",
+        headers: csrfHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ pinHash: inputHash }),
+      });
+
+      if (res.status === 429) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error || "Too many PIN attempts. Please wait a moment.");
+      }
+
+      if (!res.ok) {
+        return false;
+      }
+
+      const data = await res.json().catch(() => null);
+      if (!data?.valid) {
+        return false;
+      }
+
+      if (typeof window !== "undefined") {
+        localStorage.setItem(PIN_STORAGE_KEY, inputHash);
+        localStorage.setItem(INITIALIZED_KEY, "true");
+        if (data.wrappedKey) {
+          localStorage.setItem(WRAPPED_VAULT_KEY, data.wrappedKey);
+        } else {
+          localStorage.removeItem(WRAPPED_VAULT_KEY);
+        }
+      }
       unlock();
       return true;
     },

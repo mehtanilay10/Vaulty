@@ -11,6 +11,10 @@ export default async function RemindersPage() {
     prisma.reminder.findMany({
       where: { userId: session.user.id, isActive: true },
       orderBy: [{ isCompleted: "asc" }, { dueAt: "asc" }],
+      include: {
+        document: { select: { id: true, name: true, mimeType: true } },
+        wealthAccount: { select: { id: true, name: true, type: true } },
+      },
     }),
     prisma.familyMembership.count({
       where: { memberId: session.user.id, shareReminders: true },

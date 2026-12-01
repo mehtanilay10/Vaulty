@@ -153,6 +153,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         category,
         dueAt,
         isActive: true,
+        documentId: document.id,
         description:
           `Extracted from ${document.name}. User reviewed this date. Evidence: ${item.evidence || "No supporting excerpt."}`.slice(
             0,

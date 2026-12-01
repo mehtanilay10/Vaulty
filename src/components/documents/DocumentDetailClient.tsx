@@ -3,8 +3,10 @@
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import Link from "next/link";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { Tabs, Tab } from "@/components/ui/Tabs";
+import { Select } from "@/components/ui/Select";
 
 const DocumentPropertiesModal = dynamic(
   () =>
@@ -50,6 +52,11 @@ import {
   CloudOff,
   Trash2,
   Edit3,
+  Link2,
+  Wallet,
+  BellRing,
+  ArrowLeftRight,
+  X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { DocumentWithRelations } from "@/types";
@@ -174,6 +181,43 @@ export function DocumentDetailClient({
   const [isQaOpen, setIsQaOpen] = useState(false);
   const [isAddPageOpen, setIsAddPageOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [linkedAccounts, setLinkedAccounts] = useState(document.wealthAccounts || []);
+  const [showAccountLinker, setShowAccountLinker] = useState(false);
+  const [wealthAccountOptions, setWealthAccountOptions] = useState<
+    Array<{ id: string; name: string; type: string }>
+  >([]);
+  const [selectedAccountId, setSelectedAccountId] = useState("");
+  const [linkingAccount, setLinkingAccount] = useState(false);
+
+  const [prevDocId, setPrevDocId] = useState(document.id);
+  const [prevDocLinks, setPrevDocLinks] = useState(document.wealthAccounts);
+  if (document.id !== prevDocId || document.wealthAccounts !== prevDocLinks) {
+    setPrevDocId(document.id);
+    setPrevDocLinks(document.wealthAccounts);
+    setLinkedAccounts(document.wealthAccounts || []);
+  }
+
+  useEffect(() => {
+    if (!showAccountLinker || wealthAccountOptions.length > 0) return;
+    let active = true;
+    fetch("/api/wealth/accounts")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && Array.isArray(data?.accounts)) {
+          setWealthAccountOptions(
+            data.accounts.map((a: { id: string; name: string; type: string }) => ({
+              id: a.id,
+              name: a.name,
+              type: a.type,
+            })),
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [showAccountLinker, wealthAccountOptions.length]);
 
   const handleDeleteDocument = async () => {
     const confirmed = await confirmAction({
@@ -595,6 +639,206 @@ export function DocumentDetailClient({
               )}
             </div>
           )}
+        </Card>
+      )}
+
+      {isOwner && (
+        <Card className="overflow-hidden p-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-5 py-3.5">
+            <div className="flex items-center gap-2">
+              <Link2 className="h-4 w-4 text-brand" />
+              <p className="text-[13.5px] font-semibold text-text-primary">
+                Linked wealth &amp; reminders
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => setShowAccountLinker((prev) => !prev)}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Link account
+              </Button>
+              <Link
+                href={`/reminders?action=new&documentId=${encodeURIComponent(document.id)}&category=DOCUMENT`}
+                className="btn btn-secondary h-8 px-2.5 text-xs inline-flex items-center gap-1"
+              >
+                <BellRing className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                Add reminder
+              </Link>
+            </div>
+          </div>
+
+          {showAccountLinker && (
+            <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-surface-muted/40 px-5 py-3">
+              <Select
+                value={selectedAccountId}
+                onChange={(e) => setSelectedAccountId(e.target.value)}
+                aria-label="Select wealth account to link"
+                className="max-w-xs text-xs"
+              >
+                <option value="">Choose a wealth account or asset...</option>
+                {wealthAccountOptions
+                  .filter((opt) => !linkedAccounts.some((l) => l.accountId === opt.id))
+                  .map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.name}
+                    </option>
+                  ))}
+              </Select>
+              <Button
+                size="sm"
+                disabled={!selectedAccountId || linkingAccount}
+                onClick={async () => {
+                  if (!selectedAccountId || linkingAccount) return;
+                  setLinkingAccount(true);
+                  try {
+                    const res = await fetch(
+                      `/api/wealth/accounts/${encodeURIComponent(selectedAccountId)}/documents`,
+                      {
+                        method: "POST",
+                        headers: csrfHeaders({ "Content-Type": "application/json" }),
+                        body: JSON.stringify({ documentId: document.id }),
+                      },
+                    );
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || "Failed to link account.");
+                    const matched = wealthAccountOptions.find((a) => a.id === selectedAccountId);
+                    if (matched) {
+                      setLinkedAccounts((prev) => [
+                        {
+                          id: data.link?.id || `${selectedAccountId}-${document.id}`,
+                          accountId: matched.id,
+                          documentId: document.id,
+                          account: {
+                            id: matched.id,
+                            name: matched.name,
+                            type: matched.type,
+                            currency: "INR",
+                            currentBalance: 0,
+                          },
+                        },
+                        ...prev,
+                      ]);
+                    }
+                    setSelectedAccountId("");
+                    setShowAccountLinker(false);
+                    toast("Document linked to wealth account.", "success");
+                  } catch (err) {
+                    toast(err instanceof Error ? err.message : "Failed to link account.", "error");
+                  } finally {
+                    setLinkingAccount(false);
+                  }
+                }}
+              >
+                {linkingAccount ? "Linking..." : "Save link"}
+              </Button>
+            </div>
+          )}
+
+          <div className="grid gap-4 p-5 sm:grid-cols-3">
+            <div>
+              <p className="mb-2 text-[11px] font-medium text-text-muted">Wealth accounts</p>
+              {linkedAccounts.length === 0 ? (
+                <p className="text-xs text-text-muted">No accounts linked.</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {linkedAccounts.map((link) => (
+                    <div
+                      key={link.id}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-muted/30 px-2.5 py-1.5"
+                    >
+                      <Link
+                        href={`/wealth/accounts/${link.account.id}`}
+                        className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-text-primary hover:text-brand hover:underline"
+                      >
+                        <Wallet className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        <span className="truncate">{link.account.name}</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const res = await fetch(
+                              `/api/wealth/accounts/${encodeURIComponent(link.accountId)}/documents?documentId=${encodeURIComponent(document.id)}`,
+                              { method: "DELETE", headers: csrfHeaders() },
+                            );
+                            if (!res.ok) throw new Error("Failed to unlink account.");
+                            setLinkedAccounts((prev) =>
+                              prev.filter((item) => item.accountId !== link.accountId),
+                            );
+                            toast("Unlinked from wealth account.", "success");
+                          } catch (err) {
+                            toast(
+                              err instanceof Error ? err.message : "Failed to unlink account.",
+                              "error",
+                            );
+                          }
+                        }}
+                        aria-label={`Unlink ${link.account.name}`}
+                        className="rounded p-1 text-text-muted transition-colors hover:bg-danger-subtle hover:text-danger"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <p className="mb-2 text-[11px] font-medium text-text-muted">Transactions</p>
+              {!document.wealthTransactions || document.wealthTransactions.length === 0 ? (
+                <p className="text-xs text-text-muted">No transactions linked.</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {document.wealthTransactions.map((tx) => (
+                    <Link
+                      key={tx.id}
+                      href={`/wealth/accounts/${tx.accountId}`}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-muted/30 px-2.5 py-1.5 text-xs transition-colors hover:bg-surface-muted"
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        <span className="truncate font-medium text-text-primary">
+                          {tx.description}
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-mono text-[10.5px] text-text-muted">
+                        {tx.currency} {Math.abs(Number(tx.amount)).toLocaleString()}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <p className="mb-2 text-[11px] font-medium text-text-muted">Reminders</p>
+              {!document.reminders || document.reminders.length === 0 ? (
+                <p className="text-xs text-text-muted">No reminders linked.</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {document.reminders.map((rem) => (
+                    <Link
+                      key={rem.id}
+                      href="/reminders"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-muted/30 px-2.5 py-1.5 text-xs transition-colors hover:bg-surface-muted"
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <BellRing className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                        <span className="truncate font-medium text-text-primary">{rem.title}</span>
+                      </span>
+                      <span className="shrink-0 font-mono text-[10.5px] text-text-muted">
+                        {new Date(rem.dueAt).toLocaleDateString()}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </Card>
       )}
 
