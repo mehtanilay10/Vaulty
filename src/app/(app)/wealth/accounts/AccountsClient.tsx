@@ -9,6 +9,10 @@ const AccountFormModal = dynamic(
   () => import("@/components/wealth/AccountFormModal").then((mod) => mod.AccountFormModal),
   { ssr: false },
 );
+const AssetFormModal = dynamic(
+  () => import("@/components/wealth/AssetFormModal").then((mod) => mod.AssetFormModal),
+  { ssr: false },
+);
 const MergeAccountModal = dynamic(
   () => import("@/components/wealth/MergeAccountModal").then((mod) => mod.MergeAccountModal),
   { ssr: false },
@@ -24,10 +28,14 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { Plus, Search, X, Wallet, GitMerge, Trash2, CheckSquare, Square } from "lucide-react";
+import { Plus, Search, X, Wallet, GitMerge, Trash2, CheckSquare, Square, Gem } from "lucide-react";
 import { Tabs, Tab } from "@/components/ui/Tabs";
 import { cn } from "@/lib/utils";
-import { formatWealthAccountType, normalizeWealthAccountType } from "@/lib/wealth";
+import {
+  formatWealthAccountType,
+  isPhysicalAssetType,
+  normalizeWealthAccountType,
+} from "@/lib/wealth";
 import type { WealthAccountDTO } from "@/types";
 
 interface AccountsClientProps {
@@ -59,6 +67,7 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isAddAssetOpen, setIsAddAssetOpen] = useState(false);
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
 
@@ -72,11 +81,16 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
   const openAddAccount = () => setIsAddOpen(true);
+  const openAddAsset = () => setIsAddAssetOpen(true);
 
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (searchParams.get("action") === "new") {
-      setIsAddOpen(true);
+      if (searchParams.get("kind") === "asset") {
+        setIsAddAssetOpen(true);
+      } else {
+        setIsAddOpen(true);
+      }
     }
   }, [searchParams]);
   /* eslint-enable react-hooks/set-state-in-effect */
@@ -115,6 +129,19 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
   }, [accounts, activeTypeTab, deferredQuery]);
 
   const hasQuery = query.trim().length > 0;
+
+  const filteredFinancialAccounts = useMemo(
+    () => filteredAccounts.filter((account) => !isPhysicalAssetType(account.type)),
+    [filteredAccounts],
+  );
+  const filteredPhysicalAssets = useMemo(
+    () => filteredAccounts.filter((account) => isPhysicalAssetType(account.type)),
+    [filteredAccounts],
+  );
+  const totalPhysicalAssets = useMemo(
+    () => accounts.filter((account) => isPhysicalAssetType(account.type)).length,
+    [accounts],
+  );
 
   const handleToggleSelect = useCallback((id: string) => {
     setSelectedIds((prev) => {
@@ -192,6 +219,9 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
                 onClick={openAddAccount}
               >
                 Add account
+              </CommandBarButton>
+              <CommandBarButton icon={<Gem className="h-3.5 w-3.5" />} onClick={openAddAsset}>
+                Add asset
               </CommandBarButton>
               {accounts.length >= 2 && (
                 <CommandBarButton
@@ -348,51 +378,139 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
         </div>
       </div>
 
-      <section className="space-y-3">
-        <SectionHeader
-          icon={<Wallet className="h-4 w-4" />}
-          title="All accounts"
-          description={
-            mergeMode
-              ? "Click accounts to select them for merging."
-              : deleteMode
-                ? "Click accounts to select them for deletion."
-                : "Open an account to review balances and transactions."
-          }
-          count={filteredAccounts.length}
-        />
-
-        {filteredAccounts.length > 0 ? (
-          <AccountList
-            accounts={filteredAccounts}
-            onAdd={openAddAccount}
-            selectable={mergeMode || deleteMode}
-            selectedIds={selectedIds}
-            onToggleSelect={handleToggleSelect}
-          />
-        ) : hasQuery ? (
-          <div className="card p-0">
-            <EmptyState
-              icon={<Search className="h-6 w-6" />}
-              title="No matching accounts"
-              description="Try a different name, provider, account type, tag, or status."
-              action={
-                <Button variant="secondary" onClick={() => setQuery("")}>
-                  <X className="h-4 w-4" />
-                  Clear search
-                </Button>
+      {activeTypeTab === "ALL" ? (
+        <>
+          <section className="space-y-3">
+            <SectionHeader
+              icon={<Wallet className="h-4 w-4" />}
+              title="Financial accounts"
+              description={
+                mergeMode
+                  ? "Click accounts to select them for merging."
+                  : deleteMode
+                    ? "Click accounts to select them for deletion."
+                    : "Active accounts appear first; inactive, closed, or frozen accounts are collapsed below."
               }
+              count={filteredFinancialAccounts.length}
             />
-          </div>
-        ) : (
-          <AccountList accounts={accounts} onAdd={openAddAccount} />
-        )}
-      </section>
+
+            {filteredFinancialAccounts.length > 0 ? (
+              <AccountList
+                accounts={filteredFinancialAccounts}
+                onAdd={openAddAccount}
+                selectable={mergeMode || deleteMode}
+                selectedIds={selectedIds}
+                onToggleSelect={handleToggleSelect}
+              />
+            ) : hasQuery ? (
+              <div className="card p-0">
+                <EmptyState
+                  icon={<Search className="h-6 w-6" />}
+                  title="No matching financial accounts"
+                  description="Try a different name, provider, account type, tag, or status."
+                  action={
+                    <Button variant="secondary" onClick={() => setQuery("")}>
+                      <X className="h-4 w-4" />
+                      Clear search
+                    </Button>
+                  }
+                />
+              </div>
+            ) : (
+              <AccountList
+                accounts={filteredFinancialAccounts}
+                onAdd={openAddAccount}
+                emptyTitle="No financial accounts yet"
+                emptyDescription="Add savings accounts, cards, mutual funds, stocks, deposits, or loans."
+              />
+            )}
+          </section>
+
+          {(totalPhysicalAssets > 0 || filteredPhysicalAssets.length > 0) && (
+            <section className="space-y-3 border-t border-border-subtle pt-6">
+              <SectionHeader
+                icon={<Gem className="h-4 w-4" />}
+                title="Fixed & physical assets"
+                description="Estimated values for home, gold, silver, jewellery, and other valuables — tracked separately from financial account balances."
+                count={filteredPhysicalAssets.length}
+              />
+
+              {filteredPhysicalAssets.length > 0 ? (
+                <AccountList
+                  accounts={filteredPhysicalAssets}
+                  onAdd={openAddAsset}
+                  selectable={mergeMode || deleteMode}
+                  selectedIds={selectedIds}
+                  onToggleSelect={handleToggleSelect}
+                  emptyTitle="No fixed or physical assets yet"
+                  emptyDescription="Track home, gold, silver, jewellery, vehicles, or collectibles separately from financial accounts."
+                  addLabel="Add asset"
+                  otherSectionLabel="Inactive & sold assets"
+                />
+              ) : (
+                <div className="card p-6 text-center text-xs text-text-muted">
+                  No physical assets match &ldquo;{query.trim()}&rdquo;.
+                </div>
+              )}
+            </section>
+          )}
+        </>
+      ) : (
+        <section className="space-y-3">
+          <SectionHeader
+            icon={<Wallet className="h-4 w-4" />}
+            title={formatWealthAccountType(activeTypeTab)}
+            description={
+              mergeMode
+                ? "Click accounts to select them for merging."
+                : deleteMode
+                  ? "Click accounts to select them for deletion."
+                  : "Active entries appear first; other statuses are collapsed below."
+            }
+            count={filteredAccounts.length}
+          />
+
+          {filteredAccounts.length > 0 ? (
+            <AccountList
+              accounts={filteredAccounts}
+              onAdd={isPhysicalAssetType(activeTypeTab) ? openAddAsset : openAddAccount}
+              selectable={mergeMode || deleteMode}
+              selectedIds={selectedIds}
+              onToggleSelect={handleToggleSelect}
+              addLabel={isPhysicalAssetType(activeTypeTab) ? "Add asset" : "Add Account"}
+            />
+          ) : hasQuery ? (
+            <div className="card p-0">
+              <EmptyState
+                icon={<Search className="h-6 w-6" />}
+                title="No matching accounts"
+                description="Try a different name, provider, account type, tag, or status."
+                action={
+                  <Button variant="secondary" onClick={() => setQuery("")}>
+                    <X className="h-4 w-4" />
+                    Clear search
+                  </Button>
+                }
+              />
+            </div>
+          ) : (
+            <AccountList accounts={accounts} onAdd={openAddAccount} />
+          )}
+        </section>
+      )}
 
       {isAddOpen && (
         <AccountFormModal
           isOpen={isAddOpen}
           onClose={() => setIsAddOpen(false)}
+          onSaved={() => router.refresh()}
+        />
+      )}
+
+      {isAddAssetOpen && (
+        <AssetFormModal
+          isOpen={isAddAssetOpen}
+          onClose={() => setIsAddAssetOpen(false)}
           onSaved={() => router.refresh()}
         />
       )}

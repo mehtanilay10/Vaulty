@@ -10,6 +10,10 @@ const AccountFormModal = dynamic(
   () => import("@/components/wealth/AccountFormModal").then((mod) => mod.AccountFormModal),
   { ssr: false },
 );
+const AssetFormModal = dynamic(
+  () => import("@/components/wealth/AssetFormModal").then((mod) => mod.AssetFormModal),
+  { ssr: false },
+);
 const TransactionFormModal = dynamic(
   () => import("@/components/wealth/TransactionFormModal").then((mod) => mod.TransactionFormModal),
   { ssr: false },
@@ -43,6 +47,7 @@ import {
   formatCurrency,
   formatWealthAccountType,
   isLiabilityType,
+  isPhysicalAssetType,
   type WealthAccountType,
 } from "@/lib/wealth";
 import type { BrokerConnectionDTO, WealthAccountDTO, WealthTransactionDTO } from "@/types";
@@ -73,6 +78,10 @@ import {
   Link2,
   Upload,
   FileSpreadsheet,
+  Coins,
+  Gem,
+  Car,
+  Package,
   type LucideIcon,
 } from "lucide-react";
 
@@ -82,7 +91,7 @@ const accountIcons: Record<WealthAccountType, LucideIcon> = {
   CREDIT_CARD: CreditCard,
   MUTUAL_FUND: TrendingUp,
   STOCK_PORTFOLIO: TrendingUp,
-  LOAN: Home,
+  LOAN: Landmark,
   PPF: Landmark,
   PF: Landmark,
   GIFT_CARD: Gift,
@@ -90,6 +99,12 @@ const accountIcons: Record<WealthAccountType, LucideIcon> = {
   FIXED_DEPOSIT: Briefcase,
   RECURRING_DEPOSIT: Briefcase,
   CASH: Wallet,
+  REAL_ESTATE: Home,
+  GOLD: Coins,
+  SILVER: Coins,
+  JEWELLERY: Gem,
+  VEHICLE: Car,
+  COLLECTIBLE: Package,
   OTHER: Building2,
 };
 
@@ -201,6 +216,7 @@ export function AccountDetailClient({
 
   const statusColor = statusColors[account.status] || statusColors.INACTIVE;
   const liability = isLiabilityType(account.type);
+  const isPhysicalAsset = isPhysicalAssetType(account.type);
   const duration = formatAccountDuration(account.startDate, account.endDate);
   const interestAmount = calculateAccountInterestAmount(account);
 
@@ -466,7 +482,11 @@ export function AccountDetailClient({
             <dl className="divide-y divide-border-subtle">
               <div className="flex items-center justify-between gap-4 px-5 py-3">
                 <dt className="text-[11px] text-text-muted">
-                  {liability ? "Outstanding balance" : "Current balance"}
+                  {liability
+                    ? "Outstanding balance"
+                    : isPhysicalAsset
+                      ? "Current valuation"
+                      : "Current balance"}
                 </dt>
                 <dd
                   className={`text-lg font-semibold ${
@@ -526,7 +546,9 @@ export function AccountDetailClient({
 
               {(account.provider || account.bankName) && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Bank / Provider</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {isPhysicalAsset ? "Custodian / Location" : "Bank / Provider"}
+                  </dt>
                   <dd className="truncate text-[13px] font-medium text-text-primary">
                     {account.provider || account.bankName}
                   </dd>
@@ -600,7 +622,9 @@ export function AccountDetailClient({
 
               {account.startDate && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Start date</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {isPhysicalAsset ? "Acquisition date" : "Start date"}
+                  </dt>
                   <dd className="text-[13px] font-medium text-text-primary">
                     {new Date(account.startDate).toLocaleDateString()}
                   </dd>
@@ -1066,14 +1090,22 @@ export function AccountDetailClient({
         </div>
       </div>
 
-      {isEditOpen && (
-        <AccountFormModal
-          isOpen={isEditOpen}
-          onClose={() => setIsEditOpen(false)}
-          account={account}
-          onSaved={() => router.refresh()}
-        />
-      )}
+      {isEditOpen &&
+        (isPhysicalAsset ? (
+          <AssetFormModal
+            isOpen={isEditOpen}
+            onClose={() => setIsEditOpen(false)}
+            asset={account}
+            onSaved={() => router.refresh()}
+          />
+        ) : (
+          <AccountFormModal
+            isOpen={isEditOpen}
+            onClose={() => setIsEditOpen(false)}
+            account={account}
+            onSaved={() => router.refresh()}
+          />
+        ))}
 
       {isAddTransactionOpen && (
         <TransactionFormModal

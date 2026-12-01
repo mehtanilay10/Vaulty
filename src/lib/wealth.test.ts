@@ -8,6 +8,8 @@ import {
   getBalanceDelta,
   getEffectiveAccountExpiryDate,
   getUpcomingReminders,
+  isLiabilityType,
+  isPhysicalAssetType,
   isValidAccountNumber,
   isValidCurrency,
   isValidInterestRate,
@@ -348,6 +350,40 @@ describe("wealth account type helpers & reminders", () => {
     expect(formatWealthAccountType("VOUCHER")).toBe("Gift Card / Voucher");
     expect(formatWealthAccountType("PPF")).toBe("PPF");
     expect(formatWealthAccountType("RECURRING_DEPOSIT")).toBe("Recurring Deposit");
+    expect(formatWealthAccountType("REAL_ESTATE")).toBe("Real Estate / Home");
+    expect(formatWealthAccountType("GOLD")).toBe("Gold");
+    expect(formatWealthAccountType("SILVER")).toBe("Silver");
+    expect(formatWealthAccountType("JEWELLERY")).toBe("Jewellery");
+    expect(formatWealthAccountType("VEHICLE")).toBe("Vehicle");
+    expect(formatWealthAccountType("COLLECTIBLE")).toBe("Collectible");
+  });
+
+  it("keeps physical/estimated assets separate from financial account totals and netWorth", () => {
+    expect(isPhysicalAssetType("REAL_ESTATE")).toBe(true);
+    expect(isPhysicalAssetType("GOLD")).toBe(true);
+    expect(isPhysicalAssetType("SILVER")).toBe(true);
+    expect(isPhysicalAssetType("JEWELLERY")).toBe(true);
+    expect(isPhysicalAssetType("VEHICLE")).toBe(true);
+    expect(isPhysicalAssetType("COLLECTIBLE")).toBe(true);
+    expect(isPhysicalAssetType("SAVINGS_ACCOUNT")).toBe(false);
+    expect(isLiabilityType("REAL_ESTATE")).toBe(false);
+    expect(isLiabilityType("GOLD")).toBe(false);
+
+    const result = calculateWealthSummary([
+      { type: "SAVINGS_ACCOUNT", currentBalance: 500000, currency: "INR" },
+      { type: "LOAN", currentBalance: 200000, currency: "INR" },
+      { type: "REAL_ESTATE", currentBalance: 7500000, currency: "INR" },
+      { type: "GOLD", currentBalance: 450000, currency: "INR" },
+      { type: "SILVER", currentBalance: 85000, currency: "INR" },
+      { type: "JEWELLERY", currentBalance: 320000, currency: "INR" },
+    ]);
+    expect(result.summary.accountCount).toBe(2);
+    expect(result.summary.totalAssets).toBe(500000);
+    expect(result.summary.totalLiabilities).toBe(200000);
+    expect(result.summary.netWorth).toBe(300000);
+    expect(result.summary.physicalAssetCount).toBe(4);
+    expect(result.summary.totalPhysicalAssets).toBe(8355000);
+    expect(result.breakdown.physicalAssetByType).toHaveLength(4);
   });
 
   it("uses endDate for maturity-based accounts and expiryDate otherwise", () => {

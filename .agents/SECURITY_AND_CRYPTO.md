@@ -1,82 +1,172 @@
-# Vaulty — Security & Cryptography
+# Vaulty — Security & Cryptography Architecture
 
-This document details all cryptographic primitives, authentication defenses, rate limiting, and access-control invariants implemented in Vaulty.
-
----
-
-## Zero-Knowledge Credential Vault (Client-Side Envelope Encryption)
-
-Credential secrets in `AppCredential` and `BankCredential` are encrypted and decrypted strictly on the client using the Web Crypto API (`src/lib/envelope-crypto.ts`, `src/lib/web-crypto.ts`, `src/lib/constants.ts`).
-
-### Primitives & Parameters
-
-- **Key Derivation (KEK)**: `PBKDF2` (SHA-256) with `PBKDF2_ITERATIONS = 600_000` (`CURRENT_PBKDF2_ITERATIONS`), random 16-byte salt (`SALT_LENGTH = 16`).
-- **Cipher (DEK + Wrapping)**: `AES-GCM` with 256-bit random Data Encryption Key (`KEY_LENGTH = 256`) per credential and random 12-byte IV (`IV_LENGTH = 12`).
-- **Encrypted Storage**: `PasswordVault` stores `masterPasswordHash`, `encryptionSalt`, and `kdfIterations`; the plaintext master password and unencrypted DEKs never leave the browser.
-- **Brute-Force Lockout**: `MAX_FAILED_ATTEMPTS = 5` locks vault unlock for `LOCK_DURATION_MINUTES = 15` (`failedAttempts`, `lockedUntil` on `PasswordVault`), backed additionally by PostgreSQL rate limiting.
-
-### Offline Recovery & Key Re-Keying
-
-- Implemented in `src/lib/key-recovery.ts` and `src/lib/key-recovery-verify.ts`.
-- During setup (`/api/passwords/recovery/setup`), an offline recovery key derives a wrapping key to encrypt the vault KEK (`recoveryEncryptedKEK`, `recoverySalt`, `recoveryIv`, `recoveryKeyHash`, optional `recoveryQuestions`) while retaining an identifier (`recoveryKeyId`).
-- If a user forgets their master password, `/api/passwords/recovery/verify` + `/api/passwords/recovery/rekey` verify recovery proof and re-wrap secrets client-side without server decryption.
-
-### Cross-Device App Lock
-
-- Implemented across `src/components/app-lock/`, `src/lib/use-vault-auto-unlock.ts`, `src/lib/key-wrap.ts`, and `/api/user/app-lock`.
-- Users can enroll an App Lock PIN (`appLockPinHash`, `appLockWrappedKey` stored on `PasswordVault`), syncing wrapped key material across devices and enforcing auto-lock after `APP_LOCK_INACTIVITY_TIMEOUT_MS` (`5 * 60 * 1000` ms).
-
-### Family Credential Key Sharing
-
-- Implemented in `src/lib/family-crypto.ts` and `/api/family/credentials/key/**`.
-- Each vault stores an asymmetric public key (`familyPublicKey`) and KEK-encrypted private key (`familyEncryptedPrivateKey`, `familyPrivateKeyIv`).
-- Owners wrap vault access keys per `FamilyMembership` into `FamilyCredentialKey.wrappedKey` so authorized family members can decrypt shared credentials client-side.
+Vaulty combines a **zero-knowledge client-side credential vault** with **server-side defense-in-depth encryption** for OAuth tokens, broker keys, push secrets, and reusable statement decryption templates.
 
 ---
 
-## Broker Credential & Token Encryption (`src/lib/broker/crypto.ts`)
+## 1. Zero-Knowledge Credential Vault (Client-Side Crypto)
 
-- Per-user Zerodha/Upstox `apiKey`, `apiSecret`, `accessToken`, and `analyticsToken` values are encrypted server-side before storage in `BrokerConnection` using AES-256-GCM keyed via `BROKER_TOKEN_SECRET` (falling back to `AUTH_SECRET`).
-- API error payloads, server logs, and GET `/api/integrations/brokers` responses mask credentials (`hasApiSecret`, `hasAccessToken`, `hasAnalyticsToken`) and never return plaintext secrets or session tokens to the client.
+The server never receives a user's plaintext master password encryption key or plaintext passwords/PINs/TOTP secrets stored inside `AppCredential` and `BankCredential`.
+
+### 1.1 Envelope Encryption (`src/lib/envelope-crypto.ts`, `src/lib/constants.ts`)
+
+- **KEK (Key Encryption Key):** Derived in the browser via Web Crypto `PBKDF2-HMAC-SHA256` from the master password + per-user random `16`-byte salt (`SALT_LENGTH = 16`).
+- **Iteration Bounds (`src/lib/kdf-config.ts`):**
+  - `CURRENT_PBKDF2_ITERATIONS = 600_000` (enforced floor on derivation in `deriveKEK`).
+  - `MAX_PBKDF2_ITERATIONS = 2_000_000` (upper DoS cap accepted from vault metadata).
+- **DEK (Data Encryption Key):** Each encrypted payload gets a fresh random `256`-bit `AES-GCM` DEK with a fresh `12`-byte IV (`IV_LENGTH = 12`). The DEK itself is wrapped with the user's KEK (`wrapDEK`).
+- **Versioned JSON Envelope (`EncryptionEnvelope`, `ENCRYPTION_VERSION = 2`):**
+  ```json
+  {
+    "version": 2,
+    "kdfIterations": 600000,
+    "kekSalt": "<base64>",
+    "encryptedDEK": "<base64>",
+    "dekIV": "<base64>",
+    "encryptedData": "<base64>",
+    "dataIV": "<base64>"
+  }
+  ```
+- **Session Lifecycle (`src/lib/password-context.tsx`):**
+  - `PasswordVaultProvider` holds the unlocked `CryptoKey`, `vaultSalt`, and session state in React memory + tab-scoped `sessionStorage` (`vaulty_session_vault_key` JWK export) — never `localStorage` in plaintext.
+  - Signing out or locking the vault calls `clearMemoryVault()`.
+
+### 1.2 Master Password Verification & Lockout (`src/lib/server-crypto.ts`, `src/app/api/passwords/unlock/route.ts`)
+
+- Master passwords are hashed server-side using `bcryptjs` with `BCRYPT_ROUNDS = 12` (`hashMasterPassword`).
+- Failed password verifications pad response duration to at least `FAILED_VERIFY_MIN_DURATION_MS = 300ms` to dampen timing oracles.
+- Length constraints: `MIN_MASTER_PASSWORD_LENGTH = 8`, `MAX_MASTER_PASSWORD_LENGTH = 256`.
+- Lockout protection: `MAX_FAILED_ATTEMPTS = 5` consecutive failures trigger `lockedUntil` (`LOCK_DURATION_MINUTES = 15`) **plus** PostgreSQL rate limiting (`RATE_LIMITS.passwordsUnlock` = 15 attempts/min per user).
+
+### 1.3 Live 2FA Authenticator (`src/lib/totp.ts`)
+
+- Zero-dependency RFC 6238 TOTP & Base32 (`base32Decode`) implemented purely over Web Crypto (`HMAC-SHA1` default, supports `SHA256`/`SHA512`, configurable digits/period from `otpauth://` URIs).
+- `totpSecret` fields on `AppCredential` are encrypted client-side with the same AES-256-GCM envelope before upload.
 
 ---
 
-## Local PDF Password Decryption
+## 2. Cross-Device App Lock & Convenience Unlock
 
-- Bank statements often arrive password-protected (e.g., first name + DOB / PAN combinations).
-- Users configure reusable pattern rules in Settings (`PdfPasswordSettings`, `src/lib/pdf-passwords.ts`, `/api/settings/pdf-passwords`, optionally encrypted at rest with dedicated `PDF_PASSWORD_SETTINGS_SECRET`).
-- Browser statement uploaders evaluate generated candidate passwords locally using `pdfjs-dist` before sending extracted content/plaintext to the server parser (`src/lib/statement-parser.ts`).
+Implemented in `src/components/app-lock/AppLockProvider.tsx`, `src/components/app-lock/AppLockScreen.tsx`, `src/lib/key-wrap.ts`, and `/api/user/app-lock`.
 
----
-
-## CSRF Protection
-
-- Implemented in `src/lib/csrf.ts`, `src/lib/csrf-client.ts`, and `src/proxy.ts`.
-- Uses an HMAC-SHA256 signed double-submit cookie (`CSRF_COOKIE_NAME` paired with `CSRF_HEADER_NAME`) with a 1-hour TTL (`CSRF_TOKEN_TTL_MS`).
-- `CSRF_SECRET` (>= 32 chars) is mandatory in production; `src/proxy.ts` issues the cookie on requests and cookie-authenticated mutation routes verify header-to-cookie equality and HMAC signature.
+- **Inactivity Auto-Lock:** `APP_LOCK_INACTIVITY_TIMEOUT_MS = 5 * 60 * 1000` (5 minutes) across mouse/keyboard/visibility events.
+- **4-Digit PIN & WebAuthn Passkeys:**
+  - Server persists `PasswordVault.appLockPinHash` (bcrypt/PBKDF2 verified state via `/api/user/app-lock`) and `appLockWrappedKey` (`v2:<saltB64>:<ivB64>:<wrappedJwkB64>` AES-GCM key wrapped with a `600,000`-iteration PBKDF2 key derived from the secret) so switching devices restores convenience unlock without storing the master password.
+  - Passkeys use standard browser `navigator.credentials.create` / `get` (`ES256` alg `-7` / `RS256` alg `-257`) with local WebAuthn credential ID state (`APP_LOCK_PASSKEY_STORAGE_KEY`).
+  - Unwrapped keys retain `["encrypt", "decrypt"]` Web Crypto usages (`UNWRAP_KEY_USAGES`) so users can unlock and immediately decrypt credentials.
 
 ---
 
-## Distributed PostgreSQL Rate Limiting
+## 3. Offline Vault Recovery & Reset
 
-- Implemented in `src/lib/security-rate-limit.ts` (`consumeSecurityAttempt`, `clearSecurityAttempts`, `userRateLimitResponse`) backed by PostgreSQL `SecurityRateLimit`.
-- Uses an atomic `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` raw query with strict key format validation (`^[A-Za-z0-9:_-]{1,200}$`) — failing closed on invalid keys.
-- Central presets live in `src/lib/rate-limits.ts` (`RATE_LIMITS`) and are overridable via `RATE_LIMIT_<SCOPE>_LIMIT` and `RATE_LIMIT_<SCOPE>_WINDOW_MS` env vars across search, document upload/AI/bulk, note images, statement parsing/import, broker connect/sync/import (`brokerConnect`, `brokerSync`, `brokerImport`), user takeout, and password vault endpoints.
+Implemented across `src/lib/key-recovery.ts` (browser-safe), `src/lib/key-recovery-verify.ts` (server-only), and `/api/passwords/recovery/*` + `/api/passwords/reset/*`:
 
----
-
-## Cron, Webhook & Admin Authentication
-
-- **Cron endpoints** (`/api/cron/ai-worker`, `/api/cron/broker-sync`, `/api/cron/email-sync`, `/api/cron/reminders`): Verified against `CRON_SECRET` Bearer authorization.
-- **Admin endpoints** (`/api/admin/ai-worker`, `/api/admin/cleanup-ai`): Require authenticated user email listed in `ADMIN_EMAILS` (`src/lib/admin-auth.ts`).
-- **Webhooks**:
-  - Google Drive channel webhook verifies `GOOGLE_DRIVE_WEBHOOK_SECRET`.
-  - Resend inbound email webhook verifies Svix/Resend signatures via `RESEND_INBOUND_WEBHOOK_SECRET` (`src/lib/sync/resend-webhook-verifier.ts`).
+- **Offline Recovery Key:** `generateRecoveryKey(kek)` creates a random 32-byte hex recovery key (with RFC 4122 UUID `keyId`), derives a 256-bit AES-GCM wrapping key via `600,000`-iteration PBKDF2, and exports + wraps the vault KEK (`recoveryEncryptedKEK`, `recoverySalt`, `recoveryIv`).
+- **Security Questions:** `hashRecoveryAnswer` normalizes answers (`NFKC`, trimmed, lowercased) and hashes them with per-answer 16-byte random salt + `600,000`-iteration PBKDF2 (`pbkdf2:<rounds>:<saltHex>:<hashHex>`).
+- **Server Verification Separation:** `verifyRecoveryAnswer` (`src/lib/key-recovery-verify.ts`) validates bounds (`600,000` to `2,000,000` rounds) and compares hex digests using Node `timingSafeEqual` without pulling `node:crypto` into client bundles.
+- **Email Reset Token:** `generateResetToken()` produces 32 random bytes; only its SHA-256 hex digest (`hashResetToken`) is stored in `PasswordVault.resetToken` alongside `resetTokenExpires`.
 
 ---
 
-## HTTP Security Headers & CSP (`next.config.ts`)
+## 4. End-to-End Encrypted Family Credential Sharing
 
-- **`Content-Security-Policy`**: Enforces `default-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`, `upgrade-insecure-requests` (in production), `worker-src 'self' blob: https://cdnjs.cloudflare.com` (PDF.js worker & PWA service worker), scoped `img-src`/`connect-src` for Google Drive thumbnails, avatars, and Vercel Analytics, plus `form-action 'self' https://accounts.google.com https://login.microsoftonline.com` for OAuth sign-in redirects.
-- **`Permissions-Policy`**: Restricts `microphone=()` and `geolocation=()` while setting `camera=(self)` for first-party Camera Scan and 2FA QR Scanner modals.
-- **Transport & Framing**: `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `poweredByHeader: false`.
+Implemented in `src/lib/family-crypto.ts`, `FamilyKeyManager`, and `/api/family/credentials/*`:
+
+1. Every vault user generates an `RSA-OAEP` (`2048`-bit, `SHA-256`) keypair client-side (`generateFamilyKeyPair`).
+2. The SPKI public key (`familyPublicKey`) is uploaded to `PasswordVault`.
+3. The PKCS#8 private key (`familyEncryptedPrivateKey` + `familyPrivateKeyIv`) is encrypted client-side with the user's AES-256-GCM vault KEK before saving on the server.
+4. When sharing credentials with a family member (`FamilyMembership.shareCredentials = true`), the owner exports their raw vault KEK and wraps it with the member's `familyPublicKey` (`wrapVaultKeyForPublicKey`), storing `wrappedKey` in `FamilyCredentialKey`.
+5. The family member decrypts their own private key using their own vault KEK (`decryptFamilyPrivateKey`), unwraps the owner's KEK (`unwrapVaultKeyWithPrivateKey`), and decrypts shared credentials read-only in the browser (`/family/[ownerId]/credentials` or `/family/credentials`).
+6. Calling `rotateFamilyKeyPair` (e.g., on master password change) prompts owners to re-wrap keys on their next vault visit (`syncOwnedFamilyCredentialKeys`).
+
+---
+
+## 5. Server-Side Encryption at Rest (External Secrets & Tokens)
+
+Every external OAuth token and reusable secret stored in PostgreSQL uses **AES-256-GCM with 12-byte random IV and domain-separated SHA-256 derived 256-bit keys**:
+
+| Secret Type                                    | Crypto Module                                        | Key Secret Resolution                                                                             | Wire Format              |
+| :--------------------------------------------- | :--------------------------------------------------- | :------------------------------------------------------------------------------------------------ | :----------------------- |
+| **Google Drive refresh token**                 | `src/lib/google-drive/oauth.ts`                      | `HMAC`/`AUTH_SECRET` via `getStateSecret()` (`vaulty:drive-refresh-token:v1:...`)                 | `v1.<iv>.<tag>.<ct>`     |
+| **Gmail & Outlook refresh tokens**             | `src/lib/gmail/oauth.ts`, `src/lib/outlook/oauth.ts` | `OAUTH_STATE_SECRET` / `AUTH_SECRET`                                                              | `v1.<iv>.<tag>.<ct>`     |
+| **Zerodha / Upstox API keys, secrets, tokens** | `src/lib/broker/crypto.ts`                           | `BROKER_TOKEN_SECRET` \|\| `AUTH_SECRET` (`vaulty:broker-token:v1:...`)                           | `v1.<iv>.<tag>.<ct>`     |
+| **Wealth account PINs (Gift Card / Voucher)**  | `src/lib/server-crypto.ts`                           | `WEALTH_PIN_SECRET` \|\| `AUTH_SECRET` (`vaulty:wealth-pin:v1:...`)                               | `enc:v1:<iv>:<tag>:<ct>` |
+| **PDF statement password templates**           | `src/lib/pdf-passwords.ts`                           | `PDF_PASSWORD_SETTINGS_SECRET` \|\| `AUTH_SECRET` (HKDF-SHA256 `vaulty:pdf-password-settings:v1`) | `v1.<iv>.<tag>.<ct>`     |
+| **Web Push `p256dh` & `auth` keys**            | `src/lib/web-push.ts`                                | `AUTH_SECRET` (`vaulty:web-push-subscription:v1:...`)                                             | `enc:v1:<iv>:<tag>:<ct>` |
+
+Additionally, **local password-protected PDF statement unlocking** runs strictly in-process (`src/lib/statement-parser.ts`, `pdfjs-dist` + `qpdf`/password candidates) without sending passwords to external AI services, and personal tokens are masked (`••••XX`) before returning settings to the UI (`maskPdfPersonalValues`).
+
+---
+
+## 6. Request Gate, Session Validation, CSRF & Headers
+
+### 6.1 Middleware Gate (`src/proxy.ts`)
+
+- Runs on all non-static paths.
+- Verifies Auth.js JWT (`req.auth`). Unauthenticated API calls return `401`; page requests redirect to `/auth/signin?callbackUrl=...`.
+- Checks `validateSessionVersion` against `User.sessionVersion` (cached up to 5 minutes per `auth.ts` to protect DB latency; revoking sessions increments `sessionVersion` cleanly).
+- Mints and validates an HMAC-SHA256 signed `csrf-token` cookie (1-hour TTL, `sameSite: "lax"`, `httpOnly: false`, `secure: prod`).
+
+### 6.2 CSRF Double-Submit & Origin Validation (`src/lib/csrf.ts`)
+
+- Cookie format: `<64-hex-nonce>:<13-digit-ts>:<64-hex-hmac-sha256>`.
+- Production requires `CSRF_SECRET` (>= 32 chars); development may fall back to `AUTH_SECRET` (>= 32 chars), failing loudly if absent.
+- `validateCSRFRequest(request)` verifies both the `x-csrf-token` header and the `csrf-token` cookie via `timingSafeEqual` and ensures equality.
+- `validateOrigin(request)` ensures `Origin`/`Referer` matches `NEXTAUTH_URL` / `VERCEL_URL` when checked.
+
+### 6.3 HTTP Security Headers & CSP (`next.config.ts`)
+
+- `poweredByHeader: false`
+- `Strict-Transport-Security`: `max-age=63072000; includeSubDomains; preload`
+- `X-Frame-Options: DENY` and `frame-ancestors 'none'`
+- `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy`: `camera=(self), microphone=(), geolocation=()` (scoped strictly to camera document/QR scanning)
+- Strict Content-Security-Policy restricting scripts, styles, fonts, images (`lh3.googleusercontent.com`, `drive.google.com`, `blob:`, `data:`), workers (`blob:`, `cdnjs.cloudflare.com`), `object-src 'none'`, `form-action` limited to `'self'`, Google OAuth, and Microsoft Login.
+
+### 6.4 Webhooks, Crons & Admin Endpoints
+
+- **Cron Routes (`/api/cron/*`):** Constant-time `timingSafeEqual` validation against `Bearer ${process.env.CRON_SECRET}` (enforced >= 32 chars).
+- **Resend Inbound Webhook (`/api/webhooks/resend/inbound`):** Svix HMAC verification (`svix-id`, `svix-timestamp`, `svix-signature`) via `verifyResendWebhookSignature` using `RESEND_INBOUND_WEBHOOK_SECRET`, recipient resolution + optional `User.inboundAllowedSenders` whitelist, and SSRF allowlist validation (`resend.com`, `resend-attachments.com`, `amazonaws.com` HTTPS-only with no redirects) before fetching remote `download_url` attachments.
+- **Google Drive Push Webhook (`/api/integrations/google-drive/webhook`):** Validates channel token (`GOOGLE_DRIVE_WEBHOOK_SECRET`, min 32 chars) and active `StorageConnection`.
+- **Admin Routes (`/api/admin/*`):** Requires authenticated user whose lowercase email is listed in `ADMIN_EMAILS` (`isConfiguredAdmin`).
+- **Dev Login (`/api/dev-login`):** Hard-gated by `process.env.NODE_ENV === "development"` (returns `404` otherwise).
+
+---
+
+## 7. Server-Side Authorization & Rate Limiting
+
+### 7.1 Authorization Helpers
+
+- **Folder & Document Access (`src/lib/authz.ts`):** `checkFolderAccess(userId, folderId)` checks ownership -> direct `FolderShare` -> single recursive SQL CTE query across ancestors (`WITH RECURSIVE ancestors AS ...`) -> `hasFamilyModuleAccess(userId, ownerId, "documents")`. Returns `OWNER`, `READ_ONLY`, or `NONE`.
+- **Vault Share Access (`src/lib/vault-access.ts`):** Checks owner vs `VaultShare` (`READ_ONLY` or `FULL_ACCESS`, defaulting unknown values to `READ_ONLY`).
+- **Family Module Access (`src/lib/family-access.ts`):** Queries `FamilyMembership` directly in PostgreSQL so membership removal or module toggle revocation takes effect immediately on the next request.
+- **Public Share Links (`ShareLink`):** Bcrypt password check (with `MIN_SHARE_PASSWORD_LENGTH = 8`), `isActive`, `expiresAt`, and `maxViews` enforcement (`increment` atomically).
+
+### 7.2 PostgreSQL Atomic Rate Limiting (`src/lib/security-rate-limit.ts`, `src/lib/rate-limits.ts`)
+
+Uses an atomic PostgreSQL `INSERT ... ON CONFLICT ("key") DO UPDATE ... RETURNING` statement on `SecurityRateLimit`, rejecting keys outside `/^[A-Za-z0-9:_-]{1,200}$/` (fail-closed). Every preset below can be overridden via `RATE_LIMIT_<SCOPE>_LIMIT` and `RATE_LIMIT_<SCOPE>_WINDOW_MS`:
+
+| Scope Key                                         | Default Limit / Window               | Route Usage                                     |
+| :------------------------------------------------ | :----------------------------------- | :---------------------------------------------- |
+| `searchOmni`                                      | 120 / 60s                            | `/api/search/omni`                              |
+| `search`                                          | 60 / 60s                             | `/api/search`                                   |
+| `documentsUpload`                                 | 30 / 60s                             | `/api/documents/upload`                         |
+| `documentsShare`                                  | 30 / 60s                             | `/api/documents/[id]/share`                     |
+| `documentsAi`                                     | 20 / 60s                             | `/api/documents/[id]/ai`                        |
+| `documentsAiBatch`                                | 10 / 60s                             | `/api/documents/ai/batch`                       |
+| `documentsAppendPage`                             | 10 / 60s                             | `/api/documents/[id]/append-page`               |
+| `documentsBulk`                                   | 10 / 60s                             | `/api/documents/bulk`                           |
+| `notesImages`                                     | 30 / 60s                             | `/api/notes/[id]/images`                        |
+| `statementsParse`                                 | 15 / 60s                             | `/api/wealth/statements/parse`                  |
+| `statementsUpload`                                | 15 / 60s                             | `/api/wealth/statements/upload`                 |
+| `statementsImport`                                | 20 / 60s                             | `/api/wealth/statements/import`                 |
+| `brokerConnect`                                   | 20 / 60s                             | `/api/integrations/brokers` & provider connect  |
+| `brokerSync`                                      | 15 / 60s                             | `/api/integrations/brokers/[connectionId]/sync` |
+| `brokerImport`                                    | 15 / 60s                             | `/api/integrations/brokers/import-csv`          |
+| `userTakeout`                                     | 5 / 3600s                            | `/api/user/takeout`                             |
+| `passwordsUnlock`                                 | 15 / 60s                             | `/api/passwords/unlock`                         |
+| `passwordsSetup`                                  | 10 / 60s                             | `/api/passwords/setup`                          |
+| `passwordsChangeMaster`                           | 10 / 60s                             | `/api/passwords/change-master-password`         |
+| `passwordsResetConfirm`                           | 10 / 60s                             | `/api/passwords/reset/confirm`                  |
+| `passwordsRecoverySetup`                          | 10 / 60s                             | `/api/passwords/recovery/setup`                 |
+| _Family actions (`src/lib/family-rate-limit.ts`)_ | `30` / `60s` (`FAMILY_RATE_LIMIT_*`) | Family invitation & membership endpoints        |

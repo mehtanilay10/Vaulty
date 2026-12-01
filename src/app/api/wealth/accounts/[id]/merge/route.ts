@@ -4,6 +4,7 @@ import { validateCSRFRequest } from "@/lib/csrf";
 import { getCurrentUser } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getBalanceDelta } from "@/lib/wealth";
+import { recalculateAccountRunningBalances } from "@/lib/wealth-balance";
 import { createAuditLog } from "@/lib/audit-log";
 import { createNotification, type NotificationType } from "@/lib/notifications";
 
@@ -64,73 +65,83 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     const transactionCount = sourceAccount._count.transactions;
 
-    await prisma.$transaction(async (tx) => {
-      // 1. Reassign all email transaction imports to target account
-      await tx.emailTransactionImport.updateMany({
-        where: { accountId: sourceAccount.id },
-        data: { accountId: targetAccount.id },
-      });
-
-      // 2. Compute opening base balances for both accounts before transactions
-      const sourceTxs = await tx.wealthTransaction.findMany({
-        where: { accountId: sourceAccount.id },
-        select: { id: true, type: true, amount: true },
-      });
-      const targetTxs = await tx.wealthTransaction.findMany({
-        where: { accountId: targetAccount.id },
-        select: { id: true, type: true, amount: true },
-      });
-
-      const sourceDeltaSum = sourceTxs.reduce(
-        (sum, t) => sum + getBalanceDelta(sourceAccount.type, t.type, Number(t.amount)),
-        0,
-      );
-      const targetDeltaSum = targetTxs.reduce(
-        (sum, t) => sum + getBalanceDelta(targetAccount.type, t.type, Number(t.amount)),
-        0,
-      );
-
-      const sourceBaseBalance = Number(sourceAccount.currentBalance) - sourceDeltaSum;
-      const targetBaseBalance = Number(targetAccount.currentBalance) - targetDeltaSum;
-      const combinedBaseBalance = sourceBaseBalance + targetBaseBalance;
-
-      // 3. Reassign all wealth transactions to target account
-      if (transactionCount > 0) {
-        await tx.wealthTransaction.updateMany({
+    await prisma.$transaction(
+      async (tx) => {
+        // 1. Reassign all email transaction imports to target account
+        await tx.emailTransactionImport.updateMany({
           where: { accountId: sourceAccount.id },
           data: { accountId: targetAccount.id },
         });
-      }
 
-      // 4. Chronologically recalculate running balances for all merged transactions
-      const allMergedTxs = await tx.wealthTransaction.findMany({
-        where: { accountId: targetAccount.id },
-        orderBy: [{ date: "asc" }, { createdAt: "asc" }],
-      });
+        // 2. Compute opening base balances for both accounts before transactions
+        const [sourceTxs, targetTxs] = await Promise.all([
+          tx.wealthTransaction.findMany({
+            where: { accountId: sourceAccount.id },
+            select: { id: true, type: true, amount: true, externalTradeId: true },
+          }),
+          tx.wealthTransaction.findMany({
+            where: { accountId: targetAccount.id },
+            select: { id: true, type: true, amount: true, externalTradeId: true },
+          }),
+        ]);
 
-      let running = combinedBaseBalance;
-      for (const t of allMergedTxs) {
-        running += getBalanceDelta(targetAccount.type, t.type, Number(t.amount));
-        const newBalanceAfter = running.toFixed(2);
-        if (Number(t.balanceAfter).toFixed(2) !== newBalanceAfter) {
-          await tx.wealthTransaction.update({
-            where: { id: t.id },
-            data: { balanceAfter: newBalanceAfter },
+        const sourceDeltaSum = sourceTxs.reduce(
+          (sum, t) => sum + getBalanceDelta(sourceAccount.type, t.type, Number(t.amount)),
+          0,
+        );
+        const targetDeltaSum = targetTxs.reduce(
+          (sum, t) => sum + getBalanceDelta(targetAccount.type, t.type, Number(t.amount)),
+          0,
+        );
+
+        const sourceBaseBalance = Number(sourceAccount.currentBalance) - sourceDeltaSum;
+        const targetBaseBalance = Number(targetAccount.currentBalance) - targetDeltaSum;
+        const combinedBaseBalance = sourceBaseBalance + targetBaseBalance;
+
+        // 3. Drop any duplicate externalTradeIds before reassigning wealth transactions
+        if (transactionCount > 0) {
+          const targetExternalIds = new Set(
+            targetTxs
+              .map((t) => t.externalTradeId)
+              .filter((val): val is string => typeof val === "string" && val.length > 0),
+          );
+          const duplicateIds = sourceTxs
+            .filter((t) => t.externalTradeId && targetExternalIds.has(t.externalTradeId))
+            .map((t) => t.id);
+
+          if (duplicateIds.length > 0) {
+            await tx.wealthTransaction.deleteMany({
+              where: { id: { in: duplicateIds } },
+            });
+          }
+
+          await tx.wealthTransaction.updateMany({
+            where: { accountId: sourceAccount.id },
+            data: { accountId: targetAccount.id },
           });
         }
-      }
 
-      // 5. Update target account balance to the verified merged running balance
-      await tx.wealthAccount.update({
-        where: { id: targetAccount.id },
-        data: { currentBalance: running.toFixed(2) },
-      });
+        // 4. Chronologically recalculate running balances in batches (no N+1 loop)
+        const { finalBalance } = await recalculateAccountRunningBalances(
+          tx,
+          targetAccount.id,
+          targetAccount.type,
+          combinedBaseBalance,
+        );
 
-      // 6. Safely delete the source account
-      await tx.wealthAccount.delete({
-        where: { id: sourceAccount.id },
-      });
-    });
+        // 5. Update target account balance to the verified merged running balance
+        await tx.wealthAccount.update({
+          where: { id: targetAccount.id },
+          data: { currentBalance: finalBalance.toFixed(2) },
+        });
+
+        // 6. Safely delete the source account
+        await tx.wealthAccount.delete({
+          where: { id: sourceAccount.id },
+        });
+      },
+      { maxWait: 10_000, timeout: 30_000 },
+    );
 
     // 5. Audit log
     await createAuditLog({

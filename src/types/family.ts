@@ -64,7 +64,13 @@ export function normalizeFamilyEmail(email: string): string {
 }
 
 export function isValidFamilyEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  if (typeof email !== "string" || email.length < 3 || email.length > 320) return false;
+  if (/\s/.test(email)) return false;
+  const atIndex = email.indexOf("@");
+  if (atIndex <= 0 || atIndex !== email.lastIndexOf("@")) return false;
+  const domain = email.slice(atIndex + 1);
+  const labels = domain.split(".");
+  return labels.length >= 2 && labels.every((label) => label.length > 0);
 }
 
 /**

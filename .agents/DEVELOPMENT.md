@@ -1,71 +1,139 @@
-# Vaulty — Development & Operations Guide
+# Vaulty — Development, Workers & Testing Guide
 
 ---
 
-## Prerequisites
+## 1. Prerequisites & Runtime Versions
 
-- **Node.js** & **Yarn `4.5.3`** (Corepack / repo-local Yarn)
-- **PostgreSQL** (local or Neon/cloud Postgres matching `DATABASE_URL`)
-- Google Cloud OAuth credentials (Sign-In + Google Drive API), Resend API key (Magic Links & Inbound webhook), and Gemini API key(s)
-
----
-
-## Environment Variables (`.env.example`)
-
-Copy `.env.example` to `.env.local` or `.env`:
-
-| Group                      | Variables                                                                                                                                                                      |
-| :------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Database**               | `DATABASE_URL`                                                                                                                                                                 |
-| **Auth & Security**        | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET`, `CSRF_SECRET` (>= 32 chars in production), `NEXTAUTH_URL`, `PDF_PASSWORD_SETTINGS_SECRET` (optional key separation) |
-| **Email (Resend)**         | `RESEND_API_KEY`, `RESEND_INBOUND_WEBHOOK_SECRET`, `INBOUND_EMAIL_DOMAIN`, `EMAIL_FROM`                                                                                        |
-| **Gemini AI**              | `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3` (multi-key rotation), `GEMINI_MODEL` (`gemini-3.5-flash-lite`), `GEMINI_FALLBACK_MODEL` (`gemini-3.1-flash-lite`)   |
-| **Upload & Rate Limits**   | `MAX_UPLOAD_SIZE` (`52428800`), optional per-scope `RATE_LIMIT_<SCOPE>_LIMIT` / `RATE_LIMIT_<SCOPE>_WINDOW_MS`                                                                 |
-| **Microsoft Outlook**      | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT_ID` (`consumers`)                                                                                          |
-| **Web Push (VAPID)**       | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `WEB_PUSH_SUBJECT`                                                                                                        |
-| **Webhooks, Cron & Admin** | `CRON_SECRET`, `GOOGLE_DRIVE_WEBHOOK_SECRET`, `ADMIN_EMAILS`, `DEV_LOGIN_EMAIL` (dev only)                                                                                     |
-| **Background Workers**     | `AI_WORKER_BATCH_SIZE`, `AI_WORKER_BATCH_INTERVAL_MS`, `AI_WORKER_ID`, `EMAIL_WORKER_POLL_INTERVAL_MS`                                                                         |
-| **Broker Integrations**    | `ZERODHA_API_BASE_URL`, `ZERODHA_LOGIN_URL`, `UPSTOX_API_BASE_URL`, `UPSTOX_LOGIN_URL`, `BROKER_TOKEN_SECRET` (optional key separation), `BROKER_HTTP_PROXY_URL`               |
+- **Node.js:** `22.x` (`.github/workflows/ci.yml` & `@types/node: ^22`)
+- **Package Manager:** Yarn `4.5.3` (`corepack enable`)
+- **Database:** PostgreSQL (local PostgreSQL or Neon serverless with pooled SSL connection)
 
 ---
 
-## NPM / Yarn Scripts (`package.json`)
+## 2. Environment Variables (`.env` / `.env.local`)
 
-| Script                               | Command                                                                                          | Purpose                                               |
-| :----------------------------------- | :----------------------------------------------------------------------------------------------- | :---------------------------------------------------- |
-| `yarn dev`                           | `next dev`                                                                                       | Start local development server                        |
-| `yarn build`                         | `prisma generate && cross-env NODE_OPTIONS=--max-old-space-size=4096 next build`                 | Full Prisma generate + production build               |
-| `yarn build:fast`                    | `prisma generate && cross-env FAST_BUILD=true NODE_OPTIONS=--max-old-space-size=4096 next build` | Skip heavy checks where configured (`next.config.ts`) |
-| `yarn start`                         | `next start`                                                                                     | Run built Next.js server                              |
-| `yarn type-check`                    | `cross-env NODE_OPTIONS=--max-old-space-size=4096 tsc --noEmit`                                  | Run strict TypeScript check                           |
-| `yarn lint` / `yarn lint:fix`        | `eslint .` / `eslint . --fix`                                                                    | Run ESLint                                            |
-| `yarn prettier:fix`                  | `prettier --write .`                                                                             | Format repository files                               |
-| `yarn test` / `yarn test:watch`      | `vitest run` / `vitest`                                                                          | Run Vitest unit test suites (42 suites)               |
-| `yarn test:e2e` / `yarn test:e2e:ui` | `playwright test`                                                                                | Run Playwright browser E2E tests                      |
-| `yarn playwright:install`            | `playwright install --with-deps chromium`                                                        | Install Chromium binary for Playwright                |
-| `yarn db:generate`                   | `prisma generate`                                                                                | Regenerate Prisma Client                              |
-| `yarn db:migrate`                    | `prisma migrate dev`                                                                             | Create & apply local SQL migrations                   |
-| `yarn db:push`                       | `prisma db push`                                                                                 | Sync dev schema without migration                     |
-| `yarn db:studio`                     | `prisma studio`                                                                                  | Open Prisma database explorer                         |
-| `yarn db:seed`                       | `tsx prisma/seed.ts`                                                                             | Seed initial development data                         |
-| `yarn ai:worker`                     | `tsx src/workers/ai-worker.ts`                                                                   | Run standalone Gemini AI worker loop                  |
-| `yarn worker:email`                  | `tsx src/workers/email-worker.ts`                                                                | Run standalone Gmail/Outlook sync worker              |
-| `yarn emails:*`                      | `download`, `identify-senders`, `process`, `reset`                                               | Local email pipeline helper scripts under `scripts/`  |
+Validated in [`src/env.ts`](file:///d:/GitHub/Vaulty/src/env.ts) and enumerated in [`.env.example`](file:///d:/GitHub/Vaulty/.env.example) + service modules:
+
+### Core Auth, Database & Security
+
+| Variable          | Required                    | Notes                                                                                  |
+| :---------------- | :-------------------------- | :------------------------------------------------------------------------------------- |
+| `DATABASE_URL`    | **Yes**                     | PostgreSQL connection string (`?sslmode=require` on Neon)                              |
+| `AUTH_SECRET`     | **Yes (prod min 32 chars)** | Auth.js JWT secret + fallback key derivation secret in non-strict contexts             |
+| `CSRF_SECRET`     | **Yes (prod min 32 chars)** | Dedicated HMAC-SHA256 CSRF cookie signing secret                                       |
+| `CRON_SECRET`     | **Yes (prod min 32 chars)** | Bearer secret required by `/api/cron/*` endpoints                                      |
+| `NEXTAUTH_URL`    | Recommended                 | Base URL (`http://localhost:3000` locally; enforces `useSecureCookies` for `https://`) |
+| `ADMIN_EMAILS`    | Optional                    | Comma-separated emails allowed on `/api/admin/*` (fails closed if empty)               |
+| `DEV_LOGIN_EMAIL` | Dev only                    | Default email for `GET /api/dev-login` when `NODE_ENV === "development"`               |
+
+### OAuth, Storage, Email & Push
+
+| Variable                                                                | Required                                     | Notes                                                                                               |
+| :---------------------------------------------------------------------- | :------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                              | **Yes (for Google sign-in / Drive / Gmail)** | Google OAuth client (`drive.file`, `drive.readonly`, `gmail.readonly`)                              |
+| `GOOGLE_DRIVE_WEBHOOK_SECRET`                                           | Optional (min 32 chars)                      | Authenticates Google Drive watch channel push webhook                                               |
+| `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT_ID` | Optional                                     | Outlook Microsoft Graph integration (`consumers` default for personal MS accounts)                  |
+| `RESEND_API_KEY`, `EMAIL_FROM`                                          | Optional                                     | Magic-link login, family invites, vault reset links, and reminder alerts                            |
+| `RESEND_INBOUND_WEBHOOK_SECRET`, `INBOUND_EMAIL_DOMAIN`                 | Optional                                     | Svix webhook verification (`whsec_...`) and inbound forwarding domain (default `vaulty.mnilay.com`) |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `WEB_PUSH_SUBJECT` | Optional                                     | Web Push notifications (P-256 VAPID keys + `mailto:` subject)                                       |
+
+### Dedicated Encryption Key Overrides
+
+| Variable                       | Default Fallback | Purpose                                                                         |
+| :----------------------------- | :--------------- | :------------------------------------------------------------------------------ |
+| `PDF_PASSWORD_SETTINGS_SECRET` | `AUTH_SECRET`    | Encrypts reusable PDF statement password templates (`src/lib/pdf-passwords.ts`) |
+| `BROKER_TOKEN_SECRET`          | `AUTH_SECRET`    | Encrypts Zerodha/Upstox API keys, secrets & tokens (`src/lib/broker/crypto.ts`) |
+| `WEALTH_PIN_SECRET`            | `AUTH_SECRET`    | Encrypts Gift Card / Voucher `pin` fields (`src/lib/server-crypto.ts`)          |
+
+### Gemini AI & Broker Tuning
+
+| Variable                                                              | Default                                                      | Notes                                                                                            |
+| :-------------------------------------------------------------------- | :----------------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
+| `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`            | >= 1 required in prod                                        | Rotates automatically with 30s cooldown on HTTP 429                                              |
+| `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`                               | `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`             | Primary and fallback models                                                                      |
+| `AI_WORKER_BATCH_SIZE`, `AI_WORKER_BATCH_INTERVAL_MS`, `AI_WORKER_ID` | `2`, `180000`, `worker-1`                                    | AI worker tuning (`src/lib/ai/config.ts`)                                                        |
+| `EMAIL_WORKER_POLL_INTERVAL_MS`                                       | `300000` (5 min)                                             | Email worker loop sleep interval                                                                 |
+| `MAX_UPLOAD_SIZE`                                                     | `52428800` (50 MB)                                           | Document upload cap                                                                              |
+| `ZERODHA_API_BASE_URL`, `ZERODHA_LOGIN_URL`                           | `https://api.kite.trade`, `https://kite.trade/connect/login` | SSRF-guarded server-only broker URLs                                                             |
+| `UPSTOX_API_BASE_URL`, `UPSTOX_LOGIN_URL`                             | `https://api.upstox.com`, Upstox v2 dialog URL               | SSRF-guarded Upstox URLs                                                                         |
+| `BROKER_HTTP_PROXY_URL`                                               | Empty                                                        | Optional HTTP/HTTPS proxy (e.g., static IP proxy for Upstox Analytics Token on serverless hosts) |
+
+### Dynamic Per-Scope Rate Limit Overrides
+
+Every preset in [`src/lib/rate-limits.ts`](file:///d:/GitHub/Vaulty/src/lib/rate-limits.ts) supports:
+
+- `RATE_LIMIT_<SCOPE>_LIMIT`
+- `RATE_LIMIT_<SCOPE>_WINDOW_MS`
+  _(e.g., `RATE_LIMIT_DOCUMENTS_UPLOAD_LIMIT`, `RATE_LIMIT_SEARCH_OMNI_LIMIT`)._
+
+### Build Options
+
+- `ANALYZE=true`: Enables `@next/bundle-analyzer` when installed (`next.config.ts`).
+- `FAST_BUILD=true`: Used by `yarn build:fast`.
 
 ---
 
-## Cron & CI Workflows
+## 3. Initial Local Setup
 
-- **`vercel.json`**: Runs `/api/cron/reminders` daily at `30 3 * * *`.
-- **`.github/workflows/`**:
-  - `ci.yml` — Lint, type-check, and Vitest verification
-  - `playwright.yml` — End-to-end Playwright suite
-  - `codeql.yml` — Static security analysis
-  - `ai-worker-cron.yml`, `broker-sync-cron.yml`, and `email-sync-cron.yml` — Scheduled triggers calling protected cron endpoints
+```bash
+corepack enable
+yarn install --immutable
+cp .env.example .env
+# Populate DATABASE_URL, AUTH_SECRET, CSRF_SECRET, CRON_SECRET, GOOGLE_*, GEMINI_API_KEY_1
+yarn db:generate
+yarn db:migrate
+yarn dev
+```
+
+For quick local sign-in during `NODE_ENV=development` (after seeding or signing in once so the user row exists):
+
+- Visit `http://localhost:3000/api/dev-login` (uses `DEV_LOGIN_EMAIL` or `?email=...`).
 
 ---
 
-## Troubleshooting
+## 4. Yarn Scripts (`package.json`)
 
-- **Windows `EPERM` during `prisma generate`**: If another Node/Vitest process holds a lock on `node_modules/.prisma/client/query_engine-windows.dll.node`, close background Node processes or run `next build` directly (`yarn cross-env FAST_BUILD=true NODE_OPTIONS=--max-old-space-size=4096 next build`) when `prisma/schema.prisma` hasn't changed.
-- **CSRF errors in browser mutations**: Ensure client fetches use `csrfFetch` (`src/lib/csrf-client.ts`) and `CSRF_SECRET` is configured cleanly (`>= 32` characters).
+| Script                                                                  | Command                                                                          | Purpose                                     |
+| :---------------------------------------------------------------------- | :------------------------------------------------------------------------------- | :------------------------------------------ |
+| `yarn dev`                                                              | `next dev`                                                                       | Start Next.js 16 Turbopack dev server       |
+| `yarn build`                                                            | `prisma generate && cross-env NODE_OPTIONS=--max-old-space-size=4096 next build` | Production build                            |
+| `yarn vercel-build`                                                     | `prisma generate && prisma migrate deploy && ... next build`                     | Vercel CI build + migrate                   |
+| `yarn start`                                                            | `next start`                                                                     | Run production Next.js server               |
+| `yarn type-check`                                                       | `cross-env NODE_OPTIONS=--max-old-space-size=4096 tsc --noEmit`                  | Full TypeScript verification                |
+| `yarn lint` / `yarn lint:fix`                                           | `eslint .`                                                                       | ESLint 9 checks                             |
+| `yarn prettier:fix`                                                     | `prettier --write .`                                                             | Format repo                                 |
+| `yarn test` / `yarn test:watch`                                         | `vitest run` / `vitest`                                                          | Run Vitest unit & route tests               |
+| `yarn test:e2e` / `yarn test:e2e:ui`                                    | `playwright test`                                                                | Run Playwright Chromium tests (`./e2e`)     |
+| `yarn playwright:install`                                               | `playwright install --with-deps chromium`                                        | Install E2E browser                         |
+| `yarn db:generate` / `db:migrate` / `db:push` / `db:studio` / `db:seed` | Prisma CLI                                                                       | Schema generation, migrations, Studio, seed |
+| `yarn ai:worker`                                                        | `tsx src/workers/ai-worker.ts`                                                   | Continuous local AI worker daemon           |
+| `yarn worker:email`                                                     | `tsx src/workers/email-worker.ts`                                                | Continuous local email sync daemon          |
+| `yarn emails:download` / `identify-senders` / `process` / `reset`       | `tsx scripts/*.ts`                                                               | Local email debugging & batch CLI utilities |
+
+---
+
+## 5. GitHub Actions, Vercel Crons & Standalone Workers
+
+- **CI (`.github/workflows/ci.yml`):** On push/PR to `main` — runs `yarn install --immutable`, `yarn prisma generate`, `yarn lint`, `yarn type-check`, `yarn test`.
+- **CodeQL (`.github/workflows/codeql.yml`):** Weekly + push/PR security-extended & quality analysis on JS/TS.
+- **Playwright (`.github/workflows/playwright.yml`):** Runs `./e2e` Chromium suite against local PostgreSQL + Next dev server.
+- **Scheduled Production Crons:**
+  - `.github/workflows/ai-worker-cron.yml`: Every 3 minutes -> `GET /api/cron/ai-worker` (`Authorization: Bearer $CRON_SECRET`).
+  - `.github/workflows/email-sync-cron.yml`: Every 15 minutes -> `GET /api/cron/email-sync`.
+  - `.github/workflows/broker-sync-cron.yml`: Mon–Sat `02:45 UTC` (08:15 IST) & Mon–Fri `10:30 UTC` (16:00 IST) -> `GET /api/cron/broker-sync`.
+  - `vercel.json`: Daily `30 3 * * *` (03:30 UTC / 09:00 IST) -> `/api/cron/reminders`.
+
+---
+
+## 6. Troubleshooting
+
+1. **Windows `EPERM` on `prisma generate`:**
+   - Error: `EPERM: operation not permitted, rename '...query_engine-windows.dll.node.tmp...' -> '...query_engine-windows.dll.node'`
+   - Cause: A running `yarn dev` or `yarn start` Node process holds a lock on the Prisma Windows query engine DLL.
+   - Fix: Stop the running Node server before running `yarn db:generate` / `yarn build`, or run `yarn cross-env NODE_OPTIONS=--max-old-space-size=4096 next build` when schema hasn't changed.
+2. **Stale Locked AI Jobs:**
+   - Run `node scripts/reset-stale-ai.mjs` or use `POST /api/admin/ai-worker` with `{"action":"recover"}`.
+3. **Neon Cold Starts / Transient Connection Errors:**
+   - Handled automatically via `isDatabaseUnavailableError` (`P1001`, `P1002`, `P1008`, `P1017`, `P2024`) and resilient JWT verification fallback in `src/auth.ts`.
+4. **Upstox Historical Trades Limits:**
+   - Upstox rejects ranges spanning multiple Indian financial years or > 3 FYs; `splitRangeIntoIndianFinancialYears` automatically slices queries per Apr 1 – Mar 31 FY window.

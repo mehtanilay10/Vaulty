@@ -8,11 +8,12 @@ export interface FinancialAccountMatchCandidate {
 
 /** Extract a full account/card number locally when explicitly labeled. Never log or persist it. */
 export function extractAccountNumberHint(text: string): string | null {
+  const normalized = text.slice(0, 8192).replace(/\s+/g, " ");
   const patterns = [
-    /(?:a\/c|account|acct|card)\s*(?:no\.?|number|#)?\s*[:#-]?\s*((?:[x*]{2,})?[0-9][0-9\s-]{4,22})/i,
+    /(?:a\/c|account|acct|card)(?: (?:no\.?|number|#))?(?:: ?|# ?|- ?| )((?:[x*]{2,8})?[0-9][0-9 -]{4,22})/i,
   ];
   for (const pattern of patterns) {
-    const match = text.match(pattern);
+    const match = normalized.match(pattern);
     const digits = match?.[1]?.replace(/\D/g, "") || "";
     if (digits.length >= 6 && digits.length <= 22) return digits;
   }
@@ -21,12 +22,13 @@ export function extractAccountNumberHint(text: string): string | null {
 
 /** Extract a last-four hint locally; never send this value as a separate AI field. */
 export function extractAccountLastFour(text: string): string | null {
+  const normalized = text.slice(0, 8192).replace(/\s+/g, " ");
   const patterns = [
-    /(?:a\/c|account|acct|card)(?:\s*(?:no\.?|number|ending|xx|\*+))?\s*[:#-]?\s*(?:x{2,}|\*{2,}|\d{0,12})?(\d{4})\b/i,
-    /(?:ending|last\s*4|xxxx|\*{4})\s*(\d{4})\b/i,
+    /(?:a\/c|account|acct|card)(?: (?:no\.?|number|ending|xx|\*{1,8}))?(?:: ?|# ?|- ?| )(?:x{2,8}|\*{2,8}|\d{0,12})?(\d{4})\b/i,
+    /(?:ending|last 4|xxxx|\*{4}) ?(\d{4})\b/i,
   ];
   for (const pattern of patterns) {
-    const match = text.match(pattern);
+    const match = normalized.match(pattern);
     if (match?.[1]) return match[1];
   }
   return null;

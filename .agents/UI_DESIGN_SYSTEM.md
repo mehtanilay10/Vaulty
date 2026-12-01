@@ -1,65 +1,89 @@
-# Vaulty — UI Design System & Patterns
+# Vaulty — UI Design System & Frontend Architecture
 
-Vaulty uses an **Obsidian Atelier** (dark default) / **Warm Alabaster** (light) archival aesthetic built with Tailwind CSS v4 (`src/app/globals.css`).
-
----
-
-## Color & Theme Tokens (`src/app/globals.css`)
-
-### Dark Theme (`html.dark` — Default)
-
-- `--background`: `#0b0e14` | `--surface`: `#12161f` | `--surface-elevated`: `#171d29` | `--surface-muted`: `#1b2230`
-- `--foreground` / `--text-primary`: `#f2f0eb` | `--text-secondary`: `#c5c9d3` | `--text-muted`: `#8a92a3`
-- `--brand`: `#5b87ff` | `--brand-hover`: `#799eff` | `--brand-subtle`: `rgba(91, 135, 255, 0.14)`
-- `--border`: `rgba(242, 240, 235, 0.12)` | `--border-subtle`: `rgba(242, 240, 235, 0.07)`
-- Semantic statuses: `--success` (`#10b981`), `--warning` (`#f59e0b`), `--danger` (`#fb7185`), `--info` (`#38bdf8`)
-
-### Light Theme (Warm Alabaster & Ink)
-
-- `--background`: `#f6f5f0` | `--surface`: `#ffffff` | `--surface-muted`: `#eeece5`
-- `--foreground` / `--text-primary`: `#12161f` | `--text-secondary`: `#434b59` | `--text-muted`: `#666e7d`
-- `--brand`: `#1f48cb` (Archival Cobalt) | `--brand-hover`: `#1839a8` | `--brand-subtle`: `#eef3ff`
-- `--border`: `#d8d4c8` | `--border-subtle`: `#e7e4db`
+Vaulty implements a dual-theme **"Obsidian Atelier" (Dark Default) / "Warm Alabaster" (Light)** archival aesthetic built with **Tailwind CSS `v4` (`@theme`)**, semantic CSS custom properties ([`src/app/globals.css`](file:///d:/GitHub/Vaulty/src/app/globals.css)), crisp typography, and native accessible browser primitives.
 
 ---
 
-## Typography (`src/app/layout.tsx`)
+## 1. Typography & Font Loading (`src/app/layout.tsx`, `src/app/globals.css`)
 
-| Role                       | Font Variable  | Face                |
-| :------------------------- | :------------- | :------------------ |
-| UI & Controls              | `--font-sans`  | `Plus Jakarta Sans` |
-| Editorial / Serif Headings | `--font-serif` | `Newsreader`        |
-| Ciphers, Codes, Telemetry  | `--font-mono`  | `JetBrains Mono`    |
-
----
-
-## Layout, Navigation & Shell Components
-
-- **`Navbar`** (`src/components/shell/Navbar.tsx`): Sidebar collapse toggle, Brand logo & wordmark, global search trigger (`Ctrl K`), `ThemeToggle`, `Upload` + quick-actions split dropdown, `NotificationsBell`, and User profile dropdown (`Account settings`, `Keyboard shortcuts`, mobile `PWAInstallButton` `variant="menuitem"`, `Sign out`).
-- **`CommandPalette`** (`src/components/shell/CommandPalette.tsx`): Native `<dialog>` omnibox (`Ctrl+K` / `/`) matching each page entry's sidebar icon and per-module accent color.
-- **`Sidebar`** (`src/components/shell/Sidebar.tsx`): Ordered explicitly as **Your space** (`Dashboard`, `Documents`, `Wealth`, `Credentials`, `Reminders`, `Notes`) followed by **AI & sharing** (`AI Chat`, `Email Sync`, `Family`) with per-module icon & left-indicator colors, paired with **AppFooter** / **SiteFooter**.
-- **`PageHeader`** (`src/components/shell/PageHeader.tsx`): Clean title without unnecessary taglines, static/dynamic route breadcrumbs (`Breadcrumbs.tsx`), and optional action controls.
-- **Dashboard Grid** (`DashboardOverviewClient.tsx`): Displays `PageHeader` (`Overview`) cleanly without a top `CommandBar` toolbar, setup checklist card when tasks remain, and responsive Bento layout capped at **3 cards per row on desktop** (`grid-cols-1 md:grid-cols-2 lg:grid-cols-3`), displaying uniform-width cards for Documents, Wealth, Credentials (with 2FA authenticator stats & `Manage credentials` link), and Reminders.
+| Role                | Font Family         | Variable                           | Purpose                                                                                       |
+| :------------------ | :------------------ | :--------------------------------- | :-------------------------------------------------------------------------------------------- |
+| **Sans (Default)**  | `Plus Jakarta Sans` | `--font-sans`                      | UI labels, cards, tables, body copy (`14px`, `line-height: 1.5`)                              |
+| **Editorial Serif** | `Newsreader`        | `--font-serif` (`.font-editorial`) | Hero headlines, landing editorial sections, display contrast                                  |
+| **Monospace**       | `JetBrains Mono`    | `--font-mono`                      | Balances (`tabular-nums`), TOTP countdown codes, kbd shortcuts (`Ctrl K`), API/vault metadata |
 
 ---
 
-## Core UI Primitives (`src/components/ui/`)
+## 2. Color Tokens (`src/app/globals.css`)
 
-| Component                   | Behavior & Rules                                                                                                                                                                                                                                                                                                    |
-| :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **`Button` / `IconButton`** | Variants `primary`, `secondary`, `ghost`, `danger`; sizes `sm`, `md`, `lg`. Keep **at most one solid `primary` button** per section/header to preserve clear visual hierarchy.                                                                                                                                      |
-| **`Modal`**                 | Portal-rendered native `<dialog>` using `showModal()` top-layer rendering, `transition-behavior: allow-discrete` exit animation detection (`data-closing` fallback), Escape & backdrop light-dismiss support.                                                                                                       |
-| **`CommandBar`**            | Rounded toolbar (`CommandBar.tsx`) styling search, sort, filters, view toggles, and contextual actions (such as `Edit`) cohesively without jarring sharp-button mismatches; on mobile viewports, shows the first 2 primary/leading actions by default and collapses remaining options into a 3-dot dropdown menu.   |
-| **`FolderTreeSelect`**      | Hierarchical collapsible tree picker for folder destinations (`Documents`, `Folders`, `UploadModal`, `CameraScanModal`).                                                                                                                                                                                            |
-| **`StatCard` & `Card`**     | Uniform surface cards (`12px` radius) with crisp hairline borders, `16px` (`p-4`) padding, quiet sentence-case `12px` labels, tabular numbers, explicit property transitions on `cubic-bezier(0.22, 1, 0.36, 1)` (no `transition-all`, colored top stripes, or vertical hover jump), and zero noisy metadata pills. |
-| **`Skeleton`**              | Route-level `loading.tsx` skeletons under every `src/app/(app)/**/loading.tsx` matching `PageHeader` breadcrumbs (`Skeleton` strip above header + page content structure).                                                                                                                                          |
-| **`Vault3DShowcase`**       | Interactive 4-scene CSS 3D product animation on the public landing page (`src/components/landing/Vault3DShowcase.tsx` + keyframes in `globals.css`) with `@media (prefers-reduced-motion: reduce)` fallbacks.                                                                                                       |
+`ThemeProvider` (`src/components/providers/ThemeProvider.tsx`) + an inline `<head>` script in `layout.tsx` apply `.dark` by default unless the user explicitly selects Light or System theme.
+
+### Brand Palette — Archival Cobalt
+
+- Light Primary `--brand`: `#1f48cb` (hover `#1839a8`, subtle `#eef3ff`, ring `rgba(31, 72, 203, 0.22)`)
+- Dark Primary `--brand`: `#5b87ff` (hover `#799eff`, subtle `rgba(91, 135, 255, 0.14)`, ring `rgba(91, 135, 255, 0.28)`)
+
+### Surface, Border & Text Tokens
+
+| Token                | Warm Alabaster (Light) | Obsidian Atelier (Dark)     |
+| :------------------- | :--------------------- | :-------------------------- |
+| `--background`       | `#f6f5f0`              | `#0b0e14`                   |
+| `--surface`          | `#ffffff`              | `#12161f`                   |
+| `--surface-elevated` | `#ffffff`              | `#171d29`                   |
+| `--surface-muted`    | `#eeece5`              | `#1b2230`                   |
+| `--border`           | `#d8d4c8`              | `rgba(242, 240, 235, 0.12)` |
+| `--border-subtle`    | `#e7e4db`              | `rgba(242, 240, 235, 0.07)` |
+| `--text-primary`     | `#12161f`              | `#f2f0eb`                   |
+| `--text-secondary`   | `#434b59`              | `#c5c9d3`                   |
+| `--text-muted`       | `#666e7d`              | `#8a92a3`                   |
+
+### Status Tokens
+
+- `--success` (`#047857` / `#10b981`), `--warning` (`#b45309` / `#f59e0b`), `--danger` (`#be123c` / `#fb7185`), `--info` (`#0369a1` / `#38bdf8`), each paired with a `*-subtle` badge background.
+
+### Module Accent Colors (`Sidebar.tsx`)
+
+- Dashboard & Documents: `brand` (cobalt)
+- Wealth: `emerald-600` / `emerald-400`
+- Credentials: `purple-600` / `purple-400`
+- Reminders: `amber-600` / `amber-400`
+- Notes: `teal-600` / `teal-400`
+- AI Chat: `cyan-600` / `cyan-400`
+- Email Sync: `indigo-600` / `indigo-400`
+- Family: `rose-600` / `rose-400`
 
 ---
 
-## Accessibility & Interaction Rules
+## 3. Core UI Primitives (`src/components/ui/`)
 
-- Interactive non-button cards or rows must provide keyboard operability (`tabIndex={0}`, `Enter`/`Space` handlers) or use real `<Link>`/`<button>` elements.
-- Respect `prefers-reduced-motion` across all 3D transforms, progress rings, and modal transitions; avoid decorative infinite pulse/float loops on static surfaces.
-- Never suppress dark/light contrast pairs: test custom colors against both `#0b0e14` and `#f6f5f0` surfaces.
-- Keep UI craft quiet and uniform: use a strict `4px` spacing grid, `strokeWidth={1.5}` icons preserving per-module accent colors across the sidebar, quick actions, and overview cards, sentence-case `.section-eyebrow` labels, no trailing periods on short captions, and Cobalt/slate tonal ramps in charts (`WealthBreakdownChart`).
+Always reuse these primitives instead of hand-rolling raw overlays, badges, or form controls:
+
+- **Overlays & Panels:**
+  - `Modal.tsx`: Built on native HTML `<dialog>` + `showModal()`, `closedby="any"` (with pointer fallback), discrete top-layer exit animation (`closeWithAnimation`), bottom-sheet presentation on mobile (`rounded-t-xl`) or full-screen (`fullScreenMobile`), and Esc/backdrop dismissal.
+  - `Blade.tsx`: Right-side slide-over inspection/workflow drawer (`sm` to `full` widths) with focus trap (`Tab`/`Shift+Tab`), Esc handling, focus restoration, sticky header/subheader/footer, and wheel scroll locking. Used by `BrokerIntegrationBlade`.
+- **Navigation & Layout:**
+  - `PageHeader.tsx` + `Breadcrumbs.tsx`: Consistent top header across all `(app)` routes, resolving `STATIC_CRUMBS` and dynamic `/family/[ownerId]/[module]` breadcrumbs automatically.
+  - `CommandBar.tsx`, `SectionHeader.tsx`, `Tabs.tsx`, `Dropdown.tsx`.
+- **Feedback, Loading & Empty States:**
+  - `Skeleton.tsx`: Route-level `loading.tsx` skeletons matching each module's grid/table cadence.
+  - `EmptyState.tsx`, `Alert.tsx`, `Badge.tsx`, `AiStatusBadge.tsx`, `LoadingSpinner.tsx`, `ErrorBoundary.tsx`.
+- **Inputs & Controls:**
+  - `Button.tsx` (enforces clear visual hierarchy — max one primary solid CTA per visual section), `Input.tsx`, `Select.tsx`, `Textarea.tsx`, `Checkbox.tsx`, `Switch.tsx`, `Label.tsx`, `MultiSelectPills.tsx`, `FolderTreeSelect.tsx`.
+- **Rich Viewers & Chrome:**
+  - `DocumentViewer.tsx`, `MermaidChart.tsx`, `StatCard.tsx`, `Card.tsx`, `UserAvatar.tsx`, `PWAInstallButton.tsx`.
+
+---
+
+## 4. App Shell Layout (`AppShell.tsx`)
+
+- **Fixed Top Bar (`h-14` / `56px`, `Navbar.tsx`):** Sidebar collapse toggle, `VaultLogo` home link, centered global search trigger (`Ctrl K`), theme toggle, Upload / Camera Scan split CTA, Notifications bell popover, Keyboard Shortcuts modal (`?`), and User profile dropdown (with App Lock trigger & Sign Out).
+- **Fixed Collapsible Sidebar (`w-60` expanded / `w-[72px]` collapsed, `Sidebar.tsx`):** Synced across tabs via `useSyncExternalStore` + `localStorage("vaulty-sidebar-collapsed")`.
+- **Content Area:** Max width `1440px`, responsive padding (`px-4 py-5 sm:px-6 lg:px-8`), `animate-fade-up`, and `AppFooter`.
+- **Mobile Navigation (`MobileNav.tsx`):** Fixed 5-slot bottom navigation bar (`Home`, `Documents`, `Wealth`, `Credentials`, `More`) + accessible full tools & quick-actions bottom sheet.
+
+---
+
+## 5. Interactive 3D Landing Showcase (`src/components/landing/Vault3DShowcase.tsx`)
+
+- Pure CSS 3D perspective stage showcasing Vaulty's 4 pillars in an auto-rotating / user-selectable tour (`scan`, `vault`, `wealth`, `automation`) without heavy WebGL runtime dependencies.
+- `SiteFooter.tsx` handles standalone external pages (`/share/*`), while `AppFooter` renders inside authenticated routes and `src/app/page.tsx` renders the marketing footer.

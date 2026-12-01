@@ -1,68 +1,110 @@
-# Vaulty — Product & Workflows
+# Vaulty — Product Specification & Workflows
 
-Vaulty combines personal document storage, encrypted credentials, wealth tracking, notes, reminders, email ingestion, and family collaboration inside one coherent workspace.
-
----
-
-## Navigation & Surfaces
-
-Authenticated navigation (`src/components/shell/Sidebar.tsx`) is ordered intentionally into two primary groups:
-
-### Your Space
-
-1. **Dashboard** (`/dashboard`) — Clean `Overview` header (without a top `CommandBar` toolbar), setup checklist card while onboarding tasks remain, and 3-column desktop bento overview (`lg:grid-cols-3`, `md:grid-cols-2`, `grid-cols-1`) presenting Documents, Wealth, Credentials (including 2FA authenticator count and `Manage credentials` CTA), and Reminders with per-module icon colors.
-2. **Documents** (`/documents`, `/documents/library`, `/documents/[documentId]`, `/folders`, `/folders/[folderId]`) — Google Drive-backed file library, hierarchical folders, AI summaries & Q&A, expiry dates, direct sharing, and camera multi-page scanning.
-3. **Wealth** (`/wealth`, `/wealth/accounts`, `/wealth/accounts/[accountId]`, `/wealth/brokers`, `/wealth/transactions`, `/wealth/statements/import`) — Multi-currency net worth tracking across 16 currencies and 14 account types, asymmetric Assets donut + compact Liabilities breakdown, Zerodha/Upstox broker integrations, tabbed Holdings breakdown & Transactions on investment accounts (`STOCK_PORTFOLIO`, `MUTUAL_FUND`), inline `Import statement` actions, account merging, and local password-decrypted PDF/CSV/Excel statement parsing.
-4. **Credentials** (`/credentials`, `/credentials/account`, `/credentials/bank`) — Zero-knowledge password manager for apps (with 2FA TOTP authenticator & QR scanning) and banking credentials (NetBanking password, ATM PIN, UPI PIN, Mobile App PIN, Transaction PIN).
-5. **Reminders** (`/reminders`, `/reminders/calendar-view`) — Scheduled reminders with categories, recurrence rules (`NONE`, `DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`), custom advance offsets, list & calendar views, email + web push delivery.
-6. **Notes** (`/notes`) — Tri-mode notes workspace (Markdown/Rich TipTap notes, checklist/todos, image attachments), pinning, archiving, and color tagging.
-
-### AI & Sharing
-
-7. **AI Chat** (`/chat`) — Conversational AI assistant across the user's document vault with persistent chat sessions and message history.
-8. **Email Sync** (`/email-sync`; `/wealth/email-sync` redirects here) — Unified inbox scanner connecting Gmail OAuth, Microsoft Outlook OAuth, and personal Resend inbound forwarding aliases to triage financial transactions, document attachments, and bill/policy reminders.
-9. **Family** (`/family`, `/family/accept`, `/family/[ownerId]/*`, `/family/documents`, `/family/wealth`, `/family/credentials`, `/family/notes`, `/family/reminders`) — Opt-in family invitations with per-module boolean toggles and read-only views of shared owner workspaces.
-
-### Additional App & Public Routes
-
-- **Search** (`/search`) + Global Command Palette (`Cmd/Ctrl + K` via `CommandPalette.tsx` hitting `/api/search/omni`; default Quick Navigation displays page entries using matching sidebar module icons & colors across Dashboard, Documents, Wealth, Credentials, Reminders, Notes, AI Chat, Email Sync, Family, and Settings)
-- **Shared With Me** (`/shared`) + Tokenized public share links (`/share/[token]`)
-- **Notifications** (`/notifications`) + Navbar `NotificationsBell` + Profile dropdown (`Account settings`, `Keyboard shortcuts`, mobile `PWAInstallButton` `variant="menuitem"`, `Sign out`)
-- **Settings** (`/settings`) — Master password management, offline recovery setup, cross-device App Lock PIN, reusable PDF statement password patterns, inbound email alias configuration, audit logs, ZIP takeout export, Drive cleanup, session revocation, and account deletion
-- **Public & Auth Surfaces**: Landing page (`/`), Auth pages (`/auth/signin`, `/auth/signout`, `/auth/verify-request`, `/auth/reset-password`), Offline fallback (`/offline`)
+Vaulty organizes personal and household life into **9 interconnected modules** behind a unified shell with instant global search, cross-device App Lock, and per-module family sharing.
 
 ---
 
-## Core Module Workflows
+## 1. Navigation & Shell Structure
 
-### 1. Documents, Folders & Camera Scanner
+### Desktop Sidebar (`src/components/shell/Sidebar.tsx`, Collapsible 240px / 72px)
 
-- **Upload & Drive Sync**: Files uploaded through `/api/documents/upload` are stored in Google Drive (`src/lib/storage/drive-provider.ts`) and indexed in PostgreSQL (`Document`, `Folder`, `Tag`, `DocumentTag`). Webhook notifications (`/api/integrations/google-drive/webhook`) and manual/periodic sync reconcile Drive changes (`StorageConnection`, `SyncEvent`).
-- **Camera Perspective Scan & Append**: `CameraScanModal` + `src/lib/scanner/perspective.ts` + `src/lib/scanner/pdf-stitcher.ts` let users capture document pages, adjust corners, apply perspective rectification, export PDFs, or append new scanned pages directly to an existing PDF document via `/api/documents/[id]/append-page`.
-- **AI Processing & Expiry Dates**: New/updated documents enqueue `AiJob` items processed via Gemini (`src/lib/ai/`) to generate summaries, extract structured metadata, detect document expiry/due dates (`/api/documents/[id]/dates`), and enable contextual Q&A (`DocumentQA` via `/api/documents/[id]/ai`).
-- **Sharing**: Users can share folders with other registered users (`FolderShare`) or issue expiring/password-protected tokenized links (`ShareLink` at `/share/[token]`).
+- **Group 1 — Your space:**
+  1. **Dashboard** (`/dashboard`) — Responsive 3-column bento overview
+  2. **Documents** (`/documents`) — Overview, expiring docs, recent activity, library & folders
+  3. **Wealth** (`/wealth`) — Multi-currency net worth, financial accounts, fixed/physical assets, transactions & brokers
+  4. **Credentials** (`/credentials`) — Master-password zero-knowledge vault (App Passwords, 2FA Authenticator, Bank PINs)
+  5. **Reminders** (`/reminders`) — Recurring tasks, dues, and calendar view
+  6. **Notes** (`/notes`) — Tri-mode Markdown notebook, checklists, and embedded images
+- **Group 2 — AI & sharing:** 7. **AI Chat** (`/chat`) — Document-grounded multi-turn Q&A 8. **Email Sync** (`/email-sync`) — Unified Gmail, Outlook & inbound forwarding inbox scanner 9. **Family** (`/family`) — Household member invitations and per-module read-only portals
 
-### 2. Credentials, 2FA Authenticator & App Lock
+### Mobile Bottom Navigation (`src/components/shell/MobileNav.tsx`)
 
-- **Zero-Knowledge Envelope Vault**: All secrets (`AppCredential`, `BankCredential`) are encrypted client-side before upload. Each vault maintains a salt, PBKDF2 iteration count, master password verifier, and offline recovery bundle (`PasswordVault`).
-- **TOTP Authenticator**: App credentials optionally store an encrypted `totpSecret` scanned from a `otpauth://` QR code (`QRScannerModal`) or entered manually, computing live 30-second codes in `AuthenticatorCard` (`src/lib/totp.ts`).
-- **App Lock**: Users can configure an optional synced App Lock PIN (`appLockPinHash`, `appLockWrappedKey` in `PasswordVault`) that locks UI access after `APP_LOCK_INACTIVITY_TIMEOUT_MS` (5 minutes) and wraps the vault key for convenient unlock across devices.
+- Primary tabs: `Home` (`/dashboard`), `Documents`, `Wealth`, `Credentials`, and `More` sheet drawer (`+ Scan Doc`, `+ App Pass`, `+ 2FA Auth`, `+ Account`, `+ Note`, `+ Reminder`, plus `Folders`, `Shared with me`, `Reminders & Dates`, `Notes & Lists`, `Family Sharing`, `AI Assistant`, `Email Sync`, `Notifications`, `Settings & Security`).
 
-### 3. Wealth & Local Statement Decryption
+### Top Navbar & Global Command Palette (`Navbar.tsx`, `CommandPalette.tsx`, `PageHeader.tsx`)
 
-- **Multi-Currency Portfolios**: Supports 16 currencies (`INR`, `USD`, `EUR`, `GBP`, `AED`, `SGD`, `AUD`, `CAD`, `CHF`, `JPY`, `CNY`, `SAR`, `QAR`, `KWD`, `NZD`, `HKD`), 14 `WealthAccountType` variants (asset & liability split distinguishing `CREDIT_CARD` and `LOAN`), manual transactions, balance tracking, and duplicate account merging (`/api/wealth/accounts/[id]/merge`).
-- **Statement Parser & PDF Unlocking**: Statements uploaded to `/api/wealth/statements/parse` are parsed (CSV/Excel/PDF, with Gemini fallback via `src/lib/statement-parser.ts`) from both `/wealth/statements/import` and the `Import statement` action inside `/wealth/accounts/[accountId]`. Password-protected bank PDFs can be unlocked locally in the browser using `pdfjs-dist` against user-configured `PdfPasswordSettings` personal templates (`firstName`, `lastName`, `mobile`, `dateOfBirth`, `pan` via `src/lib/pdf-passwords.ts`) before transmitting extracted content.
-- **Broker Integrations (Zerodha & Upstox)**: Dedicated `BrokerIntegrationBlade` (and `/wealth/brokers`) lets users configure Zerodha Kite Connect v3 and/or Upstox API v2 using their own encrypted credentials against `.env`-configured API base URLs, sync Equity and Mutual Fund holdings (`BrokerHolding`) and trades (`WealthTransaction` with deterministic `externalTradeId` deduplication and `PURCHASE` invested styling), view accurate P&L on mutual funds and stocks inside tabbed `Holdings breakdown` & `Transactions` views, backfill historical Zerodha Console / Coin / Upstox tradebook CSVs, and automate morning/EOD refreshes via `/api/cron/broker-sync`.
+- **`Ctrl + K` / `Cmd + K` Omnibox (`CommandPalette.tsx`):** Shows 10 quick pages with module-matched icons (when query is empty) and runs live debounced queries against `/api/search/omni` across Documents, Folders, Wealth accounts, Credentials, and Reminders.
+- **Upload Split Button (`UploadModal` + `CameraScanModal`):** Disabled gracefully with guidance until Google Drive is connected.
+- **Breadcrumbs (`PageHeader.tsx`):** Every App Router route under `src/app/(app)/` maps to static or dynamic breadcrumbs and pairs with a matching `loading.tsx` skeleton.
 
-### 4. Email Auto-Sync & Inbound Alias
+---
 
-- Connects **Gmail** (Google OAuth) and **Outlook** (Microsoft OAuth) plus per-user **Inbound Email Forwarding** (`inboundEmailToken` via Resend webhook `/api/webhooks/resend/inbound`).
-- Multi-module AI classifier (`src/lib/sync/classify-multi-module-emails.ts`, `src/lib/sync/email-sync-engine.ts`) routes messages into three staging queues:
-  - `EmailTransactionImport` (wealth transactions matched against `WealthAccount` with dedupe)
-  - `EmailDocumentImport` (PDF/document attachments fetched cleanly and staged for library import)
-  - `EmailReminderImport` (bills, renewals, insurance/subscription due dates staged for Reminder creation)
+## 2. Public & Authentication Surfaces
 
-### 5. Family Sharing
+- **Landing Page (`/` — `src/app/page.tsx`):** Editorial hero showcase, interactive 4-scene CSS 3D product animation (`Vault3DShowcase`: _Camera Scan & Document AI_, _Credentials, 2FA & App Lock_, _Wealth & Statement Parsing_, _Email Sync, Notes & Family_), 9 capability cards, security principles, interactive module preview switcher, and OAuth/email sign-in CTAs. Authenticated users are redirected automatically to `/dashboard`.
+- **Auth Flow (`/auth/signin`, `/auth/verify-request`, `/auth/signout`, `/auth/reset-password`):** Google OAuth (Drive + profile scopes), Resend email magic links, and token-validated vault master password reset.
+- **Public Share Viewer (`/share/[token]`):** Standalone viewer supporting optional share passwords, expiration dates, max view limits, and direct file streaming (`/api/share/[token]/file`).
+- **Offline Fallback (`/offline`):** Served by `sw.js` when network navigation fails.
 
-- Owners send expiring invitations (`FAMILY_INVITATION_TTL_DAYS = 7`) toggling module access individually (`shareDocuments`, `shareWealth`, `shareCredentials`, `shareReminders`, `shareNotes`).
-- Accepting an invitation creates a `FamilyMembership`. For credentials, the owner wraps their credential key using the member's public key (`FamilyCredentialKey` + `PasswordVault.familyPublicKey`) so shared secrets remain end-to-end encrypted.
+---
+
+## 3. Authenticated Workspace Modules
+
+### 3.1 Dashboard (`/dashboard`)
+
+- Live stats strip, recent active **financial** accounts (`!isPhysicalAssetType(type) && status === "ACTIVE"`, multi-currency aware), upcoming reminders & expiring documents, recent documents carousel, and quick links into Vault modules.
+
+### 3.2 Documents, Folders & Camera Scanner (`/documents`, `/documents/library`, `/documents/[documentId]`, `/folders`, `/folders/[folderId]`, `/shared`)
+
+- **Upload & Multi-Page Scanner (`UploadModal`, `CameraScanModal`):**
+  - Supports PDF, JPEG, PNG, WEBP up to `MAX_UPLOAD_SIZE` (default 50 MB).
+  - Camera capture includes interactive **4-corner perspective cropping**, **color / B&W document / grayscale** enhancement filters, page rotation, drag-free multi-page stitching into one PDF, or **Append Page** to merge new camera scans into an existing PDF document (`POST /api/documents/[id]/append-page`).
+- **Google Drive Storage & Sync:** Files mirror cleanly to `Vaulty/Documents/...` on the user's Google Drive, with on-demand Drive change sync and webhook push notifications. Deleted Drive files mark status `DELETED_EXTERNALLY`.
+- **Document Detail (`/documents/[documentId]`):** Split viewer featuring zoomable PDF/image `DocumentViewer`, inline metadata & tag editing, `ShareModal` (public token links + folder shares), downloadable Drive link, Gemini AI tabs (**Summary**, **Plain-Language Interpretation**, **Extracted OCR Text**, **Important Dates** review/auto-reminders), and embedded **`DocumentQA`** assistant.
+- **Bulk Actions & Expiring View:** Bulk delete/tag/move (`/api/documents/bulk`), batch AI trigger (`/api/documents/ai/batch`), and expiring document triage.
+
+### 3.3 Wealth Ledger, Physical Assets, Brokers & Statements (`/wealth`, `/wealth/accounts`, `/wealth/accounts/[accountId]`, `/wealth/brokers`, `/wealth/transactions`, `/wealth/statements/import`)
+
+- **Strict Separation of Financial Accounts vs. Fixed/Physical Assets:**
+  - **Financial Accounts & Liabilities (14 types):** `SAVINGS_ACCOUNT`, `CURRENT_ACCOUNT`, `CREDIT_CARD`, `MUTUAL_FUND`, `STOCK_PORTFOLIO`, `LOAN`, `PPF`, `PF`, `GIFT_CARD`, `VOUCHER`, `FIXED_DEPOSIT`, `RECURRING_DEPOSIT`, `CASH`, `OTHER`. Managed via `AccountFormModal`.
+  - **Fixed & Physical Assets (6 types):** `REAL_ESTATE` (Real Estate / Home), `GOLD`, `SILVER`, `JEWELLERY`, `VEHICLE`, `COLLECTIBLE`. Managed via dedicated `AssetFormModal`.
+  - **Separate Valuation & Charts:** On `/wealth`, `WealthSummaryCard` (Assets, Liabilities, Net Worth per currency), `Portfolio breakdown` donut chart, and `Your accounts` reflect **only financial accounts** (`!isPhysicalAssetType`), while fixed/physical assets live in a separate **Fixed & physical assets** section with an **Estimated asset valuation** summary (`Approximate` badge + type breakdown chips). On `/wealth/accounts`, `All Accounts` renders both sections cleanly separated.
+- **Active-First Listing & Non-Active Accordion (`AccountList.tsx`):**
+  - `ACTIVE` accounts/assets always render in the visible top grid.
+  - Non-active (`INACTIVE`, `CLOSED`, `FROZEN`) entries collapse inside an accessible accordion (`Show` / `Hide` with per-status breakdown counts) so deactivated cards or closed accounts stay out of sight until expanded.
+- **Multi-Currency Precision:** Balances, summaries, and charts are strictly bucketed by ISO currency code (`INR`, `USD`, `EUR`, `GBP`, `AED`, `SGD`, `AUD`, `CAD`, `CHF`, `JPY`, `CNY`, `SAR`, `QAR`, `KWD`, `NZD`, `HKD`) and never mixed.
+- **Broker Portfolio Integrations (`/wealth/brokers` & `BrokerIntegrationBlade`):**
+  - Two-tab blade (`Connect New` and `Connected`) + full management page.
+  - **Zerodha Kite Connect** (`OAUTH_DAILY` daily request-token flow) & **Upstox** (`OAUTH_DAILY` or long-lived `ANALYTICS_TOKEN`).
+  - Automatic or user-selected Stock Portfolio & Mutual Fund target accounts, synced holdings (`BrokerHolding` with average buy price, LTP, invested value, current value, P&L, day change), daily/historical trade import (Upstox auto-chunked by Indian Financial Year up to 3 FYs), plus CSV/Holdings backfill importer (`/api/integrations/brokers/import-csv`).
+- **Account Detail & Operations (`/wealth/accounts/[accountId]`):**
+  - Chronological ledger with running `balanceAfter`, inline `TransactionFormModal` add/edit/delete, Broker Holdings table & sync button, voucher/gift-card encrypted `PIN` reveal, maturity amount/end date (`FIXED_DEPOSIT`, `RECURRING_DEPOSIT`, `PPF`), and payment due dates.
+  - **Merge Account (`MergeAccountModal`):** Atomically transfers transactions (deduping `externalTradeId` and recalculating chronological running balances via batched `UNNEST`), reassigns email imports, sums balances, and deletes the source account.
+  - **Bulk Delete (`BulkDeleteAccountModal`):** Multi-select deletion of accounts.
+- **Statement Import (`/wealth/statements/import`):** Upload CSV, XLSX, text, or password-protected PDF bank/card statements; unlock PDFs in-process with stored/prompted passwords, inspect parsed transactions, deduplicate against existing ledger rows, and import into any target account.
+
+### 3.4 Zero-Knowledge Credentials & 2FA (`/credentials`, `/credentials/account`, `/credentials/bank`)
+
+- **Three Focused Views:** App Logins (`APP`), Live 2FA Authenticators (`AUTH`), and Banking Secrets (`BANK` — netbanking password, ATM PIN, UPI PIN, mobile app PIN, transaction PIN).
+- **2FA TOTP & QR Scanner (`AuthenticatorCard`, `QRScannerModal`):** Live 30-second countdown ring + one-click code copy; add secrets manually or scan QR codes via live camera or uploaded screenshot (`jsqr` + `parseOtpAuthUri`).
+- **Recovery & Security:** Master password setup (`VaultSetupModal`), offline 64-character recovery key + 3 security questions (`RecoverySetupModal`), master password rotation, and RSA-OAEP family key synchronization.
+
+### 3.5 Tri-Mode Markdown Notes (`/notes`)
+
+- **Modes (`NoteEditor.tsx`):** Seamless switching between **Rich Text** (TipTap WYSIWYG with headings, highlight, links, code blocks, tables), **Raw Markdown**, and **Rendered GFM Preview** (`NoteMarkdown` supporting GFM tables & Mermaid diagrams).
+- **Checklists, Images & Organization:** Nested task-list checkboxes, clipboard image paste & file upload (`/api/notes/[id]/images`), color accents, pinning, archiving, and debounced auto-save.
+
+### 3.6 Reminders & Calendar (`/reminders`, `/reminders/calendar-view`)
+
+- Create/edit reminders across categories (`DOCUMENT`, `PAYMENT`, `INSURANCE`, `SUBSCRIPTION`, `PERSONAL`), recurrence (`NONE`, `DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`), custom lead-day pills (`notifyDaysBefore`), and channel toggles (`notifyInApp`, `notifyByEmail`).
+- Switch between filterable List view and Monthly Calendar grid showing scheduled reminders, upcoming credit-card/loan dues, and document expiries.
+
+### 3.7 AI Chat (`/chat`)
+
+- Multi-session conversational workspace (`ChatSession`) grounded strictly in OCR/extracted text across your Drive documents, returning inline source citation pills linking straight to `/documents/[id]`.
+
+### 3.8 Email Sync (`/email-sync` & `/wealth/email-sync`)
+
+- Connect **Gmail**, **Outlook**, or configure a custom **Inbound Forwarding** alias (`@vaulty.mnilay.com`) + allowed senders whitelist.
+- Manual or background-cron scan discovers **Transactions**, **Documents**, and **Reminders**, surfacing confidence badges and one-click **Import** / **Account Assignment** / **Dismiss** controls.
+
+### 3.9 Granular Family Sharing (`/family`, `/family/accept`, `/family/[ownerId]/*`, `/family/documents`, `/family/wealth`, `/family/credentials`, `/family/notes`, `/family/reminders`)
+
+- Invite household members by email (7-day expiring token) with independent toggles for **Documents**, **Wealth**, **Credentials**, **Reminders**, and **Notes**.
+- Accept/reject flows (`/family/accept?token=...`), instant permission updates or revocation by the owner, and dedicated read-only views per owner or aggregated across shared family members — including end-to-end client-side credential decryption when the member holds a wrapped `FamilyCredentialKey`.
+
+### 3.10 Settings, Notifications & Search (`/settings`, `/notifications`, `/search`)
+
+- **Settings (`/settings`):** Profile overview, Google Drive sync/disconnect/wipe Drive AI mirrors (`/api/user/drive-docs`), App Lock PIN & WebAuthn Passkey management, Master Password change & recovery key setup, PDF Password personal values & institution templates (`PdfPasswordSettings`), Web Push toggle (`PushNotificationSetup`), Inbound Email forwarding setup, Session Revocation (`Sign out all devices`), Full-Vault `.zip` Takeout download (`/api/user/takeout`), and irreversible Account Deletion.
+- **Notifications (`/notifications` & `NotificationsBell`):** Unread badge, filterable feed, mark-one / mark-all read, and deep links to target items.
+- **Search (`/search`):** Dedicated full-page vault search experience.

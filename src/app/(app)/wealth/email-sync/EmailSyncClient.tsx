@@ -188,9 +188,7 @@ export function EmailSyncClient({
 
   useEffect(() => {
     let isMounted = true;
-    if (isMounted) {
-      void loadPendingRef.current();
-    }
+    void loadPendingRef.current();
     const refreshQueue = () => {
       if (isMounted) void loadPendingRef.current();
     };

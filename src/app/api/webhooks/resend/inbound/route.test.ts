@@ -109,4 +109,49 @@ describe("POST /api/webhooks/resend/inbound", () => {
       }),
     );
   });
+
+  it("skips untrusted attachment download URLs to prevent SSRF", async () => {
+    vi.mocked(inboundService.resolveUserForInboundEmail).mockResolvedValueOnce({
+      id: "user-1",
+      email: "nilay@gmail.com",
+      name: "Nilay",
+    });
+
+    vi.mocked(inboundService.processInboundEmail).mockResolvedValueOnce({
+      userId: "user-1",
+      messageId: "resend-msg-ssrf",
+      attachmentsSaved: 0,
+      transactionsExtracted: 0,
+      documentsDiscovered: 0,
+      remindersDiscovered: 0,
+    });
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    try {
+      const payload = {
+        type: "email.received",
+        data: {
+          email_id: "resend-msg-ssrf",
+          from: "alerts@bank.com",
+          to: ["nilay+docs@vaulty.mnilay.com"],
+          subject: "SSRF Check",
+          text: "Attachment test",
+          attachments: [
+            {
+              filename: "evil.pdf",
+              content_type: "application/pdf",
+              download_url: "http://169.254.169.254/latest/meta-data/",
+            },
+          ],
+        },
+      };
+
+      const req = createSignedRequest(payload, true);
+      const res = await POST(req);
+      expect(res.status).toBe(200);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
 });

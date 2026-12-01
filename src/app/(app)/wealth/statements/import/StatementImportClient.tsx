@@ -430,13 +430,17 @@ export function StatementImportClient({
               <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span className="text-xs font-medium">{importResult.message}</span>
             </div>
-            {importResult.success && accountId && (
-              <Link href={`/wealth/accounts/${accountId}`}>
-                <Button size="sm" variant="secondary" className="text-xs h-7">
-                  View Account
-                </Button>
-              </Link>
-            )}
+            {importResult.success &&
+              (() => {
+                const selectedAccount = accounts.find((a) => a.id === accountId);
+                return selectedAccount ? (
+                  <Link href={`/wealth/accounts/${encodeURIComponent(selectedAccount.id)}`}>
+                    <Button size="sm" variant="secondary" className="text-xs h-7">
+                      View Account
+                    </Button>
+                  </Link>
+                ) : null;
+              })()}
           </div>
         </Alert>
       )}

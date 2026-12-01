@@ -386,8 +386,50 @@ export async function fetchUpstoxMfHoldings(
     });
 }
 
-function toYmd(date: Date): string {
-  return date.toISOString().slice(0, 10);
+const IST_OFFSET_MS = 330 * 60 * 1000;
+const UPSTOX_MAX_FINANCIAL_YEARS = 3;
+
+function toIstYmd(date: Date): string {
+  return new Date(date.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function getIndianFyStartYear(ymd: string): number {
+  const year = Number(ymd.slice(0, 4));
+  const month = Number(ymd.slice(5, 7));
+  return month >= 4 ? year : year - 1;
+}
+
+/**
+ * Upstox `/v2/charges/historical-trades` requires `start_date` and `end_date` to fall within a
+ * single Indian financial year (Apr 1 – Mar 31) and caps retention at the last 3 financial years.
+ */
+export function splitRangeIntoIndianFinancialYears(
+  startDate: Date,
+  endDate: Date,
+  maxFinancialYears = UPSTOX_MAX_FINANCIAL_YEARS,
+): Array<{ start: string; end: string }> {
+  const rawStart = toIstYmd(startDate);
+  const rawEnd = toIstYmd(endDate);
+  if (rawStart > rawEnd) return [];
+
+  const endFy = getIndianFyStartYear(rawEnd);
+  const minAllowedFy = endFy - Math.max(1, maxFinancialYears) + 1;
+  const minAllowedYmd = `${minAllowedFy}-04-01`;
+  const effectiveStart = rawStart < minAllowedYmd ? minAllowedYmd : rawStart;
+  const startFy = getIndianFyStartYear(effectiveStart);
+
+  const slices: Array<{ start: string; end: string }> = [];
+  for (let fy = endFy; fy >= startFy; fy -= 1) {
+    const fyStart = `${fy}-04-01`;
+    const fyEnd = `${fy + 1}-03-31`;
+    const sliceStart = effectiveStart > fyStart ? effectiveStart : fyStart;
+    const sliceEnd = rawEnd < fyEnd ? rawEnd : fyEnd;
+    if (sliceStart <= sliceEnd) {
+      slices.push({ start: sliceStart, end: sliceEnd });
+    }
+  }
+
+  return slices;
 }
 
 export async function fetchUpstoxHistoricalTrades(
@@ -398,68 +440,91 @@ export async function fetchUpstoxHistoricalTrades(
   const pageSize = 100;
   const maxPages = 50;
   const trades: NormalizedBrokerTrade[] = [];
-  const startStr = toYmd(startDate);
-  const endStr = toYmd(endDate);
+  const seenExternalIds = new Set<string>();
+  const slices = splitRangeIntoIndianFinancialYears(startDate, endDate);
 
-  for (let page = 1; page <= maxPages; page += 1) {
-    const query = new URLSearchParams({
-      start_date: startStr,
-      end_date: endStr,
-      page_number: String(page),
-      page_size: String(pageSize),
-    });
+  for (let sliceIndex = 0; sliceIndex < slices.length; sliceIndex += 1) {
+    const { start: startStr, end: endStr } = slices[sliceIndex];
 
-    const rows = await upstoxGet<UpstoxHistoricalTradeRaw[]>(
-      `/v2/charges/historical-trades?${query.toString()}`,
-      accessToken,
-      { ignoreNotFound: true },
-    );
+    try {
+      for (let page = 1; page <= maxPages; page += 1) {
+        const query = new URLSearchParams({
+          start_date: startStr,
+          end_date: endStr,
+          page_number: String(page),
+          page_size: String(pageSize),
+        });
 
-    if (!Array.isArray(rows) || rows.length === 0) {
-      break;
-    }
+        const rows = await upstoxGet<UpstoxHistoricalTradeRaw[]>(
+          `/v2/charges/historical-trades?${query.toString()}`,
+          accessToken,
+          { ignoreNotFound: true },
+        );
 
-    for (const row of rows) {
-      const symbol = String(
-        row.tradingsymbol || row.trading_symbol || row.symbol || row.scrip_name || "",
-      ).trim();
-      const tradeId = row.trade_id ? String(row.trade_id).trim() : "";
-      const qty = Number(row.quantity || 0);
-      const price = Number(row.price || 0);
-      const rawAmount = Number(row.amount || 0);
-      const amount = Number((rawAmount > 0 ? rawAmount : qty * price).toFixed(2));
-      if (!symbol || !tradeId || qty <= 0 || amount <= 0) continue;
+        if (!Array.isArray(rows) || rows.length === 0) {
+          break;
+        }
 
-      const parsedDate = new Date(row.trade_date || Date.now());
-      const date = Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
-      const segment = String(row.segment || row.exchange || "").toUpperCase();
-      const isMf = segment === "MF";
-      const isSell = String(row.transaction_type || "").toUpperCase() === "SELL";
-      const exchange = row.exchange
-        ? String(row.exchange).trim().toUpperCase()
-        : isMf
-          ? "MF"
-          : "NSE";
+        for (const row of rows) {
+          const symbol = String(
+            row.tradingsymbol || row.trading_symbol || row.symbol || row.scrip_name || "",
+          ).trim();
+          const tradeId = row.trade_id ? String(row.trade_id).trim() : "";
+          const qty = Number(row.quantity || 0);
+          const price = Number(row.price || 0);
+          const rawAmount = Number(row.amount || 0);
+          const amount = Number((rawAmount > 0 ? rawAmount : qty * price).toFixed(2));
+          if (!symbol || !tradeId || qty <= 0 || amount <= 0) continue;
 
-      trades.push({
-        externalTradeId: `upstox:${isMf ? "mf" : "eq"}:${tradeId}`,
-        brokerSource: "UPSTOX_API",
-        assetClass: isMf ? "MUTUAL_FUND" : "EQUITY",
-        type: isSell ? "SALE" : "PURCHASE",
-        date,
-        symbol,
-        isin: row.isin ? String(row.isin).trim() : null,
-        exchange,
-        units: qty,
-        price,
-        amount,
-        description: `${isSell ? "Sold" : "Bought"} ${qty} ${symbol} (${exchange})`,
-        referenceNumber: row.order_id ? String(row.order_id).trim() : tradeId,
-      });
-    }
+          const parsedDate = new Date(row.trade_date || Date.now());
+          const date = Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
+          const segment = String(row.segment || row.exchange || "").toUpperCase();
+          const isMf = segment === "MF";
+          const isSell = String(row.transaction_type || "").toUpperCase() === "SELL";
+          const exchange = row.exchange
+            ? String(row.exchange).trim().toUpperCase()
+            : isMf
+              ? "MF"
+              : "NSE";
 
-    if (rows.length < pageSize) {
-      break;
+          const externalTradeId = `upstox:${isMf ? "mf" : "eq"}:${tradeId}`;
+          if (seenExternalIds.has(externalTradeId)) continue;
+          seenExternalIds.add(externalTradeId);
+
+          trades.push({
+            externalTradeId,
+            brokerSource: "UPSTOX_API",
+            assetClass: isMf ? "MUTUAL_FUND" : "EQUITY",
+            type: isSell ? "SALE" : "PURCHASE",
+            date,
+            symbol,
+            isin: row.isin ? String(row.isin).trim() : null,
+            exchange,
+            units: qty,
+            price,
+            amount,
+            description: `${isSell ? "Sold" : "Bought"} ${qty} ${symbol} (${exchange})`,
+            referenceNumber: row.order_id ? String(row.order_id).trim() : tradeId,
+          });
+        }
+
+        if (rows.length < pageSize) {
+          break;
+        }
+      }
+    } catch (err) {
+      if (err instanceof BrokerAuthExpiredError) {
+        throw err;
+      }
+      // If an older historical FY hits Upstox's retention boundary, keep newer FY trades intact.
+      if (
+        sliceIndex > 0 &&
+        err instanceof BrokerApiError &&
+        /financial\s+year/i.test(err.message)
+      ) {
+        break;
+      }
+      throw err;
     }
   }
 

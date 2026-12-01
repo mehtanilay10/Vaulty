@@ -339,10 +339,14 @@ export async function syncBrokerConnection(
       equityTrades = eqT;
       mfTrades = mfT;
     } else {
-      // Upstox: initial backfill pulls up to 3 financial years; incremental pulls from lastTradeSyncedAt - 3d
+      // Upstox: initial backfill pulls up to 3 Indian financial years; incremental pulls from lastTradeSyncedAt - 3d
       const lookbackStart = new Date(now);
       if (!connection.historicalBackfilledAt) {
-        lookbackStart.setUTCFullYear(lookbackStart.getUTCFullYear() - 3);
+        const istNow = new Date(now.getTime() + 330 * 60 * 1000);
+        const currentFyStartYear =
+          istNow.getUTCMonth() + 1 >= 4 ? istNow.getUTCFullYear() : istNow.getUTCFullYear() - 1;
+        // Start on April 1 two financial years prior (covers current + 2 previous FYs = 3 FY limit).
+        lookbackStart.setTime(Date.UTC(currentFyStartYear - 2, 3, 1, 0, 0, 0));
       } else if (connection.lastTradeSyncedAt) {
         lookbackStart.setTime(connection.lastTradeSyncedAt.getTime() - 3 * 24 * 60 * 60 * 1000);
       } else {

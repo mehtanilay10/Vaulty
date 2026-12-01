@@ -1,73 +1,98 @@
 # Vaulty
 
-**Vaulty** is a private personal and family information workspace combining Google Drive-backed document management, multi-page camera scanning, zero-knowledge credentials & 2FA authenticator, multi-currency wealth ledgers, tri-mode notes, email auto-sync, recurring reminders, and Gemini AI understanding.
+**Vaulty** is a private, self-hostable **personal and household information space** built with Next.js 16, React 19, TypeScript, Tailwind CSS v4, and PostgreSQL (Prisma).
+
+It brings together **Google Drive-backed documents & multi-page camera scans**, **Gemini AI extraction & grounded chat**, a **zero-knowledge password & 2FA authenticator vault**, **multi-currency wealth & physical asset ledgers with Zerodha/Upstox broker sync**, **tri-mode Markdown notes**, **Gmail / Outlook / inbound-email auto-sync**, **recurring reminders**, and **granular per-module family sharing**.
 
 ---
 
-## Key Capabilities
+## Core Capabilities
 
-- **Documents, Folders & Camera Scanner**
-  - Organizes personal documents synced directly with your Google Drive (`Folder`, `Document`, tags, sharing links, expiry date tracking).
-  - Capture physical paperwork with interactive 4-corner perspective rectification (`src/lib/scanner/perspective.ts`) and append pages onto existing PDFs (`src/lib/scanner/pdf-stitcher.ts`).
-  - Automatic AI summarization, structured metadata extraction, expiry detection, and contextual document Q&A powered by Gemini (`@google/genai`) with multi-key rotation.
-- **Zero-Knowledge Credentials & 2FA Authenticator**
-  - Client-side Web Crypto envelope encryption (`AES-256-GCM`, random per-record DEK, `PBKDF2` SHA-256 at `600,000` iterations).
-  - Manages app logins (including live 30-second TOTP codes via `otpauth://` QR scanner) and banking credentials (NetBanking, ATM PIN, UPI PIN, Mobile App PIN, Transaction PIN).
-  - Offline recovery key + re-keying flow and optional cross-device App Lock PIN with inactivity auto-lock.
-- **Wealth, Broker Sync & Local PDF Statement Parsing**
-  - Multi-currency net worth tracking across 16 currencies and 14 account types (assets & liabilities).
-  - Connect **Zerodha (Kite Connect v3)** and **Upstox (Developer API v2)** via a dedicated Broker Integration blade (`/wealth/brokers`) using per-user encrypted API keys, automated morning/EOD cron sync, and historical Console/Tradebook CSV backfill.
-  - Parse CSV, Excel, or encrypted PDF bank statements — protected PDFs are unlocked locally in the browser (`pdfjs-dist`) using configurable personal password templates before parsing.
-- **Notes, Reminders & Notifications**
-  - Tri-mode Notes workspace (`NotePage` with TipTap Markdown/rich text, interactive checklists, and image attachments).
-  - Recurring reminders (`NONE`, `DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`) with custom advance offsets, list & calendar views, email notifications (Resend), and browser Web Push (`PushSubscription`).
-- **Email Auto-Sync & Inbound Forwarding**
-  - Connect **Gmail**, **Microsoft Outlook**, or a personal **Resend inbound forwarding alias** (`INBOUND_EMAIL_DOMAIN`).
-  - Automatically classifies incoming emails into three review queues: Wealth Transactions, Document Attachments, and Bill/Renewal Reminders.
-- **AI Chat & Family Sharing**
-  - Ask natural-language questions across your document vault (`/chat`).
-  - Invite family members with per-module boolean toggles (`Documents`, `Wealth`, `Credentials`, `Reminders`, `Notes`) and client-side public/private wrapped vault keys.
-- **PWA, Analytics & Export**
-  - Obsidian dark-first PWA (`public/manifest.json`, `public/sw.js`), Command Palette (`Cmd/Ctrl + K`), `@vercel/analytics`, global session revocation, and bounded ZIP data takeout.
+### 1. Documents, Nested Folders & Multi-Page Camera Scanner
+
+- **Google Drive as Storage Backend:** Files sync cleanly into a managed `Vaulty/` hierarchy (`Documents/`, `Extracted Text/`, `AI Summaries/`, `AI Interpretations/`) with incremental Drive `changes.list` syncing and webhook push support.
+- **4-Corner Perspective Scanner:** Live camera capture or image import with Heckbert projective perspective warping (`color`, B&W `document`, or `grayscale` enhancement), rotation, multi-page PDF stitching, and **Append Page** support to merge new scans onto existing Drive PDFs.
+- **Sharing & Expiry Tracking:** Direct read-only folder sharing (recursive hierarchy inheritance), expiring document triage, and public share links with optional passwords, expiry dates, and max view counters.
+
+### 2. Gemini AI Document Understanding & Grounded Chat
+
+- **Durable Background Queue (`AiJob`):** Uploads or batch AI runs enqueue jobs processed asynchronously by cron or a standalone worker (`yarn ai:worker`) with heartbeats, automatic stale-job recovery, and multi-key (`GEMINI_API_KEY_1..3`) rotation + 30-second rate-limit cooldowns.
+- **Structured Outputs:** Extracts OCR text, Markdown summaries, plain-language interpretations, document classifications, and confidence-scored important dates (auto-populating expiry/reminder tracking).
+- **Grounded Multi-Turn Chat (`/chat` & Document Q&A):** Ask natural-language questions answered with citations linked directly back to your documents.
+
+### 3. Zero-Knowledge Credentials Vault, 2FA & App Lock
+
+- **Client-Side Envelope Encryption:** Master password derives a `256`-bit KEK via `600,000`-iteration `PBKDF2-HMAC-SHA256`; every app credential, banking secret, and TOTP seed gets its own random `256`-bit `AES-GCM` DEK wrapped with your KEK before leaving the browser.
+- **Live 2FA Authenticator:** Zero-dependency RFC 6238 TOTP generator with `otpauth://` live camera/screenshot QR scanning and 30-second countdown timers.
+- **Banking Secrets & PINs:** Dedicated fields for netbanking password, ATM PIN, UPI PIN, mobile app PIN, and transaction PIN.
+- **Cross-Device App Lock & Offline Recovery:** Lock automatically after 5 minutes of inactivity and unlock quickly via a 4-digit PIN (wrapping the vault key locally/cross-device) or WebAuthn Passkey. Includes an offline 64-character recovery key and security questions (`timingSafeEqual` verification).
+
+### 4. Multi-Currency Wealth Ledger, Physical Assets, Brokers & Statement Import
+
+- **Financial Accounts vs. Fixed/Physical Assets:**
+  - Tracks **14 financial/liability types** (`SAVINGS_ACCOUNT`, `CURRENT_ACCOUNT`, `CREDIT_CARD`, `MUTUAL_FUND`, `STOCK_PORTFOLIO`, `LOAN`, `PPF`, `PF`, `FIXED_DEPOSIT`, `RECURRING_DEPOSIT`, `GIFT_CARD`, `VOUCHER`, `CASH`, `OTHER`) separately from **6 estimated physical asset types** (`REAL_ESTATE`, `GOLD`, `SILVER`, `JEWELLERY`, `VEHICLE`, `COLLECTIBLE`) so approximate property valuations never distort exact net worth or cash/investment donuts.
+  - **Active-First Listings:** Active accounts/assets appear immediately at the top; `INACTIVE`, `CLOSED`, and `FROZEN` items stay tucked inside an expandable accordion.
+- **Strict ISO Currency Separation:** Multi-currency balances (`INR`, `USD`, `EUR`, `GBP`, `AED`, `SGD`, etc.) are always aggregated per currency and never blindly summed.
+- **Zerodha & Upstox Portfolio Sync:** Connect brokers via OAuth or Upstox Analytics Token (`BROKER_HTTP_PROXY_URL` proxy supported), sync equity & mutual fund holdings (`BrokerHolding`), pull daily/historical trades (auto-chunked by Indian Financial Year for Upstox), or backfill Console CSVs.
+- **Statement Import, Account Merge & Chronological Ledgers:** Parse CSV, XLSX, text, and **password-protected PDF bank statements unlocked strictly in-process** using encrypted user templates; merge accounts cleanly with `externalTradeId` deduplication and chronological running-balance recalculation (`UNNEST`).
+
+### 5. Tri-Mode Markdown Notes
+
+- Switch fluidly between **Rich Text (TipTap)**, **Raw Markdown**, and **GFM Preview** (supporting tables, Mermaid diagrams, nested checklists, clipboard image paste/upload, colors, pinning, and archiving).
+
+### 6. Multi-Source Email Auto-Sync & Inbound Forwarding
+
+- Connect **Gmail**, **Outlook (Microsoft Graph)**, or forward bills/statements directly to your private `@vaulty.mnilay.com` alias (verified with Svix webhooks + sender allowlists).
+- AI discovers transactions, PDF documents/policies/invoices, and upcoming payment reminders, auto-importing high-confidence matches and queuing ambiguous items for review.
+
+### 7. Reminders, Multi-Channel Notifications & Family Sharing
+
+- Scheduled list & monthly calendar views for personal reminders, credit card/loan dues, and document expiries, delivered via In-App Inbox, Resend email, and encrypted Web Push (VAPID).
+- **Granular Family Sharing:** Invite household members by email with independent read-only toggles per module (**Documents**, **Wealth**, **Credentials**, **Reminders**, **Notes**), plus RSA-OAEP wrapped end-to-end key sharing for credentials.
+
+### 8. Omnibox (`Ctrl + K`) & Full-Vault ZIP Takeout
+
+- Instant keyboard palette searching pages, documents, folders, accounts, credentials, and reminders.
+- Export a portable `.zip` archive anytime (`profile.json`, CSV ledgers, encrypted credential envelopes, reminders, document metadata/AI outputs, and original binaries).
 
 ---
 
 ## Tech Stack
 
-| Layer                 | Technology                                                                            |
-| :-------------------- | :------------------------------------------------------------------------------------ |
-| **Framework**         | Next.js `16.4.5` (App Router), React `19.3.1`, TypeScript (strict)                    |
-| **Styling**           | Tailwind CSS `v4`, Plus Jakarta Sans / Newsreader / JetBrains Mono                    |
-| **Database**          | PostgreSQL with Prisma `6.3` (`prisma/schema.prisma`)                                 |
-| **Authentication**    | Auth.js `v5` (`next-auth@^5.0.0-beta.32`) — Google OAuth & Resend Magic Links         |
-| **AI**                | `@google/genai` (Gemini multi-key rotation & background workers)                      |
-| **Integrations**      | Google Drive API, Gmail API, Microsoft Graph (Outlook), Resend, Web Push (`web-push`) |
-| **Analytics**         | `@vercel/analytics`                                                                   |
-| **Testing & Tooling** | Vitest `5.1`, Playwright, ESLint, Prettier, Yarn `4.5.3`                              |
+| Layer                   | Technology                                                                                                    |
+| :---------------------- | :------------------------------------------------------------------------------------------------------------ |
+| **Framework & UI**      | Next.js `16.4.6` (App Router, Turbopack), React `19.3.1`, TypeScript `5.9`, Tailwind CSS `v4`, `lucide-react` |
+| **Database & ORM**      | PostgreSQL + Prisma `6.3` (**41 models**, **20 enums**, atomic DB rate limiter)                               |
+| **Authentication**      | Auth.js v5 (`next-auth@5.0.0-beta.32`, `@auth/prisma-adapter`) with Google OAuth & Resend Magic Links         |
+| **AI & Document Tools** | `@google/genai`, `pdf-lib`, `pdfjs-dist`, `react-pdf`, `jsqr`, `xlsx`, `fflate`, `mermaid`, `@tiptap/*`       |
+| **Email & Push**        | `resend`, `googleapis`, Microsoft Graph REST v1.0, `web-push` + PWA Service Worker (`public/sw.js`)           |
+| **Testing & Quality**   | Vitest `5.1`, Playwright `1.65`, ESLint `9`, Prettier `3.10`, Husky + lint-staged, CodeQL                     |
 
 ---
 
-## Getting Started
+## Quick Start
 
-### 1. Install Dependencies
+### 1. Install & Configure
 
 ```bash
-yarn install
+corepack enable
+yarn install --immutable
+cp .env.example .env
 ```
 
-### 2. Configure Environment
+Minimum required variables in `.env` for local development:
 
-Copy `.env.example` to `.env.local` (or `.env`) and provide at least:
+- `DATABASE_URL` — PostgreSQL connection string
+- `AUTH_SECRET` — Random secret (32+ chars; `openssl rand -hex 32`)
+- `CSRF_SECRET` — Separate random secret (32+ chars)
+- `CRON_SECRET` — Random secret for cron endpoints (32+ chars)
+- `NEXTAUTH_URL="http://localhost:3000"`
+- `GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET` — For Google sign-in & Drive storage
+- `GEMINI_API_KEY_1` — For AI document extraction, chat, and email classification
 
-- `DATABASE_URL` (PostgreSQL connection string)
-- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET`, `CSRF_SECRET`
-- `RESEND_API_KEY`, `EMAIL_FROM` (and `RESEND_INBOUND_WEBHOOK_SECRET`, `INBOUND_EMAIL_DOMAIN` for inbound email sync)
-- `GEMINI_API_KEY_1` (plus optional `_2`, `_3`)
-- Optional integrations: `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `CRON_SECRET`, `GOOGLE_DRIVE_WEBHOOK_SECRET`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`
+See [`.agents/DEVELOPMENT.md`](file:///d:/GitHub/Vaulty/.agents/DEVELOPMENT.md) and [`.env.example`](file:///d:/GitHub/Vaulty/.env.example) for the complete reference including Resend inbound forwarding, Outlook OAuth, VAPID Web Push, Zerodha/Upstox broker endpoints/proxies, dedicated encryption key overrides, and dynamic rate limits.
 
-See [`.agents/DEVELOPMENT.md`](file:///d:/GitHub/Vaulty/.agents/DEVELOPMENT.md) for the complete variable reference.
-
-### 3. Push Schema & Start Dev Server
+### 2. Initialize Database & Run
 
 ```bash
 yarn db:generate
@@ -75,42 +100,42 @@ yarn db:migrate
 yarn dev
 ```
 
-Open `http://localhost:3000`. In local development (`NODE_ENV=development`), `/api/dev-login` can also authenticate `DEV_LOGIN_EMAIL`.
+Open [http://localhost:3000](http://localhost:3000).
 
----
+### 3. Optional Standalone Workers & Utilities
 
-## Common Commands
+```bash
+# Continuous AI document extraction worker
+yarn ai:worker
 
-| Command             | Description                                            |
-| :------------------ | :----------------------------------------------------- |
-| `yarn dev`          | Start Next.js development server                       |
-| `yarn build`        | Generate Prisma Client and run production `next build` |
-| `yarn type-check`   | Run TypeScript strict type-check (`tsc --noEmit`)      |
-| `yarn lint`         | Run ESLint across repository                           |
-| `yarn test`         | Run Vitest unit & route tests                          |
-| `yarn test:e2e`     | Run Playwright E2E suite                               |
-| `yarn ai:worker`    | Run standalone Gemini AI document worker               |
-| `yarn worker:email` | Run standalone Gmail/Outlook sync worker               |
-| `yarn db:studio`    | Open Prisma Studio                                     |
+# Continuous Gmail / Outlook email sync worker
+yarn worker:email
+```
 
----
+### 4. Verification & Testing
 
-## Repository Structure
-
-```text
-src/
-  app/                 App Router pages, loading skeletons, API route handlers, landing & auth pages
-  proxy.ts             Request middleware (sessionVersion enforcement, public bypass, CSRF cookies)
-  components/          Feature components & reusable primitives (ui/, shell/, landing/, passwords/, wealth/, documents/, notes/, reminders/, family/)
-  lib/                 Authz, Web Crypto envelope encryption, TOTP, scanner, storage, AI, email & sync pipelines
-  workers/             Standalone background workers (ai-worker.ts, email-worker.ts)
-prisma/                schema.prisma (41 models, 20 enums), migrations, seed
-public/                manifest.json, sw.js, SVG brand icons
-.agents/               Detailed engineering guides (PRODUCT, ARCHITECTURE, SECURITY_AND_CRYPTO, DATA_MODEL, API, DEVELOPMENT, CODING_CONVENTIONS, UI_DESIGN_SYSTEM)
+```bash
+yarn type-check   # Strict TypeScript check
+yarn lint         # ESLint across repository
+yarn test         # Vitest unit & API route tests
+yarn test:e2e     # Playwright Chromium E2E suite
+yarn build        # Production build
 ```
 
 ---
 
-## Documentation
+## Documentation Architecture (`.agents/`)
 
-For detailed technical references, see [`.agents/AGENTS.md`](file:///d:/GitHub/Vaulty/.agents/AGENTS.md).
+For deep technical documentation generated directly from the codebase:
+
+| Guide                                                                                   | Contents                                                                             |
+| :-------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| [**`AGENTS.md`**](file:///d:/GitHub/Vaulty/.agents/AGENTS.md)                           | Engineering rules, AI agent workflow, and full repository map                        |
+| [**`PRODUCT.md`**](file:///d:/GitHub/Vaulty/.agents/PRODUCT.md)                         | Modules, navigation hierarchy, business logic, and user flows                        |
+| [**`ARCHITECTURE.md`**](file:///d:/GitHub/Vaulty/.agents/ARCHITECTURE.md)               | Middleware gate (`proxy.ts`), Drive, Gemini AI queue, Email Sync, Brokers & PWA      |
+| [**`SECURITY_AND_CRYPTO.md`**](file:///d:/GitHub/Vaulty/.agents/SECURITY_AND_CRYPTO.md) | Zero-knowledge crypto, App Lock, Recovery, RSA-OAEP Family keys, CSRF & Rate Limits  |
+| [**`DATA_MODEL.md`**](file:///d:/GitHub/Vaulty/.agents/DATA_MODEL.md)                   | Full catalog of all 41 Prisma models, 20 enums, indexes, and 7 migrations            |
+| [**`API.md`**](file:///d:/GitHub/Vaulty/.agents/API.md)                                 | Complete REST API reference covering all 106 route handlers                          |
+| [**`DEVELOPMENT.md`**](file:///d:/GitHub/Vaulty/.agents/DEVELOPMENT.md)                 | Full env reference, Yarn scripts, CI/Cron workflows & troubleshooting                |
+| [**`CODING_CONVENTIONS.md`**](file:///d:/GitHub/Vaulty/.agents/CODING_CONVENTIONS.md)   | DB transaction safety (`UNNEST`), client/server splits, validation & redaction rules |
+| [**`UI_DESIGN_SYSTEM.md`**](file:///d:/GitHub/Vaulty/.agents/UI_DESIGN_SYSTEM.md)       | Obsidian Atelier / Warm Alabaster tokens, UI primitives & shell architecture         |

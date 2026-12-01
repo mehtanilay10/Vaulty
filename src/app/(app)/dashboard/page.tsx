@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { calculateWealthSummary, getUpcomingReminders } from "@/lib/wealth";
+import { calculateWealthSummary, getUpcomingReminders, isPhysicalAssetType } from "@/lib/wealth";
 import type { User } from "@/types";
 import { DashboardOverviewClient } from "@/components/dashboard/DashboardOverviewClient";
 
@@ -117,8 +117,11 @@ export default async function DashboardPage() {
   const dashboardWealthAccounts = activeWealthAccounts.filter(
     (account) => (account.currency || "").toUpperCase() !== "USD",
   );
-  const recentWealthAccounts = allWealthAccounts
-    .filter((account) => (account.currency || "").toUpperCase() !== "USD")
+  const recentWealthAccounts = activeWealthAccounts
+    .filter(
+      (account) =>
+        !isPhysicalAssetType(account.type) && (account.currency || "").toUpperCase() !== "USD",
+    )
     .slice(0, 3);
   const favoriteCount =
     (vault?.appCredentials?.length ?? 0) + (vault?.bankCredentials?.length ?? 0);

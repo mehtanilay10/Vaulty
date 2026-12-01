@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isIP } from "node:net";
 import { verifyResendWebhookSignature } from "@/lib/sync/resend-webhook-verifier";
 import {
   resolveUserForInboundEmail,
@@ -6,6 +7,51 @@ import {
   type InboundEmailAttachmentInput,
 } from "@/lib/sync/inbound-email-service";
 import { cleanAddress } from "@/lib/sync/email-sync-engine";
+
+const MAX_INBOUND_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+const ALLOWED_ATTACHMENT_HOST_SUFFIXES = [
+  "resend.com",
+  "resend-attachments.com",
+  "amazonaws.com",
+] as const;
+
+function sanitizeForLog(value: unknown, maxLen = 160): string {
+  const raw = typeof value === "string" ? value : String(value ?? "");
+  return raw.replace(/[\r\n\t\x00-\x1f\x7f]/g, " ").slice(0, maxLen);
+}
+
+function resolveTrustedAttachmentUrl(rawUrl: string): URL | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
+    return null;
+  }
+
+  const hostname = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (
+    !hostname ||
+    isIP(hostname) !== 0 ||
+    hostname === "localhost" ||
+    hostname.endsWith(".local")
+  ) {
+    return null;
+  }
+
+  const isAllowedHost = ALLOWED_ATTACHMENT_HOST_SUFFIXES.some(
+    (suffix) => hostname === suffix || hostname.endsWith(`.${suffix}`),
+  );
+  if (!isAllowedHost) {
+    return null;
+  }
+
+  // Reconstruct URL cleanly from validated origin + path/search
+  return new URL(`${parsed.pathname}${parsed.search}`, `https://${hostname}`);
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -65,7 +111,10 @@ export async function POST(req: NextRequest) {
     const recipient = toRecipients[0];
     const user = await resolveUserForInboundEmail(recipient, from);
     if (!user) {
-      console.warn(`[resend-inbound-webhook] No active user matching recipient: ${recipient}`);
+      console.warn(
+        "[resend-inbound-webhook] No active user matching recipient:",
+        sanitizeForLog(recipient, 320),
+      );
       return NextResponse.json({
         received: true,
         message: "Recipient not recognized or inbound forwarding disabled for user.",
@@ -87,21 +136,40 @@ export async function POST(req: NextRequest) {
       if (typeof att.content === "string") {
         dataBuffer = Buffer.from(att.content, "base64");
       } else if (typeof att.download_url === "string") {
-        try {
-          const res = await fetch(att.download_url);
-          if (res.ok) {
-            const arrayBuffer = await res.arrayBuffer();
-            dataBuffer = Buffer.from(arrayBuffer);
-          }
-        } catch (fetchErr) {
-          console.error(
-            `[resend-inbound-webhook] Failed downloading attachment ${filename}:`,
-            fetchErr,
+        const safeUrl = resolveTrustedAttachmentUrl(att.download_url);
+        if (!safeUrl) {
+          console.warn(
+            "[resend-inbound-webhook] Skipped untrusted attachment download URL for file:",
+            sanitizeForLog(filename),
           );
+        } else {
+          try {
+            const res = await fetch(safeUrl, {
+              redirect: "error",
+              signal: AbortSignal.timeout(15_000),
+            });
+            if (res.ok) {
+              const contentLength = Number(res.headers.get("content-length") || 0);
+              if (contentLength <= MAX_INBOUND_ATTACHMENT_BYTES) {
+                const arrayBuffer = await res.arrayBuffer();
+                dataBuffer = Buffer.from(arrayBuffer);
+              }
+            }
+          } catch (fetchErr) {
+            console.error(
+              "[resend-inbound-webhook] Failed downloading attachment:",
+              sanitizeForLog(filename),
+              fetchErr instanceof Error ? sanitizeForLog(fetchErr.message, 300) : "unknown error",
+            );
+          }
         }
       }
 
-      if (dataBuffer && dataBuffer.length > 0 && dataBuffer.length <= 25 * 1024 * 1024) {
+      if (
+        dataBuffer &&
+        dataBuffer.length > 0 &&
+        dataBuffer.length <= MAX_INBOUND_ATTACHMENT_BYTES
+      ) {
         parsedAttachments.push({
           filename,
           mimeType,

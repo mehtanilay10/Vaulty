@@ -80,8 +80,9 @@ export function cleanAddress(value: string): string {
   if (typeof value !== "string") return "unknown";
   const trimmed = value.trim();
   if (!trimmed) return "unknown";
-  const match = trimmed.match(/<([^>]+)>/);
-  const candidate = (match ? match[1] : trimmed).trim();
+  const lt = trimmed.indexOf("<");
+  const gt = lt >= 0 ? trimmed.indexOf(">", lt + 1) : -1;
+  const candidate = (lt >= 0 && gt > lt ? trimmed.slice(lt + 1, gt) : trimmed).trim();
   const emailRegex =
     /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
   if (candidate.length <= 320 && emailRegex.test(candidate)) {

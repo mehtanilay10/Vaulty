@@ -201,11 +201,7 @@ export async function POST(req: NextRequest) {
       logPrefix: "[GMAIL-SYNC]",
     });
 
-    let multiResult: MultiModuleClassificationResult = {
-      transactions: [],
-      documents: [],
-      reminders: [],
-    };
+    let multiResult: MultiModuleClassificationResult;
     try {
       multiResult = await classifyMultiInBatches(emailsToClassify, "[GMAIL-SYNC]");
     } catch (classifyError) {

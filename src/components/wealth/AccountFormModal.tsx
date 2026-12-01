@@ -17,6 +17,7 @@ import {
   DEFAULT_PAYMENT_NOTIFY_DAYS,
   GIFT_CARD_ACCOUNT_TYPES,
   MATURITY_END_DATE_TYPES,
+  getCurrencySymbol,
   isValidVoucherPin,
   normalizeWealthAccountType,
 } from "@/lib/wealth";
@@ -213,21 +214,6 @@ function buildForm(account?: Partial<WealthAccountDTO>): AccountFormState {
       ...DEFAULT_EXPIRY_NOTIFY_DAYS,
     ]),
   };
-}
-
-function getCurrencySymbol(currency: string): string {
-  try {
-    return (
-      new Intl.NumberFormat("en-IN", {
-        style: "currency",
-        currency,
-      })
-        .formatToParts(0)
-        .find((part) => part.type === "currency")?.value || currency
-    );
-  } catch {
-    return currency;
-  }
 }
 
 function FieldSection({

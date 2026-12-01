@@ -13,6 +13,7 @@ import {
   parseOptionalDate,
   parseOptionalNumber,
 } from "@/lib/wealth";
+import { recalculateAccountRunningBalances } from "@/lib/wealth-balance";
 
 export async function GET(
   _req: NextRequest,
@@ -75,135 +76,125 @@ export async function PATCH(
 
     const transactionDate = body.date !== undefined ? parseOptionalDate(body.date) : null;
 
-    const result = await prisma.$transaction(async (tx) => {
-      const account = await tx.wealthAccount.findFirst({
-        where: { id, ownerId: user.id },
-      });
+    const result = await prisma.$transaction(
+      async (tx) => {
+        const account = await tx.wealthAccount.findFirst({
+          where: { id, ownerId: user.id },
+        });
 
-      if (!account) {
-        throw new Error("Account not found.");
-      }
-
-      const existingTransaction = await tx.wealthTransaction.findFirst({
-        where: { id: transactionId, accountId: id },
-      });
-
-      if (!existingTransaction) {
-        throw new Error("Transaction not found.");
-      }
-
-      const type = body.type ?? existingTransaction.type;
-      const parsedAmount = amount !== null ? amount : Number(existingTransaction.amount);
-
-      if (parsedAmount === 0) {
-        throw new Error("Amount must be a non-zero number.");
-      }
-
-      if (!transactionDate && body.date !== undefined) {
-        throw new Error("Invalid transaction date.");
-      }
-
-      const finalDate = transactionDate ?? existingTransaction.date;
-      const storedAmount = getStoredTransactionAmount(type, parsedAmount);
-
-      const earliestTx = await tx.wealthTransaction.findFirst({
-        where: { accountId: id },
-        orderBy: [{ date: "asc" }, { createdAt: "asc" }],
-      });
-
-      if (!earliestTx) {
-        throw new Error("Transaction not found.");
-      }
-
-      const baseBalance =
-        Number(earliestTx.balanceAfter) -
-        getBalanceDelta(account.type, earliestTx.type, Number(earliestTx.amount));
-
-      const units = body.units !== undefined ? parseOptionalNumber(body.units) : undefined;
-      const navPrice = body.navPrice !== undefined ? parseOptionalNumber(body.navPrice) : undefined;
-
-      await tx.wealthTransaction.update({
-        where: { id: transactionId },
-        data: {
-          ...(body.type !== undefined && { type }),
-          ...((body.amount !== undefined || body.type !== undefined) && {
-            amount: storedAmount.toFixed(2),
-          }),
-          ...(body.currency !== undefined && {
-            currency: normalizeCurrency(body.currency),
-          }),
-          ...(body.description !== undefined && {
-            description: normalizeOptionalString(body.description) as string,
-          }),
-          ...(body.referenceNumber !== undefined && {
-            referenceNumber: normalizeOptionalString(body.referenceNumber),
-          }),
-          ...(body.date !== undefined && { date: finalDate }),
-          ...(body.category !== undefined && {
-            category: normalizeOptionalString(body.category),
-          }),
-          ...(body.subcategory !== undefined && {
-            subcategory: normalizeOptionalString(body.subcategory),
-          }),
-          ...(body.units !== undefined && {
-            units: units === null ? null : units?.toFixed(4),
-          }),
-          ...(body.navPrice !== undefined && {
-            navPrice: navPrice === null ? null : navPrice?.toFixed(4),
-          }),
-          ...(body.notes !== undefined && {
-            notes: normalizeOptionalString(body.notes),
-          }),
-          ...(body.attachments !== undefined && {
-            attachments: normalizeStringArray(body.attachments),
-          }),
-        },
-      });
-
-      const allTransactions = await tx.wealthTransaction.findMany({
-        where: { accountId: id },
-        orderBy: [{ date: "asc" }, { createdAt: "asc" }],
-      });
-
-      let runningBalance = baseBalance;
-      let targetTransaction = null;
-
-      for (const txItem of allTransactions) {
-        const delta = getBalanceDelta(account.type, txItem.type, Number(txItem.amount));
-        runningBalance += delta;
-        const newBalanceAfter = runningBalance.toFixed(2);
-
-        if (Number(txItem.balanceAfter).toFixed(2) !== newBalanceAfter) {
-          const updated = await tx.wealthTransaction.update({
-            where: { id: txItem.id },
-            data: { balanceAfter: newBalanceAfter },
-          });
-          if (txItem.id === transactionId) {
-            targetTransaction = updated;
-          }
-        } else if (txItem.id === transactionId) {
-          targetTransaction = txItem;
+        if (!account) {
+          throw new Error("Account not found.");
         }
-      }
 
-      await tx.wealthAccount.update({
-        where: { id },
-        data: { currentBalance: runningBalance.toFixed(2) },
-      });
+        const existingTransaction = await tx.wealthTransaction.findFirst({
+          where: { id: transactionId, accountId: id },
+        });
 
-      await tx.auditLog.create({
-        data: {
-          action: "WEALTH_TRANSACTION_UPDATE",
-          userId: user.id,
-          metadata: JSON.stringify({
-            transactionId,
-            accountId: id,
-          }),
-        },
-      });
+        if (!existingTransaction) {
+          throw new Error("Transaction not found.");
+        }
 
-      return targetTransaction;
-    });
+        const type = body.type ?? existingTransaction.type;
+        const parsedAmount = amount !== null ? amount : Number(existingTransaction.amount);
+
+        if (parsedAmount === 0) {
+          throw new Error("Amount must be a non-zero number.");
+        }
+
+        if (!transactionDate && body.date !== undefined) {
+          throw new Error("Invalid transaction date.");
+        }
+
+        const finalDate = transactionDate ?? existingTransaction.date;
+        const storedAmount = getStoredTransactionAmount(type, parsedAmount);
+
+        const earliestTx = await tx.wealthTransaction.findFirst({
+          where: { accountId: id },
+          orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+        });
+
+        if (!earliestTx) {
+          throw new Error("Transaction not found.");
+        }
+
+        const baseBalance =
+          Number(earliestTx.balanceAfter) -
+          getBalanceDelta(account.type, earliestTx.type, Number(earliestTx.amount));
+
+        const units = body.units !== undefined ? parseOptionalNumber(body.units) : undefined;
+        const navPrice =
+          body.navPrice !== undefined ? parseOptionalNumber(body.navPrice) : undefined;
+
+        await tx.wealthTransaction.update({
+          where: { id: transactionId },
+          data: {
+            ...(body.type !== undefined && { type }),
+            ...((body.amount !== undefined || body.type !== undefined) && {
+              amount: storedAmount.toFixed(2),
+            }),
+            ...(body.currency !== undefined && {
+              currency: normalizeCurrency(body.currency),
+            }),
+            ...(body.description !== undefined && {
+              description: normalizeOptionalString(body.description) as string,
+            }),
+            ...(body.referenceNumber !== undefined && {
+              referenceNumber: normalizeOptionalString(body.referenceNumber),
+            }),
+            ...(body.date !== undefined && { date: finalDate }),
+            ...(body.category !== undefined && {
+              category: normalizeOptionalString(body.category),
+            }),
+            ...(body.subcategory !== undefined && {
+              subcategory: normalizeOptionalString(body.subcategory),
+            }),
+            ...(body.units !== undefined && {
+              units: units === null ? null : units?.toFixed(4),
+            }),
+            ...(body.navPrice !== undefined && {
+              navPrice: navPrice === null ? null : navPrice?.toFixed(4),
+            }),
+            ...(body.notes !== undefined && {
+              notes: normalizeOptionalString(body.notes),
+            }),
+            ...(body.attachments !== undefined && {
+              attachments: normalizeStringArray(body.attachments),
+            }),
+          },
+        });
+
+        const { finalBalance, recalculated } = await recalculateAccountRunningBalances(
+          tx,
+          id,
+          account.type,
+          baseBalance,
+        );
+
+        const matched = recalculated.find((item) => item.row.id === transactionId);
+        const targetTransaction = matched
+          ? { ...matched.row, balanceAfter: matched.balanceAfter }
+          : null;
+
+        await tx.wealthAccount.update({
+          where: { id },
+          data: { currentBalance: finalBalance.toFixed(2) },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            action: "WEALTH_TRANSACTION_UPDATE",
+            userId: user.id,
+            metadata: JSON.stringify({
+              transactionId,
+              accountId: id,
+            }),
+          },
+        });
+
+        return targetTransaction;
+      },
+      { maxWait: 10_000, timeout: 30_000 },
+    );
 
     return NextResponse.json({ transaction: result });
   } catch (error) {
@@ -235,75 +226,66 @@ export async function DELETE(
 
     const { id, transactionId } = await params;
 
-    await prisma.$transaction(async (tx) => {
-      const account = await tx.wealthAccount.findFirst({
-        where: { id, ownerId: user.id },
-      });
+    await prisma.$transaction(
+      async (tx) => {
+        const account = await tx.wealthAccount.findFirst({
+          where: { id, ownerId: user.id },
+        });
 
-      if (!account) {
-        throw new Error("Account not found.");
-      }
-
-      const existingTransaction = await tx.wealthTransaction.findFirst({
-        where: { id: transactionId, accountId: id },
-      });
-
-      if (!existingTransaction) {
-        throw new Error("Transaction not found.");
-      }
-
-      const earliestTx = await tx.wealthTransaction.findFirst({
-        where: { accountId: id },
-        orderBy: [{ date: "asc" }, { createdAt: "asc" }],
-      });
-
-      if (!earliestTx) {
-        throw new Error("Transaction not found.");
-      }
-
-      const baseBalance =
-        Number(earliestTx.balanceAfter) -
-        getBalanceDelta(account.type, earliestTx.type, Number(earliestTx.amount));
-
-      await tx.wealthTransaction.delete({
-        where: { id: transactionId },
-      });
-
-      const remainingTransactions = await tx.wealthTransaction.findMany({
-        where: { accountId: id },
-        orderBy: [{ date: "asc" }, { createdAt: "asc" }],
-      });
-
-      let runningBalance = baseBalance;
-      for (const txItem of remainingTransactions) {
-        const delta = getBalanceDelta(account.type, txItem.type, Number(txItem.amount));
-        runningBalance += delta;
-        const newBalanceAfter = runningBalance.toFixed(2);
-
-        if (Number(txItem.balanceAfter).toFixed(2) !== newBalanceAfter) {
-          await tx.wealthTransaction.update({
-            where: { id: txItem.id },
-            data: { balanceAfter: newBalanceAfter },
-          });
+        if (!account) {
+          throw new Error("Account not found.");
         }
-      }
 
-      await tx.wealthAccount.update({
-        where: { id },
-        data: { currentBalance: runningBalance.toFixed(2) },
-      });
+        const existingTransaction = await tx.wealthTransaction.findFirst({
+          where: { id: transactionId, accountId: id },
+        });
 
-      await tx.auditLog.create({
-        data: {
-          action: "WEALTH_TRANSACTION_DELETE",
-          userId: user.id,
-          metadata: JSON.stringify({
-            transactionId,
-            accountId: id,
-          }),
-        },
-      });
-    });
+        if (!existingTransaction) {
+          throw new Error("Transaction not found.");
+        }
+
+        const earliestTx = await tx.wealthTransaction.findFirst({
+          where: { accountId: id },
+          orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+        });
+
+        if (!earliestTx) {
+          throw new Error("Transaction not found.");
+        }
+
+        const baseBalance =
+          Number(earliestTx.balanceAfter) -
+          getBalanceDelta(account.type, earliestTx.type, Number(earliestTx.amount));
+
+        await tx.wealthTransaction.delete({
+          where: { id: transactionId },
+        });
+
+        const { finalBalance } = await recalculateAccountRunningBalances(
+          tx,
+          id,
+          account.type,
+          baseBalance,
+        );
+
+        await tx.wealthAccount.update({
+          where: { id },
+          data: { currentBalance: finalBalance.toFixed(2) },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            action: "WEALTH_TRANSACTION_DELETE",
+            userId: user.id,
+            metadata: JSON.stringify({
+              transactionId,
+              accountId: id,
+            }),
+          },
+        });
+      },
+      { maxWait: 10_000, timeout: 30_000 },
+    );
 
     return NextResponse.json({ success: true });
   } catch (error) {

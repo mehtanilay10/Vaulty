@@ -174,11 +174,7 @@ export async function POST(req: NextRequest) {
       logPrefix: "[OUTLOOK-SYNC]",
     });
 
-    let multiResult: MultiModuleClassificationResult = {
-      transactions: [],
-      documents: [],
-      reminders: [],
-    };
+    let multiResult: MultiModuleClassificationResult;
     try {
       multiResult = await classifyMultiInBatches(toClassify, "[OUTLOOK-SYNC]");
     } catch (classifyError) {

@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import type { TransactionType } from "@prisma/client";
 import { getBalanceDelta, getStoredTransactionAmount } from "@/lib/wealth";
+import { recalculateAccountRunningBalances } from "@/lib/wealth-balance";
 import { removeDuplicateTransactions } from "@/lib/gmail/dedupe-transactions";
 import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
 import { validateCSRFRequest } from "@/lib/csrf";
@@ -182,39 +183,24 @@ export async function POST(req: NextRequest) {
           createdIds.add(created.id);
         }
 
-        // 2. Chronologically calculate running balances across all transactions in the account
-        const allTransactions = await dbTx.wealthTransaction.findMany({
-          where: { accountId },
-          orderBy: [{ date: "asc" }, { createdAt: "asc" }],
-        });
+        // 2. Chronologically calculate running balances in batches (no N+1 loop)
+        const { finalBalance, recalculated } = await recalculateAccountRunningBalances(
+          dbTx,
+          accountId,
+          account.type,
+          baseBalance,
+        );
 
-        let running = baseBalance;
-        const resultTransactions = [];
-
-        for (const item of allTransactions) {
-          const delta = getBalanceDelta(account.type, item.type, Number(item.amount));
-          running += delta;
-          const newBalanceAfter = running.toFixed(2);
-
-          if (Number(item.balanceAfter).toFixed(2) !== newBalanceAfter) {
-            const updated = await dbTx.wealthTransaction.update({
-              where: { id: item.id },
-              data: { balanceAfter: newBalanceAfter },
-            });
-            if (createdIds.has(item.id)) {
-              resultTransactions.push(updated);
-            }
-          } else if (createdIds.has(item.id)) {
-            resultTransactions.push(item);
-          }
-        }
+        const resultTransactions = recalculated
+          .filter((item) => createdIds.has(item.row.id))
+          .map((item) => ({ ...item.row, balanceAfter: item.balanceAfter }));
 
         // 3. Update account balance to the final running balance unless managed by live broker holdings
         if (!account.holdingsLastSyncedAt) {
           await dbTx.wealthAccount.update({
             where: { id: accountId },
             data: {
-              currentBalance: running.toFixed(2),
+              currentBalance: finalBalance.toFixed(2),
             },
           });
         }

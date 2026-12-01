@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { GoogleGenAI, Type } from "@google/genai";
 import { z } from "zod";
 import {
@@ -135,7 +136,7 @@ export function getRandomGeminiClient(excludedKey?: string): { ai: GoogleGenAI; 
 
   let selectedKey: string;
   if (readyKeys.length > 0) {
-    selectedKey = readyKeys[Math.floor(Math.random() * readyKeys.length)];
+    selectedKey = readyKeys[randomInt(readyKeys.length)];
   } else {
     // All candidates are cooling down: pick the one whose cooldown expires soonest
     const sortedByExpiry = [...candidatePool].sort((a, b) => {

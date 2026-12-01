@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { PDF_PERSONAL_FIELDS } from "@/lib/constants";
 
@@ -19,7 +19,15 @@ function encryptionKey() {
       "A dedicated PDF_PASSWORD_SETTINGS_SECRET (32+ characters) or AUTH_SECRET is required.",
     );
   }
-  return createHash("sha256").update(`vaulty:pdf-password-settings:v1:${secret}`).digest();
+  return Buffer.from(
+    hkdfSync(
+      "sha256",
+      Buffer.from(secret, "utf8"),
+      Buffer.from("vaulty:pdf-password-settings:v1", "utf8"),
+      Buffer.from("aes-256-gcm", "utf8"),
+      32,
+    ),
+  );
 }
 
 function encryptConfig(config: PdfPasswordConfig) {
@@ -182,8 +190,13 @@ export function generatePdfPasswordCandidates(
     "REGISTERED",
     "PASSWORD",
   ]);
-  for (const match of hintText.matchAll(hintPattern)) {
-    const hint = match[1]?.trim().replace(/[.,;:]+$/, "");
+  for (const match of hintText.slice(0, 16_384).matchAll(hintPattern)) {
+    const trimmed = match[1]?.trim() || "";
+    let end = trimmed.length;
+    while (end > 0 && ".,;:".includes(trimmed[end - 1])) {
+      end--;
+    }
+    const hint = trimmed.slice(0, end);
     if (hint && !hintPlaceholders.has(hint.toUpperCase())) candidates.unshift(hint);
   }
   return [...new Set(candidates)].slice(0, 8);

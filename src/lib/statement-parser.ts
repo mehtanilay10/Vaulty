@@ -286,7 +286,7 @@ export function parseCSVStatement(csvContent: string): ParseResult {
       const referenceNumber = refIdx !== -1 ? columns[refIdx]?.trim() || undefined : undefined;
 
       let amount = 0;
-      let type: "DEPOSIT" | "WITHDRAWAL" | "PAYMENT" | "TRANSFER_IN" | "TRANSFER_OUT" = "DEPOSIT";
+      let type: "DEPOSIT" | "WITHDRAWAL" | "PAYMENT" | "TRANSFER_IN" | "TRANSFER_OUT";
 
       if (debitIdx !== -1 || creditIdx !== -1) {
         const debitVal = debitIdx !== -1 ? parseAmountVal(columns[debitIdx]) : NaN;

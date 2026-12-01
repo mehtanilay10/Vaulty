@@ -1,3 +1,5 @@
+import { htmlToPlainText } from "@/lib/utils";
+
 export interface ParsedEmailTransaction {
   amount: number;
   currency: string;
@@ -10,16 +12,7 @@ export interface ParsedEmailTransaction {
 }
 
 function normalizeText(value: string) {
-  return value
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&quot;/gi, '"')
+  return htmlToPlainText(value)
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();

@@ -12,7 +12,22 @@ export const WEALTH_ACCOUNT_TYPES = [
   "FIXED_DEPOSIT",
   "RECURRING_DEPOSIT",
   "CASH",
+  "REAL_ESTATE",
+  "GOLD",
+  "SILVER",
+  "JEWELLERY",
+  "VEHICLE",
+  "COLLECTIBLE",
   "OTHER",
+] as const;
+
+export const PHYSICAL_ASSET_TYPES = [
+  "REAL_ESTATE",
+  "GOLD",
+  "SILVER",
+  "JEWELLERY",
+  "VEHICLE",
+  "COLLECTIBLE",
 ] as const;
 
 export const WEALTH_ACCOUNT_STATUSES = ["ACTIVE", "INACTIVE", "CLOSED", "FROZEN"] as const;
@@ -69,12 +84,17 @@ export function normalizeWealthAccountType(type: string): string {
 
 export function formatWealthAccountType(type: string): string {
   if (type === "GIFT_CARD" || type === "VOUCHER") return "Gift Card / Voucher";
+  if (type === "REAL_ESTATE") return "Real Estate / Home";
   if (type === "PPF") return "PPF";
   if (type === "PF") return "PF";
   return type
     .toLowerCase()
     .replace(/_/g, " ")
     .replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
+export function isPhysicalAssetType(type: string): boolean {
+  return (PHYSICAL_ASSET_TYPES as readonly string[]).includes(type);
 }
 
 export function getEffectiveAccountExpiryDate(account: {
@@ -146,12 +166,19 @@ export interface WealthCurrencySummary {
   totalLiabilities: number;
   netWorth: number;
   accountCount: number;
+  totalPhysicalAssets: number;
+  physicalAssetCount: number;
   byType: Array<{ type: string; amount: number; percentage: number }>;
   liabilityByType: Array<{ type: string; amount: number; percentage: number }>;
+  physicalAssetByType: Array<{ type: string; amount: number; percentage: number }>;
   byCategory: Array<{ category: string; amount: number; percentage: number }>;
 }
 
-/** Aggregate only within a currency. Values from different currencies are never added. */
+/**
+ * Aggregate strictly within a currency. Fixed/physical assets (estimated valuations like home,
+ * gold, silver, jewellery) are tracked separately from financial accounts & net worth so
+ * approximate valuations do not distort liquid/account totals.
+ */
 export function calculateWealthSummary(accounts: WealthSummaryAccount[]) {
   const groups = new Map<string, WealthSummaryAccount[]>();
   for (const account of accounts) {
@@ -161,22 +188,38 @@ export function calculateWealthSummary(accounts: WealthSummaryAccount[]) {
     groups.set(currency, group);
   }
 
+  let totalFinancialAccountCount = 0;
+  let totalPhysicalAssetCountAll = 0;
+
   const currencyTotals: WealthCurrencySummary[] = [...groups.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([currency, currencyAccounts]) => {
       let totalAssets = 0;
       let totalLiabilities = 0;
+      let accountCount = 0;
+      let totalPhysicalAssets = 0;
+      let physicalAssetCount = 0;
       const byType: Record<string, number> = {};
       const liabilityByType: Record<string, number> = {};
+      const physicalAssetByType: Record<string, number> = {};
       const byCategory: Record<string, number> = {};
 
       for (const account of currencyAccounts) {
         const balance = Number(account.currentBalance) || 0;
-        if (isLiabilityType(account.type)) {
+        if (isPhysicalAssetType(account.type)) {
+          physicalAssetCount += 1;
+          totalPhysicalAssetCountAll += 1;
+          totalPhysicalAssets += balance;
+          physicalAssetByType[account.type] = (physicalAssetByType[account.type] || 0) + balance;
+        } else if (isLiabilityType(account.type)) {
+          accountCount += 1;
+          totalFinancialAccountCount += 1;
           const amount = Math.abs(balance);
           totalLiabilities += amount;
           liabilityByType[account.type] = (liabilityByType[account.type] || 0) + amount;
         } else {
+          accountCount += 1;
+          totalFinancialAccountCount += 1;
           totalAssets += balance;
           byType[account.type] = (byType[account.type] || 0) + balance;
           if (account.category)
@@ -192,7 +235,9 @@ export function calculateWealthSummary(accounts: WealthSummaryAccount[]) {
         totalAssets,
         totalLiabilities,
         netWorth: totalAssets - totalLiabilities,
-        accountCount: currencyAccounts.length,
+        accountCount,
+        totalPhysicalAssets,
+        physicalAssetCount,
         byType: Object.entries(byType).map(([type, amount]) => ({
           type,
           amount,
@@ -202,6 +247,11 @@ export function calculateWealthSummary(accounts: WealthSummaryAccount[]) {
           type,
           amount,
           percentage: calcPercentage(amount, totalLiabilities),
+        })),
+        physicalAssetByType: Object.entries(physicalAssetByType).map(([type, amount]) => ({
+          type,
+          amount,
+          percentage: calcPercentage(amount, totalPhysicalAssets),
         })),
         byCategory: Object.entries(byCategory).map(([category, amount]) => ({
           category,
@@ -217,12 +267,15 @@ export function calculateWealthSummary(accounts: WealthSummaryAccount[]) {
       totalAssets: single?.totalAssets ?? 0,
       totalLiabilities: single?.totalLiabilities ?? 0,
       netWorth: single?.netWorth ?? 0,
-      accountCount: accounts.length,
+      accountCount: totalFinancialAccountCount,
+      totalPhysicalAssets: single?.totalPhysicalAssets ?? 0,
+      physicalAssetCount: totalPhysicalAssetCountAll,
       currencyTotals,
     },
     breakdown: {
       byType: single?.byType ?? [],
       liabilityByType: single?.liabilityByType ?? [],
+      physicalAssetByType: single?.physicalAssetByType ?? [],
       byCategory: single?.byCategory ?? [],
       byCurrency: currencyTotals,
     },
@@ -553,4 +606,20 @@ export function calculateAccountInterestAmount(account: {
   }
 
   return calculateInterestAmount(account.currentBalance, maturity);
+}
+
+/** Return the narrow currency symbol (e.g. "₹", "$") for form input prefixes. */
+export function getCurrencySymbol(currency: string): string {
+  try {
+    return (
+      new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency,
+      })
+        .formatToParts(0)
+        .find((part) => part.type === "currency")?.value || currency
+    );
+  } catch {
+    return currency;
+  }
 }

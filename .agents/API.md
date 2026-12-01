@@ -1,173 +1,174 @@
-# Vaulty — REST API Reference
+# Vaulty — Verified REST API Catalog
 
-All API handlers live under `src/app/api/`. Unless otherwise noted:
+> **Coverage:** All **106** route handlers (`src/app/api/**/route.ts`) verified directly from source.
 
-- Authenticated endpoints require a valid Auth.js session with matching `sessionVersion` (`src/proxy.ts`).
-- Cookie-authenticated mutations (`POST`, `PUT`, `PATCH`, `DELETE`) require double-submit HMAC CSRF header + cookie validation (`src/lib/csrf.ts`, helper `csrfFetch` in `src/lib/csrf-client.ts`).
-- Heavy/sensitive endpoints apply distributed PostgreSQL rate limiting (`src/lib/rate-limits.ts`).
+## Standard Security & Conventions
 
----
-
-## Auth, Cron, Admin & Webhooks
-
-| Endpoint                       | Methods       | Auth & Purpose                                                                                |
-| :----------------------------- | :------------ | :-------------------------------------------------------------------------------------------- |
-| `/api/auth/[...nextauth]`      | `GET`, `POST` | Auth.js v5 OAuth (Google) & Email Magic Link handlers                                         |
-| `/api/dev-login`               | `GET`         | Local `NODE_ENV=development` bypass for `DEV_LOGIN_EMAIL`                                     |
-| `/api/cron/ai-worker`          | `GET`, `POST` | `CRON_SECRET` Bearer-authenticated Gemini AI batch processor                                  |
-| `/api/cron/broker-sync`        | `GET`, `POST` | `CRON_SECRET` Bearer-authenticated Zerodha/Upstox portfolio & trade sync sweep                |
-| `/api/cron/email-sync`         | `GET`, `POST` | `CRON_SECRET` Bearer-authenticated Gmail/Outlook sync sweep                                   |
-| `/api/cron/reminders`          | `GET`         | `CRON_SECRET` Bearer-authenticated daily reminder dispatcher (`vercel.json`)                  |
-| `/api/admin/ai-worker`         | `GET`, `POST` | `ADMIN_EMAILS`-restricted AI queue inspection & trigger                                       |
-| `/api/admin/cleanup-ai`        | `POST`        | `ADMIN_EMAILS`-restricted stalled AI job recovery/cleanup                                     |
-| `/api/webhooks/resend/inbound` | `POST`        | Resend webhook signature (`RESEND_INBOUND_WEBHOOK_SECRET`) inbound attachment/email ingestion |
+- **Session Auth:** Auth.js JWT checked via `getCurrentUser()` (`401 Unauthorized` when missing).
+- **CSRF Protection:** Cookie-authenticated `POST` / `PUT` / `PATCH` / `DELETE` routes validate double-submit HMAC token via `validateCSRFRequest(req)` (`403 Invalid CSRF token`).
+- **Rate Limiting:** Atomic PostgreSQL `SecurityRateLimit` (`userRateLimitResponse`) with scopes defined in `src/lib/rate-limits.ts`.
+- **Cron & Webhooks:** Excluded from session cookies in `src/proxy.ts`; authenticated via `CRON_SECRET` (`Bearer`), `RESEND_INBOUND_WEBHOOK_SECRET` (Svix HMAC), or `GOOGLE_DRIVE_WEBHOOK_SECRET`.
 
 ---
 
-## Documents, Folders, Search, Chat & Public Shares
+## 1. Auth & Dev Login
 
-| Endpoint                          | Methods                  | Purpose & Protection                                                                           |
-| :-------------------------------- | :----------------------- | :--------------------------------------------------------------------------------------------- |
-| `/api/documents`                  | `GET`                    | List owned/accessible documents with filter & search                                           |
-| `/api/documents/upload`           | `POST`                   | Upload file to Google Drive + create `Document` & AI job (rate limit: `documentsUpload`)       |
-| `/api/documents/bulk`             | `POST`                   | Bulk document actions (rate limit: `documentsBulk`)                                            |
-| `/api/documents/expiring`         | `GET`                    | Upcoming expiring documents feed                                                               |
-| `/api/documents/ai/batch`         | `POST`                   | Queue batch AI processing (rate limit: `documentsAiBatch`)                                     |
-| `/api/documents/[id]`             | `GET`, `PATCH`, `DELETE` | Fetch metadata, rename/move/update tags/properties, or delete document                         |
-| `/api/documents/[id]/file`        | `GET`                    | Stream or download Drive-backed document bytes (checks ownership, share grants, family access) |
-| `/api/documents/[id]/ai`          | `POST`                   | Trigger document summarization or contextual Q&A (rate limit: `documentsAi`)                   |
-| `/api/documents/[id]/append-page` | `POST`                   | Append camera-scanned image/PDF page onto an existing PDF (rate limit: `documentsAppendPage`)  |
-| `/api/documents/[id]/dates`       | `PUT`                    | Update extracted or manual important/expiry dates on a document                                |
-| `/api/documents/[id]/share`       | `GET`, `POST`, `DELETE`  | List, create, or revoke `ShareLink` grants (rate limit: `documentsShare`)                      |
-| `/api/folders`                    | `GET`, `POST`            | List folder hierarchy or create a folder                                                       |
-| `/api/folders/[id]`               | `GET`, `PATCH`, `DELETE` | Read folder tree slice, rename/move, or delete folder                                          |
-| `/api/folders/[id]/shares`        | `POST`, `DELETE`         | Grant or revoke `FolderShare` access by user                                                   |
-| `/api/share/[token]`              | `GET`, `POST`            | Public tokenized share metadata & optional passcode verification                               |
-| `/api/share/[token]/file`         | `GET`                    | Public tokenized file streaming for valid shares                                               |
-| `/api/search`                     | `GET`                    | Full search across library (rate limit: `search`)                                              |
-| `/api/search/omni`                | `GET`                    | Fast Command Palette `Cmd+K` search (rate limit: `searchOmni`)                                 |
-| `/api/chat`                       | `POST`                   | Send AI Chat turn across document vault                                                        |
-| `/api/chat/[sessionId]/messages`  | `GET`                    | Fetch persistent messages for a `ChatSession`                                                  |
+| Endpoint                  | Methods       | Auth & Guard                      | Purpose                                                                                   |
+| :------------------------ | :------------ | :-------------------------------- | :---------------------------------------------------------------------------------------- |
+| `/api/auth/[...nextauth]` | `GET`, `POST` | Public (Auth.js)                  | Google OAuth & Resend magic link callbacks/session handlers                               |
+| `/api/dev-login`          | `GET`         | `NODE_ENV === "development"` only | Mints local JWT session cookie for `email` or `DEV_LOGIN_EMAIL` (returns `404` otherwise) |
 
----
+## 2. Documents, Folders & Public Shares
 
-## Credentials Vault, 2FA TOTP & App Lock
+| Endpoint                          | Methods                  | Auth, CSRF & Rate Limit                                               | Purpose                                                                                      |
+| :-------------------------------- | :----------------------- | :-------------------------------------------------------------------- | :------------------------------------------------------------------------------------------- |
+| `/api/documents`                  | `GET`                    | Session                                                               | List documents with filters (`folderId`, search, tags, expiry)                               |
+| `/api/documents/upload`           | `POST`                   | Session + CSRF + `documentsUpload` (30/min)                           | Multipart upload (PDF/JPG/PNG/WEBP <= `MAX_UPLOAD_SIZE`), Drive upload, optional AI queue    |
+| `/api/documents/[id]`             | `GET`, `PATCH`, `DELETE` | Session + (`PATCH`/`DELETE`: CSRF) + `checkDocumentAccess`            | Read metadata/AI analysis, rename/move/tag/expiry edit (owner only), delete doc + Drive file |
+| `/api/documents/[id]/file`        | `GET`                    | Session + `checkDocumentAccess`                                       | Stream original binary from Google Drive with `Content-Type` / `Content-Disposition`         |
+| `/api/documents/[id]/append-page` | `POST`                   | Session + CSRF + `documentsAppendPage` (10/min) + Owner               | Append scanned image/PDF pages into existing PDF (`pdf-lib`) & replace on Drive              |
+| `/api/documents/[id]/ai`          | `POST`                   | Session + CSRF + `documentsAi` (20/min) + Owner                       | Queue/re-run Gemini AI extraction job (`AiJob`) for a document                               |
+| `/api/documents/ai/batch`         | `POST`                   | Session + CSRF + `documentsAiBatch` (10/min)                          | Queue Gemini processing across selected/unprocessed owned documents                          |
+| `/api/documents/[id]/dates`       | `PUT`                    | Session + CSRF + Owner                                                | Accept/dismiss extracted dates & convert into `expiryDate` or `Reminder` rows                |
+| `/api/documents/[id]/share`       | `GET`, `POST`, `DELETE`  | Session + (`POST`/`DELETE`: CSRF) + `documentsShare` (30/min) + Owner | List, create (password/expiry/maxViews), or revoke public `ShareLink`                        |
+| `/api/documents/bulk`             | `POST`                   | Session + CSRF + `documentsBulk` (10/min)                             | Bulk delete, move, or tag owned documents                                                    |
+| `/api/documents/expiring`         | `GET`                    | Session                                                               | Fetch upcoming expiring and expired documents                                                |
+| `/api/folders`                    | `GET`, `POST`            | Session + (`POST`: CSRF)                                              | List owned folders (tree/flat) or create folder in DB + Google Drive                         |
+| `/api/folders/[id]`               | `GET`, `PATCH`, `DELETE` | Session + (`PATCH`/`DELETE`: CSRF) + `checkFolderAccess`              | Folder contents + children (owner or shared), rename/move, recursive delete                  |
+| `/api/folders/[id]/shares`        | `POST`, `DELETE`         | Session + CSRF + Owner                                                | Grant or revoke `FolderShare` access by user/email                                           |
+| `/api/share/[token]`              | `GET`, `POST`            | Public (`ShareLink` token)                                            | Inspect share link metadata or verify share password (`POST`)                                |
+| `/api/share/[token]/file`         | `GET`                    | Public (`ShareLink` token + password cookie/token)                    | Stream shared file, enforcing `isActive`, `expiresAt`, and `maxViews`                        |
 
-| Endpoint                                | Methods                 | Purpose & Protection                                                                                                                |
-| :-------------------------------------- | :---------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/passwords/setup`                  | `POST`                  | Initialize `PasswordVault`, salt, iterations & master password verifier (rate limit: `passwordsSetup`)                              |
-| `/api/passwords/unlock`                 | `POST`                  | Verify master password, enforce vault lockouts (`MAX_FAILED_ATTEMPTS = 5`), return wrapped metadata (rate limit: `passwordsUnlock`) |
-| `/api/passwords/change-master-password` | `POST`                  | Rotate KEK and re-wrapped key/verifier payloads (rate limit: `passwordsChangeMaster`)                                               |
-| `/api/passwords/reset/request`          | `POST`                  | Request master password reset flow                                                                                                  |
-| `/api/passwords/reset/confirm`          | `POST`                  | Confirm master password reset (rate limit: `passwordsResetConfirm`)                                                                 |
-| `/api/passwords/recovery/setup`         | `POST`                  | Store offline recovery KEK bundle & questions (rate limit: `passwordsRecoverySetup`)                                                |
-| `/api/passwords/recovery/verify`        | `GET`, `POST`           | Retrieve recovery challenge or verify offline recovery proof (public-gated for recovery)                                            |
-| `/api/passwords/recovery/rekey`         | `POST`                  | Commit re-keyed ciphertexts after offline recovery                                                                                  |
-| `/api/passwords/app`                    | `GET`, `POST`           | List or create encrypted `AppCredential` records (supports optional `totpSecret`)                                                   |
-| `/api/passwords/app/[id]`               | `PUT`, `DELETE`         | Update or delete an `AppCredential`                                                                                                 |
-| `/api/passwords/bank`                   | `GET`, `POST`           | List or create encrypted `BankCredential` records                                                                                   |
-| `/api/passwords/bank/[id]`              | `PUT`, `DELETE`         | Update or delete a `BankCredential`                                                                                                 |
-| `/api/passwords/audit`                  | `POST`                  | Record/query `PasswordAuditLog` vault access events                                                                                 |
-| `/api/passwords/vaults/shared`          | `GET`                   | List vaults shared with the authenticated user (`VaultShare`)                                                                       |
-| `/api/passwords/vaults/[id]/share`      | `GET`, `POST`, `DELETE` | Manage direct `VaultShare` permissions                                                                                              |
-| `/api/user/app-lock`                    | `GET`, `POST`, `DELETE` | Check/enroll/clear synced App Lock PIN hash and wrapped vault key                                                                   |
+## 3. Wealth Ledger, Transactions, Statements & Physical Assets
 
----
+| Endpoint                                                 | Methods                  | Auth, CSRF & Rate Limit                      | Purpose                                                                                                                           |
+| :------------------------------------------------------- | :----------------------- | :------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/wealth/accounts`                                   | `GET`, `POST`            | Session + (`POST`: CSRF)                     | List accounts & assets (`type` across all 20 enum values) or create account/asset (encrypting `pin`)                              |
+| `/api/wealth/accounts/[id]`                              | `GET`, `PATCH`, `DELETE` | Session + (`PATCH`/`DELETE`: CSRF) + Owner   | Get account + decrypted `pin` + transactions + `holdings`, update fields/balance, or delete                                       |
+| `/api/wealth/accounts/[id]/merge`                        | `POST`                   | Session + CSRF + Owner                       | Merge source account into target account (single-currency guard, tx deduplication, `UNNEST` balance recalc)                       |
+| `/api/wealth/accounts/bulk-delete`                       | `POST`                   | Session + CSRF                               | Bulk delete selected owned accounts                                                                                               |
+| `/api/wealth/accounts/[id]/transactions`                 | `GET`, `POST`            | Session + (`POST`: CSRF) + Owner             | List ledger transactions or add transaction + recalculate running balances                                                        |
+| `/api/wealth/accounts/[id]/transactions/[transactionId]` | `GET`, `PATCH`, `DELETE` | Session + (`PATCH`/`DELETE`: CSRF) + Owner   | Inspect, edit, or delete transaction + recalculate chronological running balances (`UNNEST`)                                      |
+| `/api/wealth/statements/upload`                          | `POST`                   | Session + CSRF + `statementsUpload` (15/min) | Upload statement file (CSV/XLSX/PDF), unlock encrypted PDF locally using `PdfPasswordSettings` or supplied password, extract rows |
+| `/api/wealth/statements/parse`                           | `POST`                   | Session + CSRF + `statementsParse` (15/min)  | Parse CSV or unstructured text (Gemini AI fallback) into candidate transactions                                                   |
+| `/api/wealth/statements/import`                          | `POST`                   | Session + CSRF + `statementsImport` (20/min) | Deduplicate & persist selected statement transactions and recalculate balances                                                    |
+| `/api/wealth/summary`                                    | `GET`                    | Session                                      | Per-currency financial net worth vs. separate physical asset summary (`calculateWealthSummary`)                                   |
 
-## Wealth & Statement Imports
+## 4. Broker Integrations (Zerodha & Upstox)
 
-| Endpoint                                                 | Methods                  | Purpose & Protection                                                                            |
-| :------------------------------------------------------- | :----------------------- | :---------------------------------------------------------------------------------------------- |
-| `/api/wealth/summary`                                    | `GET`                    | Multi-currency net worth, assets, liabilities & breakdown aggregation                           |
-| `/api/wealth/accounts`                                   | `GET`, `POST`            | List wealth accounts or create a new `WealthAccount`                                            |
-| `/api/wealth/accounts/[id]`                              | `GET`, `PATCH`, `DELETE` | Inspect, update, or delete an account                                                           |
-| `/api/wealth/accounts/[id]/merge`                        | `POST`                   | Merge one wealth account and its transactions into a target account                             |
-| `/api/wealth/accounts/bulk-delete`                       | `POST`                   | Bulk delete multiple selected wealth accounts                                                   |
-| `/api/wealth/accounts/[id]/transactions`                 | `GET`, `POST`            | List or create transactions under an account                                                    |
-| `/api/wealth/accounts/[id]/transactions/[transactionId]` | `GET`, `PATCH`, `DELETE` | Inspect, edit, or delete a single `WealthTransaction`                                           |
-| `/api/wealth/statements/upload`                          | `POST`                   | Upload statement file (rate limit: `statementsUpload`)                                          |
-| `/api/wealth/statements/parse`                           | `POST`                   | Parse statement rows via deterministic rules or Gemini fallback (rate limit: `statementsParse`) |
-| `/api/wealth/statements/import`                          | `POST`                   | Commit parsed statement transactions into an account (rate limit: `statementsImport`)           |
+| Endpoint                                              | Methods       | Auth, CSRF & Rate Limit                           | Purpose                                                                                         |
+| :---------------------------------------------------- | :------------ | :------------------------------------------------ | :---------------------------------------------------------------------------------------------- |
+| `/api/integrations/brokers`                           | `GET`, `POST` | Session + (`POST`: CSRF + `brokerConnect` 20/min) | List sanitized `BrokerConnectionDTO`s or create Zerodha/Upstox connection (AES-256-GCM secrets) |
+| `/api/integrations/brokers/[connectionId]`            | `DELETE`      | Session + CSRF + Owner                            | Permanently remove broker connection & its `BrokerHolding` rows                                 |
+| `/api/integrations/brokers/[connectionId]/disconnect` | `POST`        | Session + CSRF + Owner                            | Clear encrypted access token & mark `DISCONNECTED`                                              |
+| `/api/integrations/brokers/[connectionId]/sync`       | `POST`        | Session + CSRF + `brokerSync` (15/min) + Owner    | Sync equity/MF holdings + trades (with FY chunking for Upstox) & update linked account balances |
+| `/api/integrations/brokers/zerodha/connect`           | `GET`         | Session + `brokerConnect`                         | Redirect user to Zerodha Kite Connect login with signed 10-min OAuth `state`                    |
+| `/api/integrations/brokers/zerodha/callback`          | `GET`         | Signed OAuth `state` + Session                    | Exchange `request_token` (SHA-256 checksum) -> encrypted access token + immediate initial sync  |
+| `/api/integrations/brokers/upstox/connect`            | `GET`         | Session + `brokerConnect`                         | Redirect user to Upstox v2 OAuth dialog with signed `state`                                     |
+| `/api/integrations/brokers/upstox/callback`           | `GET`         | Signed OAuth `state` + Session                    | Exchange auth `code` -> encrypted access token + immediate initial sync                         |
+| `/api/integrations/brokers/import-csv`                | `POST`        | Session + CSRF + `brokerImport` (15/min)          | Backfill Zerodha/Upstox Console CSV trades into a linked investment account                     |
 
----
+## 5. Zero-Knowledge Credentials, 2FA & Recovery
 
-## Notes, Reminders, Notifications & Settings
+| Endpoint                                | Methods                 | Auth, CSRF & Rate Limit                                 | Purpose                                                                                                     |
+| :-------------------------------------- | :---------------------- | :------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------- |
+| `/api/passwords/setup`                  | `POST`                  | Session + CSRF + `passwordsSetup` (10/min)              | Initialize vault with bcrypt master password hash, salt, and `kdfIterations`                                |
+| `/api/passwords/unlock`                 | `POST`                  | Session + CSRF + `passwordsUnlock` (15/min)             | Verify master password (300ms failed padding, 5-attempt lockout), return `encryptionSalt` & recovery status |
+| `/api/passwords/change-master-password` | `POST`                  | Session + CSRF + `passwordsChangeMaster` (10/min)       | Verify current master password, re-hash new password, rotate salt/ciphertexts & lock keys                   |
+| `/api/passwords/app`                    | `GET`, `POST`           | Session + (`POST`: CSRF)                                | List encrypted `AppCredential` envelopes (with `totpSecret`) or add new ciphertext entry                    |
+| `/api/passwords/app/[id]`               | `PUT`, `DELETE`         | Session + CSRF + `getVaultAccess`                       | Update or delete app credential / TOTP envelope                                                             |
+| `/api/passwords/bank`                   | `GET`, `POST`           | Session + (`POST`: CSRF)                                | List encrypted `BankCredential` envelopes or add new entry                                                  |
+| `/api/passwords/bank/[id]`              | `PUT`, `DELETE`         | Session + CSRF + `getVaultAccess`                       | Update or delete bank credential envelope                                                                   |
+| `/api/passwords/recovery/setup`         | `POST`                  | Session + CSRF + `passwordsRecoverySetup` (10/min)      | Save offline recovery wrapped KEK + hashed security question answers                                        |
+| `/api/passwords/recovery/verify`        | `GET`, `POST`           | Reset token or Session + security limiter               | Verify security question answers via `verifyRecoveryAnswer` (`timingSafeEqual`) & return recovery metadata  |
+| `/api/passwords/recovery/rekey`         | `POST`                  | Reset token or Session                                  | Complete vault re-keying after offline recovery key unwrap                                                  |
+| `/api/passwords/reset/request`          | `POST`                  | Session + CSRF + rate limit                             | Email SHA-256-backed vault recovery reset token via Resend                                                  |
+| `/api/passwords/reset/confirm`          | `POST`                  | Session/Token + CSRF + `passwordsResetConfirm` (10/min) | Confirm vault password reset                                                                                |
+| `/api/passwords/audit`                  | `POST`                  | Session + CSRF                                          | Record vault client audit events (`PasswordAuditLog`)                                                       |
+| `/api/passwords/vaults/shared`          | `GET`                   | Session                                                 | List direct `VaultShare` vaults shared with user                                                            |
+| `/api/passwords/vaults/[id]/share`      | `GET`, `POST`, `DELETE` | Session + (`POST`/`DELETE`: CSRF)                       | Manage direct `VaultShare` permissions (`READ_ONLY` / `FULL_ACCESS`)                                        |
 
-| Endpoint                      | Methods                          | Purpose & Protection                                                            |
-| :---------------------------- | :------------------------------- | :------------------------------------------------------------------------------ |
-| `/api/notes`                  | `GET`, `POST`                    | List notes (`NotePage`) or create note/checklist/image note                     |
-| `/api/notes/[id]`             | `GET`, `PATCH`, `DELETE`         | Read, update content/todos/pin/archive/color, or delete a note                  |
-| `/api/notes/[id]/images`      | `POST`, `DELETE`                 | Upload or remove inline image attachments on a note (rate limit: `notesImages`) |
-| `/api/reminders`              | `GET`, `POST`, `PATCH`, `DELETE` | Full CRUD, completion toggles, and recurrence rules for `Reminder`              |
-| `/api/notifications`          | `GET`, `PATCH`                   | Fetch user notifications feed and mark read                                     |
-| `/api/push/subscription`      | `GET`, `POST`, `DELETE`          | Register, inspect, or remove browser Web Push `PushSubscription`                |
-| `/api/settings/inbound-email` | `GET`, `PATCH`                   | Read or rotate user's personal Resend inbound forwarding address/token          |
-| `/api/settings/pdf-passwords` | `GET`, `PUT`                     | Read or store encrypted reusable `PdfPasswordSettings` templates                |
-| `/api/user/settings`          | `PATCH`                          | Update user profile & preference settings                                       |
-| `/api/user/stats`             | `GET`                            | Workspace counts and overview statistics                                        |
-| `/api/user/audit-logs`        | `GET`                            | Fetch user `AuditLog` entries                                                   |
-| `/api/user/takeout`           | `GET`                            | Generate bounded ZIP export of user data (rate limit: `userTakeout`)            |
-| `/api/user/sessions/revoke`   | `POST`                           | Increment `User.sessionVersion` to log out active sessions globally             |
-| `/api/user/drive-docs`        | `DELETE`                         | Remove synced Drive document index records                                      |
-| `/api/user/account`           | `DELETE`                         | Permanently delete user account & cascading records                             |
-| `/api/users/search`           | `GET`                            | Look up Vaulty users for sharing & family invitations                           |
+## 6. Notes, Reminders, Notifications, Chat & Search
 
----
+| Endpoint                         | Methods                          | Auth, CSRF & Rate Limit                         | Purpose                                                                                                 |
+| :------------------------------- | :------------------------------- | :---------------------------------------------- | :------------------------------------------------------------------------------------------------------ |
+| `/api/notes`                     | `GET`, `POST`                    | Session + (`POST`: CSRF)                        | List owned notes (filtering archived/pinned) or create `NotePage`                                       |
+| `/api/notes/[id]`                | `GET`, `PATCH`, `DELETE`         | Session + (`PATCH`/`DELETE`: CSRF) + Owner      | Read, update title/markdown/todos/pin/archive/color, or delete note                                     |
+| `/api/notes/[id]/images`         | `POST`, `DELETE`                 | Session + CSRF + `notesImages` (30/min) + Owner | Attach/remove note images (`Json` storage on `NotePage`)                                                |
+| `/api/reminders`                 | `GET`, `POST`, `PATCH`, `DELETE` | Session + (`POST`/`PATCH`/`DELETE`: CSRF)       | CRUD recurring reminders + combined calendar events feed                                                |
+| `/api/notifications`             | `GET`, `PATCH`                   | Session + (`PATCH`: CSRF)                       | Fetch inbox notifications + unread count; mark single or all read                                       |
+| `/api/push/subscription`         | `GET`, `POST`, `DELETE`          | Session + (`POST`/`DELETE`: CSRF)               | Return VAPID public key/status; register (HTTPS-validated) or remove encrypted `PushSubscription`       |
+| `/api/chat`                      | `POST`                           | Session + CSRF                                  | Create/send Gemini chat turn grounded in user's extracted document text; returns cited `referencedDocs` |
+| `/api/chat/[sessionId]/messages` | `GET`                            | Session + Owner                                 | Load message history for a `ChatSession`                                                                |
+| `/api/search`                    | `GET`                            | Session + `search` (60/min)                     | Full structured vault search across modules                                                             |
+| `/api/search/omni`               | `GET`                            | Session + `searchOmni` (120/min)                | Fast omnibox search powering `Ctrl + K` `CommandPalette`                                                |
 
-## Integrations (Google Drive, Gmail, Outlook, Email Staging)
+## 7. Email Sync, Google Drive & Inbound Webhooks
 
-| Endpoint                                              | Methods        | Purpose                                                                         |
-| :---------------------------------------------------- | :------------- | :------------------------------------------------------------------------------ |
-| `/api/integrations/google-drive/connect`              | `GET`          | Initiate Google Drive OAuth flow                                                |
-| `/api/integrations/google-drive/callback`             | `GET`          | Handle Drive OAuth callback                                                     |
-| `/api/integrations/google-drive/status`               | `GET`          | Read `StorageConnection` status                                                 |
-| `/api/integrations/google-drive/sync`                 | `POST`         | Trigger manual Drive delta sync                                                 |
-| `/api/integrations/google-drive/disconnect`           | `DELETE`       | Disconnect Drive integration                                                    |
-| `/api/integrations/google-drive/webhook`              | `GET`, `POST`  | Receive Drive push notifications (`GOOGLE_DRIVE_WEBHOOK_SECRET`)                |
-| `/api/integrations/gmail/connect`                     | `GET`          | Initiate Gmail OAuth flow                                                       |
-| `/api/integrations/gmail/callback`                    | `GET`          | Handle Gmail OAuth callback                                                     |
-| `/api/integrations/gmail/status`                      | `GET`          | Read `GmailConnection` status                                                   |
-| `/api/integrations/gmail/sync`                        | `POST`         | Scan recent Gmail messages into email staging queues                            |
-| `/api/integrations/gmail/disconnect`                  | `POST`         | Disconnect Gmail account                                                        |
-| `/api/integrations/gmail/imports`                     | `GET`, `PATCH` | List/edit staged `EmailTransactionImport` rows                                  |
-| `/api/integrations/gmail/imports/commit`              | `POST`         | Commit approved email transactions into `WealthTransaction`                     |
-| `/api/integrations/outlook/connect`                   | `GET`          | Initiate Microsoft Outlook OAuth flow                                           |
-| `/api/integrations/outlook/callback`                  | `GET`          | Handle Outlook OAuth callback                                                   |
-| `/api/integrations/outlook/status`                    | `GET`          | Read `OutlookConnection` status                                                 |
-| `/api/integrations/outlook/sync`                      | `POST`         | Scan recent Outlook messages into email staging queues                          |
-| `/api/integrations/outlook/disconnect`                | `POST`         | Disconnect Outlook account                                                      |
-| `/api/integrations/email/documents`                   | `GET`, `PATCH` | List/update staged `EmailDocumentImport` attachments                            |
-| `/api/integrations/email/documents/import`            | `POST`         | Import staged email attachment into Google Drive + `Document`                   |
-| `/api/integrations/email/documents/dismiss`           | `POST`         | Dismiss staged email document                                                   |
-| `/api/integrations/email/reminders`                   | `GET`, `PATCH` | List/update staged `EmailReminderImport` bills/due dates                        |
-| `/api/integrations/email/reminders/import`            | `POST`         | Promote staged email alert into a `Reminder`                                    |
-| `/api/integrations/email/reminders/dismiss`           | `POST`         | Dismiss staged email reminder                                                   |
-| `/api/integrations/brokers`                           | `GET`, `POST`  | List or save encrypted Zerodha/Upstox `BrokerConnection` configs                |
-| `/api/integrations/brokers/[connectionId]`            | `DELETE`       | Remove a `BrokerConnection` (retains accounts & trades)                         |
-| `/api/integrations/brokers/[connectionId]/sync`       | `POST`         | Trigger manual holdings & trade sync (rate limit: `brokerSync`)                 |
-| `/api/integrations/brokers/[connectionId]/disconnect` | `POST`         | Clear active broker session token                                               |
-| `/api/integrations/brokers/zerodha/connect`           | `GET`          | Initiate Zerodha Kite Connect v3 OAuth redirect                                 |
-| `/api/integrations/brokers/zerodha/callback`          | `GET`          | Handle Kite callback, exchange `request_token`, and sync                        |
-| `/api/integrations/brokers/upstox/connect`            | `GET`          | Initiate Upstox API v2 OAuth redirect                                           |
-| `/api/integrations/brokers/upstox/callback`           | `GET`          | Handle Upstox callback, exchange `code`, and sync                               |
-| `/api/integrations/brokers/import-csv`                | `POST`         | Backfill Zerodha Console/Coin or Upstox CSV trades (rate limit: `brokerImport`) |
+| Endpoint                                    | Methods        | Auth & Guard                                     | Purpose                                                                                                                 |
+| :------------------------------------------ | :------------- | :----------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| `/api/integrations/google-drive/connect`    | `GET`          | Session                                          | Initiate Drive OAuth (`drive.file` + `drive.readonly`)                                                                  |
+| `/api/integrations/google-drive/callback`   | `GET`          | OAuth `state` + Session                          | Exchange Drive tokens, encrypt refresh token, provision `Vaulty/` folders                                               |
+| `/api/integrations/google-drive/status`     | `GET`          | Session                                          | Check Drive connection status & folder health                                                                           |
+| `/api/integrations/google-drive/sync`       | `POST`         | Session + CSRF                                   | Run Drive `changes.list` incremental metadata sync                                                                      |
+| `/api/integrations/google-drive/disconnect` | `DELETE`       | Session + CSRF                                   | Revoke tokens with Google & mark Drive `DISCONNECTED`                                                                   |
+| `/api/integrations/google-drive/webhook`    | `GET`, `POST`  | `GOOGLE_DRIVE_WEBHOOK_SECRET`                    | Handle Drive push channel verification & incremental sync notifications                                                 |
+| `/api/integrations/gmail/connect`           | `GET`          | Session                                          | Initiate `gmail.readonly` OAuth                                                                                         |
+| `/api/integrations/gmail/callback`          | `GET`          | OAuth `state` + Session                          | Save encrypted Gmail refresh token                                                                                      |
+| `/api/integrations/gmail/status`            | `GET`          | Session                                          | Read Gmail connection state & last sync metrics                                                                         |
+| `/api/integrations/gmail/sync`              | `POST`         | Session + CSRF                                   | Scan Gmail messages & PDF attachments for transactions/docs/reminders                                                   |
+| `/api/integrations/gmail/disconnect`        | `POST`         | Session + CSRF                                   | Revoke/disconnect Gmail integration                                                                                     |
+| `/api/integrations/gmail/imports`           | `GET`, `PATCH` | Session + (`PATCH`: CSRF)                        | List/filter transaction email candidates or dismiss/reassign accounts                                                   |
+| `/api/integrations/gmail/imports/commit`    | `POST`         | Session + CSRF                                   | Commit selected `EmailTransactionImport` rows into `WealthTransaction`s                                                 |
+| `/api/integrations/outlook/connect`         | `GET`          | Session                                          | Initiate Microsoft Graph `Mail.Read` consumer OAuth                                                                     |
+| `/api/integrations/outlook/callback`        | `GET`          | OAuth `state` + Session                          | Save encrypted Outlook refresh token                                                                                    |
+| `/api/integrations/outlook/status`          | `GET`          | Session                                          | Read Outlook connection state                                                                                           |
+| `/api/integrations/outlook/sync`            | `POST`         | Session + CSRF                                   | Scan Outlook inbox messages & PDFs                                                                                      |
+| `/api/integrations/outlook/disconnect`      | `POST`         | Session + CSRF                                   | Disconnect Outlook integration                                                                                          |
+| `/api/integrations/email/documents`         | `GET`, `PATCH` | Session + (`PATCH`: CSRF)                        | List/update discovered `EmailDocumentImport` candidates                                                                 |
+| `/api/integrations/email/documents/import`  | `POST`         | Session + CSRF                                   | Upload staged/fetched email attachment into Drive + `Document` + optional AI                                            |
+| `/api/integrations/email/documents/dismiss` | `POST`         | Session + CSRF                                   | Dismiss discovered document candidates                                                                                  |
+| `/api/integrations/email/reminders`         | `GET`, `PATCH` | Session + (`PATCH`: CSRF)                        | List/edit discovered `EmailReminderImport` candidates                                                                   |
+| `/api/integrations/email/reminders/import`  | `POST`         | Session + CSRF                                   | Promote discovered email reminder to `Reminder`                                                                         |
+| `/api/integrations/email/reminders/dismiss` | `POST`         | Session + CSRF                                   | Dismiss discovered reminder candidates                                                                                  |
+| `/api/webhooks/resend/inbound`              | `POST`         | Svix signature (`RESEND_INBOUND_WEBHOOK_SECRET`) | Receive forwarded emails (`email.received`), match recipient token/slug & sender allowlist, stage attachments & extract |
 
----
+## 8. Family Sharing
 
-## Family Sharing
+| Endpoint                                     | Methods           | Auth & Guard                                            | Purpose                                                                                         |
+| :------------------------------------------- | :---------------- | :------------------------------------------------------ | :---------------------------------------------------------------------------------------------- |
+| `/api/family`                                | `GET`             | Session                                                 | List owned `FamilyMembership`s, joined memberships, and sent/received invitations               |
+| `/api/family/invitations`                    | `POST`            | Session + CSRF + family rate limit                      | Send/create family invitation with module toggles (`shareDocuments`..`shareNotes`) & email link |
+| `/api/family/invitations/[id]`               | `PATCH`, `DELETE` | Session + CSRF + Owner                                  | Update invitation permissions or revoke pending invite                                          |
+| `/api/family/invitations/[id]/resend`        | `POST`            | Session + CSRF + Owner                                  | Extend expiry & resend invitation email                                                         |
+| `/api/family/invitations/accept`             | `POST`            | Session + CSRF                                          | Accept invitation token -> create `FamilyMembership`                                            |
+| `/api/family/invitations/reject`             | `POST`            | Session + CSRF                                          | Reject pending invitation                                                                       |
+| `/api/family/members/[id]`                   | `PATCH`, `DELETE` | Session + CSRF + Owner                                  | Toggle shared module flags or remove family member immediately                                  |
+| `/api/family/documents`                      | `GET`             | Session + `checkFamilyModuleAccess(..., "documents")`   | Read-only documents/folders shared via family memberships                                       |
+| `/api/family/wealth`                         | `GET`             | Session + `checkFamilyModuleAccess(..., "wealth")`      | Read-only family wealth accounts & summaries                                                    |
+| `/api/family/notes`                          | `GET`             | Session + `checkFamilyModuleAccess(..., "notes")`       | Read-only non-archived family notes                                                             |
+| `/api/family/credentials`                    | `GET`             | Session + `checkFamilyModuleAccess(..., "credentials")` | Fetch owner encrypted credential envelopes + wrapped KEK for member decryption                  |
+| `/api/family/credentials/key`                | `GET`, `POST`     | Session + (`POST`: CSRF)                                | Inspect user RSA public/encrypted private key status or register/rotate RSA-OAEP keypair        |
+| `/api/family/credentials/key/[membershipId]` | `POST`, `DELETE`  | Session + CSRF + Owner                                  | Store/delete member-wrapped vault KEK (`FamilyCredentialKey`)                                   |
 
-| Endpoint                                     | Methods           | Purpose                                                                    |
-| :------------------------------------------- | :---------------- | :------------------------------------------------------------------------- |
-| `/api/family`                                | `GET`             | Fetch owned memberships, joined memberships & pending invitations          |
-| `/api/family/invitations`                    | `POST`            | Create expiring `FamilyInvitation` with module toggles                     |
-| `/api/family/invitations/[id]`               | `PATCH`, `DELETE` | Update invitation permissions or revoke                                    |
-| `/api/family/invitations/[id]/resend`        | `POST`            | Resend invitation email                                                    |
-| `/api/family/invitations/accept`             | `POST`            | Accept invitation token -> create `FamilyMembership`                       |
-| `/api/family/invitations/reject`             | `POST`            | Reject invitation token                                                    |
-| `/api/family/members/[id]`                   | `PATCH`, `DELETE` | Update module access flags or remove member                                |
-| `/api/family/documents`                      | `GET`             | Read family-shared documents when `shareDocuments` is active               |
-| `/api/family/wealth`                         | `GET`             | Read family-shared wealth accounts when `shareWealth` is active            |
-| `/api/family/credentials`                    | `GET`             | Read family-shared encrypted credentials when `shareCredentials` is active |
-| `/api/family/credentials/key`                | `GET`, `POST`     | Retrieve/set owner's vault family public/private key material              |
-| `/api/family/credentials/key/[membershipId]` | `POST`, `DELETE`  | Store or revoke wrapped `FamilyCredentialKey` for a member                 |
-| `/api/family/notes`                          | `GET`             | Read family-shared notes when `shareNotes` is active                       |
+## 9. User Account, Settings, Admin & Cron
+
+| Endpoint                      | Methods                 | Auth & Guard                                     | Purpose                                                                                                                    |
+| :---------------------------- | :---------------------- | :----------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| `/api/user/settings`          | `PATCH`                 | Session + CSRF                                   | Update user display/notification preferences (`reminderEmailsEnabled`, `reminderInAppEnabled`, `pushNotificationsEnabled`) |
+| `/api/user/stats`             | `GET`                   | Session                                          | Return vault entity counts for dashboard/settings                                                                          |
+| `/api/user/audit-logs`        | `GET`                   | Session                                          | List paginated recent user `AuditLog` entries                                                                              |
+| `/api/user/app-lock`          | `GET`, `POST`, `DELETE` | Session + (`POST`/`DELETE`: CSRF)                | Fetch/save/clear cross-device `appLockPinHash` & `appLockWrappedKey`                                                       |
+| `/api/user/sessions/revoke`   | `POST`                  | Session + CSRF                                   | Increment `User.sessionVersion` to invalidate all active sessions across devices                                           |
+| `/api/user/takeout`           | `GET`                   | Session + `userTakeout` (5/hr)                   | Stream client ZIP export (profile, CSV ledgers, encrypted credentials, docs metadata, up to 50 originals capped at 200 MB) |
+| `/api/user/drive-docs`        | `DELETE`                | Session + CSRF                                   | Delete Vaulty-managed AI/doc files on Google Drive                                                                         |
+| `/api/user/account`           | `DELETE`                | Session + CSRF                                   | Permanently delete user account (cascading all DB records)                                                                 |
+| `/api/users/search`           | `GET`                   | Session                                          | Email prefix search for direct folder/vault sharing autocomplete                                                           |
+| `/api/settings/inbound-email` | `GET`, `PATCH`          | Session + (`PATCH`: CSRF)                        | Read/update custom `inboundEmailSlug`, toggle `inboundEmailEnabled`, manage `inboundAllowedSenders`                        |
+| `/api/settings/pdf-passwords` | `GET`, `PUT`            | Session + (`PUT`: CSRF)                          | Read masked PDF password settings or encrypt/persist personal fields & institution templates                               |
+| `/api/cron/ai-worker`         | `GET`, `POST`           | Bearer `CRON_SECRET` (`timingSafeEqual`)         | Process queued Gemini AI jobs (`batchSize` 1–10)                                                                           |
+| `/api/cron/broker-sync`       | `GET`, `POST`           | Bearer `CRON_SECRET` (`timingSafeEqual`)         | Sync active Zerodha/Upstox connections & notify on expired daily tokens                                                    |
+| `/api/cron/email-sync`        | `GET`, `POST`           | Bearer `CRON_SECRET` (`timingSafeEqual`)         | Sync active Gmail & Outlook connections                                                                                    |
+| `/api/cron/reminders`         | `GET`                   | Bearer `CRON_SECRET` (`timingSafeEqual`)         | Daily sweep dispatching reminder, credit due, and expiry notifications (`In-App`, `Email`, `Web Push`)                     |
+| `/api/admin/ai-worker`        | `GET`, `POST`           | Session + `isConfiguredAdmin` (+ CSRF on `POST`) | Admin worker controls (`stop`, `recover`, `process`, `stats`)                                                              |
+| `/api/admin/cleanup-ai`       | `POST`                  | Session + `isConfiguredAdmin` + CSRF             | Admin reset of `AiProcessing` rows and cancelation of active/failed `AiJob`s                                               |

@@ -262,7 +262,7 @@ export function PasswordCard({
     if (Object.keys(decryptedData).length > 0 && decryptedData.name) {
       // Name already decrypted; decrypt remaining secret fields if not yet done.
       const hasSecrets = Object.keys(decryptedData).some((k) => k !== "name");
-      if (!hasSecrets && !isDecrypting) {
+      if (!hasSecrets) {
         setIsDecrypting(true);
         try {
           const decrypted: Record<string, string> = {};

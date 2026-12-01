@@ -1,86 +1,134 @@
-# Vaulty — PostgreSQL Data Model
+# Vaulty — PostgreSQL & Prisma Data Model
 
-Schema source of truth: [`prisma/schema.prisma`](file:///d:/GitHub/Vaulty/prisma/schema.prisma) (PostgreSQL via `@prisma/client` `6.3`).
-
----
-
-## Models by Domain (41 Models, 20 Enums)
-
-### 1. Identity, Auth & Preferences
-
-- **`User`**: Core account profile, Auth.js fields, `sessionVersion` (global session revocation), `inboundEmailToken` (per-user Resend forwarding alias), settings fields, and relations across all modules.
-- **`Account`**, **`Session`**, **`VerificationToken`**: Auth.js v5 adapter models supporting OAuth and email magic links.
-- **`SecurityRateLimit`**: Keyed atomic counter (`key`, `attempts`, `windowStartedAt`, `blockedUntil`) shared across serverless instances.
-- **`AuditLog`**: General user security/activity audit events (`/api/user/audit-logs`).
-
-### 2. Documents, Folders, Storage & AI
-
-- **`Folder`**: Nested user folder tree supporting Google Drive mapping and hierarchy (`FolderTreeSelect`).
-- **`Document`**: Indexed document metadata, MIME type, size, Google Drive identifiers, expiry/important dates, storage status (`DocumentStorageStatus`).
-- **`ShareLink`**: Tokenized external document sharing links (`token`, optional expiry/passcode).
-- **`Tag`**, **`DocumentTag`**: Many-to-many tagging system per user/document.
-- **`FolderShare`**: Direct user-to-user folder sharing grants.
-- **`StorageConnection`**, **`SyncEvent`**: Connected Google Drive OAuth credentials, push channel/cursor state, and sync audit history (`StorageProvider`, `StorageConnectionStatus`, `SyncEventStatus`, `SyncEventOperation`).
-- **`AiProcessing`**, **`AiJob`**: Document AI processing state, summaries, extracted metadata, and asynchronous worker job queue (`AiStatus`, `AiJobStatus`).
-- **`ChatSession`**, **`ChatMessage`**: Persistent AI Chat conversations and ordered messages.
-
-### 3. Wealth & Statement Imports
-
-- **`WealthAccount`**: User accounts across 14 `WealthAccountType` variants (`SAVINGS_ACCOUNT`, `CURRENT_ACCOUNT`, `CREDIT_CARD`, `MUTUAL_FUND`, `STOCK_PORTFOLIO`, `LOAN`, `PPF`, `PF`, `GIFT_CARD`, `VOUCHER` [normalized with `GIFT_CARD`], `FIXED_DEPOSIT`, `RECURRING_DEPOSIT`, `CASH`, `OTHER`), 4 `WealthAccountStatus` values (`ACTIVE`, `INACTIVE`, `CLOSED`, `FROZEN`), currency, balance metadata, `holdingsLastSyncedAt`, loan/fixed-deposit/recurring-deposit terms (`interestRate`, `emiAmount`, `tenureMonths`, `startDate`, `endDate`, `maturityAmount`), and AES-256-GCM encrypted `pin` (`expiryNotifyDaysBefore` defaults to `[7, 0]`).
-- **`WealthTransaction`**: Ledger entries categorized by 12 `TransactionType` values (`DEPOSIT`, `WITHDRAWAL`, `PURCHASE`, `SALE`, `INTEREST`, `DIVIDEND`, `FEE`, `PAYMENT`, `REFUND`, `TRANSFER_IN`, `TRANSFER_OUT`, `ADJUSTMENT`), with optional `units`, `navPrice`, `brokerSource`, and `externalTradeId` (`@@unique([accountId, externalTradeId])`).
-- **`BrokerConnection`**: Per-user encrypted Zerodha / Upstox credentials (`BrokerProvider`, `BrokerAuthMode`, `BrokerConnectionStatus`), token expiry, segment toggles (`syncStocks`, `syncMutualFunds`), and linked `WealthAccount` IDs (`stockAccountId`, `mfAccountId`).
-- **`BrokerHolding`**: Local snapshot of synced equity/mutual fund holdings (`symbol`, `isin`, `exchange`, `instrumentName`, `folio`, `quantity`, `t1Quantity`, `averagePrice`, `lastPrice`, `investedValue`, `currentValue`, `pnl`, `dayChange`, `dayChangePct`).
-- **`PdfPasswordSettings`**: Per-user encrypted personal template configuration (`encryptedConfig`) for client-side PDF statement decryption.
-
-### 4. Email Connections & Auto-Sync Staging Queues
-
-- **`GmailConnection`**: Google Gmail OAuth tokens, sync cursor, and `GmailConnectionStatus`.
-- **`OutlookConnection`**: Microsoft Outlook OAuth tokens and sync state.
-- **`EmailTransactionImport`**: Parsed candidate financial transactions staged from email with dedupe and `EmailTransactionImportStatus`.
-- **`EmailDocumentImport`**: Detected email document attachments staged for library import.
-- **`EmailReminderImport`**: Extracted due dates/bills staged for one-click reminder creation (`ownerId`, `emailMessageId`, `sourceProvider`, `title`, `category`, `dueAt`, `amount`, `currency`, `aiConfidence`, `status`, `importedReminderId`; unique on `[ownerId, emailMessageId]`).
-- **`InboundEmailAttachment`**: Temporarily persisted attachment bytes (`data: Bytes`, `sizeBytes`, `mimeType`) received via Resend inbound webhook until imported or cleaned up.
-
-### 5. Credentials Vault & App Lock
-
-- **`PasswordVault`**: 1:1 with `User` (`userId` unique). Stores `masterPasswordHash`, `encryptionSalt`, `kdfIterations`, `failedAttempts`, `lockedUntil`, `resetToken`, offline recovery fields (`recoveryKeyId`, `recoveryKeyHash`, `recoveryEncryptedKEK`, `recoverySalt`, `recoveryIv`, `recoveryKdfIterations`, `recoveryQuestions`), family keys (`familyPublicKey`, `familyEncryptedPrivateKey`, `familyPrivateKeyIv`, `familyKeyUpdatedAt`), and cross-device App Lock (`appLockPinHash`, `appLockWrappedKey`).
-- **`AppCredential`**: Encrypted login records (`name`, `url`, `username`, `password`, optional `totpSecret`, `isFavorite`, `lastAccessedAt`, `icon`, `iconColor`), indexed on `[vaultId]`, `[isFavorite]`, and `[vaultId, isFavorite]`.
-- **`BankCredential`**: Encrypted banking secrets (`name`, `username`, `netbankPassword`, `atmPin`, `upiPin`, `mobileAppPin`, `mobileTransactionPin`, `isFavorite`, `lastAccessedAt`, `icon`, `iconColor`), indexed on `[vaultId]`, `[isFavorite]`, and `[vaultId, isFavorite]`.
-- **`VaultShare`**: Legacy/direct credential vault sharing grants (`vaultId`, `sharedWithId`, `sharedById`, `permission`).
-- **`PasswordAuditLog`**: Vault-scoped security events (`action`, `credentialType`, `credentialId`, `ipAddress`, `userAgent`).
-
-### 6. Family Sharing
-
-- **`FamilyInvitation`**: Owner email invitations (`token`, `status: FamilyInvitationStatus` [`PENDING`, `ACCEPTED`, `REJECTED`, `REVOKED`, `EXPIRED`], per-module booleans `shareDocuments`, `shareWealth`, `shareCredentials`, `shareReminders`, `shareNotes`, `expiresAt`), unique on `[ownerId, email]`.
-- **`FamilyMembership`**: Active family link (`ownerId`, `memberId`) with live per-module flags, unique on `[ownerId, memberId]`.
-- **`FamilyCredentialKey`**: Stores `wrappedKey` and `keyVersion` 1:1 with `FamilyMembership` (`membershipId` unique) for sharing encrypted vaults.
-
-### 7. Notes, Reminders & Notifications
-
-- **`NotePage`**: Flexible note record (`title`, `content` text/Markdown, `todos` JSON, `images` JSON, `color`, `isPinned`, `isArchived`), indexed on `[userId, isPinned]` and `[userId, updatedAt]`.
-- **`Reminder`**: Scheduled alert (`title`, `description`, `category: ReminderCategory` [`DOCUMENT`, `PAYMENT`, `INSURANCE`, `SUBSCRIPTION`, `PERSONAL`], `dueAt`, `recurrence: ReminderRecurrence` [`NONE`, `DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`], `notifyDaysBefore: Int[]`, `notifyInApp`, `notifyByEmail`, `isCompleted`, `isActive`), indexed on `[userId, dueAt, isActive]`, `[userId, isCompleted]`, and `[isActive, isCompleted, dueAt]`.
-- **`Notification`**: In-app notification inbox with deduplication (`idempotencyKey` unique) and email/push delivery status (`emailSentAt`, `emailLastError`, `pushSentAt`, `pushLastError`), compound-indexed on `[userId, read, createdAt]`.
-- **`PushSubscription`**: Web Push endpoints (`endpoint` unique, `p256dh`, `auth`, `userAgent`) indexed by `userId`.
+> **Source of truth:** [`prisma/schema.prisma`](file:///d:/GitHub/Vaulty/prisma/schema.prisma) — **41 models** and **20 enums** running on PostgreSQL (`DATABASE_URL`).
 
 ---
 
-## Enums Summary (20)
+## Migration History (`prisma/migrations/`)
 
-| Category           | Enums                                                                                                          |
-| :----------------- | :------------------------------------------------------------------------------------------------------------- |
-| **Storage & Sync** | `StorageProvider`, `StorageConnectionStatus`, `DocumentStorageStatus`, `SyncEventStatus`, `SyncEventOperation` |
-| **AI**             | `AiStatus`, `AiJobStatus`                                                                                      |
-| **Wealth**         | `WealthAccountType`, `WealthAccountStatus`, `TransactionType`                                                  |
-| **Brokers**        | `BrokerProvider`, `BrokerAuthMode`, `BrokerConnectionStatus`, `BrokerAssetClass`                               |
-| **Credentials**    | `CredentialType`                                                                                               |
-| **Email Sync**     | `GmailConnectionStatus`, `EmailTransactionImportStatus`                                                        |
-| **Family**         | `FamilyInvitationStatus`                                                                                       |
-| **Reminders**      | `ReminderCategory`, `ReminderRecurrence`                                                                       |
+| Migration                                      | Purpose                                                                                                                                                                                                           |
+| :--------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `20261121000000_init`                          | Baseline Vaulty schema (Auth.js, Drive, Docs, AI, Chat, Wealth, Passwords, Email Sync, Family, Reminders, Push, SecurityRateLimit)                                                                                |
+| `20261123110800_add_notes_and_totp`            | `NotePage`, `User` / `FamilyInvitation` / `FamilyMembership` note flags (`shareNotes`), `AppCredential.totpSecret`                                                                                                |
+| `20261129110000_add_wealth_maturity_amount`    | `WealthAccount.maturityAmount` (`Decimal(18, 2)`) for FD/RD/PPF maturity tracking                                                                                                                                 |
+| `20261129111500_default_expiry_reminder_7_0`   | Default `expiryNotifyDaysBefore` updated to `[7, 0]`                                                                                                                                                              |
+| `20261130083000_consolidate_gift_card_voucher` | Normalize `VOUCHER` usage alongside `GIFT_CARD`                                                                                                                                                                   |
+| `20261130085000_add_broker_integrations`       | `BrokerProvider`, `BrokerAuthMode`, `BrokerConnectionStatus`, `BrokerAssetClass`, `BrokerConnection`, `BrokerHolding`, `WealthAccount.holdingsLastSyncedAt`, `WealthTransaction.externalTradeId` & `brokerSource` |
+| `20261201083000_add_physical_asset_types`      | Extended `WealthAccountType` enum with `REAL_ESTATE`, `GOLD`, `SILVER`, `JEWELLERY`, `VEHICLE`, `COLLECTIBLE`                                                                                                     |
+
+**Migration Rules:**
+
+- Every schema edit MUST include an ordered SQL migration created with `yarn db:migrate` (dev) and deployed cleanly via `prisma migrate deploy` (`vercel-build`).
+- Never push unmigrated production schema drift.
 
 ---
 
-## Migration Guidelines
+## Enum Reference (20 Enums)
 
-- Always modify `prisma/schema.prisma`, then run `yarn db:migrate` (or `yarn prisma migrate dev`) to create a timestamped migration in `prisma/migrations/`.
-- Keep schema edits backward-compatible where zero-downtime deployments matter.
-- Update this file whenever models, relations, indexes, or enums change.
+### Storage & Sync (5)
+
+- `StorageProvider`: `GOOGLE_DRIVE`
+- `StorageConnectionStatus`: `CONNECTED`, `SYNCING`, `SYNCED`, `PENDING`, `FAILED`, `DISCONNECTED`, `RECONNECT_REQUIRED`
+- `DocumentStorageStatus`: `ACTIVE`, `DELETED_EXTERNALLY`, `PENDING`, `FAILED`, `CONFLICT`
+- `SyncEventStatus`: `SUCCESS`, `FAILED`, `PENDING`
+- `SyncEventOperation`: `UPLOAD`, `DOWNLOAD`, `UPDATE`, `RENAME`, `MOVE`, `DELETE`, `IMPORT`, `CONFLICT`
+
+### AI Processing (2)
+
+- `AiStatus`: `NOT_REQUESTED`, `QUEUED`, `PROCESSING`, `COMPLETED`, `FAILED`
+- `AiJobStatus`: `QUEUED`, `PROCESSING`, `COMPLETED`, `FAILED`, `CANCELLED`
+
+### Wealth & Broker Portfolio (7)
+
+- `WealthAccountType` (20 values): `SAVINGS_ACCOUNT`, `CURRENT_ACCOUNT`, `CREDIT_CARD`, `MUTUAL_FUND`, `STOCK_PORTFOLIO`, `LOAN`, `PPF`, `PF`, `GIFT_CARD`, `VOUCHER`, `FIXED_DEPOSIT`, `RECURRING_DEPOSIT`, `CASH`, `REAL_ESTATE`, `GOLD`, `SILVER`, `JEWELLERY`, `VEHICLE`, `COLLECTIBLE`, `OTHER`
+- `WealthAccountStatus`: `ACTIVE`, `INACTIVE`, `CLOSED`, `FROZEN`
+- `TransactionType` (12 values): `DEPOSIT`, `WITHDRAWAL`, `PURCHASE`, `SALE`, `INTEREST`, `DIVIDEND`, `FEE`, `PAYMENT`, `REFUND`, `TRANSFER_IN`, `TRANSFER_OUT`, `ADJUSTMENT`
+- `BrokerProvider`: `ZERODHA`, `UPSTOX`
+- `BrokerAuthMode`: `OAUTH_DAILY`, `ANALYTICS_TOKEN`
+- `BrokerConnectionStatus`: `CONNECTED`, `RECONNECT_REQUIRED`, `DISCONNECTED`
+- `BrokerAssetClass`: `EQUITY`, `MUTUAL_FUND`
+
+### Credentials, Email Sync, Family & Reminders (6)
+
+- `CredentialType`: `APP`, `BANK`
+- `GmailConnectionStatus`: `CONNECTED`, `RECONNECT_REQUIRED`, `DISCONNECTED` _(reused by `OutlookConnection`)_
+- `EmailTransactionImportStatus`: `PENDING`, `IMPORTED`, `DISMISSED` _(reused by `EmailDocumentImport` and `EmailReminderImport`)_
+- `FamilyInvitationStatus`: `PENDING`, `ACCEPTED`, `REJECTED`, `REVOKED`, `EXPIRED`
+- `ReminderCategory`: `DOCUMENT`, `PAYMENT`, `INSURANCE`, `SUBSCRIPTION`, `PERSONAL`
+- `ReminderRecurrence`: `NONE`, `DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`
+
+---
+
+## Model Catalog (41 Models)
+
+### 1. Identity & Auth.js (`User`, `Account`, `Session`, `VerificationToken`)
+
+- **`User`**: Central identity (`id` cuid, `email` unique, `emailVerified`, `image`, `defaultStorageProvider`, `sessionVersion` Int default `0` for global session revocation, notification toggles `reminderEmailsEnabled`, `reminderInAppEnabled`, `pushNotificationsEnabled`, and inbound email forwarding settings `inboundEmailToken` unique varchar(64), `inboundEmailSlug` unique varchar(64), `inboundEmailEnabled`, `inboundAllowedSenders` String[]). Cascades on delete across user-owned child relations.
+- **`Account`**, **`Session`**, **`VerificationToken`**: Standard `@auth/prisma-adapter` models (`@@unique([provider, providerAccountId])`, `@@unique([identifier, token])`).
+
+### 2. Documents, Folders & Sharing (`Folder`, `Document`, `ShareLink`, `Tag`, `DocumentTag`, `FolderShare`)
+
+- **`Folder`**: Hierarchical tree (`parentId` self-relation `"FolderHierarchy"`), mapped to Google Drive (`storageProvider`, `storageFolderId`). Indexes: `[ownerId]`, `[parentId]`, `[storageFolderId]`.
+- **`Document`**: Stored file record (`name`, `thumbnailUrl`, `mimeType`, `sizeBytes`, `folderId`, `ownerId`, Drive file pointers `storageFileId`, `storageParentId`, `storageModifiedAt`, `storageChecksum`, `storageVersion`, `storageWebViewLink`, `storageStatus`, AI sidecar Drive IDs `googleDriveSummaryFileId`, `googleDriveTextFileId`, `googleDriveInterpretationFileId`, `expiryDate`, `lastOpenedAt`). Indexes: `[ownerId]`, `[folderId]`, `[storageFileId]`, `[ownerId, lastOpenedAt]`, `[ownerId, expiryDate]`, `[expiryDate]`.
+- **`ShareLink`**: Public tokenized share links (`token` unique, optional bcrypt `password`, `expiresAt`, `maxViews`, `viewCount`, `isActive`, `createdBy`). Indexes: `[token]`, `[documentId]`.
+- **`Tag` & `DocumentTag`**: Normalized unique tags joined via composite PK `@@id([documentId, tagId])` with `[tagId]` index.
+- **`FolderShare`**: Direct user-to-user read-only folder sharing (`@@unique([folderId, sharedWithUserId])`). Subfolders inherit access via recursive ancestor CTE queries in `src/lib/authz.ts`.
+
+### 3. AI Processing & Grounded Chat (`AiProcessing`, `AiJob`, `ChatSession`, `ChatMessage`)
+
+- **`AiProcessing`**: 1-to-1 per `Document` (`documentId` unique) holding `status` (`AiStatus`), `extractedText` (`@db.Text`), `summaryMarkdown`, `interpretationMarkdown`, `extractedMetadata` (`Json`), `errorMessage`, `modelUsed`, `processedAt`.
+- **`AiJob`**: Durable PostgreSQL worker queue per document (`status` `AiJobStatus`, `attempts`, `maxAttempts` default 5, `availableAt`, `startedAt`, `completedAt`, `failedAt`, `lockedAt`, `lockedBy`, `lastHeartbeatAt`, `lastError`, `errorCode`). Index `[status, availableAt]` and `[documentId]`.
+- **`ChatSession` & `ChatMessage`**: Multi-turn document QA history (`role`, `content`, `referencedDocs`). Indexes: `[userId]`, `[sessionId]`, `[createdAt]`, `[sessionId, createdAt]`.
+
+### 4. Audit & Storage Sync (`AuditLog`, `StorageConnection`, `SyncEvent`)
+
+- **`AuditLog`**: General security & document/wealth/email action log (`action`, `userId`, `documentId` nullable with `onDelete: SetNull`, `folderId`, `metadata` JSON string). Indexes: `[userId]`, `[userId, createdAt]`.
+- **`StorageConnection`**: Per-user per-provider (`@@unique([userId, provider])`) Drive connection storing `rootFolderId`, `docsFolderId`, `summaryFolderId`, `textFolderId`, `interpretationFolderId`, AES-256-GCM encrypted `refreshToken`, `accessToken`, `expiresAt`, changes `pageToken`, and Drive webhook watch fields (`channelId`, `channelResourceId`, `channelExpiration`, `lastSyncedAt`).
+- **`SyncEvent`**: Detailed upload/download/rename/move/delete/import/conflict log tied to `User`, optional `Document`, and optional `StorageConnection`.
+
+### 5. Wealth Ledger & Broker Integrations (`WealthAccount`, `WealthTransaction`, `BrokerConnection`, `BrokerHolding`)
+
+- **`WealthAccount`**:
+  - Core fields: `ownerId`, `name`, `type` (`WealthAccountType`), `status` (`WealthAccountStatus`), `currentBalance` (`Decimal(18, 2)`), `currency` (default `"INR"`), `category`, `tags` String[], `notes`.
+  - Bank/Credit Card fields: `accountNumber`, `bankName`, `branchName`, `creditLimit`, `billingCycle`, `dueDate` (day of month 1–31).
+  - Investment fields: `isin`, `broker`, `dematAccount`, `holdingsLastSyncedAt`.
+  - Loan / Term Deposit fields: `loanType`, `interestRate` (`Decimal(5, 2)`), `emiAmount` (`Decimal(18, 2)`), `tenureMonths`, `startDate`, `endDate`, `maturityAmount` (`Decimal(18, 2)`).
+  - Gift Card / Voucher & Asset metadata: `provider`, `expiryDate`, `pin` (server AES-256-GCM `"enc:v1:..."` encrypted via `encryptWealthPin`).
+  - Notification offsets: `paymentNotifyDaysBefore` (`[7, 3, 1, 0]`), `expiryNotifyDaysBefore` (`[7, 0]`).
+  - Indexes: `[ownerId]`, `[ownerId, status]`, `[type]`, `[status]`.
+- **`WealthTransaction`**: Ledger entry (`accountId`, `type`, `amount` `Decimal(18,2)`, `currency`, `description`, `referenceNumber`, `externalTradeId` varchar(120), `brokerSource` varchar(24), `date`, `balanceAfter` `Decimal(18,2)`, `category`, `subcategory`, `units` `Decimal(18,4)`, `navPrice` `Decimal(18,4)`, `notes`, `attachments`).
+  - Constraints & Indexes: `@@unique([accountId, externalTradeId])` for idempotent broker trade imports, `[accountId]`, `[accountId, date]`, `[date]`, `[type]`.
+- **`BrokerConnection`**: Zerodha / Upstox connection per user (`label`, `provider`, `authMode`, `status`, `brokerUserId`, `brokerUserName`, AES-256-GCM encrypted `apiKeyEncrypted`, `apiSecretEncrypted`, `accessTokenEncrypted`, `tokenExpiresAt`, toggles `syncStocks`, `syncMutualFunds`, linked `stockAccountId` (`"BrokerStockAccount"`), `mfAccountId` (`"BrokerMfAccount"`), `lastSyncedAt`, `lastTradeSyncedAt`, `historicalBackfilledAt`, `lastSyncError`, `lastSyncSummary` Json).
+- **`BrokerHolding`**: Equity & Mutual Fund snapshot rows (`accountId`, `connectionId`, `assetClass`, `symbol`, `isin`, `exchange`, `instrumentName`, `folio`, `quantity`, `t1Quantity`, `averagePrice`, `lastPrice`, `investedValue`, `currentValue`, `pnl`, `dayChange`, `dayChangePct`, `lastSyncedAt`).
+  - Unique constraint: `@@unique([accountId, connectionId, assetClass, symbol, exchange])`.
+
+### 6. Email Connections & Auto-Import Staging (`GmailConnection`, `OutlookConnection`, `EmailTransactionImport`, `EmailDocumentImport`, `EmailReminderImport`, `InboundEmailAttachment`)
+
+- **`GmailConnection` & `OutlookConnection`**: 1-to-1 per user (`ownerId` unique), holding `emailAddress`, encrypted `refreshTokenEncrypted`, `status`, `lastSyncedAt`, `syncPageToken` (plus `syncLookbackDays` on Gmail).
+- **`EmailTransactionImport`**: Candidate/imported/dismissed transactions (`@@unique([ownerId, emailMessageId])`) with AI confidence/reason, `sourceProvider` (`GMAIL` / `OUTLOOK` / `INBOUND`), matched `accountId`, and `referenceNumber`.
+- **`EmailDocumentImport`**: Discovered policy/invoice/statement email candidates (`@@unique([ownerId, emailMessageId])`) with `documentTitle`, `documentType`, `filename`, `mimeType`, `attachmentId`, `extractedSummary`, `expiryDate`, `importedDocumentId`.
+- **`EmailReminderImport`**: Discovered bill/renewal/payment due candidates (`@@unique([ownerId, emailMessageId])`) with `title`, `category`, `dueAt`, `amount`, `currency`, `importedReminderId`.
+- **`InboundEmailAttachment`**: Temporarily staged binary PDF/image buffers (`data Bytes`, `sizeBytes`) from Resend inbound webhooks awaiting import (`[userId, emailMessageId]`, `[createdAt]`).
+
+### 7. Zero-Knowledge Password Vault (`PasswordVault`, `AppCredential`, `BankCredential`, `VaultShare`, `PasswordAuditLog`)
+
+- **`PasswordVault`**: 1-to-1 per user (`userId` unique), storing bcrypt `masterPasswordHash`, `encryptionSalt`, `isConfigured`, `kdfIterations` (client updates to `600000`), lockout state (`failedAttempts`, `lockedUntil`), reset tokens (`resetToken` SHA-256 hash unique, `resetTokenExpires`), offline recovery envelope (`recoveryKeyId` unique, `recoveryKeyHash`, `recoveryEncryptedKEK`, `recoverySalt`, `recoveryIv`, `recoveryKdfIterations`, `recoveryQuestions` JSON), RSA-OAEP family sharing keypair (`familyPublicKey`, `familyEncryptedPrivateKey`, `familyPrivateKeyIv`, `familyKeyUpdatedAt`), and cross-device App Lock hashes (`appLockPinHash`, `appLockWrappedKey`).
+- **`AppCredential`**: Ciphertext envelopes (`name`, `url`, `username`, `password`, optional `totpSecret`), `isFavorite`, `lastAccessedAt`, `icon`, `iconColor`.
+- **`BankCredential`**: Ciphertext envelopes (`name`, `username`, `netbankPassword`, `atmPin`, `upiPin`, `mobileAppPin`, `mobileTransactionPin`), `isFavorite`, `lastAccessedAt`.
+- **`VaultShare`**: Direct vault share (`@@unique([vaultId, sharedWithId])`, `permission` `"READ_ONLY"` or `"FULL_ACCESS"`).
+- **`PasswordAuditLog`**: Vault-scoped security audit trail (`action`, `credentialType`, `credentialId`, `metadata`, `ipAddress`, `userAgent`).
+
+### 8. Family Sharing (`FamilyInvitation`, `FamilyMembership`, `FamilyCredentialKey`)
+
+- **`FamilyInvitation`**: Email invitations (`@@unique([ownerId, email])`, `token` unique, `status`, per-module boolean flags `shareDocuments`, `shareWealth`, `shareCredentials`, `shareReminders`, `shareNotes`, `expiresAt`, `respondedAt`).
+- **`FamilyMembership`**: Active household link (`@@unique([ownerId, memberId])`) holding the authoritative server-checked boolean module flags.
+- **`FamilyCredentialKey`**: 1-to-1 per `FamilyMembership` (`membershipId` unique) holding the owner's vault KEK encrypted with the member's `familyPublicKey` (`wrappedKey`, `keyVersion`).
+
+### 9. Reminders, Notifications, Push, Notes, PDF Settings & Rate Limiting (`Reminder`, `Notification`, `PushSubscription`, `NotePage`, `PdfPasswordSettings`, `SecurityRateLimit`)
+
+- **`Reminder`**: Scheduled personal/payment/document/insurance/subscription items (`dueAt`, `recurrence`, `notifyDaysBefore` `[7, 1, 0]`, `notifyInApp`, `notifyByEmail`, `isCompleted`, `isActive`). Compound index `[isActive, isCompleted, dueAt]` powers the daily reminder worker.
+- **`Notification`**: Unified inbox feed (`type`, `title`, `message`, `metadata`, `actionUrl`, `idempotencyKey` unique to prevent duplicate cron alerts, `read`, `emailSentAt`, `emailLastError`, `pushSentAt`, `pushLastError`).
+- **`PushSubscription`**: VAPID browser subscriptions (`endpoint` unique, encrypted `p256dh` & `auth`, `userAgent`).
+- **`PdfPasswordSettings`**: 1-to-1 per user (`userId` unique) holding server AES-256-GCM `encryptedConfig` (personal tokens `firstName`, `lastName`, `mobile`, `dateOfBirth`, `pan`, custom variables, and institution pattern templates).
+- **`NotePage`**: Markdown note documents (`title`, `content` `@db.Text`, structured `todos` Json, `images` Json, `color`, `isPinned`, `isArchived`).
+- **`SecurityRateLimit`**: Atomic PostgreSQL rate limiter (`key` PK, `attempts`, `windowStartedAt`, `blockedUntil`, `updatedAt`).

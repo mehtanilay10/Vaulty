@@ -1,99 +1,167 @@
-# Vaulty — AI Agent & Developer Guide
+# Vaulty — AI Agent & Engineering Entry Point
 
-> **Source of truth:** All documentation under `.agents/` and `README.md` is derived directly from the checked-in repository (`src/`, `prisma/`, `public/`, `package.json`, `vercel.json`, `.github/`). Verify code before relying on behavior that may have changed.
+> **Truth Contract:** All documentation under `.agents/` and `README.md` is generated directly from checked-in code (`src/`, `prisma/`, `public/`, `scripts/`, `package.json`, `next.config.ts`, `vercel.json`, `.github/`). Whenever you change behavior, routes, schemas, security bounds, or environment variables, inspect the code first and update the matching docs.
+
+---
 
 ## Mission
 
-Vaulty is a private personal and family information workspace for Google Drive-backed documents & multi-page camera scans, zero-knowledge credentials & 2FA TOTP authenticators, multi-currency wealth ledgers & statement imports, tri-mode Markdown notes, email auto-sync, recurring reminders, and Gemini AI understanding.
+Vaulty is a private **personal and family information space** combining:
+
+- **Google Drive-backed Documents & Multi-Page Scanner** (nested folders, 4-corner perspective cropping, PDF stitching & append-page, expiring tracking, public tokenized/password shares)
+- **Gemini AI Document Understanding & Grounded Chat** (durable DB job queue `AiJob`, 3-key rotation with 30s rate-limit cooldown, OCR text, Markdown summary & plain-language interpretation, confidence-scored date extraction, document-grounded Q&A chat)
+- **Zero-Knowledge Credentials & 2FA Authenticator Vault** (client-side AES-256-GCM envelope encryption + 600,000-iteration PBKDF2 KEK, TOTP live codes with QR camera/image scan, offline recovery key & security questions, RSA-OAEP wrapped family key sharing, cross-device App Lock PIN/Passkey)
+- **Multi-Currency Wealth Ledger, Physical Assets, Brokers & Statement Imports** (20 account/asset types with strict separation between exact financial accounts and estimated fixed/physical assets, Zerodha & Upstox holdings/trade sync, CSV/XLSX/text/encrypted-PDF statement importer, account merge & bulk delete)
+- **Tri-Mode Markdown Notes** (Rich Text TipTap editor, raw Markdown source, GFM Preview, nested task checklists, tables, image paste/upload, pinning & archiving)
+- **Multi-Source Email Auto-Sync & Inbound Forwarding** (Gmail OAuth, Outlook Graph OAuth, Resend SVIX inbound webhook forwarding, multi-module AI classification for transactions/documents/reminders, local password-protected PDF unlocking)
+- **Recurring Reminders, Inbox & Multi-Channel Alerts** (in-app inbox, Resend email digests, Web Push VAPID notifications, calendar view, automatic credit-card/loan/document expiry reminders)
+- **Granular Family Sharing** (email invitations + per-module read-only flags across Documents, Wealth, Credentials, Reminders, and Notes)
 
 ---
 
 ## Documentation Index
 
-| Document                                                                                | Scope                                                                                                                                                        |
-| :-------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [**`AGENTS.md`**](file:///d:/GitHub/Vaulty/.agents/AGENTS.md)                           | Entry point, non-negotiable engineering rules, repository map, and safe change workflow                                                                      |
-| [**`PRODUCT.md`**](file:///d:/GitHub/Vaulty/.agents/PRODUCT.md)                         | App surfaces, sidebar navigation order, feature modules, and end-to-end user workflows                                                                       |
-| [**`ARCHITECTURE.md`**](file:///d:/GitHub/Vaulty/.agents/ARCHITECTURE.md)               | Next.js runtime topology, `src/proxy.ts` request gate, Google Drive, Gemini workers, Email/Push, PWA, and `@vercel/analytics`                                |
-| [**`SECURITY_AND_CRYPTO.md`**](file:///d:/GitHub/Vaulty/.agents/SECURITY_AND_CRYPTO.md) | Client-side AES-256-GCM envelope encryption, PBKDF2, offline recovery, App Lock, local PDF decryption, CSRF, and PostgreSQL rate limiting                    |
-| [**`DATA_MODEL.md`**](file:///d:/GitHub/Vaulty/.agents/DATA_MODEL.md)                   | PostgreSQL & Prisma schema (`prisma/schema.prisma`): 41 models, 20 enums, compound indexes, and migration rules                                              |
-| [**`API.md`**](file:///d:/GitHub/Vaulty/.agents/API.md)                                 | Verified REST API catalog across all route handlers under `src/app/api/`, including auth, CSRF, and cron/webhook protection                                  |
-| [**`DEVELOPMENT.md`**](file:///d:/GitHub/Vaulty/.agents/DEVELOPMENT.md)                 | Environment setup, `.env.example` keys, Yarn 4.5.3 scripts, standalone workers, Vitest/Playwright testing, and troubleshooting                               |
-| [**`CODING_CONVENTIONS.md`**](file:///d:/GitHub/Vaulty/.agents/CODING_CONVENTIONS.md)   | Server/client boundaries, $N+1$ query prevention, validation, error sanitization, and TypeScript rules                                                       |
-| [**`UI_DESIGN_SYSTEM.md`**](file:///d:/GitHub/Vaulty/.agents/UI_DESIGN_SYSTEM.md)       | Obsidian Atelier / Warm Alabaster semantic tokens, typography, primitive library, native `<dialog>` modals, breadcrumbs & skeletons, and 3D landing showcase |
+| Document                                                                                        | Scope                                                                                                                 |
+| :---------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| [**`.agents/AGENTS.md`**](file:///d:/GitHub/Vaulty/.agents/AGENTS.md)                           | Entry point, non-negotiable engineering rules, repository map, and safe change workflow                               |
+| [**`.agents/PRODUCT.md`**](file:///d:/GitHub/Vaulty/.agents/PRODUCT.md)                         | App surfaces, navigation, feature modules, business rules, and end-to-end user workflows                              |
+| [**`.agents/ARCHITECTURE.md`**](file:///d:/GitHub/Vaulty/.agents/ARCHITECTURE.md)               | Next.js 16 runtime topology, `src/proxy.ts`, Auth.js, Storage, AI workers, Email sync, Brokers, Push & PWA            |
+| [**`.agents/SECURITY_AND_CRYPTO.md`**](file:///d:/GitHub/Vaulty/.agents/SECURITY_AND_CRYPTO.md) | Client-side envelope encryption, App Lock, Recovery, RSA-OAEP family keys, Server AES-256-GCM, CSRF, Rate limits      |
+| [**`.agents/DATA_MODEL.md`**](file:///d:/GitHub/Vaulty/.agents/DATA_MODEL.md)                   | PostgreSQL & Prisma schema (`prisma/schema.prisma`): 41 models, 20 enums, compound indexes, 7 migrations              |
+| [**`.agents/API.md`**](file:///d:/GitHub/Vaulty/.agents/API.md)                                 | Verified catalog of all 106 API route handlers (`src/app/api/`) with auth, CSRF, rate limits & validation             |
+| [**`.agents/DEVELOPMENT.md`**](file:///d:/GitHub/Vaulty/.agents/DEVELOPMENT.md)                 | Environment setup, `.env` keys, Yarn 4.5.3 scripts, standalone workers, Vitest/Playwright, troubleshooting            |
+| [**`.agents/CODING_CONVENTIONS.md`**](file:///d:/GitHub/Vaulty/.agents/CODING_CONVENTIONS.md)   | Server/client boundaries, transaction safety (`UNNEST`), error sanitization, Zod validation, `pdf-lib` & Buffer rules |
+| [**`.agents/UI_DESIGN_SYSTEM.md`**](file:///d:/GitHub/Vaulty/.agents/UI_DESIGN_SYSTEM.md)       | Obsidian Atelier / Warm Alabaster tokens, typography, UI primitives, `<dialog>`/`Blade`, breadcrumbs & 3D showcase    |
+| [**`README.md`**](file:///d:/GitHub/Vaulty/README.md)                                           | Root user/developer overview, setup guide, stack summary, and quick reference                                         |
+
+> Note: The root [`AGENTS.md`](file:///d:/GitHub/Vaulty/AGENTS.md) file contains the Next.js 16 auto-generated framework block (`<!-- BEGIN:nextjs-agent-rules -->`). Do not remove that block; `next dev` regenerates it automatically.
 
 ---
 
 ## Non-Negotiable Engineering Rules
 
-1. **Inspect before editing:** Read the target page/route, client component, lib helper, Prisma model, and tests before modifying behavior.
-2. **Treat checked-in code as truth:** Never document or build against stale assumptions; keep `.agents/*.md` and `README.md` synced when behavior, routes, schemas, or env vars change.
-3. **Enforce authorization server-side:** Never rely on hidden UI controls. Verify ownership, direct folder/document shares, family module flags (`shareDocuments`, `shareWealth`, `shareCredentials`, `shareReminders`, `shareNotes`), and credential vault access on every protected endpoint.
-4. **Authenticate and validate at API boundaries:** Enforce Auth.js sessions + `sessionVersion` checks, explicit input validation (Zod/bounds checks), and HMAC double-submit CSRF validation (`src/lib/csrf.ts`) on cookie-authenticated mutations.
-5. **Respect the existing stack:** Next.js `16.4.5` (App Router), React `19.3.1`, TypeScript strict mode, Tailwind CSS `v4`, Prisma `6.3`, PostgreSQL, Auth.js `v5` beta, `@google/genai`, Yarn `4.5.3`, and `@vercel/analytics`.
-6. **Use Prisma migrations cleanly:** Schema edits require an ordered Prisma migration and updated `DATA_MODEL.md`. Avoid unmigrated production schema drift.
-7. **Protect secrets and plaintext:** Never log OAuth tokens, master passwords, recovery keys, unencrypted credential fields, full inbound emails, or storage IDs/paths in API error payloads.
-8. **Avoid $N+1$ database queries:** Push authorization filters into Prisma `where` clauses or batch queries; do not await per-item database calls inside loops.
-9. **Use PostgreSQL-backed rate limiting:** Never store rate-limit state in in-memory `Map` instances. Use `consumeSecurityAttempt` / `userRateLimitResponse` backed by `SecurityRateLimit` (`src/lib/security-rate-limit.ts`, `src/lib/rate-limits.ts`).
-10. **Enforce strict resource bounds:** Respect ZIP takeout ceilings, `MAX_UPLOAD_SIZE`, PBKDF2 iteration bounds, and non-blocking memory conversions (`Buffer` / `Uint8Array`).
-11. **Preserve UI discipline:** Use `src/components/ui/` primitives, semantic design tokens (`globals.css`), at most one primary solid button per visual section, breadcrumb headers (`PageHeader.tsx`) paired with matching `loading.tsx` skeletons, and accessible keyboard navigation.
+1. **Inspect Code Before Editing:** Always read the target App Router page, client component, API route handler, `src/lib/*` service, Prisma model, and unit tests before changing behavior.
+2. **Enforce Authorization Server-Side on Every Endpoint:**
+   - Documents/Folders: `checkFolderAccess` / `checkDocumentAccess` (`src/lib/authz.ts`) using recursive ancestor CTE + direct `FolderShare` + family `"documents"` check.
+   - Password Vaults: `getVaultAccess` (`src/lib/vault-access.ts`) rejecting unknown permissions safely as `READ_ONLY`.
+   - Family Shared Views: `checkFamilyModuleAccess` / `hasFamilyModuleAccess` (`src/lib/family-access.ts`) checking live `FamilyMembership` per-module flags (`shareDocuments`, `shareWealth`, `shareCredentials`, `shareReminders`, `shareNotes`).
+   - Admin Routes (`/api/admin/*`): `isConfiguredAdmin` (`src/lib/admin-auth.ts`) failing closed when `ADMIN_EMAILS` is empty.
+   - Cron Routes (`/api/cron/*`): `timingSafeEqual` Bearer check against `CRON_SECRET` (>= 32 chars).
+3. **Authenticate, Validate & Protect Mutations at API Boundaries:**
+   - Auth.js session check (`getCurrentUser()` in `src/auth.ts`) backed by `sessionVersion` revocation checking in `src/proxy.ts` and `jwt()` callback.
+   - Cookie-authenticated mutating routes (`POST`, `PUT`, `PATCH`, `DELETE`) MUST enforce `validateCSRFRequest(req)` (`src/lib/csrf.ts`), and client code MUST attach `csrfHeaders()` (`src/lib/csrf-client.ts`).
+   - Parse JSON payloads via `readJsonRecord(req)` (`src/lib/api-validation.ts`) or strict `.strict()` Zod schemas.
+4. **Use PostgreSQL-Backed Atomic Rate Limiting:** Never use in-memory `Map` rate limiters. Use `consumeSecurityAttempt` / `userRateLimitResponse` (`src/lib/security-rate-limit.ts`) with presets from `RATE_LIMITS` (`src/lib/rate-limits.ts`).
+5. **Prevent Interactive Prisma Transaction Timeouts (`P2028`) & $N+1$ Queries:**
+   - Never run sequential per-row `await tx.*.update()` loops inside `prisma.$transaction(...)`. Batch updates with `updateMany` or `UPDATE ... FROM UNNEST(...)` (see `recalculateAccountRunningBalances` in `src/lib/wealth-balance.ts` and account merge in `src/app/api/wealth/accounts/[id]/merge/route.ts`).
+   - Push authorization filters into Prisma `where` clauses instead of filtering large result sets in JS when avoidable.
+6. **Respect Crypto & Client/Server Boundaries:**
+   - Never import `node:crypto` modules into client bundles (e.g. server recovery answer checks live in `src/lib/key-recovery-verify.ts`, separated from client-safe `src/lib/key-recovery.ts`).
+   - Never log OAuth refresh/access tokens, master passwords, recovery keys/answers, unencrypted vault secrets, PINs, or full inbound email bodies.
+   - Store third-party tokens and reusable secrets encrypted with domain-separated `AES-256-GCM` keys (Google Drive, Gmail, Outlook, Zerodha/Upstox, Web Push, PDF Password Settings, Wealth Account PINs).
+7. **Schema Changes Require Ordered Migrations:** Modify `prisma/schema.prisma`, create an ordered migration under `prisma/migrations/`, and update `.agents/DATA_MODEL.md`.
+8. **Enforce Strict Resource Bounds & Exact Uint8Array Slices:**
+   - Respect `MAX_UPLOAD_SIZE` (default 50 MB), takeout ZIP ceilings (50 files max, 50 MB/file, 200 MB cumulative original bytes), and `MAX_PBKDF2_ITERATIONS` (`2_000_000`).
+   - Slice pooled Node `Buffer`s cleanly before passing to `pdf-lib` (`toExactUint8Array` in `src/lib/scanner/pdf-stitcher.ts`).
+9. **Separate Financial Accounts vs. Estimated Physical Assets:** Keep `isPhysicalAssetType()` (`REAL_ESTATE`, `GOLD`, `SILVER`, `JEWELLERY`, `VEHICLE`, `COLLECTIBLE`) out of exact financial net worth/account totals (`calculateWealthSummary` in `src/lib/wealth.ts`) and keep active accounts separated above a collapsed non-active accordion (`AccountList.tsx`).
+10. **Preserve UI Discipline & Shell Standards:**
+    - Use primitives from `src/components/ui/`, native `<dialog>` in `Modal.tsx` with `closedby="any"`, focus-trapped `Blade.tsx`, semantic CSS variables from `src/app/globals.css`, and at most one primary solid CTA per visual section.
+    - Every route under `src/app/(app)/` must have breadcrumb mapping in `src/components/shell/PageHeader.tsx` and a sibling `loading.tsx` skeleton.
 
 ---
 
-## Repository Map
+## Annotated Repository Map
 
 ```text
-src/
-  app/
-    (app)/             Authenticated App Router routes + route-level loading.tsx skeletons
-    auth/              Sign-in, sign-out, verify-request, and master-password reset pages
-    share/[token]/     Public shared document viewer
-    offline/           PWA offline fallback page
-    api/               REST API handlers, webhooks, cron triggers, and admin endpoints
-    globals.css        Tailwind v4 @theme tokens, Obsidian Dark / Alabaster Light variables, 3D animations
-    layout.tsx         Root font setup, dark-first inline theme script, providers, SiteFooter, <Analytics />
-    page.tsx           Public landing page integrating <Vault3DShowcase />
-  proxy.ts             Next.js request middleware: auth sessionVersion checks, public paths, CSRF cookie issuance
-  components/
-    app-lock/          Cross-device PIN lock overlay & context (AppLockProvider, AppLockScreen)
-    auth/              AuthShell, SignInButton(s)
-    chat/              AI Chat interface (ChatClient)
-    dashboard/         DashboardOverviewClient (responsive 3-column bento overview)
-    documents/         CameraScanModal, DocumentDetailClient, DocumentPropertiesModal, DocumentQA, ShareModal, UploadModal
-    family/            FamilyClient, FamilyCredentialsClient, FamilyModulePicker, FamilyAcceptClient
-    folders/           FoldersClient, FolderDetailClient, CreateFolderModal, FolderPropertiesModal
-    icons/             VaultLogo
-    landing/           Vault3DShowcase (4-scene interactive CSS 3D product animation)
-    notes/             NotesClient, NoteEditor (TipTap), NoteMarkdown
-    notifications/     NotificationsClient, PushNotificationSetup
-    passwords/         PasswordsClient, PasswordCard, AuthenticatorCard, PasswordForm, QRScannerModal, RecoverySetupModal
-    providers/         ThemeProvider (dark default), SessionProvider, FeedbackProvider
-    reminders/         RemindersClient, ReminderCalendarClient
-    search/            SearchClient
-    settings/          SettingsClient, MasterPasswordManager, PdfPasswordSettings
-    shared/            SharedClient (documents shared with user)
-    shell/             AppShell, Sidebar, Navbar, MobileNav, PageHeader, CommandPalette, NotificationsBell, AppFooter, SiteFooter
-    ui/                Badge, Blade, Breadcrumbs, Button, Card, CommandBar, DocumentViewer, Dropdown, FolderTreeSelect, Modal (<dialog>), Skeleton, StatCard, Tabs, etc.
-    wealth/            AccountCard, AccountList, AccountFormModal, BrokerIntegrationBlade, BrokerIntegrationPanel, TransactionList, TransactionFormModal, MergeAccountModal, BulkDeleteAccountModal, WealthBreakdownChart, WealthSummaryCard
-  lib/                 Authz, broker/, envelope-crypto, family-crypto, key-wrap, key-recovery, totp, pdf-passwords, statement-parser, ai/, gmail/, outlook/, google-drive/, scanner/, storage/, sync/
-  types/               Shared TypeScript domain and DTO definitions
-  workers/             Standalone background runners (ai-worker.ts, email-worker.ts)
 prisma/
-  schema.prisma        PostgreSQL schema (41 models, 20 enums)
-  migrations/          Ordered SQL migrations
+  schema.prisma                 # 41 Prisma models, 20 enums (PostgreSQL)
+  migrations/                   # 7 ordered SQL migrations (20261121 -> 20261201)
+
 public/
-  manifest.json        PWA web app manifest
-  sw.js                Service worker
-.github/workflows/     CI, CodeQL, Playwright E2E, ai-worker-cron, broker-sync-cron, email-sync-cron
+  manifest.json                 # PWA manifest (dark #0b0e14 theme, standalone mode)
+  sw.js                         # Service worker (offline fallback, static SWR cache, Web Push listener)
+  favicon.svg, vaulty-icon.svg, vaulty-logo.svg
+
+scripts/
+  download-emails.ts            # Local email download utility (`yarn emails:download`)
+  identify-bank-senders.ts      # Sender identification utility (`yarn emails:identify-senders`)
+  process-emails-local.ts       # Local batch email processor (`yarn emails:process`)
+  reset-emails-and-wealth.ts    # Dev reset script for email/wealth sync (`yarn emails:reset`)
+  reset-stale-ai.mjs            # Stale AI job cleanup helper
+
+src/
+  env.ts                        # Zod env validator (`validateEnv`)
+  auth.ts                       # Auth.js v5 (Google OAuth + Resend magic link, resilientAdapter, JWT sessionVersion check)
+  proxy.ts                      # Next.js 16 request gate: auth checks, sessionVersion check, CSRF cookie issuance
+  hooks/
+    useGoogleDriveStatus.ts     # Client Drive status hook
+  types/
+    index.ts, credentials.ts, family.ts, notes.ts, next-auth.d.ts
+  workers/
+    ai-worker.ts                # Standalone continuous Gemini document worker daemon (`yarn ai:worker`)
+    email-worker.ts             # Standalone continuous Gmail/Outlook polling daemon (`yarn worker:email`)
+  app/
+    globals.css                 # Tailwind v4 @theme tokens, Obsidian Dark / Alabaster Light variables, dialog & 3D keyframes
+    layout.tsx                  # Root fonts (Plus Jakarta Sans, Newsreader, JetBrains Mono), dark-first theme init, Analytics
+    page.tsx                    # Public landing page with interactive 3D showcase and capability showcase
+    offline/page.tsx            # PWA offline fallback route
+    share/[token]/page.tsx      # Public shared document viewer (optional password + expiry + maxViews)
+    auth/                       # Sign-in, Sign-out, Verify Request, Vault Master Password Reset
+    contexts/UploadContext.tsx  # Shared modal/folder state for UploadModal & CameraScanModal
+    (app)/                      # Authenticated workspace routes + loading.tsx skeletons + error boundaries
+    api/                        # 106 REST API, cron, webhook, OAuth callback, and admin route handlers
+  components/
+    app-lock/                   # AppLockProvider (PIN + WebAuthn Passkey wrapping) & full-screen AppLockScreen
+    auth/                       # AuthShell, SignInButton(s)
+    chat/                       # ChatClient (session sidebar, grounded Q&A, citation badges)
+    dashboard/                  # DashboardOverviewClient (3-column bento overview)
+    documents/                  # UploadModal, CameraScanModal, DocumentsClient, DocumentDetailClient, DocumentQA, ShareModal, Properties
+    family/                     # FamilyClient, FamilyCredentialsClient, FamilyAcceptClient, FamilyModulePicker/Badges, ErrorBoundary
+    folders/                    # FoldersClient, FolderDetailClient, CreateFolderModal, FolderPropertiesModal
+    icons/                      # VaultLogo
+    landing/                    # Vault3DShowcase (4-scene animated CSS 3D product tour)
+    notes/                      # NotesClient, NoteEditor (TipTap rich/markdown/preview), NoteMarkdown
+    notifications/              # NotificationsClient, PushNotificationSetup
+    passwords/                  # PasswordsClient, PasswordCard, AuthenticatorCard, PasswordForm, QRScannerModal, Recovery/Vault Setup
+    providers/                  # ThemeProvider (defaultTheme="dark"), SessionProvider, FeedbackProvider (toast & confirm)
+    reminders/                  # RemindersClient, ReminderCalendarClient
+    search/                     # SearchClient
+    settings/                   # SettingsClient, MasterPasswordManager, PdfPasswordSettings
+    shared/                     # SharedClient (folders/documents shared with user)
+    shell/                      # AppShell, Navbar, Sidebar, MobileNav, PageHeader, CommandPalette, NotificationsBell, Footers
+    ui/                         # 24 reusable primitives (Modal, Blade, Button, Card, CommandBar, DocumentViewer, Skeleton, etc.)
+    wealth/                     # AccountList/Card, AccountFormModal, AssetFormModal, BrokerIntegrationBlade/Panel, Merge/BulkDelete/Tx/Charts
+  lib/
+    ai/                         # Gemini job queue, claim/heartbeat worker, processor, retry, recovery, error codes
+    broker/                     # Zerodha & Upstox clients, AES-256-GCM credential crypto, FY trade chunking, sync engine, CSV import
+    gmail/ & outlook/           # Gmail & Outlook OAuth + transaction classification, deduping, account matching
+    google-drive/               # Google Drive OAuth, encrypted refresh tokens, storage factory
+    scanner/                    # 4-corner Heckbert projective transform (`perspective.ts`), `pdf-stitcher.ts`
+    storage/                    # `StorageProvider` interface & `GoogleDriveStorageProvider`
+    sync/                       # Unified `email-sync-engine.ts`, Resend inbound service & Svix verifier, multi-module AI classifier
+    authz.ts, vault-access.ts, family-access.ts, family-service.ts, family-crypto.ts, family-rate-limit.ts
+    envelope-crypto.ts, key-wrap.ts, key-recovery.ts, key-recovery-verify.ts, server-crypto.ts, share-crypto.ts, web-crypto.ts
+    csrf.ts, csrf-client.ts, oauth-state.ts, security-rate-limit.ts, rate-limits.ts, admin-auth.ts, session-validation.ts
+    wealth.ts, wealth-balance.ts, statement-parser.ts, email-statement-attachments.ts, pdf-passwords.ts
+    totp.ts, note-markdown.ts, notifications.ts, email.ts, web-push.ts, reminders.ts, reminder-worker.ts, gemini.ts
+
+e2e/ & *.test.ts                # Playwright E2E specs + 43 Vitest test suites (309 unit tests)
 ```
 
 ---
 
 ## Safe Change Workflow
 
-1. Inspect affected App Router pages, client components, API handlers, `src/lib/` services, Prisma models, and tests.
-2. Follow established patterns for auth, CSRF (`src/lib/csrf-client.ts` on client mutations), validation, and rate limiting.
-3. Wrap multi-table updates in `prisma.$transaction`.
-4. Ensure any new route under `src/app/(app)/` has breadcrumb configuration in `src/components/shell/PageHeader.tsx` and a matching `loading.tsx` skeleton.
-5. Update relevant `.agents/*.md` documentation and `README.md`.
-6. Run verification: `yarn type-check`, `yarn lint`, `yarn test`, and build check.
+1. **Read Target Slices First:** Inspect the page, client component, API route, `src/lib/*` service, and `prisma/schema.prisma` model before making changes.
+2. **Wire Security & Validation:** On any cookie-authenticated API mutation, enforce `getCurrentUser()`, `userRateLimitResponse()`, `validateCSRFRequest()`, ownership/family access checks, and `readJsonRecord()` / Zod validation; pass `csrfHeaders()` from the client.
+3. **Keep Transactions Fast & Batch Writes:** Avoid sequential database awaits inside `prisma.$transaction`; use batch updates or `UNNEST` queries.
+4. **Update Sibling Route Files:** If adding a route under `src/app/(app)/`, register its breadcrumbs in `src/components/shell/PageHeader.tsx`, add it to `QUICK_NAV` in `CommandPalette.tsx` if appropriate, and create a matching `loading.tsx`.
+5. **Sync Documentation:** Keep `.agents/*.md` and `README.md` accurate after code changes.
+6. **Verify Before Finishing:**
+   ```bash
+   yarn type-check
+   yarn lint
+   yarn test
+   yarn build
+   ```
+   _(Note on Windows: if a running dev/start server locks `node_modules/.prisma/client/query_engine-windows.dll.node` causing `prisma generate` to fail with `EPERM`, run `yarn cross-env NODE_OPTIONS=--max-old-space-size=4096 next build` after verifying `yarn db:generate` isn't needed for a schema change.)_

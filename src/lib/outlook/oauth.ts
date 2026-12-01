@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { getAppBaseUrl } from "@/lib/url";
 import { createOAuthState, verifyOAuthState } from "@/lib/oauth-state";
+import { htmlToPlainText } from "@/lib/utils";
 import {
   OUTLOOK_GRAPH_BASE as GRAPH_BASE,
   OUTLOOK_TOKEN_SCOPES as TOKEN_SCOPES,
@@ -208,17 +209,7 @@ export async function getOutlookMessages(
 export function normalizeOutlookBody(message: OutlookMessage): string {
   const content = message.body?.content || message.bodyPreview || "";
   if (message.body?.contentType?.toLowerCase() !== "html") return content.slice(0, 8_000);
-  return content
-    .replace(/<\s*(script|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, " ")
-    .replace(/<\s*br\s*\/?\s*>/gi, "\n")
-    .replace(/<\/\s*(p|div|li|tr|h[1-6])\s*>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
+  return htmlToPlainText(content, { preserveLineBreaks: true })
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 8_000);
