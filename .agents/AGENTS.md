@@ -63,7 +63,7 @@ Vaulty is a private **personal and family information space** combining:
 8. **Enforce Strict Resource Bounds & Exact Uint8Array Slices:**
    - Respect `MAX_UPLOAD_SIZE` (default 50 MB), takeout ZIP ceilings (50 files max, 50 MB/file, 200 MB cumulative original bytes), and `MAX_PBKDF2_ITERATIONS` (`2_000_000`).
    - Slice pooled Node `Buffer`s cleanly before passing to `pdf-lib` (`toExactUint8Array` in `src/lib/scanner/pdf-stitcher.ts`).
-9. **Separate Financial Accounts vs. Estimated Physical Assets:** Keep `isPhysicalAssetType()` (`REAL_ESTATE`, `GOLD`, `SILVER`, `JEWELLERY`, `VEHICLE`, `COLLECTIBLE`) out of exact financial net worth/account totals (`calculateWealthSummary` in `src/lib/wealth.ts`) and keep active accounts separated above a collapsed non-active accordion (`AccountList.tsx`).
+9. **Separate Financial Accounts vs. Estimated Physical Assets:** Keep `isPhysicalAssetType()` (`REAL_ESTATE`, `GOLD`, `SILVER`, `JEWELLERY`, `VEHICLE`, `COLLECTIBLE`) out of exact financial net worth/account totals (`calculateWealthSummary` in `src/lib/wealth.ts`) and keep active accounts separated above a collapsed non-active accordion (`AccountList.tsx`); the `/wealth` dashboard snapshots show ACTIVE accounts only.
 10. **Preserve UI Discipline & Shell Standards:**
     - Use primitives from `src/components/ui/`, native `<dialog>` in `Modal.tsx` with `closedby="any"`, focus-trapped `Blade.tsx`, semantic CSS variables from `src/app/globals.css`, and at most one primary solid CTA per visual section.
     - Every route under `src/app/(app)/` must have breadcrumb mapping in `src/components/shell/PageHeader.tsx` and a sibling `loading.tsx` skeleton.
@@ -119,7 +119,7 @@ src/
     family/                     # FamilyClient, FamilyCredentialsClient, FamilyAcceptClient, FamilyModulePicker/Badges, ErrorBoundary
     folders/                    # FoldersClient, FolderDetailClient, CreateFolderModal, FolderPropertiesModal
     icons/                      # VaultLogo
-    landing/                    # Vault3DShowcase (4-scene animated CSS 3D product tour)
+    landing/                    # ScrollStage (5-module 3D tour, mounted); FullScreenVaultCanvas & Vault3DCanvas/Showcase (dormant/unused)
     notes/                      # NotesClient, NoteEditor (TipTap rich/markdown/preview), NoteMarkdown
     notifications/              # NotificationsClient, PushNotificationSetup
     passwords/                  # PasswordsClient, PasswordCard, AuthenticatorCard, PasswordForm, QRScannerModal, Recovery/Vault Setup

@@ -19,6 +19,7 @@ import {
   Camera,
   ShieldCheck,
   StickyNote,
+  Gem,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ThemeToggle } from "./ThemeToggle";
@@ -196,7 +197,7 @@ export function Navbar({
                       className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0"
                     />
                     <div className="flex flex-col text-left">
-                      <span className="font-medium text-text-primary">Set up authenticator</span>
+                      <span className="font-medium text-text-primary">Add authentication</span>
                       <span className="text-xs text-text-muted">2FA codes and QR scan</span>
                     </div>
                   </DropdownItem>
@@ -213,7 +214,17 @@ export function Navbar({
                     />
                     <div className="flex flex-col text-left">
                       <span className="font-medium text-text-primary">Add wealth account</span>
-                      <span className="text-xs text-text-muted">Bank, card, or asset</span>
+                      <span className="text-xs text-text-muted">Bank, card, or investment</span>
+                    </div>
+                  </DropdownItem>
+                  <DropdownItem href="/wealth/accounts?action=new&kind=asset">
+                    <Gem
+                      strokeWidth={1.5}
+                      className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0"
+                    />
+                    <div className="flex flex-col text-left">
+                      <span className="font-medium text-text-primary">Add asset</span>
+                      <span className="text-xs text-text-muted">Gold, property, or valuables</span>
                     </div>
                   </DropdownItem>
                   <DropdownItem href="/notes?action=new">

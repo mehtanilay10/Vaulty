@@ -1182,9 +1182,100 @@
   background-size: 48px 48px;
 }
 
+/* Physics-based easing for scroll choreography, single calm ease-out for UI controls */
+:root {
+  --ease-spring-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-vault-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Top scroll progress bar (native Scroll-Driven Animation + JS fallback support) */
+.vaulty-scroll-progress {
+  transform-origin: 0 50%;
+  transform: scaleX(var(--scroll-progress, 0));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+    @keyframes vaulty-page-progress {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    .vaulty-scroll-progress {
+      animation: vaulty-page-progress auto linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0% 100%;
+    }
+  }
+}
+
+/* Scroll-driven 3D entry reveal for landing capability cards & dossier panels */
+.vaulty-scroll-card {
+  transition:
+    border-color 160ms var(--ease-spring-out),
+    background-color 160ms var(--ease-spring-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes vaulty-card-3d-enter {
+      from {
+        opacity: 0.4;
+        transform: perspective(1000px) rotateX(8deg) translateY(20px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: perspective(1000px) rotateX(0deg) translateY(0) scale(1);
+      }
+    }
+
+    .vaulty-scroll-card {
+      animation: vaulty-card-3d-enter auto linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 80%;
+    }
+
+    @keyframes vaulty-dossier-parallax {
+      from {
+        transform: perspective(1200px) rotateX(4deg) translateY(16px);
+      }
+      to {
+        transform: perspective(1200px) rotateX(0deg) translateY(0px);
+      }
+    }
+
+    .vaulty-scroll-dossier {
+      animation: vaulty-dossier-parallax auto linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 55%;
+    }
+
+    @keyframes vaulty-hero-exit {
+      from {
+        opacity: 1;
+        transform: perspective(1200px) translateY(0) scale(1);
+      }
+      to {
+        opacity: 0.25;
+        transform: perspective(1200px) translateY(-28px) scale(0.95);
+      }
+    }
+
+    .vaulty-hero-handoff {
+      animation: vaulty-hero-exit auto linear both;
+      animation-timeline: view(block);
+      animation-range: exit 15% exit 95%;
+    }
+  }
+}
+
 /* 3D Perspective Stage & Orbital Animations for Unified Showcase */
 .vaulty-3d-scene {
-  perspective: 1200px;
+  perspective: 1400px;
 }
 
 .vaulty-3d-stage {
@@ -1192,8 +1283,15 @@
   transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.vaulty-3d-tilt {
+  transform-style: preserve-3d;
+  transition:
+    transform 520ms var(--ease-spring-out),
+    box-shadow 420ms ease;
+}
+
 .vaulty-3d-tilt:hover {
-  transform: perspective(1200px) rotateX(1.5deg) rotateY(-2deg) translateZ(6px);
+  transform: perspective(1400px) rotateX(2deg) rotateY(-2.5deg) translateZ(10px);
 }
 
 .vaulty-orbit-plane {
@@ -1232,12 +1330,12 @@
 @keyframes vaulty-scan-sweep {
   0%,
   100% {
-    transform: translateY(-4%);
-    opacity: 0.4;
+    transform: translateY(4%);
+    opacity: 0.35;
   }
   50% {
-    transform: translateY(96%);
-    opacity: 1;
+    transform: translateY(180px);
+    opacity: 0.95;
   }
 }
 
@@ -1254,10 +1352,10 @@
 @keyframes vaulty-float-front {
   0%,
   100% {
-    transform: translateZ(78px) translateY(0px);
+    transform: translateZ(84px) translateY(0px);
   }
   50% {
-    transform: translateZ(92px) translateY(-4px);
+    transform: translateZ(98px) translateY(-4px);
   }
 }
 
@@ -1286,6 +1384,29 @@
 .vaulty-layer-mid,
 .vaulty-layer-front {
   transform-style: preserve-3d;
+  backface-visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vaulty-scan-line {
+    animation: vaulty-scan-sweep 3.8s ease-in-out infinite;
+  }
+  .vaulty-layer-mid-float {
+    animation: vaulty-float-card 5.6s ease-in-out infinite;
+  }
+  .vaulty-layer-front-float {
+    animation: vaulty-float-front 4.8s ease-in-out infinite;
+  }
+}
+
+.vaulty-motion-paused .vaulty-scan-line,
+.vaulty-motion-paused .vaulty-layer-mid-float,
+.vaulty-motion-paused .vaulty-layer-front-float,
+.vaulty-motion-paused .vaulty-ring-cw,
+.vaulty-motion-paused .vaulty-ring-ccw,
+.vaulty-motion-paused .vaulty-totp-progress,
+.vaulty-motion-paused .vaulty-scene-progress {
+  animation-play-state: paused !important;
 }
 
 .vaulty-totp-progress {
@@ -1310,9 +1431,16 @@
   .vaulty-scan-line,
   .vaulty-layer-mid,
   .vaulty-layer-front,
+  .vaulty-layer-mid-float,
+  .vaulty-layer-front-float,
   .vaulty-totp-progress,
-  .vaulty-scene-progress {
-    animation: none;
+  .vaulty-scene-progress,
+  .vaulty-scroll-card,
+  .vaulty-scroll-dossier,
+  .vaulty-hero-handoff,
+  .vaulty-scroll-progress {
+    animation: none !important;
+    transition: none !important;
   }
   .vaulty-3d-tilt:hover {
     transform: none;

@@ -24,14 +24,14 @@ Vaulty organizes personal and household life into **9 interconnected modules** b
 ### Top Navbar & Global Command Palette (`Navbar.tsx`, `CommandPalette.tsx`, `PageHeader.tsx`)
 
 - **`Ctrl + K` / `Cmd + K` Omnibox (`CommandPalette.tsx`):** Shows 10 quick pages with module-matched icons (when query is empty) and runs live debounced queries against `/api/search/omni` across Documents, Folders, Wealth accounts, Credentials, and Reminders.
-- **Upload Split Button (`UploadModal` + `CameraScanModal`):** Disabled gracefully with guidance until Google Drive is connected.
+- **Upload Split Button (`UploadModal` + `CameraScanModal`):** Disabled gracefully with guidance until Google Drive is connected. The chevron dropdown (`Navbar.tsx`) groups quick-create actions: _Documents_ (Upload document, Scan document), _Credentials_ (Add app login, Add bank login, Add authentication → `/credentials?tab=AUTH&action=new`), and _Wealth & planning_ (Add wealth account → `/wealth/accounts?action=new`, Add asset → `/wealth/accounts?action=new&kind=asset`, New note, New reminder).
 - **Breadcrumbs (`PageHeader.tsx`):** Every App Router route under `src/app/(app)/` maps to static or dynamic breadcrumbs and pairs with a matching `loading.tsx` skeleton.
 
 ---
 
 ## 2. Public & Authentication Surfaces
 
-- **Landing Page (`/` — `src/app/page.tsx`):** Editorial hero showcase, interactive 4-scene CSS 3D product animation (`Vault3DShowcase`: _Camera Scan & Document AI_, _Credentials, 2FA & App Lock_, _Wealth & Statement Parsing_, _Email Sync, Notes & Family_), 9 capability cards, security principles, interactive module preview switcher, and OAuth/email sign-in CTAs. Authenticated users are redirected automatically to `/dashboard`.
+- **Landing Page (`/` — `src/app/page.tsx`):** Editorial hero showcase with cursor-reactive 3D workspace preview, scroll-driven 5-chapter 3D scrollytelling tour (`ScrollStage`: _Documents_, _Wealth_, _Credentials_, _Reminders_, _Notes_), capability matrix matching the app modules, security dossier, interactive module preview switcher, and OAuth/email sign-in CTAs. The full-screen shield/orbiting-icons backdrop (`FullScreenVaultCanvas.tsx`) still exists in `src/components/landing/` but is currently unmounted from the page. Authenticated users are redirected automatically to `/dashboard`.
 - **Auth Flow (`/auth/signin`, `/auth/verify-request`, `/auth/signout`, `/auth/reset-password`):** Google OAuth (Drive + profile scopes), Resend email magic links, and token-validated vault master password reset.
 - **Public Share Viewer (`/share/[token]`):** Standalone viewer supporting optional share passwords, expiration dates, max view limits, and direct file streaming (`/api/share/[token]/file`).
 - **Offline Fallback (`/offline`):** Served by `sw.js` when network navigation fails.
@@ -62,6 +62,7 @@ Vaulty organizes personal and household life into **9 interconnected modules** b
 - **Active-First Listing & Non-Active Accordion (`AccountList.tsx`):**
   - `ACTIVE` accounts/assets always render in the visible top grid.
   - Non-active (`INACTIVE`, `CLOSED`, `FROZEN`) entries collapse inside an accessible accordion (`Show` / `Hide` with per-status breakdown counts) so deactivated cards or closed accounts stay out of sight until expanded.
+  - On the `/wealth` dashboard, the `Your accounts` and `Fixed & physical assets` snapshots render **ACTIVE entries only** (max 4 each) — inactive/frozen/closed accounts are never shown there; full management including non-active statuses lives on `/wealth/accounts`.
 - **Multi-Currency Precision:** Balances, summaries, and charts are strictly bucketed by ISO currency code (`INR`, `USD`, `EUR`, `GBP`, `AED`, `SGD`, `AUD`, `CAD`, `CHF`, `JPY`, `CNY`, `SAR`, `QAR`, `KWD`, `NZD`, `HKD`) and never mixed.
 - **Broker Portfolio Integrations (`/wealth/brokers` & `BrokerIntegrationBlade`):**
   - Two-tab blade (`Connect New` and `Connected`) + full management page.

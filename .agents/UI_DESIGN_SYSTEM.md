@@ -83,7 +83,8 @@ Always reuse these primitives instead of hand-rolling raw overlays, badges, or f
 
 ---
 
-## 5. Interactive 3D Landing Showcase (`src/components/landing/Vault3DShowcase.tsx`)
+## 5. Scroll-Driven 3D Landing Showcase (`src/components/landing/ScrollStage.tsx`)
 
-- Pure CSS 3D perspective stage showcasing Vaulty's 4 pillars in an auto-rotating / user-selectable tour (`scan`, `vault`, `wealth`, `automation`) without heavy WebGL runtime dependencies.
+- **Scroll-Driven 3D-to-2D Scrollytelling Stage (`ScrollStage.tsx`):** Desktop sticky 5-chapter orbital tour (`520vh` track) matching Vaulty's 5 core modules (`Documents`, `Wealth`, `Credentials`, `Reminders`, `Notes`) with authentic module UI windows, Z-axis layer stagger, a native CSS `scroll()` progress bar, `view()` hero depth handoff and 3D card entry animations, and an explicit Pause/Resume motion control (`prefers-reduced-motion` safe).
+- **Dormant Backdrop (`FullScreenVaultCanvas.tsx`):** Full-viewport canvas shield + orbiting app-icon renderer still exists but is currently **not mounted** on `/` (removed from `page.tsx`); re-mount it there if the backdrop is wanted again.
 - `SiteFooter.tsx` handles standalone external pages (`/share/*`), while `AppFooter` renders inside authenticated routes and `src/app/page.tsx` renders the marketing footer.

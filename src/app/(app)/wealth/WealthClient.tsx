@@ -114,14 +114,13 @@ export function WealthClient({ summary, breakdown, accounts }: WealthClientProps
   const financialAccounts = accounts.filter((account) => !isPhysicalAssetType(account.type));
   const physicalAssets = accounts.filter((account) => isPhysicalAssetType(account.type));
 
-  const snapshotAccounts = [
-    ...financialAccounts.filter((account) => account.status === "ACTIVE").slice(0, 4),
-    ...financialAccounts.filter((account) => account.status !== "ACTIVE"),
-  ];
-  const snapshotPhysicalAssets = [
-    ...physicalAssets.filter((asset) => asset.status === "ACTIVE").slice(0, 4),
-    ...physicalAssets.filter((asset) => asset.status !== "ACTIVE"),
-  ];
+  const activeFinancialAccounts = financialAccounts.filter(
+    (account) => account.status === "ACTIVE",
+  );
+  const activePhysicalAssets = physicalAssets.filter((account) => account.status === "ACTIVE");
+
+  const snapshotAccounts = activeFinancialAccounts.slice(0, 4);
+  const snapshotPhysicalAssets = activePhysicalAssets.slice(0, 4);
 
   return (
     <div className="space-y-6">
@@ -230,7 +229,7 @@ export function WealthClient({ summary, breakdown, accounts }: WealthClientProps
           icon={<Wallet className="h-4 w-4" />}
           title="Your accounts"
           description="Liquid & investment accounts contributing to your exact net worth."
-          count={financialAccounts.length}
+          count={activeFinancialAccounts.length}
           action={
             <Link
               href="/wealth/accounts"
@@ -254,7 +253,7 @@ export function WealthClient({ summary, breakdown, accounts }: WealthClientProps
           icon={<Gem className="h-4 w-4" />}
           title="Fixed & physical assets"
           description="Estimated valuations for home, gold, silver, jewellery, and valuables — kept separate from account net worth."
-          count={physicalAssets.length}
+          count={activePhysicalAssets.length}
           action={
             <Link
               href="/wealth/accounts"
@@ -304,7 +303,6 @@ export function WealthClient({ summary, breakdown, accounts }: WealthClientProps
           emptyTitle="No fixed or physical assets yet"
           emptyDescription="Track home, gold, silver, jewellery, vehicles, or collectibles separately from financial accounts."
           addLabel="Add asset"
-          otherSectionLabel="Inactive & sold assets"
         />
       </section>
 

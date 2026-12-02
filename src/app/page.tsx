@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import {
@@ -10,150 +10,183 @@ import {
   BellRing,
   Check,
   Cloud,
+  Download,
   FileText,
   Lock,
   LockKeyhole,
   Mail,
+  MessageSquare,
+  Search,
   ShieldCheck,
-  ScanText,
+  StickyNote,
   Users,
   Wallet,
-  Bot,
-  Search,
-  Download,
-  KeyRound,
-  StickyNote,
-  Camera,
 } from "lucide-react";
 import { VaultLogo } from "@/components/icons/VaultLogo";
 import { SignInButton } from "@/components/auth/SignInButton";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
-import { Vault3DShowcase } from "@/components/landing/Vault3DShowcase";
+import { ScrollStage } from "@/components/landing/ScrollStage";
 import { cn } from "@/lib/utils";
 
-type PreviewTab = "overview" | "wealth" | "credentials" | "notes" | "ai";
+type PreviewTab = "dashboard" | "documents" | "wealth" | "credentials" | "reminders" | "notes";
 
 const capabilities = [
   {
     number: "01",
     icon: FileText,
-    title: "Documents, camera scan & Drive sync",
+    title: "Documents",
     description:
-      "Organize PDFs and scans in nested folders with 4-corner perspective cropping, multi-page PDF stitching, append-page support, tags, and bidirectional Google Drive storage.",
-    detail: "Nested folders · Perspective crop · Append pages · Share links",
-    accent: "text-brand",
+      "Organize PDFs and scans in nested folders with 4-corner perspective cropping, multi-page PDF stitching, append-page support, and bidirectional Google Drive sync.",
+    detail: "Nested folders · Camera scan · Append pages · Share links",
   },
   {
     number: "02",
     icon: Wallet,
-    title: "Wealth, brokers & multi-currency ledgers",
+    title: "Wealth",
     description:
-      "Track bank accounts, cards, mutual funds, stocks, and loans per currency with Zerodha and Upstox portfolio sync, CSV/XLSX/PDF statement imports, and account merging.",
-    detail: "Zerodha & Upstox sync · Multi-currency · Statement import",
-    accent: "text-emerald-600 dark:text-emerald-400",
+      "Track financial accounts separately from estimated physical assets per currency, with Zerodha and Upstox portfolio sync, statement imports, and account merging.",
+    detail: "Multi-currency · Zerodha and Upstox · Statement import",
   },
   {
     number: "03",
     icon: Lock,
-    title: "Credentials, 2FA & App Lock",
+    title: "Credentials",
     description:
-      "Store logins, banking PINs, and live 30s TOTP authenticator codes (with QR scan) secured by AES-256-GCM envelope encryption, App Lock PIN & Passkey, and offline recovery.",
-    detail: "Envelope encryption · TOTP authenticator · PIN & Passkey lock",
-    accent: "text-purple-600 dark:text-purple-400",
+      "Store app passwords, banking PINs, and live 30-second authenticator codes secured by client-side AES-256-GCM envelope encryption, App Lock, and offline recovery.",
+    detail: "App Pass · Bank Pass · Authenticator · PIN and Passkey lock",
   },
   {
     number: "04",
-    icon: StickyNote,
-    title: "Notes & Markdown checklists",
+    icon: BellRing,
+    title: "Reminders",
     description:
-      "Write in Rich Text, raw Markdown, or rendered GFM Preview with inline to-do checkboxes, clipboard screenshot paste, tables, pinning, and auto-save.",
-    detail: "Rich text · Raw Markdown · Checklists · Image paste",
-    accent: "text-teal-600 dark:text-teal-400",
+      "Track passport renewals, policy expiries, credit-card payment dues, and recurring schedules in List and Calendar views via inbox, email, or Web Push.",
+    detail: "List and calendar · Card dues · Web Push alerts",
   },
   {
     number: "05",
-    icon: BellRing,
-    title: "Reminders & calendar view",
+    icon: StickyNote,
+    title: "Notes",
     description:
-      "Stay ahead of passport renewals, policy expiries, credit-card payment dues, and recurring schedules in List and Calendar views via inbox, email, or Web Push.",
-    detail: "Monthly calendar · Card due alerts · Web Push",
-    accent: "text-amber-600 dark:text-amber-400",
+      "Write in Rich Text, raw Markdown, or rendered GFM Preview with inline task checklists, clipboard screenshot paste, tables, pinning, and auto-save.",
+    detail: "Rich text · Raw Markdown · Checklists · Image paste",
   },
   {
     number: "06",
-    icon: ScanText,
-    title: "Document understanding & grounded chat",
+    icon: MessageSquare,
+    title: "AI Chat",
     description:
-      "Generate structured Markdown summaries, plain-language interpretations, OCR text, and confidence-scored date extraction, plus conversational Q&A grounded in your files.",
-    detail: "Summaries & interpretation · Date review · Source citations",
-    accent: "text-cyan-600 dark:text-cyan-400",
+      "Generate structured summaries, plain-language interpretations, OCR text, and confidence-scored dates, plus multi-turn Q&A grounded in your files.",
+    detail: "OCR indexing · Date review · Grounded citations",
   },
   {
     number: "07",
     icon: Mail,
-    title: "Email sync & PDF unlocking",
+    title: "Email Sync",
     description:
-      "Discover transactions, invoices, and due dates from Gmail, Outlook, or your private forwarding address (@inbound.example.com) with local encrypted PDF statement decryption.",
-    detail: "Gmail & Outlook · Inbound forwarding · Local PDF rules",
-    accent: "text-indigo-600 dark:text-indigo-400",
+      "Discover transactions, invoices, and due dates from Gmail, Outlook, or your private forwarding address with local encrypted PDF statement decryption.",
+    detail: "Gmail and Outlook · Inbound forwarding · Local PDF rules",
   },
   {
     number: "08",
     icon: Users,
-    title: "Granular family sharing",
+    title: "Family",
     description:
       "Invite household members by email with server-enforced read-only permissions scoped per module across Documents, Wealth, Credentials, Reminders, and Notes.",
-    detail: "Per-module flags · Read-only enforcement · Instant revocation",
-    accent: "text-rose-600 dark:text-rose-400",
+    detail: "Per-module access · Read-only portal · Instant revocation",
   },
   {
     number: "09",
     icon: Search,
-    title: "Universal omnibox & ZIP takeout",
+    title: "Search & Takeout",
     description:
-      "Jump to any file, folder, ledger, login, or reminder with Ctrl + K, or download a complete client-streamed .zip archive of your files, ledgers, and metadata anytime.",
-    detail: "Ctrl + K omnibox · Full vault search · Offline .zip takeout",
-    accent: "text-text-primary",
+      "Jump to any record across all modules with Ctrl + K, or export a complete client-streamed .zip archive of your files, ledgers, and metadata anytime.",
+    detail: "Ctrl + K omnibox · Full vault search · Offline .zip export",
   },
 ];
 
 const principles = [
-  "Google OAuth & magic links",
-  "Zero-knowledge credentials & 2FA",
-  "Direct Google Drive + camera scan",
-  "Email auto-sync & ZIP takeout",
+  "Google OAuth and magic links",
+  "Client-side credential encryption",
+  "Direct Google Drive and camera scan",
+  "Email sync and full .zip export",
 ];
 
 const PREVIEW_TABS: { id: PreviewTab; label: string }[] = [
-  { id: "overview", label: "Overview" },
+  { id: "dashboard", label: "Dashboard" },
+  { id: "documents", label: "Documents" },
   { id: "wealth", label: "Wealth" },
-  { id: "credentials", label: "Credentials & 2FA" },
+  { id: "credentials", label: "Credentials" },
+  { id: "reminders", label: "Reminders" },
   { id: "notes", label: "Notes" },
-  { id: "ai", label: "Email Sync & AI" },
 ];
 
 export default function LandingPage() {
   const { data: session, status } = useSession();
-  const [previewTab, setPreviewTab] = useState<PreviewTab>("overview");
+  const [previewTab, setPreviewTab] = useState<PreviewTab>("dashboard");
+  const [heroTilt, setHeroTilt] = useState({ rx: 3, ry: -5 });
+  const [motionPaused, setMotionPaused] = useState(false);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
   const isLoggedIn = !!session?.user;
 
+  useEffect(() => {
+    if (
+      typeof CSS !== "undefined" &&
+      CSS.supports("animation-timeline", "scroll()") &&
+      CSS.supports("animation-range", "0% 100%")
+    ) {
+      return;
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const updateProgress = () => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
+      progressBarRef.current?.style.setProperty("--scroll-progress", ratio.toFixed(4));
+    };
+
+    updateProgress();
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    return () => window.removeEventListener("scroll", updateProgress);
+  }, []);
+
+  const handleHeroMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const xRatio = (e.clientX - rect.left) / rect.width - 0.5;
+    const yRatio = (e.clientY - rect.top) / rect.height - 0.5;
+    setHeroTilt({
+      rx: Math.round((3 - yRatio * 8) * 10) / 10,
+      ry: Math.round((-5 + xRatio * 10) * 10) / 10,
+    });
+  };
+
+  const resetHeroTilt = () => {
+    setHeroTilt({ rx: 3, ry: -5 });
+  };
+
   const cta = isLoggedIn ? (
-    <Link href="/dashboard" className="btn btn-primary h-11 px-5 text-[13.5px]">
-      Open your vault <ArrowUpRight className="h-4 w-4" />
+    <Link href="/dashboard" className="btn btn-primary h-11 px-5 text-sm">
+      Open your vault <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
     </Link>
   ) : (
     <SignInButton />
   );
 
   return (
-    <div className="min-h-screen bg-background text-text-primary">
+    <div className="relative min-h-screen bg-background text-text-primary">
+      {/* Native Scroll-Driven Progress Rail */}
+      <div
+        ref={progressBarRef}
+        aria-hidden="true"
+        className="vaulty-scroll-progress pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 bg-brand"
+      />
+
       <header className="command-bar sticky top-0 z-40">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link
-            href="/"
-            className="group flex shrink-0 items-center gap-2.5"
-            aria-label="Vaulty home"
-          >
+          <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Vaulty home">
             <VaultLogo size={28} className="shrink-0 text-brand" />
             <span className="text-base font-medium leading-none tracking-tight text-text-primary">
               Vaulty
@@ -168,7 +201,7 @@ export default function LandingPage() {
               Workspace
             </a>
             <a href="#ecosystem" className="transition-colors hover:text-text-primary">
-              Ecosystem
+              Modules
             </a>
             <a href="#features" className="transition-colors hover:text-text-primary">
               Capabilities
@@ -182,12 +215,12 @@ export default function LandingPage() {
             <ThemeToggle />
             {isLoggedIn ? (
               <Link href="/dashboard" className="btn btn-secondary h-9 px-3.5 text-xs font-medium">
-                Open vault <ArrowRight strokeWidth={1.5} className="h-3.5 w-3.5" />
+                Open vault <ArrowRight strokeWidth={1.5} className="h-4 w-4" />
               </Link>
             ) : status !== "loading" ? (
               <Link
                 href="/auth/signin"
-                className="text-sm font-medium text-text-secondary transition-colors hover:text-text-primary px-2 py-1"
+                className="px-2 py-1 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
               >
                 Sign in
               </Link>
@@ -196,77 +229,81 @@ export default function LandingPage() {
         </div>
       </header>
 
-      <main>
+      <main className="relative z-10">
         {/* Hero Section */}
-        <section className="relative overflow-hidden border-b border-border-subtle">
-          <div
-            className="atelier-grid-bg pointer-events-none absolute inset-0 opacity-40"
-            aria-hidden="true"
-          />
-          <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.05fr_0.95fr]">
+        <section className="border-b border-border-subtle">
+          <div className="vaulty-hero-handoff mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1fr_1fr]">
             <div className="max-w-xl">
-              <p className="mb-4 text-xs font-medium text-brand">
+              <p className="mb-4 text-xs font-medium text-text-muted">
                 Personal and family information space
               </p>
 
-              <h1 className="text-[2.5rem] font-medium leading-[1.05] tracking-[-0.03em] text-text-primary sm:text-[3.35rem] lg:text-[3.75rem]">
+              <h1 className="text-[2.5rem] font-medium leading-[1.06] tracking-[-0.03em] text-text-primary sm:text-[3.35rem] lg:text-[3.75rem]">
                 The important records in your life,{" "}
                 <span className="font-editorial font-normal text-brand">kept together</span>
               </h1>
 
               <p className="mt-5 max-w-lg text-[15px] leading-[1.7] text-text-secondary">
-                Documents, client-encrypted credentials, wealth ledgers, and deadline reminders,
-                kept in one workspace backed by your Google Drive.
+                Documents, Wealth, Credentials, Reminders, and Notes in one private workspace backed
+                by your Google Drive.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 {cta}
                 <a
-                  href="#features"
+                  href="#ecosystem"
                   className="inline-flex h-11 items-center gap-1.5 px-2 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
                 >
-                  Explore capabilities <ArrowDownRight strokeWidth={1.5} className="h-4 w-4" />
+                  Explore modules <ArrowDownRight strokeWidth={1.5} className="h-4 w-4" />
                 </a>
               </div>
 
               <div
-                className="mt-8 grid grid-cols-1 gap-y-2 gap-x-5 border-t border-border-subtle pt-5 sm:grid-cols-2"
+                className="mt-8 grid grid-cols-1 gap-x-6 gap-y-2 border-t border-border-subtle pt-5 sm:grid-cols-2"
                 aria-label="Product principles"
               >
                 {principles.map((principle) => (
                   <span
                     key={principle}
-                    className="inline-flex items-center gap-2 text-[12px] font-medium text-text-secondary"
+                    className="inline-flex items-center gap-2 text-xs font-medium text-text-secondary"
                   >
-                    <Check className="h-3.5 w-3.5 shrink-0 text-success" />
+                    <Check className="h-4 w-4 shrink-0 text-success" strokeWidth={1.5} />
                     {principle}
                   </span>
                 ))}
               </div>
             </div>
 
-            {/* Interactive Workspace Preview */}
-            <div id="your-space" className="vaulty-3d-scene relative">
-              <div className="vaulty-3d-stage vaulty-3d-tilt overflow-hidden rounded-xl border border-border bg-surface shadow-fluent-16">
+            {/* Interactive 3D Workspace Preview */}
+            <div
+              id="your-space"
+              className="vaulty-3d-scene relative scroll-mt-24"
+              onMouseMove={handleHeroMouseMove}
+              onMouseLeave={resetHeroTilt}
+            >
+              <div
+                className="vaulty-3d-stage overflow-hidden rounded-2xl border border-border bg-surface shadow-fluent-16"
+                style={{
+                  transform: `rotateX(${heroTilt.rx}deg) rotateY(${heroTilt.ry}deg)`,
+                }}
+              >
                 {/* Preview Top Bar */}
                 <div className="flex items-center justify-between border-b border-border-subtle bg-surface-muted/60 px-4 py-3">
                   <div className="flex items-center gap-2">
                     <VaultLogo size={20} className="text-brand" />
-                    <span className="text-xs font-semibold text-text-primary">
-                      Vaulty Workspace
-                    </span>
+                    <span className="text-xs font-medium text-text-primary">Vaulty Workspace</span>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 rounded border border-border-subtle bg-surface px-2 py-0.5 font-mono text-xs text-text-secondary">
-                    <LockKeyhole strokeWidth={1.5} className="h-3 w-3 text-success" />
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs text-text-secondary">
+                    <LockKeyhole strokeWidth={1.5} className="h-4 w-4 text-success" />
                     AES-256-GCM
                   </span>
                 </div>
 
-                {/* Interactive Switcher Tabs */}
+                {/* Module Tabs matching exact 5 app modules */}
                 <div
                   role="tablist"
                   aria-label="Workspace preview modules"
-                  className="flex items-center gap-1 overflow-x-auto border-b border-border-subtle bg-surface px-3 pt-2 scrollbar-hide"
+                  className="scrollbar-hide flex items-center gap-1 overflow-x-auto border-b border-border-subtle bg-surface px-3 pt-2"
                 >
                   {PREVIEW_TABS.map((tab) => {
                     const active = previewTab === tab.id;
@@ -278,9 +315,9 @@ export default function LandingPage() {
                         aria-selected={active}
                         onClick={() => setPreviewTab(tab.id)}
                         className={cn(
-                          "relative whitespace-nowrap px-3 py-2 text-[12px] font-semibold transition-colors",
+                          "relative whitespace-nowrap px-3 py-2 text-xs font-medium transition-colors",
                           active
-                            ? "text-text-primary after:absolute after:inset-x-1.5 after:bottom-0 after:h-[2px] after:bg-brand"
+                            ? "text-text-primary after:absolute after:inset-x-1.5 after:bottom-0 after:h-0.5 after:bg-brand"
                             : "text-text-muted hover:text-text-primary",
                         )}
                       >
@@ -292,25 +329,25 @@ export default function LandingPage() {
 
                 {/* Preview Body */}
                 <div className="p-4 sm:p-5">
-                  {previewTab === "overview" && (
+                  {previewTab === "dashboard" && (
                     <div className="space-y-3">
                       <div className="grid grid-cols-3 gap-3">
-                        <div className="rounded-lg border border-border-subtle bg-surface-muted/50 p-3">
-                          <p className="text-xs font-medium text-text-muted">Documents</p>
+                        <div className="rounded-xl border border-border-subtle bg-surface-muted/50 p-3">
+                          <p className="text-xs text-text-muted">Documents</p>
                           <p className="mt-1 font-mono text-lg font-medium tabular-nums text-text-primary">
                             148
                           </p>
                           <p className="text-xs text-brand">Drive synced</p>
                         </div>
-                        <div className="rounded-lg border border-border-subtle bg-surface-muted/50 p-3">
-                          <p className="text-xs font-medium text-text-muted">Vault keys</p>
+                        <div className="rounded-xl border border-border-subtle bg-surface-muted/50 p-3">
+                          <p className="text-xs text-text-muted">Credentials</p>
                           <p className="mt-1 font-mono text-lg font-medium tabular-nums text-text-primary">
                             64
                           </p>
                           <p className="text-xs text-text-secondary">Client encrypted</p>
                         </div>
-                        <div className="rounded-lg border border-border-subtle bg-surface-muted/50 p-3">
-                          <p className="text-xs font-medium text-text-muted">Reminders</p>
+                        <div className="rounded-xl border border-border-subtle bg-surface-muted/50 p-3">
+                          <p className="text-xs text-text-muted">Reminders</p>
                           <p className="mt-1 font-mono text-lg font-medium tabular-nums text-text-primary">
                             3
                           </p>
@@ -318,7 +355,7 @@ export default function LandingPage() {
                         </div>
                       </div>
 
-                      <div className="divide-y divide-border-subtle rounded-lg border border-border-subtle">
+                      <div className="divide-y divide-border-subtle rounded-xl border border-border-subtle">
                         <div className="flex items-center justify-between px-4 py-2.5">
                           <div className="flex items-center gap-2.5">
                             <FileText strokeWidth={1.5} className="h-4 w-4 text-text-secondary" />
@@ -326,10 +363,10 @@ export default function LandingPage() {
                               <p className="text-xs font-medium text-text-primary">
                                 Health Policy Renewal 2027.pdf
                               </p>
-                              <p className="text-xs text-text-muted">Insurance · Summary ready</p>
+                              <p className="text-xs text-text-muted">Documents · Summary ready</p>
                             </div>
                           </div>
-                          <span className="rounded bg-warning-subtle px-2 py-0.5 font-mono text-xs text-warning">
+                          <span className="font-mono text-xs tabular-nums text-warning">
                             14d left
                           </span>
                         </div>
@@ -340,7 +377,7 @@ export default function LandingPage() {
                               <p className="text-xs font-medium text-text-primary">
                                 Household Wealth Ledger
                               </p>
-                              <p className="text-xs text-text-muted">6 active accounts · Synced</p>
+                              <p className="text-xs text-text-muted">Wealth · 6 active accounts</p>
                             </div>
                           </div>
                           <span className="font-mono text-xs text-success">Active</span>
@@ -357,7 +394,46 @@ export default function LandingPage() {
                               </p>
                             </div>
                           </div>
-                          <span className="font-mono text-xs text-text-muted">2 members</span>
+                          <span className="font-mono text-xs tabular-nums text-text-muted">
+                            2 members
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {previewTab === "documents" && (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between rounded-xl border border-border-subtle bg-surface-muted/50 px-4 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <FileText strokeWidth={1.5} className="h-4 w-4 text-text-secondary" />
+                          <div>
+                            <p className="text-xs font-medium text-text-primary">
+                              Google Drive Documents
+                            </p>
+                            <p className="text-xs text-text-muted">
+                              4-corner camera scan and AI date extraction
+                            </p>
+                          </div>
+                        </div>
+                        <span className="font-mono text-xs text-success">Synced</span>
+                      </div>
+                      <div className="divide-y divide-border-subtle rounded-xl border border-border-subtle text-xs">
+                        <div className="flex items-center justify-between px-4 py-2.5">
+                          <span className="font-medium text-text-primary">
+                            Health_Policy_2027.pdf
+                          </span>
+                          <span className="font-mono text-success">Completed</span>
+                        </div>
+                        <div className="flex items-center justify-between px-4 py-2.5">
+                          <span className="font-medium text-text-primary">Form_16_AY26.pdf</span>
+                          <span className="font-mono text-text-muted">Tax folder</span>
+                        </div>
+                        <div className="flex items-center justify-between px-4 py-2.5">
+                          <span className="font-medium text-text-primary">
+                            Passport_Renewal.pdf
+                          </span>
+                          <span className="font-mono text-brand">Date detected</span>
                         </div>
                       </div>
                     </div>
@@ -365,12 +441,10 @@ export default function LandingPage() {
 
                   {previewTab === "wealth" && (
                     <div className="space-y-3">
-                      <div className="rounded-lg border border-border-subtle bg-surface-muted/50 p-4">
+                      <div className="rounded-xl border border-border-subtle bg-surface-muted/50 p-4">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-medium text-text-muted">
-                            Net position (INR)
-                          </span>
-                          <span className="font-mono text-xs text-success">
+                          <span className="text-xs text-text-muted">Net worth (INR)</span>
+                          <span className="font-mono text-xs tabular-nums text-success">
                             Assets 89% · Liabilities 11%
                           </span>
                         </div>
@@ -382,7 +456,7 @@ export default function LandingPage() {
                           <div className="w-[11%] bg-danger" />
                         </div>
                       </div>
-                      <div className="divide-y divide-border-subtle rounded-lg border border-border-subtle text-xs">
+                      <div className="divide-y divide-border-subtle rounded-xl border border-border-subtle text-xs">
                         <div className="flex items-center justify-between px-4 py-2.5">
                           <span className="font-medium text-text-primary">
                             HDFC Savings Account
@@ -411,12 +485,12 @@ export default function LandingPage() {
 
                   {previewTab === "credentials" && (
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-surface-muted/50 px-4 py-2.5">
+                      <div className="flex items-center justify-between rounded-xl border border-border-subtle bg-surface-muted/50 px-4 py-2.5">
                         <div className="flex items-center gap-2.5">
-                          <KeyRound strokeWidth={1.5} className="h-4 w-4 text-brand" />
+                          <Lock strokeWidth={1.5} className="h-4 w-4 text-text-secondary" />
                           <div>
                             <p className="text-xs font-medium text-text-primary">
-                              Zero-knowledge key unlocked
+                              Credentials vault unlocked
                             </p>
                             <p className="text-xs text-text-muted">
                               Decrypted only in local browser memory
@@ -425,26 +499,59 @@ export default function LandingPage() {
                         </div>
                         <span className="font-mono text-xs text-text-secondary">600k PBKDF2</span>
                       </div>
-                      <div className="divide-y divide-border-subtle rounded-lg border border-border-subtle text-xs">
+                      <div className="divide-y divide-border-subtle rounded-xl border border-border-subtle text-xs">
                         <div className="flex items-center justify-between px-4 py-2.5">
                           <div>
-                            <p className="font-medium text-text-primary">Primary Netbanking</p>
+                            <p className="font-medium text-text-primary">HDFC Netbanking</p>
                             <p className="font-mono text-xs text-text-muted">
-                              Cust ID ••••8821 · ATM + UPI PIN
+                              Cust ID ••••8821 · ATM and UPI PIN
                             </p>
                           </div>
-                          <span className="rounded border border-border-subtle bg-surface-muted px-2 py-0.5 font-mono text-xs text-text-secondary">
-                            Bank
-                          </span>
+                          <span className="font-mono text-xs text-text-secondary">Bank Pass</span>
                         </div>
                         <div className="flex items-center justify-between px-4 py-2.5">
                           <div>
-                            <p className="font-medium text-text-primary">2-Step Authenticator</p>
-                            <p className="font-mono text-xs font-medium tracking-widest text-brand">
+                            <p className="font-medium text-text-primary">GitHub Primary</p>
+                            <p className="font-mono text-xs font-medium tracking-widest tabular-nums text-brand">
                               482 910
                             </p>
                           </div>
-                          <span className="font-mono text-xs text-text-muted">22s</span>
+                          <span className="font-mono text-xs tabular-nums text-text-muted">
+                            22s
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {previewTab === "reminders" && (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between rounded-xl border border-border-subtle bg-surface-muted/50 px-4 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <BellRing strokeWidth={1.5} className="h-4 w-4 text-text-secondary" />
+                          <div>
+                            <p className="text-xs font-medium text-text-primary">
+                              Upcoming Reminders
+                            </p>
+                            <p className="text-xs text-text-muted">
+                              List and Calendar views with email and push alerts
+                            </p>
+                          </div>
+                        </div>
+                        <span className="font-mono text-xs tabular-nums text-warning">2 due</span>
+                      </div>
+                      <div className="divide-y divide-border-subtle rounded-xl border border-border-subtle text-xs">
+                        <div className="flex items-center justify-between px-4 py-2.5">
+                          <span className="font-medium text-text-primary">
+                            Sapphire Credit Card due
+                          </span>
+                          <span className="font-mono text-warning">Due tomorrow</span>
+                        </div>
+                        <div className="flex items-center justify-between px-4 py-2.5">
+                          <span className="font-medium text-text-primary">
+                            Health Policy renewal
+                          </span>
+                          <span className="font-mono text-text-muted">In 14 days</span>
                         </div>
                       </div>
                     </div>
@@ -452,136 +559,85 @@ export default function LandingPage() {
 
                   {previewTab === "notes" && (
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-surface-muted/50 px-3.5 py-2.5">
+                      <div className="flex items-center justify-between rounded-xl border border-border-subtle bg-surface-muted/50 px-4 py-2.5">
                         <div className="flex items-center gap-2">
-                          <StickyNote className="h-4 w-4 text-teal-600 dark:text-teal-400" />
-                          <span className="text-xs font-semibold text-text-primary">
-                            Annual Tax &amp; Renewal Checklist
+                          <StickyNote className="h-4 w-4 text-text-secondary" strokeWidth={1.5} />
+                          <span className="text-xs font-medium text-text-primary">
+                            Annual Tax Checklist
                           </span>
                         </div>
-                        <span className="font-mono text-[10px] text-text-muted">
+                        <span className="font-mono text-xs text-text-muted">
                           Rich · Markdown · Preview
                         </span>
                       </div>
-                      <div className="space-y-2 rounded-lg border border-border-subtle p-3.5 text-xs">
+                      <div className="space-y-2 rounded-xl border border-border-subtle p-4 text-xs">
                         <div className="flex items-center gap-2.5 text-text-muted line-through">
                           <span className="flex h-4 w-4 items-center justify-center rounded border border-success/40 bg-success-subtle text-success">
-                            <Check className="h-2.5 w-2.5" />
+                            <Check className="h-3 w-3" strokeWidth={1.5} />
                           </span>
-                          <span>Scan Form 16 &amp; append insurance receipt</span>
+                          <span>Upload Form 16 and append insurance receipt</span>
                         </div>
-                        <div className="flex items-center gap-2.5 text-text-primary font-medium">
-                          <span className="h-4 w-4 rounded border border-border-strong bg-surface" />
+                        <div className="flex items-center gap-2.5 font-medium text-text-primary">
+                          <span className="h-4 w-4 rounded border border-border bg-surface" />
                           <span>Verify health policy renewal date (14 Dec)</span>
                         </div>
-                        <div className="flex items-center gap-2.5 text-text-primary font-medium">
-                          <span className="h-4 w-4 rounded border border-border-strong bg-surface" />
+                        <div className="flex items-center gap-2.5 font-medium text-text-primary">
+                          <span className="h-4 w-4 rounded border border-border bg-surface" />
                           <span>Share emergency folder with spouse</span>
                         </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {previewTab === "ai" && (
-                    <div className="space-y-3">
-                      <div className="rounded-lg border border-border-subtle bg-surface-muted/50 p-3.5">
-                        <div className="flex items-center justify-between text-[11px] font-semibold text-brand">
-                          <span className="flex items-center gap-2">
-                            <Bot className="h-3.5 w-3.5" />
-                            Gemini Interpretation &amp; Chat
-                          </span>
-                          <span className="font-mono text-[10px] text-success">Date detected</span>
-                        </div>
-                        <p className="mt-1.5 text-xs leading-relaxed text-text-primary">
-                          Your family health policy (#HLT-9042) renews on{" "}
-                          <strong className="font-semibold">14 Dec 2026</strong> with a sum insured
-                          of ₹15,00,000 and zero co-pay clause.
-                        </p>
-                        <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1 rounded border border-border-subtle bg-surface px-2 py-0.5 text-[10px] font-medium text-text-secondary">
-                            <FileText className="h-3 w-3 text-brand" />
-                            Policy_2026_Schedule.pdf
-                          </span>
-                          <span className="inline-flex items-center gap-1 rounded border border-border-subtle bg-surface px-2 py-0.5 text-[10px] font-medium text-text-secondary">
-                            <Camera className="h-3 w-3 text-brand" />
-                            Multi-page Scan
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between rounded-lg border border-border-subtle px-3.5 py-2.5 text-[11px] text-text-muted">
-                        <span>
-                          Gmail, Outlook &amp; @inbound.example.com forwarding + PDF unlock
-                        </span>
-                        <span className="font-mono text-[10px] font-semibold text-brand">
-                          Email Sync
-                        </span>
                       </div>
                     </div>
                   )}
                 </div>
 
                 {/* Preview Bottom Bar */}
-                <div className="flex items-center justify-between border-t border-border-subtle bg-surface-muted/40 px-4 py-2.5 text-[11px] text-text-muted">
+                <div className="flex items-center justify-between border-t border-border-subtle bg-surface-muted/40 px-4 py-2.5 text-xs text-text-muted">
                   <span className="flex items-center gap-1.5">
-                    <Cloud className="h-3.5 w-3.5 text-brand" />
-                    Direct Google Drive Storage
+                    <Cloud className="h-4 w-4 text-brand" strokeWidth={1.5} />
+                    Direct Google Drive storage
                   </span>
-                  <span className="font-mono text-[10px]">One-click .zip takeout</span>
+                  <span className="font-mono text-xs">One-click .zip takeout</span>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Interactive 3D Functional App Showcase */}
-        <section id="ecosystem" className="border-b border-border-subtle bg-surface/35">
-          <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-            <div className="flex flex-col justify-between gap-4 pb-10 md:flex-row md:items-end">
-              <div>
-                <p className="section-eyebrow text-brand">Interactive architecture</p>
-                <h2 className="mt-2 text-[2rem] font-medium leading-[1.1] tracking-tight text-text-primary sm:text-[2.5rem]">
-                  Every module in motion,{" "}
-                  <span className="font-editorial font-normal text-brand">under one roof</span>
-                </h2>
-              </div>
-              <p className="max-w-md text-[14px] leading-relaxed text-text-secondary">
-                Inspect workflows across camera perspective scanning, TOTP authentication,
-                multi-currency statement parsing, and inbox automation.
-              </p>
-            </div>
+        {/* Scroll-Driven 3D 5-Module Product Tour */}
+        <ScrollStage
+          motionPaused={motionPaused}
+          onToggleMotion={() => setMotionPaused((p) => !p)}
+        />
 
-            <Vault3DShowcase />
-          </div>
-        </section>
-
-        {/* Feature Capabilities Matrix */}
-        <section id="features" className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 md:py-24">
+        {/* Capabilities Matrix */}
+        <section
+          id="features"
+          className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6 md:py-24"
+        >
           <div className="flex flex-col justify-between gap-4 border-b border-border-subtle pb-8 md:flex-row md:items-end">
             <div>
-              <p className="section-eyebrow text-brand">System capabilities</p>
+              <p className="text-xs font-medium text-text-muted">Capabilities</p>
               <h2 className="mt-2 text-[2rem] font-medium leading-[1.1] tracking-tight text-text-primary sm:text-[2.5rem]">
-                Nine core modules.{" "}
-                <span className="font-editorial font-normal text-brand">
-                  Zero compromise on custody
-                </span>
+                Five core modules.{" "}
+                <span className="font-editorial font-normal text-brand">Four supporting tools</span>
               </h2>
             </div>
-            <p className="max-w-md text-[14px] leading-relaxed text-text-secondary">
-              Built for households and individuals who want structured organization without handing
-              over plaintext keys or vendor lock-in.
+            <p className="max-w-md text-sm leading-relaxed text-text-secondary">
+              Built for households and individuals who want structured records without handing over
+              plaintext secrets or vendor lock-in.
             </p>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border bg-border-subtle md:grid-cols-2 lg:grid-cols-3">
-            {capabilities.map(({ number, icon: Icon, title, description, detail, accent }) => (
+          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {capabilities.map(({ number, icon: Icon, title, description, detail }) => (
               <article
                 key={number}
-                className="flex flex-col justify-between bg-surface p-6 transition-colors hover:bg-surface-muted/35"
+                className="vaulty-scroll-card flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-6 hover:border-border hover:bg-surface-elevated"
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-medium text-text-muted">{number}</span>
-                    <Icon className={`h-4 w-4 ${accent}`} strokeWidth={1.5} />
+                    <span className="font-mono text-xs tabular-nums text-text-muted">{number}</span>
+                    <Icon className="h-4 w-4 text-text-secondary" strokeWidth={1.5} />
                   </div>
                   <h3 className="mt-5 text-[15px] font-medium tracking-tight text-text-primary">
                     {title}
@@ -599,15 +655,18 @@ export default function LandingPage() {
         </section>
 
         {/* Security & Privacy Dossier */}
-        <section id="privacy" className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6 md:pb-24">
-          <div className="grid grid-cols-1 gap-8 rounded-2xl border border-border bg-surface p-6 shadow-fluent-4 sm:p-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
+        <section
+          id="privacy"
+          className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 pb-16 sm:px-6 md:pb-24"
+        >
+          <div className="vaulty-scroll-dossier grid grid-cols-1 gap-8 rounded-2xl border border-border bg-surface p-6 sm:p-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
             <div>
-              <p className="section-eyebrow text-brand">Privacy is an architectural rule</p>
+              <p className="text-xs font-medium text-text-muted">Security architecture</p>
               <h2 className="mt-2 text-[1.9rem] font-medium leading-[1.12] tracking-tight text-text-primary sm:text-[2.4rem]">
                 Your records,{" "}
                 <span className="font-editorial font-normal text-brand">your sovereign data</span>
               </h2>
-              <p className="mt-3 max-w-xl text-[14px] leading-relaxed text-text-secondary">
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-text-secondary">
                 Vaulty pairs private Google Drive storage, server-enforced authorization checks,
                 client-side envelope encryption, and offline recovery. Plaintext passwords never
                 touch the database, and your complete archive exports anytime.
@@ -617,16 +676,16 @@ export default function LandingPage() {
                 {[
                   "Files stored directly in your personal Google Drive",
                   "Credentials encrypted locally with AES-256-GCM",
-                  "600,000-round PBKDF2 key derivation + App Lock",
-                  "64-char offline recovery key & security questions",
+                  "600,000-round PBKDF2 key derivation and App Lock",
+                  "64-char offline recovery key and security questions",
                   "Read-only family sharing with module isolation",
-                  "One-click full ZIP takeout with CSV ledgers",
+                  "One-click full .zip takeout with CSV ledgers",
                 ].map((item) => (
                   <div
                     key={item}
-                    className="flex items-start gap-2.5 rounded-lg border border-border-subtle bg-surface-muted/40 p-3 text-xs leading-snug text-text-primary"
+                    className="flex items-start gap-2.5 rounded-xl border border-border-subtle bg-surface-muted/40 p-3 text-xs leading-snug text-text-primary"
                   >
-                    <Check strokeWidth={1.5} className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />
+                    <Check strokeWidth={1.5} className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                     <span>{item}</span>
                   </div>
                 ))}
@@ -635,7 +694,7 @@ export default function LandingPage() {
 
             <div className="overflow-hidden rounded-xl border border-border bg-surface-elevated">
               <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3.5">
-                <span className="font-mono text-xs font-medium text-brand">
+                <span className="font-mono text-xs font-medium text-text-primary">
                   Security specification
                 </span>
                 <ShieldCheck strokeWidth={1.5} className="h-4 w-4 text-success" />
@@ -651,23 +710,25 @@ export default function LandingPage() {
                 </div>
                 <div className="flex items-center justify-between px-5 py-3">
                   <dt className="text-text-muted">Key derivation</dt>
-                  <dd className="font-mono font-medium text-text-primary">PBKDF2 · 600k</dd>
+                  <dd className="font-mono font-medium tabular-nums text-text-primary">
+                    PBKDF2 · 600,000
+                  </dd>
                 </div>
                 <div className="flex items-center justify-between px-5 py-3">
                   <dt className="text-text-muted">Device lock</dt>
-                  <dd className="font-mono font-medium text-text-primary">PIN &amp; Passkey</dd>
+                  <dd className="font-mono font-medium text-text-primary">PIN and Passkey</dd>
                 </div>
                 <div className="flex items-center justify-between px-5 py-3">
                   <dt className="text-text-muted">Full export</dt>
                   <dd className="flex items-center gap-1.5 font-mono font-medium text-text-primary">
-                    <Download strokeWidth={1.5} className="h-3.5 w-3.5 text-brand" />
+                    <Download strokeWidth={1.5} className="h-4 w-4 text-brand" />
                     Offline .zip
                   </dd>
                 </div>
               </dl>
               <div className="border-t border-border-subtle bg-surface-muted/40 px-5 py-3.5 text-xs leading-relaxed text-text-muted">
-                Document AI processing is strictly user-triggered and private to your authorized
-                vault scope.
+                Document AI processing is user-triggered and scoped strictly to your authorized
+                vault.
               </div>
             </div>
           </div>
@@ -677,7 +738,7 @@ export default function LandingPage() {
         <section className="border-t border-border-subtle bg-surface/60">
           <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-6 px-4 py-16 sm:px-6 md:flex-row md:items-center">
             <div>
-              <p className="section-eyebrow text-brand">Get started</p>
+              <p className="text-xs font-medium text-text-muted">Get started</p>
               <h2 className="mt-1.5 text-[1.9rem] font-medium tracking-tight text-text-primary sm:text-[2.4rem]">
                 Keep what matters safe,{" "}
                 <span className="font-editorial font-normal text-brand">organized, and yours</span>
@@ -693,89 +754,23 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-border-subtle bg-surface py-12 text-sm text-text-muted">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-            <div className="space-y-3">
-              <Link href="/" className="group flex items-center gap-2.5">
-                <VaultLogo size={24} className="text-brand shrink-0" />
-                <span className="text-[15px] font-semibold tracking-tight text-text-primary">
-                  Vaulty
-                </span>
-              </Link>
-              <p className="text-xs text-text-secondary leading-relaxed">
-                Private personal &amp; family space for documents, credentials, wealth records, and
-                deadline reminders.
-              </p>
-            </div>
-
-            <div>
-              <p className="section-eyebrow">Modules</p>
-              <ul className="mt-3 space-y-2 text-xs">
-                <li>
-                  <Link href="/documents" className="hover:text-text-primary transition-colors">
-                    Documents &amp; Drive
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/credentials" className="hover:text-text-primary transition-colors">
-                    Encrypted Credentials
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/wealth" className="hover:text-text-primary transition-colors">
-                    Wealth Accounts
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/email-sync" className="hover:text-text-primary transition-colors">
-                    Inbound Forwarding
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/notes" className="hover:text-text-primary transition-colors">
-                    Notes &amp; Checklists
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/reminders" className="hover:text-text-primary transition-colors">
-                    Smart Reminders
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/family" className="hover:text-text-primary transition-colors">
-                    Family Sharing
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <p className="section-eyebrow">Security Architecture</p>
-              <ul className="mt-3 space-y-2 text-xs text-text-secondary">
-                <li>Envelope Encryption (AES-256-GCM)</li>
-                <li>PBKDF2 Key Derivation (600,000 iterations)</li>
-                <li>Zero-Knowledge Offline Recovery</li>
-                <li>App Lock PIN &amp; Passkey</li>
-                <li>One-Click Account Takeout (.zip)</li>
-              </ul>
-            </div>
+      <footer className="relative z-10 border-t border-border-subtle bg-surface py-6 text-xs text-text-muted">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 sm:flex-row sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <VaultLogo size={20} className="shrink-0 text-brand" />
+            <p>© {new Date().getFullYear()} Vaulty. All rights reserved.</p>
           </div>
-
-          <div className="mt-8 border-t border-border-subtle pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-text-muted">
-            <p className="text-left">© {new Date().getFullYear()} Vaulty. All rights reserved.</p>
-            <p className="text-right">
-              Built by{" "}
-              <a
-                href="https://mnilay.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-text-primary underline decoration-border underline-offset-4 transition-colors hover:text-brand"
-              >
-                Nilay Mehta
-              </a>
-            </p>
-          </div>
+          <p>
+            Built by{" "}
+            <a
+              href="https://mnilay.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-text-primary underline decoration-border underline-offset-4 transition-colors hover:text-brand"
+            >
+              Nilay Mehta
+            </a>
+          </p>
         </div>
       </footer>
     </div>
