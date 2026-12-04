@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Badge } from "@/components/ui/Badge";
+import { LifeAdminChecklist } from "@/components/dashboard/LifeAdminChecklist";
 import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
 import { cn } from "@/lib/utils";
 import { formatCurrency, isLiabilityType } from "@/lib/wealth";
@@ -10,7 +11,6 @@ import type { User } from "@/types";
 import {
   BellRing,
   ArrowRight,
-  CheckCircle2,
   CalendarClock,
   ChevronRight,
   CreditCard,
@@ -99,6 +99,12 @@ export interface DashboardOverviewProps {
     reminders: WealthReminder[];
   };
   initialDriveConnected?: boolean;
+  readiness?: {
+    onboardingCompletedAt: string | null;
+    hasRecovery: boolean;
+    totalReminders: number;
+    familyCount: number;
+  };
 }
 
 function getUrgency(expiryDate: string | null) {
@@ -131,6 +137,7 @@ export function DashboardOverviewClient({
   credentials,
   wealth,
   initialDriveConnected = false,
+  readiness,
 }: DashboardOverviewProps) {
   const { isConnected: liveIsConnected } = useGoogleDriveStatus();
   const isConnected = liveIsConnected || initialDriveConnected;
@@ -183,41 +190,6 @@ export function DashboardOverviewClient({
     })),
   ].sort((a, b) => a.sortTime - b.sortTime);
 
-  const setupTasks = [
-    {
-      label: "Connect Google Drive",
-      done: isConnected,
-      href: "/settings",
-      detail: "Choose where documents are stored",
-    },
-    {
-      label: "Upload a document",
-      done: documents.total > 0,
-      href: "/documents",
-      detail: "Add a policy, report or certificate",
-    },
-    {
-      label: "Set up credentials",
-      done: credentials.hasVault,
-      href: "/credentials",
-      detail: "Create your encrypted password vault",
-    },
-    {
-      label: "Enable App Lock",
-      done: Boolean(credentials.hasAppLock),
-      href: "/settings",
-      detail: "Add a PIN or passkey for quick unlock",
-    },
-    {
-      label: "Add a wealth account",
-      done: wealth.summary.accountCount > 0,
-      href: "/wealth/accounts",
-      detail: "Start tracking your finances",
-    },
-  ];
-  const completedSetupCount = setupTasks.filter((t) => t.done).length;
-  const needsSetup = completedSetupCount < setupTasks.length;
-
   const nonUsdTotals = wealth.summary.currencyTotals.filter((total) => total.currency !== "USD");
   const singleCurrencyTotal = nonUsdTotals.length === 1 ? nonUsdTotals[0] : null;
   const primaryNetWorth = singleCurrencyTotal
@@ -249,65 +221,17 @@ export function DashboardOverviewClient({
     <>
       <PageHeader title="Overview" />
 
-      {needsSetup && (
-        <section className="card overflow-hidden p-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-surface-muted/40 px-5 py-3">
-            <div className="flex items-center gap-3">
-              <span className="font-mono text-xs font-semibold tabular-nums text-brand">
-                {completedSetupCount}/{setupTasks.length}
-              </span>
-              <div>
-                <h2 className="text-sm font-medium text-text-primary">
-                  Set up your personal vault
-                </h2>
-                <p className="text-xs text-text-muted">
-                  Complete these steps to finish configuring your workspace
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="h-1.5 w-28 overflow-hidden rounded-full bg-surface-muted">
-                <div
-                  className="h-full bg-brand transition-[width] duration-300"
-                  style={{ width: `${(completedSetupCount / setupTasks.length) * 100}%` }}
-                />
-              </div>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 gap-px bg-border-subtle sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            {setupTasks.map((task) => (
-              <Link
-                key={task.label}
-                href={task.href}
-                className="flex items-start gap-3 p-4 transition-colors hover:bg-surface-muted/45"
-              >
-                <span
-                  className={cn(
-                    "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
-                    task.done
-                      ? "border-success/30 bg-success-subtle text-success"
-                      : "border-border bg-surface-muted text-text-muted",
-                  )}
-                >
-                  {task.done ? (
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                  ) : (
-                    <span className="h-1.5 w-1.5 rounded-full bg-text-muted/60" />
-                  )}
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[13px] font-semibold text-text-primary">
-                    {task.label}
-                  </span>
-                  <span className="mt-0.5 block text-[11.5px] text-text-muted">
-                    {task.done ? "Completed" : task.detail}
-                  </span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      <LifeAdminChecklist
+        foldersCount={documents.folders}
+        documentsCount={documents.total}
+        hasVault={credentials.hasVault}
+        hasRecovery={readiness?.hasRecovery ?? false}
+        accountCount={wealth.summary.accountCount}
+        remindersCount={readiness?.totalReminders ?? customReminders.length}
+        familyCount={readiness?.familyCount ?? 0}
+        isDriveConnected={isConnected}
+        initialOnboardingCompletedAt={readiness?.onboardingCompletedAt ?? null}
+      />
 
       {/* Responsive Module Cards — Max 3 per row on desktop, 2 on tablet, 1 on mobile */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

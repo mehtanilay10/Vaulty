@@ -11,8 +11,8 @@ Browser / PWA Client (React 19.3.1, Web Crypto AES-256-GCM, WebAuthn, Camera Sca
    │  HTTPS + Auth.js JWT cookie + HMAC `csrf-token` cookie & `x-csrf-token` header
    ▼
 src/proxy.ts (Next.js 16 Middleware Gate)
-   ├─ Public routes: /, /auth/*, /share/*, /offline, /sw.js, /api/auth/*, /api/cron/*, /api/webhooks/*, /api/share/*, /api/passwords/recovery/{verify,rekey}, dev-only /api/dev-login
-   ├─ Validates sessionVersion against User.sessionVersion (cached 5m in JWT resolver)
+   ├─ Public routes: /, /demo, /auth/*, /share/*, /offline, /sw.js, /api/auth/*, /api/cron/*, /api/webhooks/*, /api/share/*, /api/passwords/recovery/{verify,rekey}, dev-only /api/dev-login
+   ├─ Validates sessionVersion against User.sessionVersion (cached 1s per instance in session-validation.ts)
    └─ Issues / refreshes HMAC-SHA256 `csrf-token` cookie (1h TTL)
    │
    ▼
@@ -31,13 +31,13 @@ Next.js App Router (src/app/(app)/* & src/app/api/*)
 
 1. **`src/proxy.ts`**:
    - Matcher excludes `_next/static`, `_next/image`, `_vercel`, and static asset extensions.
-   - Public routes bypass auth, except `sessionVersion` checks run on every authenticated request; invalidated sessions redirect to `/auth/signin?error=session_invalidated`.
+   - Public routes bypass auth, except `sessionVersion` checks run on every authenticated request; invalidated sessions return `401` JSON on `/api/*` and redirect to `/auth/signin?error=session_invalidated` on pages.
    - Signed-in visitors hitting `/` or `/auth/signin` redirect to `/dashboard`.
    - Every response receives a valid HMAC-SHA256 `csrf-token` cookie if missing or expired.
 2. **`src/auth.ts` (Auth.js v5 beta)**:
    - **Providers:** `GoogleProvider` (requests `openid profile email`, `drive.file`, and `drive.readonly` with `access_type: "offline"` + `prompt: "consent"`) and `ResendProvider` (magic-link emails via `RESEND_API_KEY`).
    - **`resilientAdapter`:** Wraps `@auth/prisma-adapter` and catches `P2025` race conditions during parallel verification token consumption.
-   - **JWT Strategy + Global Session Revocation:** Stores `id` and `sessionVersion` in JWT. `getUserSessionVersion` verifies against DB (with 5-minute in-memory TTL cache in `src/lib/session-validation.ts`). Calling `POST /api/user/sessions/revoke` increments `User.sessionVersion` to revoke all active JWTs everywhere.
+   - **JWT Strategy + Global Session Revocation:** Stores `id` and `sessionVersion` in JWT. `getUserSessionVersion` verifies against DB (with 1-second per-instance TTL cache in `src/lib/session-validation.ts`). Calling `POST /api/user/sessions/revoke` invokes `invalidateUserSessions()` to increment `User.sessionVersion` and clear the local cache immediately.
    - **Auto-Provisioning Hooks:** `events.createUser` initializes an empty `PasswordVault` (`isConfigured: false`). Signing in with Google automatically calls `setupGoogleDriveConnection()` when a `refresh_token` is supplied and no connection exists yet.
    - **Local Dev Bypass:** `GET /api/dev-login` mints a valid `authjs.session-token` JWT cookie _only_ when `NODE_ENV === "development"`.
 
@@ -138,4 +138,11 @@ Three ingestion channels converge into a unified multi-module AI classification 
 ## 9. PWA & Analytics
 
 - **Manifest & Service Worker (`public/manifest.json`, `public/sw.js`):** Standalone installable PWA; Network-First HTML navigation falling back to `/offline`; Stale-While-Revalidate caching for icons/fonts/manifest; bypasses `/api/*`, HMR, and cross-origin URLs.
+
+---
+
+## 10. Interactive Browser Sandbox (`/demo`)
+
+- **`DemoWorkspace` (`src/components/demo/DemoWorkspace.tsx`) & `DemoContext` (`src/components/demo/DemoContext.tsx`):** Public workspace rendering Vaulty's real `AppShell` (`Navbar`, `Sidebar`, `MobileNav`, `PageHeader`, `CommandPalette`) and module client components without authentication or backend writes.
+- **Scoped API Interception (`src/lib/demo-fetch.ts`) & Seed Store (`src/lib/demo-data.ts`):** Wraps `window.fetch` while `/demo` is mounted to serve in-memory CRUD responses (search omnibox, starter folder templates, reminders, notes, wealth accounts/analytics, chat Q&A, family sharing, and on-demand `pdf-lib` PDF synthesis for `/api/documents/[id]/file`), plus ephemeral Web Crypto AES-256-GCM encryption (`encryptDemoStoreCredentials`) so `PasswordCard` and `AuthenticatorCard` run real decryption flows locally.
 - **Analytics:** `<Analytics />` (`@vercel/analytics/next` v2.0.1) mounted in `src/app/layout.tsx`.

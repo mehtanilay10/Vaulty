@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Trash2, AlertTriangle, Check, ScanText, RefreshCw, X } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useDemo } from "@/components/demo/DemoContext";
 import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -42,6 +43,7 @@ export function DocumentPropertiesModal({
   onDocumentUpdated?: () => void;
 }) {
   const router = useRouter();
+  const demo = useDemo();
   const [docName, setDocName] = useState(document?.name || "");
   const [targetFolderId, setTargetFolderId] = useState(document?.folderId || "");
   const [expiryDate, setExpiryDate] = useState(
@@ -146,11 +148,19 @@ export function DocumentPropertiesModal({
 
       onClose();
       if (document.folderId) {
-        router.push(`/folders/${document.folderId}`);
+        if (demo.isDemo) {
+          demo.navigate(`/folders/${document.folderId}`);
+        } else {
+          router.push(`/folders/${document.folderId}`);
+        }
       } else {
-        router.push("/documents");
+        if (demo.isDemo) {
+          demo.navigate("/documents");
+        } else {
+          router.push("/documents");
+        }
       }
-      router.refresh();
+      if (!demo.isDemo) router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to delete document.";
       setError(message);

@@ -124,6 +124,7 @@ const PREVIEW_TABS: { id: PreviewTab; label: string }[] = [
 export default function LandingPage() {
   const { data: session, status } = useSession();
   const [previewTab, setPreviewTab] = useState<PreviewTab>("dashboard");
+  const [activeCapabilityIdx, setActiveCapabilityIdx] = useState(0);
   const [heroTilt, setHeroTilt] = useState({ rx: 3, ry: -5 });
   const [motionPaused, setMotionPaused] = useState(false);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
@@ -167,6 +168,14 @@ export default function LandingPage() {
     setHeroTilt({ rx: 3, ry: -5 });
   };
 
+  const activeCap = capabilities[activeCapabilityIdx] ?? capabilities[0];
+  const ActiveIcon = activeCap.icon;
+  const activeDetailItems = activeCap.detail
+    .split("·")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const isActiveCore = activeCapabilityIdx < 5;
+
   const cta = isLoggedIn ? (
     <Link href="/dashboard" className="btn btn-primary h-11 px-5 text-sm">
       Open your vault <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
@@ -209,9 +218,18 @@ export default function LandingPage() {
             <a href="#privacy" className="transition-colors hover:text-text-primary">
               Architecture
             </a>
+            <Link
+              href="/demo"
+              className="inline-flex items-center gap-1.5 text-brand transition-colors hover:text-brand-hover"
+            >
+              Live demo <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+            </Link>
           </nav>
 
           <div className="flex items-center gap-3">
+            <Link href="/demo" className="btn btn-secondary h-9 px-3 text-xs font-medium md:hidden">
+              Demo
+            </Link>
             <ThemeToggle />
             {isLoggedIn ? (
               <Link href="/dashboard" className="btn btn-secondary h-9 px-3.5 text-xs font-medium">
@@ -250,6 +268,9 @@ export default function LandingPage() {
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 {cta}
+                <Link href="/demo" className="btn btn-secondary h-11 px-4 text-sm font-medium">
+                  Try interactive demo
+                </Link>
                 <a
                   href="#ecosystem"
                   className="inline-flex h-11 items-center gap-1.5 px-2 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
@@ -609,7 +630,7 @@ export default function LandingPage() {
           onToggleMotion={() => setMotionPaused((p) => !p)}
         />
 
-        {/* Capabilities Matrix */}
+        {/* Interactive Capabilities Explorer */}
         <section
           id="features"
           className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6 md:py-24"
@@ -628,29 +649,128 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {capabilities.map(({ number, icon: Icon, title, description, detail }) => (
-              <article
-                key={number}
-                className="vaulty-scroll-card flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-6 hover:border-border hover:bg-surface-elevated"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs tabular-nums text-text-muted">{number}</span>
-                    <Icon className="h-4 w-4 text-text-secondary" strokeWidth={1.5} />
+          <div className="mt-8 grid grid-cols-1 overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-[320px_1fr]">
+            {/* Left Index Rail */}
+            <div
+              role="tablist"
+              aria-label="Vaulty capabilities"
+              className="divide-y divide-border-subtle border-b border-border-subtle bg-surface-muted/30 lg:border-b-0 lg:border-r"
+            >
+              {capabilities.map(({ number, icon: Icon, title }, index) => {
+                const selected = index === activeCapabilityIdx;
+                return (
+                  <button
+                    key={number}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    aria-controls="capability-showcase-panel"
+                    onClick={() => setActiveCapabilityIdx(index)}
+                    className={cn(
+                      "flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors",
+                      selected
+                        ? "bg-surface text-text-primary shadow-[inset_3px_0_0_var(--color-brand)]"
+                        : "text-text-secondary hover:bg-surface/60 hover:text-text-primary",
+                    )}
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={cn(
+                          "font-mono text-[11px] tabular-nums",
+                          selected ? "font-semibold text-brand" : "text-text-muted",
+                        )}
+                      >
+                        {number}
+                      </span>
+                      <Icon
+                        className={cn(
+                          "h-4 w-4 shrink-0",
+                          selected ? "text-brand" : "text-text-muted",
+                        )}
+                        strokeWidth={1.5}
+                      />
+                      <span className="truncate text-[13px] font-medium">{title}</span>
+                    </div>
+                    <span className="shrink-0 font-mono text-[10px] text-text-muted">
+                      {index < 5 ? "Core" : "Tool"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Right Detail Showcase */}
+            <div
+              id="capability-showcase-panel"
+              role="tabpanel"
+              className="flex flex-col justify-between p-6 sm:p-10"
+            >
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface-muted/60 px-3 py-1 font-mono text-[11px] text-text-secondary">
+                    <ActiveIcon className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />
+                    <span>
+                      {activeCap.number} · {isActiveCore ? "Core module" : "Supporting tool"}
+                    </span>
+                  </span>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveCapabilityIdx(
+                          (prev) => (prev - 1 + capabilities.length) % capabilities.length,
+                        )
+                      }
+                      aria-label="Previous capability"
+                      className="rounded-md border border-border-subtle px-2.5 py-1 text-xs text-text-secondary transition-colors hover:bg-surface-muted hover:text-text-primary"
+                    >
+                      Prev
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveCapabilityIdx((prev) => (prev + 1) % capabilities.length)
+                      }
+                      aria-label="Next capability"
+                      className="rounded-md border border-border-subtle px-2.5 py-1 text-xs text-text-secondary transition-colors hover:bg-surface-muted hover:text-text-primary"
+                    >
+                      Next
+                    </button>
                   </div>
-                  <h3 className="mt-5 text-[15px] font-medium tracking-tight text-text-primary">
-                    {title}
-                  </h3>
-                  <p className="mt-2 text-[13px] leading-relaxed text-text-secondary">
-                    {description}
-                  </p>
                 </div>
-                <p className="mt-5 border-t border-border-subtle pt-3 font-mono text-xs leading-relaxed text-text-muted">
-                  {detail}
+
+                <h3 className="mt-6 text-2xl font-medium tracking-tight text-text-primary sm:text-3xl">
+                  {activeCap.title}
+                </h3>
+
+                <p className="mt-3 max-w-xl text-sm leading-relaxed text-text-secondary sm:text-[15px]">
+                  {activeCap.description}
                 </p>
-              </article>
-            ))}
+
+                <ul className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {activeDetailItems.map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-center gap-2.5 rounded-lg border border-border-subtle bg-surface-muted/40 px-3.5 py-2.5 text-xs font-medium text-text-primary"
+                    >
+                      <Check className="h-3.5 w-3.5 shrink-0 text-success" strokeWidth={1.75} />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle pt-5">
+                <span className="font-mono text-xs text-text-muted">
+                  Included in every personal &amp; family vault
+                </span>
+                <Link href="/demo" className="btn btn-secondary h-9 px-3.5 text-xs font-medium">
+                  Try in live demo
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </Link>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -745,9 +865,14 @@ export default function LandingPage() {
               </h2>
             </div>
             <div className="flex flex-col items-start gap-2">
-              {cta}
+              <div className="flex flex-wrap items-center gap-3">
+                {cta}
+                <Link href="/demo" className="btn btn-secondary h-11 px-4 text-sm font-medium">
+                  Try interactive demo
+                </Link>
+              </div>
               <p className="text-xs text-text-muted">
-                Sign in with Google or magic link to enter your vault
+                Sign in with Google or magic link, or explore the browser-only sandbox first
               </p>
             </div>
           </div>

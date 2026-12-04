@@ -22,6 +22,7 @@ import {
   Gem,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useDemo } from "@/components/demo/DemoContext";
 import { ThemeToggle } from "./ThemeToggle";
 import { VaultLogo } from "@/components/icons/VaultLogo";
 import { NotificationsBell } from "@/components/shell/NotificationsBell";
@@ -44,9 +45,11 @@ export function Navbar({
   onToggleSidebar?: () => void;
 }) {
   const { data: session } = useSession();
+  const demo = useDemo();
   const router = useRouter();
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const SidebarToggleIcon = sidebarCollapsed ? PanelLeftOpen : PanelLeftClose;
+  const activeUser = demo.isDemo && demo.demoUser ? demo.demoUser : session?.user;
 
   return (
     <>
@@ -65,7 +68,18 @@ export function Navbar({
             </button>
           )}
 
-          <Link href="/dashboard" className="group flex shrink-0 items-center gap-2.5">
+          <Link
+            href="/dashboard"
+            onClick={
+              demo.isDemo
+                ? (e) => {
+                    e.preventDefault();
+                    demo.navigate("/dashboard");
+                  }
+                : undefined
+            }
+            className="group flex shrink-0 items-center gap-2.5"
+          >
             <VaultLogo size={28} className="shrink-0 text-brand" />
             <span className="text-[15px] font-semibold leading-4 tracking-tight text-text-primary">
               Vaulty
@@ -115,7 +129,11 @@ export function Navbar({
               <button
                 type="button"
                 onClick={() => {
-                  router.push("/documents");
+                  if (demo.isDemo) {
+                    demo.navigate("/documents");
+                  } else {
+                    router.push("/documents");
+                  }
                   onOpenUpload();
                 }}
                 disabled={!isDriveConnected}
@@ -144,7 +162,11 @@ export function Navbar({
                   <div className="px-2.5 py-1.5 text-xs font-medium text-text-muted">Documents</div>
                   <DropdownItem
                     onClick={() => {
-                      router.push("/documents");
+                      if (demo.isDemo) {
+                        demo.navigate("/documents");
+                      } else {
+                        router.push("/documents");
+                      }
                       onOpenUpload();
                     }}
                   >
@@ -264,9 +286,9 @@ export function Navbar({
                 className="flex items-center gap-1.5 rounded-lg p-1 transition-colors hover:bg-surface-muted"
               >
                 <UserAvatar
-                  src={session?.user?.image}
-                  name={session?.user?.name}
-                  email={session?.user?.email}
+                  src={activeUser?.image}
+                  name={activeUser?.name}
+                  email={activeUser?.email}
                   size="sm"
                 />
                 <ChevronDown className="hidden h-3 w-3 text-text-muted sm:block" />
@@ -276,23 +298,44 @@ export function Navbar({
           >
             <div className="border-b border-border-subtle px-2.5 py-2 mb-1">
               <p className="truncate text-[13px] font-semibold text-text-primary">
-                {session?.user?.name || "User Account"}
+                {activeUser?.name || "User Account"}
               </p>
-              <p className="truncate text-[11px] text-text-muted">{session?.user?.email}</p>
+              <p className="truncate text-[11px] text-text-muted">{activeUser?.email}</p>
             </div>
-            <DropdownItem href="/settings">
-              <User className="h-4 w-4 text-brand" />
-              Account settings
-            </DropdownItem>
-            <DropdownItem onClick={() => setShowShortcutsModal(true)}>
-              <Keyboard className="h-4 w-4 text-text-secondary" />
-              Keyboard shortcuts
-            </DropdownItem>
-            <PWAInstallButton variant="menuitem" />
-            <DropdownItem destructive onClick={() => signOut({ callbackUrl: "/" })}>
-              <LogOut className="h-4 w-4" />
-              Sign out
-            </DropdownItem>
+            {demo.isDemo ? (
+              <>
+                <DropdownItem href="/auth/signin?callbackUrl=/dashboard">
+                  <ShieldCheck className="h-4 w-4 text-brand" />
+                  Create free vault
+                </DropdownItem>
+                <DropdownItem onClick={() => setShowShortcutsModal(true)}>
+                  <Keyboard className="h-4 w-4 text-text-secondary" />
+                  Keyboard shortcuts
+                </DropdownItem>
+                {demo.resetDemo && (
+                  <DropdownItem destructive onClick={() => demo.resetDemo?.()}>
+                    <LogOut className="h-4 w-4" />
+                    Reset sample data
+                  </DropdownItem>
+                )}
+              </>
+            ) : (
+              <>
+                <DropdownItem href="/settings">
+                  <User className="h-4 w-4 text-brand" />
+                  Account settings
+                </DropdownItem>
+                <DropdownItem onClick={() => setShowShortcutsModal(true)}>
+                  <Keyboard className="h-4 w-4 text-text-secondary" />
+                  Keyboard shortcuts
+                </DropdownItem>
+                <PWAInstallButton variant="menuitem" />
+                <DropdownItem destructive onClick={() => signOut({ callbackUrl: "/" })}>
+                  <LogOut className="h-4 w-4" />
+                  Sign out
+                </DropdownItem>
+              </>
+            )}
           </Dropdown>
         </div>
       </header>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useDemo } from "@/components/demo/DemoContext";
 import {
   LayoutDashboard,
   FileText,
@@ -37,7 +38,17 @@ export function MobileNav({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const demo = useDemo();
+  const currentPath = demo.isDemo ? demo.activePath : pathname;
   const [moreOpen, setMoreOpen] = useState(false);
+
+  const navigateOrPush = (href: string) => {
+    if (demo.isDemo) {
+      demo.navigate(href);
+    } else {
+      router.push(href);
+    }
+  };
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -122,7 +133,7 @@ export function MobileNav({
   ];
 
   const moreActive = sheetItems.some(
-    (item) => pathname === item.href || pathname?.startsWith(`${item.href}/`),
+    (item) => currentPath === item.href || currentPath?.startsWith(`${item.href}/`),
   );
 
   return (
@@ -164,7 +175,7 @@ export function MobileNav({
                 type="button"
                 onClick={() => {
                   setMoreOpen(false);
-                  router.push("/documents");
+                  navigateOrPush("/documents");
                   onOpenUpload();
                 }}
                 disabled={!isDriveConnected}
@@ -205,7 +216,7 @@ export function MobileNav({
                 type="button"
                 onClick={() => {
                   setMoreOpen(false);
-                  router.push("/credentials?tab=APP&action=new");
+                  navigateOrPush("/credentials?tab=APP&action=new");
                 }}
                 className="flex flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-muted/60 p-2.5 text-center transition-colors hover:bg-surface-muted"
               >
@@ -216,7 +227,7 @@ export function MobileNav({
                 type="button"
                 onClick={() => {
                   setMoreOpen(false);
-                  router.push("/credentials?tab=AUTH&action=new");
+                  navigateOrPush("/credentials?tab=AUTH&action=new");
                 }}
                 className="flex flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-muted/60 p-2.5 text-center transition-colors hover:bg-surface-muted"
               >
@@ -227,7 +238,7 @@ export function MobileNav({
                 type="button"
                 onClick={() => {
                   setMoreOpen(false);
-                  router.push("/wealth/accounts?action=new");
+                  navigateOrPush("/wealth/accounts?action=new");
                 }}
                 className="flex flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-muted/60 p-2.5 text-center transition-colors hover:bg-surface-muted"
               >
@@ -238,7 +249,7 @@ export function MobileNav({
                 type="button"
                 onClick={() => {
                   setMoreOpen(false);
-                  router.push("/notes?action=new");
+                  navigateOrPush("/notes?action=new");
                 }}
                 className="flex flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-muted/60 p-2.5 text-center transition-colors hover:bg-surface-muted"
               >
@@ -249,7 +260,7 @@ export function MobileNav({
                 type="button"
                 onClick={() => {
                   setMoreOpen(false);
-                  router.push("/reminders?action=new");
+                  navigateOrPush("/reminders?action=new");
                 }}
                 className="flex flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-muted/60 p-2.5 text-center transition-colors hover:bg-surface-muted"
               >
@@ -261,12 +272,19 @@ export function MobileNav({
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {sheetItems.map((item) => {
                 const Icon = item.icon;
-                const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
+                const active =
+                  currentPath === item.href || currentPath?.startsWith(`${item.href}/`);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    onClick={() => setMoreOpen(false)}
+                    onClick={(e) => {
+                      setMoreOpen(false);
+                      if (demo.isDemo) {
+                        e.preventDefault();
+                        demo.navigate(item.href);
+                      }
+                    }}
                     className={cn(
                       "flex items-center justify-between rounded-xl border p-3 transition-colors",
                       active
@@ -311,11 +329,19 @@ export function MobileNav({
         <div className="grid grid-cols-5 items-center">
           {navTabs.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
+            const active = currentPath === item.href || currentPath?.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={
+                  demo.isDemo
+                    ? (e) => {
+                        e.preventDefault();
+                        demo.navigate(item.href);
+                      }
+                    : undefined
+                }
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] font-medium transition-colors",

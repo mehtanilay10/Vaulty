@@ -13,6 +13,7 @@ export default auth(async (req) => {
   const isDev = process.env.NODE_ENV === "development";
   const publicRoutes = [
     "/",
+    "/demo",
     "/auth/signin",
     "/auth/verify-request",
     "/auth/reset-password",
@@ -23,6 +24,7 @@ export default auth(async (req) => {
   ];
   const isPublicRoute =
     publicRoutes.includes(pathname) ||
+    pathname.startsWith("/demo/") ||
     pathname.startsWith("/api/auth") ||
     pathname.startsWith("/api/cron/") ||
     pathname.startsWith("/api/webhooks/") ||

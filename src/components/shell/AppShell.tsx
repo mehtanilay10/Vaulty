@@ -41,7 +41,13 @@ function getSidebarServerSnapshot() {
   return false;
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  topBanner,
+}: {
+  children: React.ReactNode;
+  topBanner?: React.ReactNode;
+}) {
   const { isConnected } = useGoogleDriveStatus();
   const { openUpload, isCameraOpen, openCamera, closeCamera, activeFolderId } = useUpload();
   const sidebarCollapsed = useSyncExternalStore(
@@ -78,6 +84,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className={`flex min-h-[calc(100vh-3.5rem)] flex-col justify-between min-w-0 flex-1 pb-20 transition-[margin] duration-200 md:pb-0 ${sidebarCollapsed ? "md:ml-[72px]" : "md:ml-60"}`}
         >
           <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 flex-1">
+            {topBanner && <div className="mb-5">{topBanner}</div>}
             <div className="animate-fade-up space-y-5">{children}</div>
           </div>
           <AppFooter className="mt-auto" />

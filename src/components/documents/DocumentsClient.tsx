@@ -38,6 +38,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useDemo } from "@/components/demo/DemoContext";
 import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
 import type { DocumentWithRelations } from "@/types";
 
@@ -55,6 +56,7 @@ export function DocumentsClient({
   initialTotal: number;
 }) {
   const router = useRouter();
+  const demo = useDemo();
   const [documents, setDocuments] = useState(initialDocuments);
   const [currentPage, setCurrentPage] = useState(1);
   const [hasMore, setHasMore] = useState(initialHasMore);
@@ -818,7 +820,11 @@ export function DocumentsClient({
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            router.push(`/documents/${doc.id}`);
+                            if (demo.isDemo) {
+                              demo.navigate(`/documents/${doc.id}`);
+                            } else {
+                              router.push(`/documents/${doc.id}`);
+                            }
                           }}
                         >
                           <Eye className="h-3.5 w-3.5" />

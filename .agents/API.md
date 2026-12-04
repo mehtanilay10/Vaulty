@@ -1,6 +1,6 @@
 # Vaulty — Verified REST API Catalog
 
-> **Coverage:** All **122** route handlers (`src/app/api/**/route.ts`) verified directly from source.
+> **Coverage:** All **124** route handlers (`src/app/api/**/route.ts`) verified directly from source.
 
 ## Standard Security & Conventions
 
@@ -36,6 +36,7 @@
 | `/api/documents/conflicts`             | `GET`                    | Session                                                               | List owned documents stuck in `CONFLICT` storage status with latest conflict timestamps      |
 | `/api/documents/[id]/resolve-conflict` | `POST`                   | Session + CSRF + Owner                                                | Resolve a Drive sync conflict by adopting the Drive version or pushing the Vaulty version    |
 | `/api/folders`                         | `GET`, `POST`            | Session + (`POST`: CSRF)                                              | List owned folders (tree/flat) or create folder in DB + Google Drive                         |
+| `/api/folders/templates`               | `POST`                   | Session + CSRF + `foldersTemplates` (20/min)                          | Idempotently create selected curated household starter folders in DB (lazy Drive sync)       |
 | `/api/folders/[id]`                    | `GET`, `PATCH`, `DELETE` | Session + (`PATCH`/`DELETE`: CSRF) + `checkFolderAccess`              | Folder contents + children (owner or shared), rename/move, recursive delete                  |
 | `/api/folders/[id]/shares`             | `POST`, `DELETE`         | Session + CSRF + Owner                                                | Grant or revoke `FolderShare` access by user/email                                           |
 | `/api/share/[token]`                   | `GET`, `POST`            | Public (`ShareLink` token)                                            | Inspect share link metadata or verify share password (`POST`)                                |

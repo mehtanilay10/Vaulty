@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 import { usePasswordVault } from "@/lib/password-context";
 import { useAppLock } from "@/components/app-lock/AppLockProvider";
+import { useDemo } from "@/components/demo/DemoContext";
 import { deriveKey } from "@/lib/crypto";
 import { decryptEnvelopeWithKey, isEnvelopeEncryption } from "@/lib/envelope-crypto";
 import { cn } from "@/lib/utils";
@@ -81,6 +82,7 @@ export function PasswordsClient({
   mode = "dashboard",
 }: PasswordsClientProps) {
   const { isUnlocked: vaultUnlocked, encryptionKey, unlockVault, vaultSalt } = usePasswordVault();
+  const demo = useDemo();
 
   const {
     status: appLockStatus,
@@ -90,7 +92,7 @@ export function PasswordsClient({
   } = useAppLock();
   const { toast, confirmAction } = useFeedback();
 
-  const appUnlocked = appLockStatus === "unlocked" || !appLockEnabled;
+  const appUnlocked = demo.isDemo || appLockStatus === "unlocked" || !appLockEnabled;
 
   const [hasVault, setHasVault] = useState(initialHasVault);
   const [hasRecoverySetup, setHasRecoverySetup] = useState(initialHasRecoverySetup);
@@ -155,7 +157,7 @@ export function PasswordsClient({
 
   // Auto-unlock vault if the user is already authenticated/unlocked in this session
   useEffect(() => {
-    if (vaultUnlocked || !appUnlocked) return;
+    if (demo.isDemo || vaultUnlocked || !appUnlocked) return;
     const pinHash = getStoredPinHash();
     let wrapped = getStoredWrappedVaultKey();
 
@@ -191,7 +193,7 @@ export function PasswordsClient({
     };
 
     tryAutoUnlock();
-  }, [vaultUnlocked, appUnlocked, unlockVault, refreshCredentials]);
+  }, [demo.isDemo, vaultUnlocked, appUnlocked, unlockVault, refreshCredentials]);
 
   const searchParams = useSearchParams();
 

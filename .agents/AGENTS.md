@@ -28,7 +28,7 @@ Vaulty is a private **personal and family information space** combining:
 | [**`.agents/ARCHITECTURE.md`**](file:///d:/GitHub/Vaulty/.agents/ARCHITECTURE.md)               | Next.js 16 runtime topology, `src/proxy.ts`, Auth.js, Storage, AI workers, Email sync, Brokers, Push & PWA            |
 | [**`.agents/SECURITY_AND_CRYPTO.md`**](file:///d:/GitHub/Vaulty/.agents/SECURITY_AND_CRYPTO.md) | Client-side envelope encryption, App Lock, Recovery, RSA-OAEP family keys, Server AES-256-GCM, CSRF, Rate limits      |
 | [**`.agents/DATA_MODEL.md`**](file:///d:/GitHub/Vaulty/.agents/DATA_MODEL.md)                   | PostgreSQL & Prisma schema (`prisma/schema.prisma`): 42 models, 22 enums, compound indexes, 10 migrations             |
-| [**`.agents/API.md`**](file:///d:/GitHub/Vaulty/.agents/API.md)                                 | Verified catalog of all 122 API route handlers (`src/app/api/`) with auth, CSRF, rate limits & validation             |
+| [**`.agents/API.md`**](file:///d:/GitHub/Vaulty/.agents/API.md)                                 | Verified catalog of all 124 API route handlers (`src/app/api/`) with auth, CSRF, rate limits & validation             |
 | [**`.agents/DEVELOPMENT.md`**](file:///d:/GitHub/Vaulty/.agents/DEVELOPMENT.md)                 | Environment setup, `.env` keys, Yarn 4.5.3 scripts, standalone workers, Vitest/Playwright, troubleshooting            |
 | [**`.agents/CODING_CONVENTIONS.md`**](file:///d:/GitHub/Vaulty/.agents/CODING_CONVENTIONS.md)   | Server/client boundaries, transaction safety (`UNNEST`), error sanitization, Zod validation, `pdf-lib` & Buffer rules |
 | [**`.agents/UI_DESIGN_SYSTEM.md`**](file:///d:/GitHub/Vaulty/.agents/UI_DESIGN_SYSTEM.md)       | Obsidian Atelier / Warm Alabaster tokens, typography, UI primitives, `<dialog>`/`Blade`, breadcrumbs & 3D showcase    |
@@ -103,18 +103,20 @@ src/
   app/
     globals.css                 # Tailwind v4 @theme tokens, Obsidian Dark / Alabaster Light variables, dialog & 3D keyframes
     layout.tsx                  # Root fonts (Plus Jakarta Sans, Newsreader, JetBrains Mono), dark-first theme init, Analytics
-    page.tsx                    # Public landing page with interactive 3D showcase and capability showcase
+    page.tsx                    # Public landing page with interactive 3D showcase, capability explorer, and /demo CTAs
+    demo/                       # Public browser-only /demo interactive sandbox using real AppShell & module clients
     offline/page.tsx            # PWA offline fallback route
     share/[token]/page.tsx      # Public shared document viewer (optional password + expiry + maxViews)
     auth/                       # Sign-in, Sign-out, Verify Request, Vault Master Password Reset
     contexts/UploadContext.tsx  # Shared modal/folder state for UploadModal & CameraScanModal
     (app)/                      # Authenticated workspace routes + loading.tsx skeletons + error boundaries
-    api/                        # 120 REST API, cron, webhook, OAuth callback, and admin route handlers
+    api/                        # 124 REST API, cron, webhook, OAuth callback, and admin route handlers
   components/
     app-lock/                   # AppLockProvider (PIN + WebAuthn Passkey wrapping) & full-screen AppLockScreen
     auth/                       # AuthShell, SignInButton(s)
     chat/                       # ChatClient (session sidebar, grounded Q&A, citation badges)
-    dashboard/                  # DashboardOverviewClient (3-column bento overview)
+    dashboard/                  # DashboardOverviewClient, LifeAdminChecklist (5-step household readiness card)
+    demo/                       # DemoContext, DemoWorkspace (real AppShell + module client sandbox runner)
     documents/                  # UploadModal, CameraScanModal, DocumentsClient, DocumentDetailClient, DocumentQA, ShareModal, Properties
     family/                     # FamilyClient, FamilyCredentialsClient, FamilyAcceptClient, FamilyModulePicker/Badges, ErrorBoundary
     folders/                    # FoldersClient, FolderDetailClient, CreateFolderModal, FolderPropertiesModal
@@ -144,8 +146,9 @@ src/
     csrf.ts, csrf-client.ts, oauth-state.ts, security-rate-limit.ts, rate-limits.ts, admin-auth.ts, session-validation.ts
     wealth.ts, wealth-balance.ts, statement-parser.ts, email-statement-attachments.ts, pdf-passwords.ts
     totp.ts, note-markdown.ts, notifications.ts, email.ts, web-push.ts, reminders.ts, reminder-worker.ts, gemini.ts
+    demo-data.ts, demo-fetch.ts, folder-templates.ts
 
-e2e/ & *.test.ts                # Playwright E2E specs + 43 Vitest test suites (309 unit tests)
+e2e/ & *.test.ts                # Playwright E2E specs + 52 Vitest test suites (348 unit tests)
 ```
 
 ---

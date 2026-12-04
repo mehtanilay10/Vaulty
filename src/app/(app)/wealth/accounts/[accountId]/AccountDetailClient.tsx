@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { useDemo } from "@/components/demo/DemoContext";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { csrfHeaders } from "@/lib/csrf-client";
@@ -136,6 +137,7 @@ export function AccountDetailClient({
 }: AccountDetailClientProps) {
   const { toast, confirmAction } = useFeedback();
   const router = useRouter();
+  const demo = useDemo();
   const [isSyncingBroker, setIsSyncingBroker] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isMergeOpen, setIsMergeOpen] = useState(false);
@@ -275,8 +277,12 @@ export function AccountDetailClient({
         throw new Error(data.error || "Failed to delete account.");
       }
 
-      router.push("/wealth/accounts");
-      router.refresh();
+      if (demo.isDemo) {
+        demo.navigate("/wealth/accounts");
+      } else {
+        router.push("/wealth/accounts");
+        router.refresh();
+      }
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : "Failed to delete account.");
       setIsDeleting(false);

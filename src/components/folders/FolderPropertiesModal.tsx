@@ -5,6 +5,7 @@ import { csrfHeaders } from "@/lib/csrf-client";
 import { Blade } from "@/components/ui/Blade";
 import { X, Folder, Trash2, Users, Search, UserPlus, AlertTriangle, Check } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useDemo } from "@/components/demo/DemoContext";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import type { FolderWithCounts, User } from "@/types";
 
@@ -22,6 +23,7 @@ export function FolderPropertiesModal({
   onFolderUpdated?: () => void;
 }) {
   const router = useRouter();
+  const demo = useDemo();
   const [activeTab, setActiveTab] = useState<"general" | "sharing">("general");
   const [folderName, setFolderName] = useState(folder?.name || "");
   const [isDeleting, setIsDeleting] = useState(false);
@@ -97,8 +99,12 @@ export function FolderPropertiesModal({
       if (!res.ok) throw new Error("Failed to delete folder.");
 
       onClose();
-      router.push("/folders");
-      router.refresh();
+      if (demo.isDemo) {
+        demo.navigate("/folders");
+      } else {
+        router.push("/folders");
+        router.refresh();
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to delete folder.";
       setError(message);

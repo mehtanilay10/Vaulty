@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { useDemo } from "@/components/demo/DemoContext";
 import {
   Search,
   FileText,
@@ -143,6 +144,7 @@ export function CommandPalette() {
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const router = useRouter();
+  const demo = useDemo();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -250,9 +252,13 @@ export function CommandPalette() {
   const navigateTo = useCallback(
     (url: string) => {
       setIsOpen(false);
-      router.push(url);
+      if (demo.isDemo) {
+        demo.navigate(url);
+      } else {
+        router.push(url);
+      }
     },
-    [router],
+    [demo, router],
   );
 
   const handleListKeyDown = (e: React.KeyboardEvent) => {

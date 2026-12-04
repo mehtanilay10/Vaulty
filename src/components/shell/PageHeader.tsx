@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { useDemo } from "@/components/demo/DemoContext";
 import { cn } from "@/lib/utils";
 import { Breadcrumbs, type Crumb } from "@/components/ui/Breadcrumbs";
 
@@ -111,7 +112,8 @@ export function PageHeader({
   truncateTitle = false,
 }: PageHeaderProps) {
   const pathname = usePathname();
-  const crumbs = breadcrumbs ?? crumbsForPath(pathname ?? "");
+  const demo = useDemo();
+  const crumbs = breadcrumbs ?? crumbsForPath((demo.isDemo ? demo.activePath : pathname) ?? "");
 
   return (
     <div className={cn("min-w-0", className)}>

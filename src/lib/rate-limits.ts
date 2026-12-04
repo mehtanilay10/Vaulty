@@ -52,6 +52,7 @@ export const RATE_LIMITS = {
   documentsAppendPage: preset("documents-append-page", "documents-append-page", 10, MINUTE_MS),
   documentsShare: preset("documents-share", "documents-share", 30, MINUTE_MS),
   documentsBulk: preset("documents-bulk", "documents-bulk", 10, MINUTE_MS),
+  foldersTemplates: preset("folders-templates", "folders-templates", 20, MINUTE_MS),
 
   // Notes
   notesImages: preset("notes-images", "notes-images", 30, MINUTE_MS),

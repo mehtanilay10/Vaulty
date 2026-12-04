@@ -156,6 +156,7 @@ Uses an atomic PostgreSQL `INSERT ... ON CONFLICT ("key") DO UPDATE ... RETURNIN
 | `documentsAiBatch`                                | 10 / 60s                             | `/api/documents/ai/batch`                       |
 | `documentsAppendPage`                             | 10 / 60s                             | `/api/documents/[id]/append-page`               |
 | `documentsBulk`                                   | 10 / 60s                             | `/api/documents/bulk`                           |
+| `foldersTemplates`                                | 20 / 60s                             | `/api/folders/templates`                        |
 | `notesImages`                                     | 30 / 60s                             | `/api/notes/[id]/images`                        |
 | `statementsParse`                                 | 15 / 60s                             | `/api/wealth/statements/parse`                  |
 | `statementsUpload`                                | 15 / 60s                             | `/api/wealth/statements/upload`                 |
@@ -171,3 +172,11 @@ Uses an atomic PostgreSQL `INSERT ... ON CONFLICT ("key") DO UPDATE ... RETURNIN
 | `passwordsResetConfirm`                           | 10 / 60s                             | `/api/passwords/reset/confirm`                  |
 | `passwordsRecoverySetup`                          | 10 / 60s                             | `/api/passwords/recovery/setup`                 |
 | _Family actions (`src/lib/family-rate-limit.ts`)_ | `30` / `60s` (`FAMILY_RATE_LIMIT_*`) | Family invitation & membership endpoints        |
+
+---
+
+## 8. Content Validation, Export Hardening & Sandbox Isolation
+
+- **Notes Images & Document Page Append:** Note image uploads (`/api/notes/[id]/images`) and note inline base64 payloads (`/api/notes/[id]`) explicitly block SVG MIME/signatures (`image/svg+xml`) to avoid stored SVG script execution risks; `POST /api/documents/[id]/append-page` enforces `MAX_UPLOAD_SIZE` and strict PDF/JPEG/PNG/WEBP image validation.
+- **CSV Takeout Formula Neutralization (`/api/user/takeout`):** CSV cell values beginning with spreadsheet formula prefixes (`=`, `+`, `-`, `@`, tab, CR) are neutralized with a leading apostrophe before archiving.
+- **Public `/demo` Sandbox Isolation (`src/lib/demo-data.ts`, `src/lib/demo-fetch.ts`):** Operates strictly in browser memory with an ephemeral per-session AES-256-GCM `CryptoKey`, never touching PostgreSQL, real Google Drive tokens, Gemini API quotas, or user credentials.

@@ -27,6 +27,10 @@ export default async function DashboardPage() {
     allWealthAccounts,
     upcomingCustomReminders,
     driveConnection,
+    userRecord,
+    totalRemindersCount,
+    familyMemberCount,
+    familyInviteCount,
   ] = await Promise.all([
     prisma.document.findMany({
       where: { ownerId: userId },
@@ -67,6 +71,7 @@ export default async function DashboardPage() {
         id: true,
         isConfigured: true,
         appLockPinHash: true,
+        recoveryKeyId: true,
         _count: { select: { appCredentials: true, bankCredentials: true } },
         appCredentials: {
           where: { isFavorite: true },
@@ -111,6 +116,15 @@ export default async function DashboardPage() {
     prisma.storageConnection.findFirst({
       where: { userId, provider: "GOOGLE_DRIVE", status: "CONNECTED" },
       select: { id: true },
+    }),
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { onboardingCompletedAt: true },
+    }),
+    prisma.reminder.count({ where: { userId } }),
+    prisma.familyMembership.count({ where: { ownerId: userId } }),
+    prisma.familyInvitation.count({
+      where: { ownerId: userId, status: { in: ["PENDING", "ACCEPTED"] } },
     }),
   ]);
 
@@ -167,6 +181,12 @@ export default async function DashboardPage() {
             dueAt: item.dueAt.toISOString(),
           }))}
           initialDriveConnected={Boolean(driveConnection)}
+          readiness={{
+            onboardingCompletedAt: userRecord?.onboardingCompletedAt?.toISOString() ?? null,
+            hasRecovery: Boolean(vault?.recoveryKeyId),
+            totalReminders: totalRemindersCount,
+            familyCount: familyMemberCount + familyInviteCount,
+          }}
         />
       </Suspense>
     </>

@@ -59,6 +59,7 @@ import {
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useDemo } from "@/components/demo/DemoContext";
 import type { DocumentWithRelations } from "@/types";
 
 // react-pdf/pdf.js reference browser-only APIs (for example DOMMatrix) at module
@@ -170,6 +171,7 @@ export function DocumentDetailClient({
   familyOwner?: { id: string; name: string | null; email: string | null } | null;
 }) {
   const router = useRouter();
+  const demo = useDemo();
   const { toast, confirmAction } = useFeedback();
   const [activeTab, setActiveTab] = useState<"preview" | "summary" | "interpretation" | "text">(
     "preview",
@@ -239,7 +241,11 @@ export function DocumentDetailClient({
         throw new Error(data.error || "Failed to delete document.");
       }
       toast("Document deleted successfully.", "info");
-      router.push("/documents");
+      if (demo.isDemo) {
+        demo.navigate("/documents");
+      } else {
+        router.push("/documents");
+      }
     } catch (err) {
       toast(err instanceof Error ? err.message : "Failed to delete document.", "error");
       setIsDeleting(false);

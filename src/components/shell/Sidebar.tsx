@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useDemo } from "@/components/demo/DemoContext";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
@@ -101,10 +102,12 @@ const primaryGroups: { label: string; items: SidebarItem[] }[] = [
 
 export function Sidebar({ collapsed }: { collapsed: boolean }) {
   const pathname = usePathname();
+  const demo = useDemo();
+  const currentPath = demo.isDemo ? demo.activePath : pathname;
 
   const isItemActive = (href: string) => {
-    if (href === "/dashboard") return pathname === "/dashboard";
-    return pathname === href || Boolean(pathname?.startsWith(`${href}/`));
+    if (href === "/dashboard") return currentPath === "/dashboard";
+    return currentPath === href || Boolean(currentPath?.startsWith(`${href}/`));
   };
 
   return (
@@ -132,6 +135,14 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
                   <Link
                     key={item.href}
                     href={item.href}
+                    onClick={
+                      demo.isDemo
+                        ? (e) => {
+                            e.preventDefault();
+                            demo.navigate(item.href);
+                          }
+                        : undefined
+                    }
                     aria-current={active ? "page" : undefined}
                     title={collapsed ? item.name : undefined}
                     className={cn(

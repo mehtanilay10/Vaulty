@@ -2,6 +2,7 @@
 
 import { useDeferredValue, useMemo, useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useDemo } from "@/components/demo/DemoContext";
 import dynamic from "next/dynamic";
 import { AccountList } from "@/components/wealth/AccountList";
 
@@ -65,6 +66,7 @@ function getSearchText(account: WealthAccountDTO): string {
 
 export function AccountsClient({ accounts }: AccountsClientProps) {
   const router = useRouter();
+  const demo = useDemo();
   const searchParams = useSearchParams();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isAddAssetOpen, setIsAddAssetOpen] = useState(false);
@@ -524,8 +526,12 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
           onMerged={(targetId) => {
             setIsMergeModalOpen(false);
             handleExitMergeMode();
-            router.push(`/wealth/accounts/${targetId}`);
-            router.refresh();
+            if (demo.isDemo) {
+              demo.navigate(`/wealth/accounts/${targetId}`);
+            } else {
+              router.push(`/wealth/accounts/${targetId}`);
+              router.refresh();
+            }
           }}
         />
       )}

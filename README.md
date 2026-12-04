@@ -62,7 +62,7 @@ It brings together **Google Drive-backed documents & multi-page camera scans**, 
 | Layer                   | Technology                                                                                                    |
 | :---------------------- | :------------------------------------------------------------------------------------------------------------ |
 | **Framework & UI**      | Next.js `16.4.6` (App Router, Turbopack), React `19.3.1`, TypeScript `5.9`, Tailwind CSS `v4`, `lucide-react` |
-| **Database & ORM**      | PostgreSQL + Prisma `6.3` (**41 models**, **20 enums**, atomic DB rate limiter)                               |
+| **Database & ORM**      | PostgreSQL + Prisma `6.3` (**42 models**, **22 enums**, atomic DB rate limiter)                               |
 | **Authentication**      | Auth.js v5 (`next-auth@5.0.0-beta.32`, `@auth/prisma-adapter`) with Google OAuth & Resend Magic Links         |
 | **AI & Document Tools** | `@google/genai`, `pdf-lib`, `pdfjs-dist`, `react-pdf`, `jsqr`, `xlsx`, `fflate`, `mermaid`, `@tiptap/*`       |
 | **Email & Push**        | `resend`, `googleapis`, Microsoft Graph REST v1.0, `web-push` + PWA Service Worker (`public/sw.js`)           |
