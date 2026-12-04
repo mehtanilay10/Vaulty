@@ -128,4 +128,69 @@ describe("GET /api/user/takeout", () => {
     expect(md).toContain("Policy renewal details");
     expect(md).toContain("- [x] Call agent");
   });
+
+  it("neutralizes CSV formula injection payloads while preserving negative numbers", async () => {
+    vi.mocked(authModule.getCurrentUser).mockResolvedValueOnce({
+      id: "user-1",
+      email: "user@example.com",
+    } as never);
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
+      id: "user-1",
+      name: "Test User",
+      email: "user@example.com",
+    } as never);
+    vi.mocked(prisma.wealthAccount.findMany).mockResolvedValueOnce([
+      {
+        id: "acc-1",
+        name: "=CMD('calc')",
+        type: "CREDIT_CARD",
+        status: "ACTIVE",
+        bankName: null,
+        accountNumber: null,
+        currentBalance: -1250.5,
+        currency: "INR",
+        creditLimit: null,
+        dueDate: null,
+        category: "+SUM(A1:A2)",
+        createdAt: new Date("2026-01-01T00:00:00Z"),
+        updatedAt: new Date("2026-01-02T00:00:00Z"),
+        transactions: [
+          {
+            id: "tx-1",
+            date: new Date("2026-01-02T00:00:00Z"),
+            type: "PAYMENT",
+            amount: 500,
+            currency: "INR",
+            description: '@HYPERLINK("https://evil.example")',
+            balanceAfter: -750.5,
+            category: "-1+1",
+            subcategory: "\t=2+2",
+            referenceNumber: " =3+3",
+            notes: null,
+          },
+        ],
+        holdings: [],
+      },
+    ] as never);
+    vi.mocked(prisma.passwordVault.findUnique).mockResolvedValueOnce(null);
+    vi.mocked(prisma.reminder.findMany).mockResolvedValueOnce([]);
+    vi.mocked(prisma.notePage.findMany).mockResolvedValueOnce([]);
+    vi.mocked(prisma.document.findMany).mockResolvedValueOnce([]);
+
+    const res = await GET();
+    expect(res.status).toBe(200);
+    const files = unzipSync(new Uint8Array(await res.arrayBuffer()));
+
+    const accountsCsv = strFromU8(files["wealth/accounts.csv"]);
+    expect(accountsCsv).toContain(`"'=CMD('calc')"`);
+    expect(accountsCsv).toContain(`"'+SUM(A1:A2)"`);
+    expect(accountsCsv).toContain(`"-1250.5"`);
+
+    const txCsv = strFromU8(files["wealth/transactions.csv"]);
+    expect(txCsv).toContain(`"'@HYPERLINK(""https://evil.example"")"`);
+    expect(txCsv).toContain(`"'-1+1"`);
+    expect(txCsv).toContain(`"'\t=2+2"`);
+    expect(txCsv).toContain(`"' =3+3"`);
+    expect(txCsv).toContain(`"-750.5"`);
+  });
 });

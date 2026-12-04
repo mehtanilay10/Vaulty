@@ -1,11 +1,12 @@
 import { prisma } from "@/lib/prisma";
 
-// In-memory cache to prevent blocking every single HTTP request with remote DB round-trips
+// Short per-instance cache (1s) to coalesce duplicate checks within a single request
+// without keeping revoked sessions valid across serverless instances for minutes.
 const sessionVersionCache = new Map<string, { version: number; expiresAt: number }>();
-const CACHE_TTL_MS = 300_000; // 5 minutes TTL
+const CACHE_TTL_MS = 1_000; // 1 second TTL
 
 /**
- * Get current session version for user with in-memory caching (5m TTL).
+ * Get current session version for user with short-lived in-memory caching (1s TTL).
  * Gracefully handles transient database connection failures by falling back to cached state
  * so that users are not randomly signed out when Neon pooler reconnects.
  */

@@ -16,12 +16,22 @@ const todoItemSchema = z.object({
   completed: z.boolean(),
 });
 
+const ALLOWED_NOTE_IMAGE_DATA_URL_REGEX =
+  /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+const MAX_NOTE_IMAGE_DATA_URL_CHARS = 7_500_000;
+
 const imageItemSchema = z.object({
   id: z.string(),
   name: z.string().max(255),
-  url: z.string(),
+  url: z
+    .string()
+    .max(MAX_NOTE_IMAGE_DATA_URL_CHARS)
+    .refine(
+      (value) => ALLOWED_NOTE_IMAGE_DATA_URL_REGEX.test(value),
+      "Unsupported or invalid image data URL.",
+    ),
   size: z.number().optional(),
-  mimeType: z.string().optional(),
+  mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "image/gif"]).optional(),
   createdAt: z.string().optional(),
 });
 

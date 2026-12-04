@@ -8,9 +8,20 @@ import { RATE_LIMITS } from "@/lib/rate-limits";
 
 export const maxDuration = 60;
 
+const CSV_FORMULA_PREFIX = /^[=+\-@\t\r]/;
+const CSV_LEADING_SPACE_FORMULA = /^[ \t\r]+[=+\-@]/;
+const PLAIN_NEGATIVE_NUMBER = /^-\d+(?:\.\d+)?$/;
+
 function escapeCsvField(val: unknown): string {
   if (val === null || val === undefined) return '""';
-  const str = String(val);
+  let str = String(val);
+  // Neutralize spreadsheet formula triggers while preserving plain negative numbers.
+  if (
+    (CSV_FORMULA_PREFIX.test(str) || CSV_LEADING_SPACE_FORMULA.test(str)) &&
+    !PLAIN_NEGATIVE_NUMBER.test(str)
+  ) {
+    str = `'${str}`;
+  }
   if (str.includes('"') || str.includes(",") || str.includes("\n") || str.includes("\r")) {
     return `"${str.replace(/"/g, '""')}"`;
   }

@@ -78,6 +78,56 @@ describe("/api/notes/[id]/images route", () => {
         }),
       );
     });
+
+    it("rejects SVG uploads via multipart form data", async () => {
+      vi.mocked(authModule.getCurrentUser).mockResolvedValueOnce({ id: "user-1" } as never);
+      vi.mocked(csrfModule.validateCSRFRequest).mockReturnValueOnce(true);
+      vi.mocked(prisma.notePage.findUnique).mockResolvedValueOnce({
+        id: "note-1",
+        userId: "user-1",
+        images: [],
+      } as never);
+
+      const formData = new FormData();
+      formData.append(
+        "file",
+        new File(['<svg onload="alert(1)"></svg>'], "evil.svg", { type: "image/svg+xml" }),
+      );
+
+      const req = new NextRequest("http://localhost:3000/api/notes/note-1/images", {
+        method: "POST",
+        body: formData,
+      });
+
+      const res = await POST(req, routeParams);
+      expect(res.status).toBe(400);
+      expect(prisma.notePage.update).not.toHaveBeenCalled();
+    });
+
+    it("rejects SVG data URLs via JSON payload", async () => {
+      vi.mocked(authModule.getCurrentUser).mockResolvedValueOnce({ id: "user-1" } as never);
+      vi.mocked(csrfModule.validateCSRFRequest).mockReturnValueOnce(true);
+      vi.mocked(prisma.notePage.findUnique).mockResolvedValueOnce({
+        id: "note-1",
+        userId: "user-1",
+        images: [],
+      } as never);
+
+      const svgB64 = Buffer.from('<svg onload="alert(1)"></svg>').toString("base64");
+      const req = new NextRequest("http://localhost:3000/api/notes/note-1/images", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "evil.svg",
+          url: `data:image/svg+xml;base64,${svgB64}`,
+          mimeType: "image/svg+xml",
+        }),
+      });
+
+      const res = await POST(req, routeParams);
+      expect(res.status).toBe(400);
+      expect(prisma.notePage.update).not.toHaveBeenCalled();
+    });
   });
 
   describe("DELETE /api/notes/[id]/images", () => {

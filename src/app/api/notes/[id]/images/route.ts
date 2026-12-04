@@ -10,14 +10,10 @@ interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
-const ALLOWED_IMAGE_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-  "image/svg+xml",
-]);
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+const BASE64_IMAGE_DATA_URL_REGEX =
+  /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/i;
 
 export interface NoteImageItem {
   id: string;
@@ -66,37 +62,54 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
 
       if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
         return NextResponse.json(
-          { error: "Unsupported image format. Allowed: JPEG, PNG, WebP, GIF, SVG." },
+          { error: "Unsupported image format. Allowed: JPEG, PNG, WebP, GIF." },
           { status: 400 },
         );
       }
 
-      if (file.size > MAX_IMAGE_SIZE_BYTES) {
+      if (file.size <= 0 || file.size > MAX_IMAGE_SIZE_BYTES) {
         return NextResponse.json({ error: "Image size exceeds 5MB limit." }, { status: 413 });
       }
 
       const buffer = Buffer.from(await file.arrayBuffer());
+      if (buffer.length <= 0 || buffer.length > MAX_IMAGE_SIZE_BYTES) {
+        return NextResponse.json({ error: "Image size exceeds 5MB limit." }, { status: 413 });
+      }
       const dataUrl = `data:${file.type};base64,${buffer.toString("base64")}`;
       imageItem = {
         id: `img_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         name: file.name || "Image",
         url: dataUrl,
         mimeType: file.type,
-        size: file.size,
+        size: buffer.length,
         createdAt: new Date().toISOString(),
       };
     } else {
       const body = await req.json().catch(() => null);
-      if (!body || typeof body.url !== "string" || !body.url.startsWith("data:image/")) {
+      if (!body || typeof body.url !== "string") {
         return NextResponse.json({ error: "Valid image data URL is required." }, { status: 400 });
+      }
+
+      const match = BASE64_IMAGE_DATA_URL_REGEX.exec(body.url.trim());
+      if (!match) {
+        return NextResponse.json(
+          { error: "Unsupported image format. Allowed: JPEG, PNG, WebP, GIF base64 data URLs." },
+          { status: 400 },
+        );
+      }
+
+      const resolvedMimeType = match[1].toLowerCase();
+      const decodedBytes = Buffer.from(match[2], "base64").length;
+      if (decodedBytes <= 0 || decodedBytes > MAX_IMAGE_SIZE_BYTES) {
+        return NextResponse.json({ error: "Image size exceeds 5MB limit." }, { status: 413 });
       }
 
       imageItem = {
         id: `img_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-        name: typeof body.name === "string" ? body.name : "Image",
-        url: body.url,
-        mimeType: typeof body.mimeType === "string" ? body.mimeType : "image/png",
-        size: typeof body.size === "number" ? body.size : Math.round(body.url.length * 0.75),
+        name: typeof body.name === "string" && body.name.trim() ? body.name.slice(0, 255) : "Image",
+        url: body.url.trim(),
+        mimeType: resolvedMimeType,
+        size: decodedBytes,
         createdAt: new Date().toISOString(),
       };
     }

@@ -9,6 +9,10 @@ import { ensureAiJobAndProcessing } from "@/lib/ai/job-service";
 import { GEMINI_MODEL } from "@/lib/gemini";
 import { userRateLimitResponse } from "@/lib/security-rate-limit";
 import { RATE_LIMITS } from "@/lib/rate-limits";
+import { validateFileTypeAndExtension, getMaxUploadSize } from "@/lib/file-validation";
+
+const APPEND_SUPPORTED_MIME_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"]);
+const MULTIPART_OVERHEAD_ALLOWANCE_BYTES = 1024 * 1024;
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -58,11 +62,51 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       );
     }
 
+    const maxSize = getMaxUploadSize();
+    const maxMb = Math.round(maxSize / (1024 * 1024));
+    const contentLength = Number(req.headers.get("content-length"));
+    if (
+      Number.isFinite(contentLength) &&
+      contentLength > maxSize + MULTIPART_OVERHEAD_ALLOWANCE_BYTES
+    ) {
+      return NextResponse.json(
+        { error: `File size exceeds maximum limit of ${maxMb}MB.` },
+        { status: 413 },
+      );
+    }
+
     const formData = await req.formData();
     const newPageFile = formData.get("file") as File | null;
 
     if (!newPageFile) {
       return NextResponse.json({ error: "No page file provided to append." }, { status: 400 });
+    }
+
+    const validation = validateFileTypeAndExtension(newPageFile.name, newPageFile.type);
+    if (!validation.valid) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
+    }
+
+    if (!APPEND_SUPPORTED_MIME_TYPES.has(newPageFile.type)) {
+      return NextResponse.json(
+        {
+          error:
+            "Unsupported file format for appending. Only PDF, JPEG, and PNG files are allowed.",
+        },
+        { status: 400 },
+      );
+    }
+
+    if (newPageFile.size <= 0 || newPageFile.size > maxSize) {
+      return NextResponse.json(
+        {
+          error:
+            newPageFile.size <= 0
+              ? "Appended page file cannot be empty."
+              : `File size exceeds maximum limit of ${maxMb}MB.`,
+        },
+        { status: newPageFile.size <= 0 ? 400 : 413 },
+      );
     }
 
     const newPageBuffer = Buffer.from(await newPageFile.arrayBuffer());
@@ -92,8 +136,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           },
         ]);
       }
-    } else if (document.mimeType.startsWith("image/")) {
-      // Document is currently an image; convert to multi-page PDF
+    } else if (document.mimeType === "image/jpeg" || document.mimeType === "image/png") {
+      // Document is currently a JPEG/PNG image; convert to multi-page PDF
       const initialPdf = await convertImageToPdf(
         existingBuffer,
         document.mimeType.includes("png") ? "image/png" : "image/jpeg",

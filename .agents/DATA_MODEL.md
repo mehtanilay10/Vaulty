@@ -17,6 +17,7 @@
 | `20261201083000_add_physical_asset_types`      | Extended `WealthAccountType` enum with `REAL_ESTATE`, `GOLD`, `SILVER`, `JEWELLERY`, `VEHICLE`, `COLLECTIBLE`                                                                                                     |
 | `20261201153000_add_cross_module_links`        | Added `WealthAccountDocument`, `WealthTransaction.documentId`, and `Reminder.documentId` / `Reminder.wealthAccountId` for cross-module linking                                                                    |
 | `20261201180000_share_permission_enums`        | Promoted `FolderShare.permission` → `FolderSharePermission` (`READ_ONLY`) and `VaultShare.permission` → `VaultSharePermission` (`READ_ONLY`, `FULL_ACCESS`) from free-text `String`                               |
+| `20261204000000_add_user_onboarding`           | `User.onboardingCompletedAt` (`DateTime?`) tracking first-run `/onboarding` wizard completion                                                                                                                     |
 
 **Migration Rules:**
 
@@ -67,7 +68,7 @@
 
 ### 1. Identity & Auth.js (`User`, `Account`, `Session`, `VerificationToken`)
 
-- **`User`**: Central identity (`id` cuid, `email` unique, `emailVerified`, `image`, `defaultStorageProvider`, `sessionVersion` Int default `0` for global session revocation, notification toggles `reminderEmailsEnabled`, `reminderInAppEnabled`, `pushNotificationsEnabled`, and inbound email forwarding settings `inboundEmailToken` unique varchar(64), `inboundEmailSlug` unique varchar(64), `inboundEmailEnabled`, `inboundAllowedSenders` String[]). Cascades on delete across user-owned child relations.
+- **`User`**: Central identity (`id` cuid, `email` unique, `emailVerified`, `image`, `defaultStorageProvider`, `sessionVersion` Int default `0` for global session revocation, notification toggles `reminderEmailsEnabled`, `reminderInAppEnabled`, `pushNotificationsEnabled`, first-run wizard flag `onboardingCompletedAt` DateTime?, and inbound email forwarding settings `inboundEmailToken` unique varchar(64), `inboundEmailSlug` unique varchar(64), `inboundEmailEnabled`, `inboundAllowedSenders` String[]). Cascades on delete across user-owned child relations.
 - **`Account`**, **`Session`**, **`VerificationToken`**: Standard `@auth/prisma-adapter` models (`@@unique([provider, providerAccountId])`, `@@unique([identifier, token])`).
 
 ### 2. Documents, Folders & Sharing (`Folder`, `Document`, `ShareLink`, `Tag`, `DocumentTag`, `FolderShare`)

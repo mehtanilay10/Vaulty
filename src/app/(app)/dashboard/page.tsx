@@ -66,6 +66,7 @@ export default async function DashboardPage() {
       select: {
         id: true,
         isConfigured: true,
+        appLockPinHash: true,
         _count: { select: { appCredentials: true, bankCredentials: true } },
         appCredentials: {
           where: { isFavorite: true },
@@ -149,6 +150,7 @@ export default async function DashboardPage() {
           }}
           credentials={{
             hasVault: Boolean(vault?.isConfigured),
+            hasAppLock: Boolean(vault?.appLockPinHash),
             appCount: vault?._count.appCredentials ?? 0,
             bankCount: vault?._count.bankCredentials ?? 0,
             authenticatorCount,

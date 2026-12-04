@@ -127,6 +127,32 @@ describe("/api/notes/[id] route", () => {
         }),
       );
     });
+
+    it("rejects SVG image data URLs in PATCH payload", async () => {
+      vi.mocked(authModule.getCurrentUser).mockResolvedValueOnce({ id: "user-1" } as never);
+      vi.mocked(csrfModule.validateCSRFRequest).mockReturnValueOnce(true);
+      vi.mocked(prisma.notePage.findUnique).mockResolvedValueOnce({
+        id: "note-1",
+        userId: "user-1",
+        title: "Old Title",
+      } as never);
+
+      const req = new NextRequest("http://localhost:3000/api/notes/note-1", {
+        method: "PATCH",
+        body: JSON.stringify({
+          images: [
+            {
+              id: "img-1",
+              name: "xss.svg",
+              url: "data:image/svg+xml;base64,PHN2Zy8+",
+            },
+          ],
+        }),
+      });
+      const res = await PATCH(req, routeParams);
+      expect(res.status).toBe(400);
+      expect(prisma.notePage.update).not.toHaveBeenCalled();
+    });
   });
 
   describe("DELETE /api/notes/[id]", () => {

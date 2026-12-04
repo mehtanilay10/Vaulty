@@ -90,6 +90,7 @@ model User {
   familyMembershipsJoined FamilyMembership[] @relation("FamilyMembershipsJoined")
   notes                NotePage[]
   brokerConnections    BrokerConnection[]
+  onboardingCompletedAt DateTime?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 }

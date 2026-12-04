@@ -73,6 +73,7 @@ export interface DashboardOverviewProps {
   };
   credentials: {
     hasVault: boolean;
+    hasAppLock?: boolean;
     appCount: number;
     bankCount: number;
     authenticatorCount?: number;
@@ -202,6 +203,12 @@ export function DashboardOverviewClient({
       detail: "Create your encrypted password vault",
     },
     {
+      label: "Enable App Lock",
+      done: Boolean(credentials.hasAppLock),
+      href: "/settings",
+      detail: "Add a PIN or passkey for quick unlock",
+    },
+    {
       label: "Add a wealth account",
       done: wealth.summary.accountCount > 0,
       href: "/wealth/accounts",
@@ -267,7 +274,7 @@ export function DashboardOverviewClient({
               </div>
             </div>
           </div>
-          <div className="grid grid-cols-1 divide-y divide-border-subtle sm:grid-cols-2 sm:divide-y-0 sm:divide-x xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-px bg-border-subtle sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {setupTasks.map((task) => (
               <Link
                 key={task.label}

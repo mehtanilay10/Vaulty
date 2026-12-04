@@ -52,6 +52,9 @@ export default auth(async (req) => {
 
     if (!isValid) {
       // Session version mismatch - invalidate session
+      if (pathname.startsWith("/api/")) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
       const signInUrl = new URL("/auth/signin", req.nextUrl.origin);
       signInUrl.searchParams.set("callbackUrl", pathWithQuery);
       signInUrl.searchParams.set("error", "session_invalidated");

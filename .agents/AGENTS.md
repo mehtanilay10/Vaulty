@@ -27,7 +27,7 @@ Vaulty is a private **personal and family information space** combining:
 | [**`.agents/PRODUCT.md`**](file:///d:/GitHub/Vaulty/.agents/PRODUCT.md)                         | App surfaces, navigation, feature modules, business rules, and end-to-end user workflows                              |
 | [**`.agents/ARCHITECTURE.md`**](file:///d:/GitHub/Vaulty/.agents/ARCHITECTURE.md)               | Next.js 16 runtime topology, `src/proxy.ts`, Auth.js, Storage, AI workers, Email sync, Brokers, Push & PWA            |
 | [**`.agents/SECURITY_AND_CRYPTO.md`**](file:///d:/GitHub/Vaulty/.agents/SECURITY_AND_CRYPTO.md) | Client-side envelope encryption, App Lock, Recovery, RSA-OAEP family keys, Server AES-256-GCM, CSRF, Rate limits      |
-| [**`.agents/DATA_MODEL.md`**](file:///d:/GitHub/Vaulty/.agents/DATA_MODEL.md)                   | PostgreSQL & Prisma schema (`prisma/schema.prisma`): 42 models, 22 enums, compound indexes, 9 migrations              |
+| [**`.agents/DATA_MODEL.md`**](file:///d:/GitHub/Vaulty/.agents/DATA_MODEL.md)                   | PostgreSQL & Prisma schema (`prisma/schema.prisma`): 42 models, 22 enums, compound indexes, 10 migrations             |
 | [**`.agents/API.md`**](file:///d:/GitHub/Vaulty/.agents/API.md)                                 | Verified catalog of all 122 API route handlers (`src/app/api/`) with auth, CSRF, rate limits & validation             |
 | [**`.agents/DEVELOPMENT.md`**](file:///d:/GitHub/Vaulty/.agents/DEVELOPMENT.md)                 | Environment setup, `.env` keys, Yarn 4.5.3 scripts, standalone workers, Vitest/Playwright, troubleshooting            |
 | [**`.agents/CODING_CONVENTIONS.md`**](file:///d:/GitHub/Vaulty/.agents/CODING_CONVENTIONS.md)   | Server/client boundaries, transaction safety (`UNNEST`), error sanitization, Zod validation, `pdf-lib` & Buffer rules |
@@ -75,7 +75,7 @@ Vaulty is a private **personal and family information space** combining:
 ```text
 prisma/
   schema.prisma                 # 42 Prisma models, 22 enums (PostgreSQL)
-  migrations/                   # 9 ordered SQL migrations (20261121 -> 20261201)
+  migrations/                   # 10 ordered SQL migrations (20261121 -> 20261204)
 
 public/
   manifest.json                 # PWA manifest (dark #0b0e14 theme, standalone mode)

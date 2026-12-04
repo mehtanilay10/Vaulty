@@ -104,7 +104,7 @@ Additionally, **local password-protected PDF statement unlocking** runs strictly
 
 - Runs on all non-static paths.
 - Verifies Auth.js JWT (`req.auth`). Unauthenticated API calls return `401`; page requests redirect to `/auth/signin?callbackUrl=...`.
-- Checks `validateSessionVersion` against `User.sessionVersion` (cached up to 5 minutes per `auth.ts` to protect DB latency; revoking sessions increments `sessionVersion` cleanly).
+- Checks `validateSessionVersion` against `User.sessionVersion` (cached up to 1 second per instance to coalesce duplicate per-request checks without leaving revoked sessions active across instances; revoking sessions calls `invalidateUserSessions` to increment `sessionVersion` and clear the local cache).
 - Mints and validates an HMAC-SHA256 signed `csrf-token` cookie (1-hour TTL, `sameSite: "lax"`, `httpOnly: false`, `secure: prod`).
 
 ### 6.2 CSRF Double-Submit & Origin Validation (`src/lib/csrf.ts`)

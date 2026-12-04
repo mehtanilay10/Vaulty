@@ -173,4 +173,71 @@ describe("POST /api/documents/[id]/append-page", () => {
       }),
     });
   });
+
+  it("rejects unsupported file types like SVG or WebP", async () => {
+    for (const testCase of [
+      { name: "evil.svg", type: "image/svg+xml", bytes: "<svg></svg>" },
+      { name: "photo.webp", type: "image/webp", bytes: "RIFFWEBP" },
+    ]) {
+      vi.mocked(authModule.getCurrentUser).mockResolvedValueOnce({ id: "u-1" } as never);
+      vi.mocked(csrfModule.validateCSRFRequest).mockReturnValueOnce(true);
+      vi.mocked(authzModule.checkDocumentAccess).mockResolvedValueOnce({
+        hasAccess: true,
+        isOwner: true,
+        isShared: false,
+        permission: "OWNER",
+      });
+      vi.mocked(prisma.document.findUnique).mockResolvedValueOnce({
+        id: "doc-1",
+        name: "contract.pdf",
+        mimeType: "application/pdf",
+        storageProvider: "GOOGLE_DRIVE",
+        storageFileId: "drive-file-123",
+        storageParentId: "parent-1",
+        ownerId: "u-1",
+        folderId: "folder-1",
+      } as never);
+
+      const formData = new FormData();
+      formData.append("file", new File([testCase.bytes], testCase.name, { type: testCase.type }));
+
+      const req = new NextRequest("http://localhost:3000/api/documents/doc-1/append-page", {
+        method: "POST",
+        body: formData,
+      });
+
+      const res = await POST(req, { params: Promise.resolve({ id: "doc-1" }) });
+      expect(res.status).toBe(400);
+      expect(storageFactory.getProviderForDocument).not.toHaveBeenCalled();
+    }
+  });
+
+  it("rejects requests exceeding maximum upload size", async () => {
+    vi.mocked(authModule.getCurrentUser).mockResolvedValueOnce({ id: "u-1" } as never);
+    vi.mocked(csrfModule.validateCSRFRequest).mockReturnValueOnce(true);
+    vi.mocked(authzModule.checkDocumentAccess).mockResolvedValueOnce({
+      hasAccess: true,
+      isOwner: true,
+      isShared: false,
+      permission: "OWNER",
+    });
+    vi.mocked(prisma.document.findUnique).mockResolvedValueOnce({
+      id: "doc-1",
+      name: "contract.pdf",
+      mimeType: "application/pdf",
+      storageProvider: "GOOGLE_DRIVE",
+      storageFileId: "drive-file-123",
+      storageParentId: "parent-1",
+      ownerId: "u-1",
+      folderId: "folder-1",
+    } as never);
+
+    const req = new NextRequest("http://localhost:3000/api/documents/doc-1/append-page", {
+      method: "POST",
+      headers: { "content-length": String(60 * 1024 * 1024) },
+    });
+
+    const res = await POST(req, { params: Promise.resolve({ id: "doc-1" }) });
+    expect(res.status).toBe(413);
+  });
 });
