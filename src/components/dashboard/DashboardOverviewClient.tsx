@@ -7,17 +7,23 @@ import { LifeAdminChecklist } from "@/components/dashboard/LifeAdminChecklist";
 import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
 import { cn } from "@/lib/utils";
 import { formatCurrency, isLiabilityType } from "@/lib/wealth";
+import type { DashboardNotePreview } from "@/lib/note-summary";
 import type { User } from "@/types";
 import {
   BellRing,
   ArrowRight,
   CalendarClock,
+  CheckSquare,
   ChevronRight,
   CreditCard,
   FileText,
+  LayoutDashboard,
   Lock,
+  Pin,
+  Plus,
   ShieldCheck,
   Star,
+  StickyNote,
   Users,
   Wallet,
 } from "lucide-react";
@@ -98,6 +104,11 @@ export interface DashboardOverviewProps {
     accounts: WealthPreviewAccount[];
     reminders: WealthReminder[];
   };
+  notes?: {
+    total: number;
+    pinnedCount: number;
+    recent: DashboardNotePreview[];
+  };
   initialDriveConnected?: boolean;
   readiness?: {
     onboardingCompletedAt: string | null;
@@ -136,11 +147,17 @@ export function DashboardOverviewClient({
   documents,
   credentials,
   wealth,
+  notes,
   initialDriveConnected = false,
   readiness,
 }: DashboardOverviewProps) {
   const { isConnected: liveIsConnected } = useGoogleDriveStatus();
   const isConnected = liveIsConnected || initialDriveConnected;
+  const notesSummary = notes ?? { total: 0, pinnedCount: 0, recent: [] };
+  const openTasksCount = notesSummary.recent.reduce(
+    (sum, item) => sum + Math.max(0, item.checklistTotal - item.checklistCompleted),
+    0,
+  );
 
   const credentialCount = credentials.appCount + credentials.bankCount;
   const authenticatorCount = credentials.authenticatorCount ?? 0;
@@ -218,8 +235,8 @@ export function DashboardOverviewClient({
     totalGross > 0 ? Math.round((Math.max(0, primaryAssets) / totalGross) * 100) : 100;
 
   return (
-    <>
-      <PageHeader title="Overview" />
+    <div className="space-y-6">
+      <PageHeader title="Overview" icon={<LayoutDashboard className="h-5 w-5" />} />
 
       <LifeAdminChecklist
         foldersCount={documents.folders}
@@ -233,10 +250,10 @@ export function DashboardOverviewClient({
         initialOnboardingCompletedAt={readiness?.onboardingCompletedAt ?? null}
       />
 
-      {/* Responsive Module Cards — Max 3 per row on desktop, 2 on tablet, 1 on mobile */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {/* Responsive Module Cards — 3 cards row 1 + 2 cards row 2 on desktop */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-6">
         {/* 1. Documents */}
-        <section className="card flex flex-col overflow-hidden p-0">
+        <section className="card flex flex-col overflow-hidden p-0 lg:col-span-2">
           <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3.5">
             <div className="flex items-center gap-2.5">
               <span className="flex h-7 w-7 items-center justify-center rounded-md bg-brand-subtle text-brand">
@@ -319,7 +336,7 @@ export function DashboardOverviewClient({
         </section>
 
         {/* 2. Wealth */}
-        <section className="card flex flex-col overflow-hidden p-0">
+        <section className="card flex flex-col overflow-hidden p-0 lg:col-span-2">
           <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3">
             <div className="flex items-center gap-2.5">
               <span className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -464,7 +481,7 @@ export function DashboardOverviewClient({
         </section>
 
         {/* 3. Credentials */}
-        <section className="card flex flex-col overflow-hidden p-0">
+        <section className="card flex flex-col overflow-hidden p-0 lg:col-span-2">
           <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3">
             <div className="flex items-center gap-2.5">
               <span className="flex h-7 w-7 items-center justify-center rounded-md bg-purple-500/10 text-purple-600 dark:text-purple-400">
@@ -571,7 +588,7 @@ export function DashboardOverviewClient({
         </section>
 
         {/* 4. Reminders */}
-        <section className="card flex flex-col overflow-hidden p-0">
+        <section className="card flex flex-col overflow-hidden p-0 lg:col-span-3">
           <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3">
             <div className="flex items-center gap-2.5">
               <span className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400">
@@ -659,7 +676,130 @@ export function DashboardOverviewClient({
             </Link>
           </div>
         </section>
+
+        {/* 5. Notes */}
+        <section className="card flex flex-col overflow-hidden p-0 md:col-span-2 lg:col-span-3">
+          <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-teal-500/10 text-teal-600 dark:text-teal-400">
+                <StickyNote className="h-4 w-4" strokeWidth={1.5} />
+              </span>
+              <div>
+                <h2 className="text-sm font-medium text-text-primary">Notes</h2>
+                <p className="text-xs text-text-muted">
+                  {notesSummary.total === 0
+                    ? "Markdown & checklists"
+                    : `${notesSummary.total} active page${notesSummary.total === 1 ? "" : "s"}`}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/notes"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
+            >
+              Open <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="flex flex-1 flex-col p-5">
+            <div className="grid grid-cols-3 divide-x divide-border-subtle rounded-lg border border-border-subtle bg-surface-muted/45 text-center">
+              <div className="px-2 py-2.5">
+                <p className="font-mono text-base font-medium tabular-nums text-text-primary">
+                  {notesSummary.total}
+                </p>
+                <p className="text-[11px] font-medium text-text-muted">Pages</p>
+              </div>
+              <div className="px-2 py-2.5">
+                <p className="font-mono text-base font-medium tabular-nums text-teal-600 dark:text-teal-400">
+                  {notesSummary.pinnedCount}
+                </p>
+                <p className="text-[11px] font-medium text-text-muted">Pinned</p>
+              </div>
+              <div className="px-2 py-2.5">
+                <p className="font-mono text-base font-medium tabular-nums text-brand">
+                  {openTasksCount}
+                </p>
+                <p className="text-[11px] font-medium text-text-muted">Open tasks</p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex-1 space-y-1">
+              <div className="flex items-center justify-between px-1 pb-1">
+                <p className="section-eyebrow">Recent &amp; pinned</p>
+                <Link
+                  href="/notes?action=new"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-brand hover:underline"
+                >
+                  <Plus className="h-3 w-3" /> New note
+                </Link>
+              </div>
+              {notesSummary.recent.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-border-subtle bg-surface-muted/30 px-4 py-6 text-center text-xs text-text-muted">
+                  Capture household notes, checklists, and markdown pages.
+                </div>
+              ) : (
+                notesSummary.recent.slice(0, 3).map((note) => {
+                  const hexColor = note.color?.startsWith("#") ? note.color : null;
+                  return (
+                    <Link
+                      key={note.id}
+                      href={`/notes?noteId=${note.id}`}
+                      className="group flex items-center justify-between gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-surface-muted"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-teal-500/20 bg-teal-500/10 text-teal-600 dark:text-teal-400"
+                          style={
+                            hexColor
+                              ? {
+                                  borderColor: `${hexColor}40`,
+                                  backgroundColor: `${hexColor}18`,
+                                  color: hexColor,
+                                }
+                              : undefined
+                          }
+                        >
+                          {note.isPinned ? (
+                            <Pin className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          ) : (
+                            <StickyNote className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-text-primary">
+                            {note.title}
+                          </p>
+                          <p className="truncate text-[11px] text-text-muted">
+                            {note.snippet ||
+                              `Updated ${new Date(note.updatedAt).toLocaleDateString()}`}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {note.checklistTotal > 0 && (
+                          <span className="inline-flex items-center gap-1 rounded border border-border-subtle bg-surface-muted px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-text-secondary">
+                            <CheckSquare className="h-3 w-3 text-teal-600 dark:text-teal-400" />
+                            {note.checklistCompleted}/{note.checklistTotal}
+                          </span>
+                        )}
+                        <ChevronRight className="h-3.5 w-3.5 text-text-muted transition-transform group-hover:translate-x-0.5" />
+                      </div>
+                    </Link>
+                  );
+                })
+              )}
+            </div>
+
+            <Link
+              href="/notes"
+              className="mt-4 inline-flex items-center justify-between rounded-lg border border-border-subtle bg-surface-muted/50 px-3 py-2 text-xs font-medium text-text-secondary transition-colors hover:border-border hover:text-text-primary"
+            >
+              <span>Manage notes</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </section>
       </div>
-    </>
+    </div>
   );
 }

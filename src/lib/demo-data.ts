@@ -9,6 +9,7 @@ import {
   isPhysicalAssetType,
   withoutPin,
 } from "@/lib/wealth";
+import { summarizeNoteForDashboard } from "@/lib/note-summary";
 import type {
   DocumentWithRelations,
   FolderWithCounts,
@@ -1205,6 +1206,15 @@ export function buildDashboardProps(store: DemoStore): DashboardOverviewProps {
     (c) => c.isFavorite,
   ).length;
 
+  const activeNotes = store.notes.filter((n) => !n.isArchived);
+  const recentNotes = [...activeNotes]
+    .sort((a, b) => {
+      if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+    })
+    .slice(0, 3)
+    .map((n) => summarizeNoteForDashboard(n));
+
   return {
     user: {
       ...store.user,
@@ -1256,6 +1266,11 @@ export function buildDashboardProps(store: DemoStore): DashboardOverviewProps {
           currency: acc.currency,
         })),
       reminders: wealthReminders,
+    },
+    notes: {
+      total: activeNotes.length,
+      pinnedCount: activeNotes.filter((n) => n.isPinned).length,
+      recent: recentNotes,
     },
     initialDriveConnected: store.driveConnected,
     readiness: {

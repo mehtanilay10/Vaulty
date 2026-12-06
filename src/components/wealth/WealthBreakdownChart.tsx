@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/Card";
-import { formatCurrency, formatWealthAccountType } from "@/lib/wealth";
+import { cn } from "@/lib/utils";
+import { formatCompactCurrency, formatCurrency, formatWealthAccountType } from "@/lib/wealth";
 
 const ASSET_COLORS = [
   "#2563eb",
@@ -44,19 +45,6 @@ function polarPoint(centerX: number, centerY: number, radius: number, angle: num
   };
 }
 
-function formatCompactCurrency(amount: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency,
-      notation: "compact",
-      maximumFractionDigits: 1,
-    }).format(amount);
-  } catch {
-    return formatCurrency(amount, currency);
-  }
-}
-
 export function WealthBreakdownChart({
   items,
   currency = "INR",
@@ -64,6 +52,7 @@ export function WealthBreakdownChart({
   tone = "asset",
   compact = false,
   emptyMessage,
+  className,
 }: {
   items: WealthBreakdownItem[];
   currency?: string;
@@ -71,6 +60,7 @@ export function WealthBreakdownChart({
   tone?: "asset" | "liability";
   compact?: boolean;
   emptyMessage: string;
+  className?: string;
 }) {
   const colors = tone === "liability" ? LIABILITY_COLORS : ASSET_COLORS;
   const chartItems = items
@@ -82,7 +72,7 @@ export function WealthBreakdownChart({
   let cumulative = 0;
 
   return (
-    <Card className="flex flex-col p-5 sm:p-6">
+    <Card className={cn("flex flex-col p-5 sm:p-6", className)}>
       <div className="mb-5 flex items-baseline justify-between gap-3">
         <div>
           <h3 className="text-base font-medium text-text-primary">{title}</h3>

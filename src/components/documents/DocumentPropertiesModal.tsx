@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Trash2, AlertTriangle, Check, ScanText, RefreshCw, X } from "lucide-react";
+import { Trash2, AlertTriangle, Check, Sparkles, RefreshCw, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useDemo } from "@/components/demo/DemoContext";
 import { Blade } from "@/components/ui/Blade";
@@ -266,7 +266,7 @@ export function DocumentPropertiesModal({
           <Card>
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2 text-brand font-medium text-xs">
-                <ScanText className="w-4 h-4" strokeWidth={1.5} />
+                <Sparkles className="w-4 h-4" strokeWidth={1.5} />
                 <span>Gemini AI processing</span>
               </div>
               <Badge variant="info" className="text-[10px]">

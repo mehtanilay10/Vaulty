@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { calculateWealthSummary, getUpcomingReminders, isPhysicalAssetType } from "@/lib/wealth";
+import { summarizeNoteForDashboard } from "@/lib/note-summary";
 import type { User } from "@/types";
 import { DashboardOverviewClient } from "@/components/dashboard/DashboardOverviewClient";
 
@@ -31,6 +32,9 @@ export default async function DashboardPage() {
     totalRemindersCount,
     familyMemberCount,
     familyInviteCount,
+    totalNotesCount,
+    pinnedNotesCount,
+    recentNotes,
   ] = await Promise.all([
     prisma.document.findMany({
       where: { ownerId: userId },
@@ -126,6 +130,22 @@ export default async function DashboardPage() {
     prisma.familyInvitation.count({
       where: { ownerId: userId, status: { in: ["PENDING", "ACCEPTED"] } },
     }),
+    prisma.notePage.count({ where: { userId, isArchived: false } }),
+    prisma.notePage.count({ where: { userId, isArchived: false, isPinned: true } }),
+    prisma.notePage.findMany({
+      where: { userId, isArchived: false },
+      orderBy: [{ isPinned: "desc" }, { updatedAt: "desc" }],
+      take: 3,
+      select: {
+        id: true,
+        title: true,
+        content: true,
+        todos: true,
+        color: true,
+        isPinned: true,
+        updatedAt: true,
+      },
+    }),
   ]);
 
   const activeWealthAccounts = allWealthAccounts.filter((account) => account.status === "ACTIVE");
@@ -180,6 +200,11 @@ export default async function DashboardPage() {
             ...item,
             dueAt: item.dueAt.toISOString(),
           }))}
+          notes={{
+            total: totalNotesCount,
+            pinnedCount: pinnedNotesCount,
+            recent: recentNotes.map((note) => summarizeNoteForDashboard(note)),
+          }}
           initialDriveConnected={Boolean(driveConnection)}
           readiness={{
             onboardingCompletedAt: userRecord?.onboardingCompletedAt?.toISOString() ?? null,

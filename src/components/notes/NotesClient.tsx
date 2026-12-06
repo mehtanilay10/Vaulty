@@ -14,6 +14,8 @@ import {
   Loader2,
   Calendar,
   Check,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/shell/PageHeader";
@@ -99,6 +101,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
   const [searchQuery, setSearchQuery] = useState("");
   const [filterPinnedOnly, setFilterPinnedOnly] = useState(false);
   const [mobileView, setMobileView] = useState<"list" | "editor">("list");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   // Active note draft
   const activeNote = useMemo(
@@ -364,7 +367,27 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
   return (
     <div className="space-y-4">
       <div className="space-y-3">
-        <PageHeader title="Notes" icon={<StickyNote className="h-5 w-5" />} />
+        <PageHeader
+          title="Notes"
+          icon={<StickyNote className="h-5 w-5" />}
+          actions={
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setSidebarOpen((prev) => !prev)}
+              className="hidden lg:inline-flex"
+              title={sidebarOpen ? "Hide pages sidebar" : "Show pages sidebar"}
+              aria-label={sidebarOpen ? "Hide pages sidebar" : "Show pages sidebar"}
+              aria-pressed={sidebarOpen}
+            >
+              {sidebarOpen ? (
+                <PanelLeftClose className="h-4 w-4" />
+              ) : (
+                <PanelLeftOpen className="h-4 w-4" />
+              )}
+            </Button>
+          }
+        />
 
         <CommandBar>
           <CommandBarButton
@@ -391,8 +414,9 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
         {/* Left Pane: Flat List of Pages */}
         <div
           className={cn(
-            "flex w-full shrink-0 flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-xs lg:w-80",
-            mobileView === "editor" ? "hidden lg:flex" : "flex",
+            "w-full shrink-0 flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-xs lg:w-80",
+            mobileView === "editor" ? "hidden" : "flex",
+            sidebarOpen ? "lg:flex" : "lg:hidden",
           )}
         >
           {/* Top search & filter */}

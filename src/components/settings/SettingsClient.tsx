@@ -20,7 +20,7 @@ import {
   ExternalLink,
   Unplug,
   AlertTriangle,
-  ScanText,
+  Sparkles,
   FileText,
   AlertCircle,
   HardDrive,
@@ -863,46 +863,122 @@ export function SettingsClient({
   };
 
   const tabs = [
-    { id: "profile", label: "Profile", icon: User },
-    { id: "security", label: "Security", icon: ShieldCheck },
-    { id: "drive", label: "Cloud & Email Sync", icon: Cloud },
-    { id: "ai", label: "AI Summary", icon: ScanText },
-    { id: "danger", label: "Danger zone", icon: AlertOctagon },
+    {
+      id: "profile",
+      label: "Profile",
+      icon: User,
+      sections: [
+        { id: "identity", label: "Identity" },
+        { id: "theme", label: "Appearance" },
+        { id: "notifications", label: "Notifications" },
+        { id: "takeout", label: "Account takeout" },
+      ],
+    },
+    {
+      id: "security",
+      label: "Security",
+      icon: ShieldCheck,
+      sections: [
+        { id: "app-lock", label: "App lock" },
+        { id: "master-password", label: "Master password" },
+        { id: "pdf-passwords", label: "PDF passwords" },
+        { id: "sessions", label: "Sessions" },
+        { id: "security-activity", label: "Security log" },
+      ],
+    },
+    {
+      id: "drive",
+      label: "Cloud & Email Sync",
+      icon: Cloud,
+      sections: [
+        { id: "storage", label: "Google Drive" },
+        { id: "sync-status", label: "Sync history" },
+        { id: "gmail-sync", label: "Gmail sync" },
+        { id: "outlook-sync", label: "Outlook sync" },
+      ],
+    },
+    {
+      id: "ai",
+      label: "AI Summary",
+      icon: Sparkles,
+      sections: [
+        { id: "ai-summary", label: "Coverage & actions" },
+        ...(stats?.worker ? [{ id: "queue-health", label: "Queue health" }] : []),
+      ],
+    },
+    {
+      id: "danger",
+      label: "Danger zone",
+      icon: AlertOctagon,
+      sections: [{ id: "danger-zone", label: "Destructive actions" }],
+    },
   ] as const;
+
+  const activeTabConfig = tabs.find((t) => t.id === activeTab) ?? tabs[0];
+
+  const scrollToSection = (sectionId: string) => {
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
   return (
     <div className="space-y-6">
       <PageHeader title="Settings" icon={<User className="h-5 w-5" />} />
 
-      {/* Tab bar for switching tabs — mobile/tablet only; desktop uses sidebar */}
-      <div className="border-b border-border-subtle xl:hidden">
-        <Tabs
-          value={activeTab}
-          onValueChange={(val) =>
-            setActiveTab(val as "profile" | "security" | "drive" | "ai" | "danger")
-          }
-        >
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <Tab
-                key={tab.id}
-                value={tab.id}
-                active={isActive}
-                onClick={() => setActiveTab(tab.id)}
-                icon={<Icon className="h-4 w-4" />}
+      {/* Sticky tab bar + section index — mobile/tablet; desktop uses sticky index sidebar */}
+      <div className="sticky top-14 z-20 -mx-4 bg-background/95 px-4 pt-1 backdrop-blur sm:-mx-6 sm:px-6 xl:hidden">
+        <div className="border-b border-border-subtle">
+          <Tabs
+            value={activeTab}
+            onValueChange={(val) =>
+              setActiveTab(val as "profile" | "security" | "drive" | "ai" | "danger")
+            }
+          >
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <Tab
+                  key={tab.id}
+                  value={tab.id}
+                  active={isActive}
+                  onClick={() => setActiveTab(tab.id)}
+                  icon={<Icon className="h-4 w-4" />}
+                >
+                  {tab.label}
+                </Tab>
+              );
+            })}
+          </Tabs>
+        </div>
+
+        {activeTabConfig.sections.length > 1 && (
+          <nav
+            aria-label="Section index"
+            className="flex items-center gap-1.5 overflow-x-auto py-2.5 no-scrollbar"
+          >
+            {activeTabConfig.sections.map((section) => (
+              <button
+                key={section.id}
+                type="button"
+                onClick={() => scrollToSection(section.id)}
+                className="shrink-0 rounded-full border border-border-subtle bg-surface px-2.5 py-1 text-[11px] font-medium text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
               >
-                {tab.label}
-              </Tab>
-            );
-          })}
-        </Tabs>
+                {section.label}
+              </button>
+            ))}
+          </nav>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[14rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[15rem_minmax(0,1fr)]">
         <aside className="hidden xl:block">
-          <nav className="sticky top-20 space-y-1 rounded-xl border border-border-subtle bg-surface p-2.5 shadow-xs">
+          <nav
+            aria-label="Settings sections"
+            className="sticky top-20 space-y-1 rounded-xl border border-border-subtle bg-surface p-2.5 shadow-xs"
+          >
             <p className="px-2.5 pb-1.5 pt-1 font-mono text-[11px] font-medium text-text-muted">
               Workspace settings
             </p>
@@ -910,29 +986,49 @@ export function SettingsClient({
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
               return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    "relative flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] font-medium transition-colors",
-                    isActive
-                      ? "bg-brand-subtle text-brand font-semibold"
-                      : "text-text-secondary hover:bg-surface-muted hover:text-text-primary",
+                <div key={tab.id} className="space-y-0.5">
+                  <button
+                    type="button"
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={cn(
+                      "relative flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] font-medium transition-colors",
+                      isActive
+                        ? "bg-brand-subtle text-brand font-semibold"
+                        : "text-text-secondary hover:bg-surface-muted hover:text-text-primary",
+                    )}
+                  >
+                    {isActive && (
+                      <span className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-brand" />
+                    )}
+                    <Icon className={cn("h-4 w-4", isActive ? "text-brand" : "text-text-muted")} />
+                    <span>{tab.label}</span>
+                  </button>
+                  {isActive && tab.sections.length > 1 && (
+                    <div className="ml-4 space-y-0.5 border-l border-border-subtle pl-2.5 py-1">
+                      {tab.sections.map((section) => (
+                        <button
+                          key={section.id}
+                          type="button"
+                          onClick={() => scrollToSection(section.id)}
+                          className="flex w-full items-center rounded-md px-2 py-1 text-left text-[12px] text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
+                        >
+                          {section.label}
+                        </button>
+                      ))}
+                    </div>
                   )}
-                >
-                  {isActive && (
-                    <span className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-brand" />
-                  )}
-                  <Icon className={cn("h-4 w-4", isActive ? "text-brand" : "text-text-muted")} />
-                  <span>{tab.label}</span>
-                </button>
+                </div>
               );
             })}
           </nav>
         </aside>
 
-        <div className="min-w-0 max-w-4xl space-y-5">
+        <div
+          role="tabpanel"
+          aria-label={activeTabConfig.label}
+          className="min-w-0 max-w-4xl space-y-5"
+        >
           {statusMessage && (
             <Alert variant="success">
               <CheckCircle2 className="w-5 h-5 shrink-0" />
@@ -1729,7 +1825,7 @@ export function SettingsClient({
               {stats && (
                 <SettingsSection
                   id="ai-summary"
-                  icon={<ScanText className="h-4 w-4" strokeWidth={1.5} />}
+                  icon={<Sparkles className="h-4 w-4" strokeWidth={1.5} />}
                   title="AI summary"
                   description="Document interpretation coverage and batch actions."
                 >
@@ -1778,7 +1874,7 @@ export function SettingsClient({
                         {processingAi ? (
                           <LoadingSpinner className="w-4 h-4" />
                         ) : (
-                          <ScanText className="w-4 h-4" strokeWidth={1.5} />
+                          <Sparkles className="w-4 h-4" strokeWidth={1.5} />
                         )}
                         Process all eligible
                       </Button>
@@ -1805,7 +1901,7 @@ export function SettingsClient({
                           {processingAi ? (
                             <LoadingSpinner className="w-4 h-4" />
                           ) : (
-                            <ScanText className="w-4 h-4" strokeWidth={1.5} />
+                            <Sparkles className="w-4 h-4" strokeWidth={1.5} />
                           )}
                           Process pending AI ({stats.aiQueued + stats.aiProcessing})
                         </Button>
@@ -1818,7 +1914,7 @@ export function SettingsClient({
                         {processingAi ? (
                           <LoadingSpinner className="w-4 h-4" />
                         ) : (
-                          <ScanText className="w-4 h-4" strokeWidth={1.5} />
+                          <Sparkles className="w-4 h-4" strokeWidth={1.5} />
                         )}
                         Queue unprocessed
                       </Button>
@@ -1979,13 +2075,13 @@ export function SettingsClient({
           onClose={() => setShowAiActivity(false)}
           title="AI Processing History"
           description="Recent document interpretation jobs and their status."
-          icon={<ScanText className="h-4 w-4" strokeWidth={1.5} />}
+          icon={<Sparkles className="h-4 w-4" strokeWidth={1.5} />}
           size="md"
         >
           <div className="space-y-2">
             {recentAiProcessing.length === 0 ? (
               <EmptyState
-                icon={<ScanText className="w-10 h-10" strokeWidth={1.5} />}
+                icon={<Sparkles className="w-10 h-10" strokeWidth={1.5} />}
                 title="No AI processing history yet"
               />
             ) : (

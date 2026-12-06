@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
   FileText,
-  MessageSquare,
+  Sparkles,
   Users,
   Wallet,
   Mail,
@@ -78,7 +78,7 @@ const primaryGroups: { label: string; items: SidebarItem[] }[] = [
       {
         name: "AI Chat",
         href: "/chat",
-        icon: MessageSquare,
+        icon: Sparkles,
         dotColor: "bg-cyan-600 dark:bg-cyan-400",
         activeText: "text-cyan-600 dark:text-cyan-400",
       },

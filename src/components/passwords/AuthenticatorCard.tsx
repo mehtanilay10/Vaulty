@@ -11,8 +11,24 @@ import { useFeedback } from "@/components/providers/FeedbackProvider";
 interface AuthenticatorCardProps {
   credential: Credential;
   encryptionKey: CryptoKey;
+  displayName?: string;
+  displayUsername?: string;
   onEdit?: () => void;
   onDelete?: () => void;
+}
+
+async function decryptMaybeEnvelope(
+  raw: string | null | undefined,
+  encryptionKey: CryptoKey,
+): Promise<string | null> {
+  if (!raw) return null;
+  if (!isEnvelopeEncryption(raw)) return raw;
+  try {
+    const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+    return await decryptEnvelopeWithKey(parsed, encryptionKey);
+  } catch {
+    return null;
+  }
 }
 
 // Brand color palette helper for common services
@@ -72,46 +88,56 @@ function getBrandStyle(name: string): { bg: string; text: string; initial: strin
 export function AuthenticatorCard({
   credential,
   encryptionKey,
+  displayName: initialDisplayName,
+  displayUsername: initialDisplayUsername,
   onEdit,
   onDelete,
 }: AuthenticatorCardProps) {
   const { toast } = useFeedback();
 
   const [decryptedSecret, setDecryptedSecret] = useState<string | null>(null);
+  const [decryptedName, setDecryptedName] = useState<string | null>(() => {
+    if (initialDisplayName) return initialDisplayName;
+    return credential.name && !isEnvelopeEncryption(credential.name) ? credential.name : null;
+  });
+  const [decryptedUsername, setDecryptedUsername] = useState<string | null>(() => {
+    if (initialDisplayUsername) return initialDisplayUsername;
+    return credential.username && !isEnvelopeEncryption(credential.username)
+      ? credential.username
+      : null;
+  });
   const [totpCode, setTotpCode] = useState<string>("");
   const [remainingSeconds, setRemainingSeconds] = useState<number>(30);
   const [copied, setCopied] = useState<boolean>(false);
   const [showSecret, setShowSecret] = useState<boolean>(false);
 
-  // Decrypt totpSecret
+  // Decrypt name, username, and totpSecret
   useEffect(() => {
     let active = true;
 
     async function decrypt() {
       const rawSecret = (credential as unknown as { totpSecret?: string | null }).totpSecret;
-      if (!rawSecret) {
-        setDecryptedSecret(null);
-        return;
-      }
+      const [plainSecret, plainName, plainUsername] = await Promise.all([
+        decryptMaybeEnvelope(rawSecret, encryptionKey),
+        initialDisplayName
+          ? Promise.resolve(initialDisplayName)
+          : decryptMaybeEnvelope(credential.name, encryptionKey),
+        initialDisplayUsername
+          ? Promise.resolve(initialDisplayUsername)
+          : decryptMaybeEnvelope(credential.username, encryptionKey),
+      ]);
 
-      if (isEnvelopeEncryption(rawSecret)) {
-        try {
-          const parsed = typeof rawSecret === "string" ? JSON.parse(rawSecret) : rawSecret;
-          const plain = await decryptEnvelopeWithKey(parsed, encryptionKey);
-          if (active) setDecryptedSecret(plain);
-        } catch {
-          if (active) setDecryptedSecret(null);
-        }
-      } else {
-        if (active) setDecryptedSecret(rawSecret);
-      }
+      if (!active) return;
+      setDecryptedSecret(plainSecret);
+      setDecryptedName(plainName);
+      setDecryptedUsername(plainUsername);
     }
 
-    decrypt();
+    void decrypt();
     return () => {
       active = false;
     };
-  }, [credential, encryptionKey]);
+  }, [credential, encryptionKey, initialDisplayName, initialDisplayUsername]);
 
   // Compute live TOTP code and countdown timer
   const refreshTOTP = useCallback(async () => {
@@ -143,20 +169,29 @@ export function AuthenticatorCard({
   }, [decryptedSecret, refreshTOTP]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
+  const resolvedName =
+    initialDisplayName ||
+    decryptedName ||
+    (!isEnvelopeEncryption(credential.name) ? credential.name : "Authenticator");
+  const resolvedUsername =
+    initialDisplayUsername ||
+    decryptedUsername ||
+    (!isEnvelopeEncryption(credential.username) ? credential.username : "");
+
   // Copy code to clipboard
   const handleCopyCode = async () => {
     if (!totpCode) return;
     try {
       await navigator.clipboard.writeText(totpCode);
       setCopied(true);
-      toast(`${credential.name} 2-step verification code copied to clipboard.`, "success");
+      toast(`${resolvedName} 2-step verification code copied to clipboard.`, "success");
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Fallback
     }
   };
 
-  const brand = useMemo(() => getBrandStyle(credential.name), [credential.name]);
+  const brand = useMemo(() => getBrandStyle(resolvedName), [resolvedName]);
 
   // Format 6-digit code with center space for Microsoft Authenticator feel
   const formattedCode = useMemo(() => {
@@ -184,10 +219,10 @@ export function AuthenticatorCard({
           </div>
           <div className="min-w-0">
             <h4 className="truncate text-base font-semibold text-text-primary group-hover:text-brand transition-colors">
-              {credential.name}
+              {resolvedName}
             </h4>
             <p className="truncate text-xs text-text-muted font-mono">
-              {credential.username || "2-Step Verification"}
+              {resolvedUsername || "2-Step Verification"}
             </p>
           </div>
         </div>

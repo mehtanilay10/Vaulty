@@ -154,12 +154,14 @@ function ReminderRow({
   item,
   completed = false,
   onComplete,
+  onSnooze,
   onDelete,
   onEdit,
 }: {
   item: Reminder;
   completed?: boolean;
   onComplete: (item: Reminder) => void;
+  onSnooze: (item: Reminder, days: number) => void;
   onDelete: (item: Reminder) => void;
   onEdit: (item: Reminder) => void;
 }) {
@@ -264,7 +266,38 @@ function ReminderRow({
           </div>
         )}
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+        {!completed && days <= 0 && (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onSnooze(item, 1)}
+              title="Snooze for 1 day"
+              className="rounded-md border border-border-subtle bg-surface px-2 py-1 text-[11px] font-medium text-text-secondary transition-colors hover:border-border-strong hover:bg-surface-muted hover:text-text-primary"
+            >
+              +1d
+            </button>
+            <button
+              type="button"
+              onClick={() => onSnooze(item, 7)}
+              title="Snooze for 1 week"
+              className="rounded-md border border-border-subtle bg-surface px-2 py-1 text-[11px] font-medium text-text-secondary transition-colors hover:border-border-strong hover:bg-surface-muted hover:text-text-primary"
+            >
+              +1w
+            </button>
+          </div>
+        )}
+        {!completed && (
+          <button
+            type="button"
+            onClick={() => onComplete(item)}
+            title="Mark complete"
+            aria-label={`Mark ${item.title} complete`}
+            className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-2 py-1 text-[11px] font-medium text-text-secondary transition-colors hover:border-success/40 hover:bg-success-subtle hover:text-success sm:hidden"
+          >
+            Done
+          </button>
+        )}
         {!completed && (
           <button
             type="button"
@@ -306,7 +339,7 @@ export function RemindersClient({
   initialView?: "list" | "calendar";
   hasFamilyReminders?: boolean;
 } = {}) {
-  const { confirmAction } = useFeedback();
+  const { toast, confirmAction } = useFeedback();
   const searchParams = useSearchParams();
   const [viewMode, setViewMode] = useState<"list" | "calendar">(initialView);
   const [items, setItems] = useState<Reminder[]>(initialReminders ?? []);
@@ -524,6 +557,39 @@ export function RemindersClient({
     if (response.ok) await load();
   };
 
+  const snoozeReminder = async (item: Reminder, addDays: number) => {
+    const currentDue = new Date(item.dueAt);
+    const now = new Date();
+    // Anchor overdue items to today (preserving time-of-day) so +1d always lands tomorrow
+    const anchor =
+      dayDistance(item.dueAt) < 0
+        ? new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate(),
+            currentDue.getHours(),
+            currentDue.getMinutes(),
+            currentDue.getSeconds(),
+          )
+        : currentDue;
+    anchor.setDate(anchor.getDate() + addDays);
+
+    const response = await fetch("/api/reminders", {
+      method: "PATCH",
+      headers: csrfHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ id: item.id, dueAt: anchor.toISOString() }),
+    });
+    if (response.ok) {
+      toast(
+        addDays === 1 ? "Reminder snoozed by 1 day." : `Reminder snoozed by ${addDays} days.`,
+        "success",
+      );
+      await load();
+    } else {
+      toast("Failed to snooze reminder.", "error");
+    }
+  };
+
   const deleteReminder = async (item: Reminder) => {
     if (
       !(await confirmAction({
@@ -726,6 +792,7 @@ export function RemindersClient({
                     item={item}
                     completed={view === "completed"}
                     onComplete={completeReminder}
+                    onSnooze={snoozeReminder}
                     onDelete={deleteReminder}
                     onEdit={openEditForm}
                   />

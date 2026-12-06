@@ -103,6 +103,7 @@ export function PasswordsClient({
   const [isSetupModalOpen, setIsSetupModalOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [formType, setFormType] = useState<"APP" | "BANK">(mode === "bank" ? "BANK" : "APP");
+  const [formAuthenticatorOnly, setFormAuthenticatorOnly] = useState(false);
   const [editingCredential, setEditingCredential] = useState<Credential | null>(null);
   const [currentTab, setCurrentTab] = useState<"account" | "bank" | "authenticator">(
     mode === "bank" ? "bank" : mode === "authenticator" ? "authenticator" : "account",
@@ -321,8 +322,9 @@ export function PasswordsClient({
     }, 100);
   };
 
-  const handleAddCredential = useCallback((type: "APP" | "BANK") => {
+  const handleAddCredential = useCallback((type: "APP" | "BANK", authenticatorOnly = false) => {
     setFormType(type);
+    setFormAuthenticatorOnly(authenticatorOnly);
     setEditingCredential(null);
     setIsFormOpen(true);
   }, []);
@@ -346,16 +348,25 @@ export function PasswordsClient({
 
       if ((event.key === "n" || event.key === "N") && (event.metaKey || event.ctrlKey)) {
         event.preventDefault();
-        handleAddCredential(activeTab);
+        if (currentTab === "authenticator") {
+          handleAddCredential("APP", true);
+        } else {
+          handleAddCredential(activeTab);
+        }
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeTab, handleAddCredential]);
+  }, [activeTab, currentTab, handleAddCredential]);
 
-  const handleEditCredential = (credential: Credential, type: "APP" | "BANK") => {
+  const handleEditCredential = (
+    credential: Credential,
+    type: "APP" | "BANK",
+    authenticatorOnly = false,
+  ) => {
     setFormType(type);
+    setFormAuthenticatorOnly(authenticatorOnly);
     setEditingCredential(credential);
     setIsFormOpen(true);
   };
@@ -779,13 +790,21 @@ export function PasswordsClient({
 
         <CommandBar>
           {currentTab === "authenticator" ? (
-            <CommandBarButton
-              primary
-              icon={<Camera className="mr-1 h-3.5 w-3.5 text-white" />}
-              onClick={() => setIsQRScannerOpen(true)}
-            >
-              Scan QR Code
-            </CommandBarButton>
+            <>
+              <CommandBarButton
+                primary
+                icon={<Camera className="mr-1 h-3.5 w-3.5 text-white" />}
+                onClick={() => setIsQRScannerOpen(true)}
+              >
+                Scan QR Code
+              </CommandBarButton>
+              <CommandBarButton
+                icon={<Plus className="mr-1 h-3.5 w-3.5" />}
+                onClick={() => handleAddCredential("APP", true)}
+              >
+                Add manually
+              </CommandBarButton>
+            </>
           ) : (
             <CommandBarButton
               primary
@@ -872,21 +891,44 @@ export function PasswordsClient({
         ) : (
           <div className="flex flex-col gap-4">
             <div className="toolbar-surface flex flex-wrap items-center justify-between gap-3 p-3">
-              <div className="relative min-w-[200px] max-w-sm flex-1">
-                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
-                <Input
-                  id="search-authenticator"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search 2-step accounts..."
-                  className="h-8 pl-9 pr-3 text-[12px]"
-                />
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="relative min-w-[200px] max-w-xs flex-1">
+                  <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
+                  <Input
+                    id="search-authenticator"
+                    ref={searchInputRef}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search 2-step accounts..."
+                    className="h-8 pl-9 pr-3 text-[12px]"
+                  />
+                </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="w-40 shrink-0">
+                  <Select
+                    id="sort-authenticator"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as "recent" | "name" | "accessed")}
+                    className="h-8 py-1 text-[12px]"
+                  >
+                    <option value="recent">Recently added</option>
+                    <option value="name">Name (A–Z)</option>
+                    <option value="accessed">Recently accessed</option>
+                  </Select>
+                </div>
                 <Button size="sm" onClick={() => setIsQRScannerOpen(true)}>
                   <Camera className="mr-1 h-3.5 w-3.5" />
                   Scan QR Code
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => handleAddCredential("APP", true)}
+                >
+                  <Plus className="mr-1 h-3.5 w-3.5" />
+                  Add manually
                 </Button>
               </div>
             </div>
@@ -895,30 +937,54 @@ export function PasswordsClient({
               <EmptyState
                 icon={<ShieldCheck className="h-7 w-7 text-brand" />}
                 title="No 2-Step Accounts Configured"
-                description="Scan a QR code from Microsoft, Google, GitHub, Amazon, or other accounts to set up this app as your 2-step verification authenticator."
+                description="Scan a QR code or enter a Base32 setup key manually to use Vaulty as your 2-step verification authenticator."
                 action={
-                  <Button onClick={() => setIsQRScannerOpen(true)}>
-                    <Camera className="mr-1.5 h-4 w-4" />
-                    Scan QR Code
-                  </Button>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Button onClick={() => setIsQRScannerOpen(true)}>
+                      <Camera className="mr-1.5 h-4 w-4" />
+                      Scan QR Code
+                    </Button>
+                    <Button variant="secondary" onClick={() => handleAddCredential("APP", true)}>
+                      <Plus className="mr-1.5 h-4 w-4" />
+                      Add manually
+                    </Button>
+                  </div>
                 }
               />
             ) : (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {authenticatorCredentials
+                {[...authenticatorCredentials]
                   .filter((cred) => {
-                    if (!searchQuery.trim()) return true;
-                    const q = searchQuery.toLowerCase();
-                    return (
-                      cred.name.toLowerCase().includes(q) || cred.username.toLowerCase().includes(q)
-                    );
+                    if (!debouncedSearch.trim()) return true;
+                    const q = debouncedSearch.trim().toLowerCase();
+                    const meta = decryptedMetadata[cred.id];
+                    const name = (meta?.name || cred.name || "").toLowerCase();
+                    const username = (meta?.username || cred.username || "").toLowerCase();
+                    return name.includes(q) || username.includes(q);
+                  })
+                  .sort((a, b) => {
+                    if (sortBy === "name") {
+                      const nameA = (decryptedMetadata[a.id]?.name || a.name || "").toLowerCase();
+                      const nameB = (decryptedMetadata[b.id]?.name || b.name || "").toLowerCase();
+                      return nameA.localeCompare(nameB);
+                    }
+                    if (sortBy === "accessed") {
+                      const timeA = a.lastAccessedAt ? new Date(a.lastAccessedAt).getTime() : 0;
+                      const timeB = b.lastAccessedAt ? new Date(b.lastAccessedAt).getTime() : 0;
+                      return timeB - timeA;
+                    }
+                    const timeA = new Date(a.createdAt).getTime();
+                    const timeB = new Date(b.createdAt).getTime();
+                    return timeB - timeA;
                   })
                   .map((cred) => (
                     <AuthenticatorCard
                       key={cred.id}
                       credential={cred}
                       encryptionKey={encryptionKey!}
-                      onEdit={() => handleEditCredential(cred, "APP")}
+                      displayName={decryptedMetadata[cred.id]?.name}
+                      displayUsername={decryptedMetadata[cred.id]?.username}
+                      onEdit={() => handleEditCredential(cred, "APP", true)}
                       onDelete={() => handleDeleteCredential(cred.id, "APP")}
                     />
                   ))}
@@ -1045,10 +1111,12 @@ export function PasswordsClient({
         onClose={() => {
           setIsFormOpen(false);
           setEditingCredential(null);
+          setFormAuthenticatorOnly(false);
         }}
         credentialType={formType}
         encryptionKey={encryptionKey!}
         vaultSalt={vaultSalt}
+        authenticatorOnly={formAuthenticatorOnly}
         onSave={handleFormSave}
         editingCredential={editingCredential}
       />

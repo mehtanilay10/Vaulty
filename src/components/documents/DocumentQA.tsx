@@ -6,7 +6,7 @@ import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
 import {
   Send,
-  Bot,
+  Sparkles,
   Copy,
   Check,
   RotateCcw,
@@ -152,7 +152,7 @@ export function DocumentQA({
         isFolder ? (
           <Folder className="h-5 w-5 text-brand" />
         ) : (
-          <Bot className="h-5 w-5 text-brand" strokeWidth={1.5} />
+          <Sparkles className="h-5 w-5 text-brand" strokeWidth={1.5} />
         )
       }
       size={isMaximized ? "full" : "xl"}
@@ -266,7 +266,7 @@ export function DocumentQA({
             >
               {msg.role === "assistant" && (
                 <div className="h-8 w-8 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0 mt-0.5">
-                  <Bot className="h-4.5 w-4.5" />
+                  <Sparkles className="h-4.5 w-4.5" strokeWidth={1.5} />
                 </div>
               )}
               <div
@@ -306,7 +306,7 @@ export function DocumentQA({
         {loading && (
           <div className="flex gap-3 justify-start">
             <div className="h-8 w-8 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0 mt-0.5">
-              <Bot className="h-4.5 w-4.5" strokeWidth={1.5} />
+              <Sparkles className="h-4.5 w-4.5" strokeWidth={1.5} />
             </div>
             <div className="bg-surface-muted border border-border-subtle rounded-2xl rounded-bl-sm px-4 py-3 text-xs sm:text-sm text-text-muted flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin text-brand" />

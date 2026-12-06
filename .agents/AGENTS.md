@@ -132,7 +132,7 @@ src/
     shared/                     # SharedClient (folders/documents shared with user)
     shell/                      # AppShell, Navbar, Sidebar, MobileNav, PageHeader, CommandPalette, NotificationsBell, Footers
     ui/                         # 24 reusable primitives (Modal, Blade, Button, Card, CommandBar, DocumentViewer, Skeleton, etc.)
-    wealth/                     # AccountList/Card, AccountFormModal, AssetFormModal, BrokerIntegrationBlade/Panel, Merge/BulkDelete/Tx/Charts
+    wealth/                     # AccountList/AssetList/WealthCollection/AccountCard, AccountFormModal, AssetFormModal, BrokerIntegrationBlade/Panel, Merge/BulkDelete/Tx/Charts
   lib/
     ai/                         # Gemini job queue, claim/heartbeat worker, processor, retry, recovery, error codes
     broker/                     # Zerodha & Upstox clients, AES-256-GCM credential crypto, FY trade chunking, sync engine, CSV import
@@ -145,7 +145,7 @@ src/
     envelope-crypto.ts, key-wrap.ts, key-recovery.ts, key-recovery-verify.ts, server-crypto.ts, share-crypto.ts, web-crypto.ts
     csrf.ts, csrf-client.ts, oauth-state.ts, security-rate-limit.ts, rate-limits.ts, admin-auth.ts, session-validation.ts
     wealth.ts, wealth-balance.ts, statement-parser.ts, email-statement-attachments.ts, pdf-passwords.ts
-    totp.ts, note-markdown.ts, notifications.ts, email.ts, web-push.ts, reminders.ts, reminder-worker.ts, gemini.ts
+    totp.ts, note-markdown.ts, note-summary.ts, notifications.ts, email.ts, web-push.ts, reminders.ts, reminder-worker.ts, gemini.ts
     demo-data.ts, demo-fetch.ts, folder-templates.ts
 
 e2e/ & *.test.ts                # Playwright E2E specs + 52 Vitest test suites (348 unit tests)

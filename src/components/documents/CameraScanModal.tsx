@@ -12,6 +12,7 @@ import {
   X,
   FileCheck,
   ScanText,
+  Sparkles,
   Plus,
   Trash2,
   ChevronLeft,
@@ -1270,7 +1271,7 @@ export function CameraScanModal({
                   htmlFor="camera-scan-generate-ai"
                   className="flex items-center gap-1.5 text-xs text-text-secondary cursor-pointer"
                 >
-                  <ScanText className="w-3.5 h-3.5 text-brand" strokeWidth={1.5} />
+                  <Sparkles className="w-3.5 h-3.5 text-brand" strokeWidth={1.5} />
                   <span>Extract text, dates, and multi-page summary with Gemini AI</span>
                 </label>
               </div>
@@ -1280,7 +1281,7 @@ export function CameraScanModal({
           {targetDocumentId && (
             <div className="rounded-xl border border-sky-500/20 bg-sky-500/10 p-3 text-xs text-sky-800 dark:text-sky-300">
               <p className="flex items-center gap-1.5 font-medium">
-                <ScanText className="h-4 w-4 text-brand shrink-0" strokeWidth={1.5} />
+                <Sparkles className="h-4 w-4 text-brand shrink-0" strokeWidth={1.5} />
                 <span>
                   After appending, Vaulty will automatically re-run Gemini AI processing across all
                   pages to update the extracted text, summary, and dates.

@@ -226,9 +226,7 @@ export function Navbar({
 
                   <div className="my-1.5 border-t border-border-subtle" />
 
-                  <div className="px-2.5 py-1 text-xs font-medium text-text-muted">
-                    Wealth &amp; planning
-                  </div>
+                  <div className="px-2.5 py-1 text-xs font-medium text-text-muted">Wealth</div>
                   <DropdownItem href="/wealth/accounts?action=new">
                     <Wallet
                       strokeWidth={1.5}
@@ -239,7 +237,7 @@ export function Navbar({
                       <span className="text-xs text-text-muted">Bank, card, or investment</span>
                     </div>
                   </DropdownItem>
-                  <DropdownItem href="/wealth/accounts?action=new&kind=asset">
+                  <DropdownItem href="/wealth/assets?action=new">
                     <Gem
                       strokeWidth={1.5}
                       className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0"
@@ -249,6 +247,10 @@ export function Navbar({
                       <span className="text-xs text-text-muted">Gold, property, or valuables</span>
                     </div>
                   </DropdownItem>
+
+                  <div className="my-1.5 border-t border-border-subtle" />
+
+                  <div className="px-2.5 py-1 text-xs font-medium text-text-muted">Planning</div>
                   <DropdownItem href="/notes?action=new">
                     <StickyNote
                       strokeWidth={1.5}

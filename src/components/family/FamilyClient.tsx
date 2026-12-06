@@ -509,24 +509,24 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
           />
         </section>
 
-        <section className="space-y-3">
-          <SectionHeader
-            icon={<ShieldCheck className="h-4 w-4" />}
-            title="Data shared by you"
-            description="Family members and pending invitations you control."
-            count={sharedByYouCount}
-          />
+        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
+          {/* Left Card Column: Data shared by you (Active + Pending + Expired clubbed with status pills) */}
+          <Card className="space-y-4 p-5">
+            <SectionHeader
+              icon={<ShieldCheck className="h-4 w-4" />}
+              title="Data shared by you"
+              description="Family members and invitations you control."
+              count={sharedByYouCount}
+            />
 
-          {activeFamilyCount > 0 && (
-            <div className="space-y-2">
-              <p className="section-eyebrow">Active members</p>
-              <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+            {sharedByYouCount > 0 ? (
+              <div className="space-y-3">
                 {overview.ownedMemberships.map((membership) => {
                   const memberName = displayName(membership.member);
                   return (
-                    <Card
+                    <div
                       key={membership.id}
-                      className="rounded-2xl p-5 transition-colors hover:border-border"
+                      className="rounded-xl border border-border-subtle bg-surface-muted/25 p-4 transition-colors hover:border-border"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex min-w-0 items-start gap-3">
@@ -554,7 +554,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                         </div>
                       </div>
 
-                      <div className="mt-4 rounded-xl border border-border-subtle bg-surface-muted/40 p-3">
+                      <div className="mt-3 rounded-lg border border-border-subtle bg-surface p-3">
                         <p className="section-eyebrow">Can view</p>
                         <div className="mt-2">
                           <FamilyModuleBadges flags={membership} />
@@ -602,159 +602,137 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                           </Button>
                         </div>
                       </div>
-                    </Card>
+                    </div>
                   );
                 })}
-              </div>
-            </div>
-          )}
 
-          {pendingInvitations.length > 0 && (
-            <div className="space-y-2">
-              <p className="section-eyebrow">Pending invitations</p>
-              <div className="space-y-2">
-                {pendingInvitations.map((invitation) => {
-                  return (
-                    <Card
-                      key={invitation.id}
-                      className="rounded-2xl p-4 transition-colors hover:border-border"
-                    >
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="flex min-w-0 items-start gap-3">
-                          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-text-muted">
-                            <Mail className="h-4 w-4" />
-                          </span>
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="truncate text-[13px] font-semibold text-text-primary">
-                                {invitation.email}
-                              </p>
-                              <Badge variant={STATUS_VARIANTS[invitation.status]}>
-                                {STATUS_LABELS[invitation.status]}
-                              </Badge>
-                            </div>
-                            <div className="mt-2">
-                              <FamilyModuleBadges flags={invitation} />
-                            </div>
-                            <p className="mt-2 flex items-center gap-1.5 text-[11px] text-text-muted">
-                              <Clock className="h-3.5 w-3.5" />
-                              Expires {formatDate(invitation.expiresAt)}
+                {pendingInvitations.map((invitation) => (
+                  <div
+                    key={invitation.id}
+                    className="rounded-xl border border-border-subtle bg-surface-muted/25 p-4 transition-colors hover:border-border"
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-text-muted">
+                          <Mail className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="truncate text-[13px] font-semibold text-text-primary">
+                              {invitation.email}
                             </p>
+                            <Badge variant={STATUS_VARIANTS[invitation.status]}>
+                              {STATUS_LABELS[invitation.status]}
+                            </Badge>
                           </div>
-                        </div>
-
-                        <div className="flex flex-wrap gap-1.5 sm:justify-end">
-                          {invitation.inviteUrl && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => copyLink(invitation.inviteUrl!)}
-                            >
-                              <Copy className="h-3.5 w-3.5" />
-                              Copy link
-                            </Button>
-                          )}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleResend(invitation)}
-                            disabled={actionId === invitation.id}
-                          >
-                            <RefreshCw className="h-3.5 w-3.5" />
-                            Resend
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => openEditInvitation(invitation)}
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                            Edit
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleCancelInvitation(invitation)}
-                            disabled={actionId === invitation.id}
-                            className="text-danger hover:text-danger"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            Cancel
-                          </Button>
+                          <div className="mt-2">
+                            <FamilyModuleBadges flags={invitation} />
+                          </div>
+                          <p className="mt-2 flex items-center gap-1.5 text-[11px] text-text-muted">
+                            <Clock className="h-3.5 w-3.5" />
+                            Expires {formatDate(invitation.expiresAt)}
+                          </p>
                         </div>
                       </div>
-                    </Card>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+                    </div>
 
-          {expiredInvitations.length > 0 && (
-            <div className="space-y-2">
-              <p className="section-eyebrow text-danger">Expired invitations</p>
-              <div className="space-y-2">
-                {expiredInvitations.map((invitation) => {
-                  return (
-                    <Card
-                      key={invitation.id}
-                      className="rounded-2xl border-border-subtle bg-surface-subtle/50 p-4 transition-colors hover:border-border"
-                    >
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="flex min-w-0 items-start gap-3">
-                          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-danger-subtle text-danger">
-                            <Clock className="h-4 w-4" />
-                          </span>
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="truncate text-[13px] font-semibold text-text-primary">
-                                {invitation.email}
-                              </p>
-                              <Badge variant={STATUS_VARIANTS[invitation.status]}>
-                                {STATUS_LABELS[invitation.status]}
-                              </Badge>
-                            </div>
-                            <div className="mt-2">
-                              <FamilyModuleBadges flags={invitation} />
-                            </div>
-                            <p className="mt-2 flex items-center gap-1.5 text-[11px] text-text-muted">
-                              <Clock className="h-3.5 w-3.5" />
-                              Expired {formatDate(invitation.expiresAt)}
+                    <div className="mt-3 flex flex-wrap justify-end gap-1.5 border-t border-border-subtle pt-3">
+                      {invitation.inviteUrl && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => copyLink(invitation.inviteUrl!)}
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                          Copy link
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleResend(invitation)}
+                        disabled={actionId === invitation.id}
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Resend
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openEditInvitation(invitation)}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleCancelInvitation(invitation)}
+                        disabled={actionId === invitation.id}
+                        className="text-danger hover:text-danger"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+
+                {expiredInvitations.map((invitation) => (
+                  <div
+                    key={invitation.id}
+                    className="rounded-xl border border-border-subtle bg-surface-subtle/50 p-4 transition-colors hover:border-border"
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-danger-subtle text-danger">
+                          <Clock className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="truncate text-[13px] font-semibold text-text-primary">
+                              {invitation.email}
                             </p>
+                            <Badge variant={STATUS_VARIANTS[invitation.status]}>
+                              {STATUS_LABELS[invitation.status]}
+                            </Badge>
                           </div>
-                        </div>
-
-                        <div className="flex flex-wrap gap-1.5 sm:justify-end">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => handleResend(invitation)}
-                            disabled={actionId === invitation.id}
-                          >
-                            <RefreshCw className="h-3.5 w-3.5" />
-                            Renew & Resend
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleCancelInvitation(invitation)}
-                            disabled={actionId === invitation.id}
-                            className="text-danger hover:text-danger"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            Delete
-                          </Button>
+                          <div className="mt-2">
+                            <FamilyModuleBadges flags={invitation} />
+                          </div>
+                          <p className="mt-2 flex items-center gap-1.5 text-[11px] text-text-muted">
+                            <Clock className="h-3.5 w-3.5" />
+                            Expired {formatDate(invitation.expiresAt)}
+                          </p>
                         </div>
                       </div>
-                    </Card>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+                    </div>
 
-          {sharedByYouCount === 0 && (
-            <Card>
+                    <div className="mt-3 flex flex-wrap justify-end gap-1.5 border-t border-border-subtle pt-3">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => handleResend(invitation)}
+                        disabled={actionId === invitation.id}
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Renew & Resend
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleCancelInvitation(invitation)}
+                        disabled={actionId === invitation.id}
+                        className="text-danger hover:text-danger"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
               <EmptyState
                 icon={<Users className="h-6 w-6" />}
                 title="You haven't shared anything yet"
@@ -766,159 +744,158 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                   </Button>
                 }
               />
-            </Card>
-          )}
-        </section>
+            )}
+          </Card>
 
-        <section className="space-y-3">
-          <SectionHeader
-            icon={<Lock className="h-4 w-4" />}
-            title="Data shared with you"
-            description="Read-only spaces that family members have shared with you."
-            count={sharedWithYouTotalCount}
-          />
+          {/* Right Card Column: Data shared with you */}
+          <Card className="space-y-4 p-5">
+            <SectionHeader
+              icon={<Lock className="h-4 w-4" />}
+              title="Data shared with you"
+              description="Read-only spaces that family members have shared with you."
+              count={sharedWithYouTotalCount}
+            />
 
-          {overview.receivedInvitations.length > 0 && (
-            <Card className="rounded-2xl border-warning/25 bg-warning-subtle/30 p-5">
-              <p className="text-[13px] font-semibold text-text-primary">
-                Pending invitations for {overview.email}
-              </p>
-              <div className="mt-3 space-y-2">
-                {overview.receivedInvitations.map((invitation) => (
-                  <div
-                    key={invitation.id}
-                    className="flex flex-col gap-2 rounded-xl border border-border-subtle bg-surface p-3 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div>
-                      <p className="text-[12px] font-medium text-text-primary">
-                        {displayName(invitation.owner)}
-                      </p>
-                      <div className="mt-1">
-                        <FamilyModuleBadges flags={invitation} />
+            {overview.receivedInvitations.length > 0 && (
+              <div className="rounded-xl border border-warning/25 bg-warning-subtle/30 p-4">
+                <p className="text-[13px] font-semibold text-text-primary">
+                  Pending invitations for {overview.email}
+                </p>
+                <div className="mt-3 space-y-2">
+                  {overview.receivedInvitations.map((invitation) => (
+                    <div
+                      key={invitation.id}
+                      className="flex flex-col gap-2 rounded-xl border border-border-subtle bg-surface p-3 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div>
+                        <p className="text-[12px] font-medium text-text-primary">
+                          {displayName(invitation.owner)}
+                        </p>
+                        <div className="mt-1">
+                          <FamilyModuleBadges flags={invitation} />
+                        </div>
                       </div>
+                      {invitation.inviteUrl && (
+                        <Link
+                          href={invitation.inviteUrl.replace(/^https?:\/\/[^/]+/, "")}
+                          className="btn btn-primary inline-flex h-8 items-center justify-center gap-2 px-2.5 text-xs"
+                        >
+                          Review invitation
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      )}
                     </div>
-                    {invitation.inviteUrl && (
-                      <Link
-                        href={invitation.inviteUrl.replace(/^https?:\/\/[^/]+/, "")}
-                        className="btn btn-primary inline-flex h-8 items-center justify-center gap-2 px-2.5 text-xs"
-                      >
-                        Review invitation
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    )}
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </Card>
-          )}
+            )}
 
-          {overview.receivedMemberships.length > 0 && (
-            <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-              {overview.receivedMemberships.map((membership) => {
-                const ownerName = displayName(membership.owner);
-                return (
-                  <Card
-                    key={membership.id}
-                    className="p-5 transition-colors hover:border-border-strong"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand/20 bg-brand-subtle text-[12px] font-semibold text-brand">
-                          {initials(ownerName) || <Users className="h-4 w-4" />}
+            {overview.receivedMemberships.length > 0 && (
+              <div className="space-y-3">
+                {overview.receivedMemberships.map((membership) => {
+                  const ownerName = displayName(membership.owner);
+                  return (
+                    <div
+                      key={membership.id}
+                      className="rounded-xl border border-border-subtle bg-surface-muted/25 p-4 transition-colors hover:border-border-strong"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand/20 bg-brand-subtle text-[12px] font-semibold text-brand">
+                            {initials(ownerName) || <Users className="h-4 w-4" />}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-[13.5px] font-semibold text-text-primary">
+                              {ownerName}
+                            </p>
+                            <p className="truncate font-mono text-[11px] text-text-muted">
+                              {membership.owner?.email || "No email"}
+                            </p>
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <p className="truncate text-[13.5px] font-semibold text-text-primary">
-                            {ownerName}
-                          </p>
-                          <p className="truncate font-mono text-[11px] text-text-muted">
-                            {membership.owner?.email || "No email"}
-                          </p>
+                        <Badge variant="info">Read-only</Badge>
+                      </div>
+
+                      <div className="mt-4">
+                        <p className="section-eyebrow">Open shared space</p>
+                        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {membership.shareDocuments && (
+                            <Link
+                              href={`/family/${membership.ownerId}/documents`}
+                              className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-medium text-text-secondary transition-[background-color,border-color,color] duration-150 hover:border-brand/40 hover:bg-brand-subtle/40 hover:text-brand"
+                            >
+                              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-subtle text-brand">
+                                <FileText className="h-3.5 w-3.5 shrink-0" />
+                              </span>
+                              <span className="truncate">Documents</span>
+                              <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
+                            </Link>
+                          )}
+                          {membership.shareWealth && (
+                            <Link
+                              href={`/family/${membership.ownerId}/wealth`}
+                              className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-medium text-text-secondary transition-[background-color,border-color,color] duration-150 hover:border-success/40 hover:bg-success-subtle/40 hover:text-success"
+                            >
+                              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-success-subtle text-success">
+                                <Wallet className="h-3.5 w-3.5 shrink-0" />
+                              </span>
+                              <span className="truncate">Wealth</span>
+                              <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
+                            </Link>
+                          )}
+                          {membership.shareCredentials && (
+                            <Link
+                              href={`/family/${membership.ownerId}/credentials`}
+                              className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-medium text-text-secondary transition-[background-color,border-color,color] duration-150 hover:border-brand/40 hover:bg-brand-subtle/40 hover:text-brand"
+                            >
+                              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-subtle text-brand">
+                                <KeyRound className="h-3.5 w-3.5 shrink-0" />
+                              </span>
+                              <span className="truncate">Credentials</span>
+                              <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
+                            </Link>
+                          )}
+                          {membership.shareReminders && (
+                            <Link
+                              href={`/family/${membership.ownerId}/reminders`}
+                              className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-medium text-text-secondary transition-[background-color,border-color,color] duration-150 hover:border-warning/40 hover:bg-warning-subtle/40 hover:text-warning"
+                            >
+                              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-warning-subtle text-warning">
+                                <Bell className="h-3.5 w-3.5 shrink-0" />
+                              </span>
+                              <span className="truncate">Reminders</span>
+                              <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
+                            </Link>
+                          )}
+                          {membership.shareNotes && (
+                            <Link
+                              href={`/family/${membership.ownerId}/notes`}
+                              className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-medium text-text-secondary transition-[background-color,border-color,color] duration-150 hover:border-info/40 hover:bg-info-subtle/40 hover:text-info"
+                            >
+                              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-info-subtle text-info">
+                                <StickyNote className="h-3.5 w-3.5 shrink-0" />
+                              </span>
+                              <span className="truncate">Notes</span>
+                              <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
+                            </Link>
+                          )}
                         </div>
                       </div>
-                      <Badge variant="info">Read-only</Badge>
                     </div>
+                  );
+                })}
+              </div>
+            )}
 
-                    <div className="mt-4">
-                      <p className="section-eyebrow">Open shared space</p>
-                      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
-                        {membership.shareDocuments && (
-                          <Link
-                            href={`/family/${membership.ownerId}/documents`}
-                            className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-medium text-text-secondary transition-[background-color,border-color,color] duration-150 hover:border-brand/40 hover:bg-brand-subtle/40 hover:text-brand"
-                          >
-                            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-subtle text-brand">
-                              <FileText className="h-3.5 w-3.5 shrink-0" />
-                            </span>
-                            <span className="truncate">Documents</span>
-                            <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
-                          </Link>
-                        )}
-                        {membership.shareWealth && (
-                          <Link
-                            href={`/family/${membership.ownerId}/wealth`}
-                            className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-medium text-text-secondary transition-[background-color,border-color,color] duration-150 hover:border-success/40 hover:bg-success-subtle/40 hover:text-success"
-                          >
-                            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-success-subtle text-success">
-                              <Wallet className="h-3.5 w-3.5 shrink-0" />
-                            </span>
-                            <span className="truncate">Wealth</span>
-                            <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
-                          </Link>
-                        )}
-                        {membership.shareCredentials && (
-                          <Link
-                            href={`/family/${membership.ownerId}/credentials`}
-                            className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-medium text-text-secondary transition-[background-color,border-color,color] duration-150 hover:border-brand/40 hover:bg-brand-subtle/40 hover:text-brand"
-                          >
-                            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-subtle text-brand">
-                              <KeyRound className="h-3.5 w-3.5 shrink-0" />
-                            </span>
-                            <span className="truncate">Credentials</span>
-                            <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
-                          </Link>
-                        )}
-                        {membership.shareReminders && (
-                          <Link
-                            href={`/family/${membership.ownerId}/reminders`}
-                            className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-medium text-text-secondary transition-[background-color,border-color,color] duration-150 hover:border-warning/40 hover:bg-warning-subtle/40 hover:text-warning"
-                          >
-                            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-warning-subtle text-warning">
-                              <Bell className="h-3.5 w-3.5 shrink-0" />
-                            </span>
-                            <span className="truncate">Reminders</span>
-                            <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
-                          </Link>
-                        )}
-                        {membership.shareNotes && (
-                          <Link
-                            href={`/family/${membership.ownerId}/notes`}
-                            className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-medium text-text-secondary transition-[background-color,border-color,color] duration-150 hover:border-info/40 hover:bg-info-subtle/40 hover:text-info"
-                          >
-                            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-info-subtle text-info">
-                              <StickyNote className="h-3.5 w-3.5 shrink-0" />
-                            </span>
-                            <span className="truncate">Notes</span>
-                            <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
-                          </Link>
-                        )}
-                      </div>
-                    </div>
-                  </Card>
-                );
-              })}
-            </div>
-          )}
-
-          {sharedWithYouTotalCount === 0 && (
-            <Card>
+            {sharedWithYouTotalCount === 0 && (
               <EmptyState
                 icon={<Lock className="h-6 w-6" />}
                 title="Nothing shared with you yet"
                 description="When a family member shares documents, wealth, or credentials with you, they will appear here."
               />
-            </Card>
-          )}
-        </section>
+            )}
+          </Card>
+        </div>
       </div>
 
       <Blade

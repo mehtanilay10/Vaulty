@@ -33,7 +33,7 @@ const StatementImportClient = dynamic(
   { ssr: false },
 );
 import { PageHeader } from "@/components/shell/PageHeader";
-import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
+import { CommandBar, CommandBarButton } from "@/components/ui/CommandBar";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/Button";
@@ -277,14 +277,21 @@ export function AccountDetailClient({
         throw new Error(data.error || "Failed to delete account.");
       }
 
+      const targetRoute = isPhysicalAsset ? "/wealth/assets" : "/wealth/accounts";
       if (demo.isDemo) {
-        demo.navigate("/wealth/accounts");
+        demo.navigate(targetRoute);
       } else {
-        router.push("/wealth/accounts");
+        router.push(targetRoute);
         router.refresh();
       }
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : "Failed to delete account.");
+      setDeleteError(
+        err instanceof Error
+          ? err.message
+          : isPhysicalAsset
+            ? "Failed to delete asset."
+            : "Failed to delete account.",
+      );
       setIsDeleting(false);
     }
   };
@@ -357,7 +364,10 @@ export function AccountDetailClient({
                 : [
                     { label: "Dashboard", href: "/dashboard" },
                     { label: "Wealth", href: "/wealth" },
-                    { label: "Accounts", href: "/wealth/accounts" },
+                    {
+                      label: isPhysicalAsset ? "Assets" : "Accounts",
+                      href: isPhysicalAsset ? "/wealth/assets" : "/wealth/accounts",
+                    },
                     { label: account.name },
                   ]
             }
@@ -369,26 +379,40 @@ export function AccountDetailClient({
           />
 
           {!readOnly && (
-            <CommandBar>
+            <CommandBar
+              farItems={
+                <CommandBarButton
+                  danger
+                  icon={<Trash2 className="h-3.5 w-3.5" />}
+                  onClick={() => setIsDeleteOpen(true)}
+                >
+                  Delete
+                </CommandBarButton>
+              }
+            >
               <CommandBarButton
                 primary
                 icon={<Edit className="h-3.5 w-3.5 text-white" />}
                 onClick={() => setIsEditOpen(true)}
               >
-                Edit account
+                {isPhysicalAsset ? "Edit asset" : "Edit account"}
               </CommandBarButton>
-              <CommandBarButton
-                icon={<Upload className="h-3.5 w-3.5" />}
-                onClick={() => setIsImportOpen(true)}
-              >
-                Import statement
-              </CommandBarButton>
-              <CommandBarButton
-                icon={<GitMerge className="h-3.5 w-3.5" />}
-                onClick={handleOpenMerge}
-              >
-                Merge
-              </CommandBarButton>
+              {!isPhysicalAsset && (
+                <>
+                  <CommandBarButton
+                    icon={<Upload className="h-3.5 w-3.5" />}
+                    onClick={() => setIsImportOpen(true)}
+                  >
+                    Import statement
+                  </CommandBarButton>
+                  <CommandBarButton
+                    icon={<GitMerge className="h-3.5 w-3.5" />}
+                    onClick={handleOpenMerge}
+                  >
+                    Merge
+                  </CommandBarButton>
+                </>
+              )}
               {linkedBrokers.map((broker) => {
                 const needsReconnect =
                   broker.authMode === "OAUTH_DAILY" &&
@@ -427,14 +451,6 @@ export function AccountDetailClient({
                   </CommandBarButton>
                 );
               })}
-              <CommandBarDivider />
-              <CommandBarButton
-                danger
-                icon={<Trash2 className="h-3.5 w-3.5" />}
-                onClick={() => setIsDeleteOpen(true)}
-              >
-                Delete
-              </CommandBarButton>
             </CommandBar>
           )}
         </div>
@@ -1425,7 +1441,7 @@ export function AccountDetailClient({
         <Blade
           open={isDeleteOpen}
           onClose={() => setIsDeleteOpen(false)}
-          title="Delete Account"
+          title={isPhysicalAsset ? "Delete Asset" : "Delete Account"}
           description="This action cannot be undone."
           icon={<Trash2 className="h-4 w-4" />}
           size="md"
@@ -1445,7 +1461,7 @@ export function AccountDetailClient({
                 ) : (
                   <>
                     <Trash2 className="w-4 h-4" />
-                    Delete Account
+                    {isPhysicalAsset ? "Delete Asset" : "Delete Account"}
                   </>
                 )}
               </Button>
@@ -1461,7 +1477,13 @@ export function AccountDetailClient({
             )}
             <Alert variant="warning">
               <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>Deleting &quot;{account.name}&quot; also deletes all of its transactions.</span>
+              <span>
+                Deleting &quot;{account.name}&quot; also deletes{" "}
+                {isPhysicalAsset
+                  ? "all of its valuation entries and history"
+                  : "all of its transactions"}
+                .
+              </span>
             </Alert>
           </div>
         </Blade>

@@ -46,6 +46,7 @@ interface PasswordFormProps {
   onSave: () => void;
   editingCredential?: Credential | null;
   vaultSalt?: string | null;
+  authenticatorOnly?: boolean;
 }
 
 function computePasswordStrength(password: string): {
@@ -77,6 +78,7 @@ export function PasswordForm({
   onSave,
   editingCredential,
   vaultSalt,
+  authenticatorOnly = false,
 }: PasswordFormProps) {
   const [formData, setFormData] = useState({
     name: "",
@@ -148,6 +150,14 @@ export function PasswordForm({
     setError("");
     setIsSubmitting(true);
 
+    if (credentialType === "APP" && authenticatorOnly) {
+      if (!formData.totpSecret.trim()) {
+        setError("Authenticator / TOTP secret key is required for 2-step accounts");
+        setIsSubmitting(false);
+        return;
+      }
+    }
+
     // For bank credentials, require at least one password field
     if (credentialType === "BANK") {
       const hasPassword =
@@ -172,9 +182,15 @@ export function PasswordForm({
         if (key === "icon" || key === "iconColor") {
           if (value) {
             encryptedData[key] = value;
+          } else if (authenticatorOnly && key === "icon" && !editingCredential) {
+            encryptedData[key] = "shield";
           } else if (editingCredential) {
             encryptedData[key] = null;
           }
+        } else if (key === "password" && authenticatorOnly && !value) {
+          // API requires a non-empty encrypted password payload even for TOTP-only entries
+          const envelope = await encryptEnvelopeWithKey("", encryptionKey, vaultSalt || undefined);
+          encryptedData[key] = JSON.stringify(envelope);
         } else if (value) {
           const envelope = await encryptEnvelopeWithKey(
             value,
@@ -305,17 +321,86 @@ export function PasswordForm({
     );
   };
 
+  const renderTotpField = () => (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <Label htmlFor="totpSecret">
+          Authenticator / TOTP Key {authenticatorOnly && <span className="text-danger">*</span>}
+        </Label>
+        <span className="text-[11px] text-text-muted">
+          {authenticatorOnly ? "Required 2FA secret" : "Optional 2FA"}
+        </span>
+      </div>
+      <div className="relative">
+        <Input
+          id="totpSecret"
+          type={showPasswords.totpSecret ? "text" : "password"}
+          value={formData.totpSecret}
+          onChange={(e) => {
+            const val = e.target.value;
+            const parsed = parseOtpAuthUri(val);
+            setFormData({
+              ...formData,
+              totpSecret: parsed?.secret ? parsed.secret : val,
+            });
+          }}
+          placeholder="Paste Base32 key or otpauth:// URI"
+          className="pr-20 font-mono text-xs"
+        />
+        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex gap-1">
+          <button
+            type="button"
+            onClick={() => togglePasswordVisibility("totpSecret")}
+            className="p-1 text-text-muted hover:text-text-primary"
+            title={showPasswords.totpSecret ? "Hide TOTP key" : "Show TOTP key"}
+          >
+            {showPasswords.totpSecret ? (
+              <EyeOff className="h-4 w-4" />
+            ) : (
+              <Eye className="h-4 w-4" />
+            )}
+          </button>
+          {formData.totpSecret && (
+            <button
+              type="button"
+              onClick={() => handleCopy(formData.totpSecret, "totpSecret")}
+              className="p-1 text-text-muted hover:text-text-primary"
+              title="Copy to clipboard"
+            >
+              {copied.totpSecret ? (
+                <Check className="h-4 w-4 text-success" />
+              ) : (
+                <Copy className="h-4 w-4" />
+              )}
+            </button>
+          )}
+        </div>
+      </div>
+      <p className="text-[11px] text-text-muted">
+        Paste raw Base32 secret or otpauth:// URI to generate live 6-digit verification codes.
+      </p>
+    </div>
+  );
+
   return (
     <Blade
       open={isOpen}
       onClose={onClose}
       title={
-        editingCredential
-          ? `Edit ${credentialType === "APP" ? "App" : "Bank"} Credential`
-          : `Add ${credentialType === "APP" ? "App" : "Bank"} Credential`
+        authenticatorOnly
+          ? editingCredential
+            ? "Edit 2-Step Account"
+            : "Add 2-Step Account"
+          : editingCredential
+            ? `Edit ${credentialType === "APP" ? "App" : "Bank"} Credential`
+            : `Add ${credentialType === "APP" ? "App" : "Bank"} Credential`
       }
       description={
-        editingCredential ? "Update your credential details" : "Add a new credential to your vault"
+        authenticatorOnly
+          ? "Enter your issuer name, account username, and Base32 secret key or otpauth:// URI."
+          : editingCredential
+            ? "Update your credential details"
+            : "Add a new credential to your vault"
       }
       icon={<Lock className="h-5 w-5" />}
       size="md"
@@ -401,64 +486,17 @@ export function PasswordForm({
         {renderPasswordField("Username", "username", true)}
 
         {credentialType === "APP" ? (
-          <>
-            {renderPasswordField("Password", "password", true)}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="totpSecret">Authenticator / TOTP Key</Label>
-                <span className="text-[11px] text-text-muted">Optional 2FA</span>
-              </div>
-              <div className="relative">
-                <Input
-                  id="totpSecret"
-                  type={showPasswords.totpSecret ? "text" : "password"}
-                  value={formData.totpSecret}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    const parsed = parseOtpAuthUri(val);
-                    setFormData({
-                      ...formData,
-                      totpSecret: parsed?.secret ? parsed.secret : val,
-                    });
-                  }}
-                  placeholder="Paste Base32 key or otpauth:// URI"
-                  className="pr-20 font-mono text-xs"
-                />
-                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex gap-1">
-                  <button
-                    type="button"
-                    onClick={() => togglePasswordVisibility("totpSecret")}
-                    className="p-1 text-text-muted hover:text-text-primary"
-                    title={showPasswords.totpSecret ? "Hide TOTP key" : "Show TOTP key"}
-                  >
-                    {showPasswords.totpSecret ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
-                  </button>
-                  {formData.totpSecret && (
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(formData.totpSecret, "totpSecret")}
-                      className="p-1 text-text-muted hover:text-text-primary"
-                      title="Copy to clipboard"
-                    >
-                      {copied.totpSecret ? (
-                        <Check className="h-4 w-4 text-success" />
-                      ) : (
-                        <Copy className="h-4 w-4" />
-                      )}
-                    </button>
-                  )}
-                </div>
-              </div>
-              <p className="text-[11px] text-text-muted">
-                Paste raw Base32 secret or otpauth:// URI to generate live 6-digit verification
-                codes.
-              </p>
-            </div>
-          </>
+          authenticatorOnly ? (
+            <>
+              {renderTotpField()}
+              {renderPasswordField("Password (optional)", "password", false)}
+            </>
+          ) : (
+            <>
+              {renderPasswordField("Password", "password", true)}
+              {renderTotpField()}
+            </>
+          )
         ) : (
           <>
             {renderPasswordField("Netbank Password", "netbankPassword")}

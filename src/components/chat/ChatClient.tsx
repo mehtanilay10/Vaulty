@@ -12,9 +12,8 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
 import {
-  MessageSquare,
   Send,
-  Bot,
+  Sparkles,
   FileText,
   Plus,
   PanelLeftClose,
@@ -324,7 +323,7 @@ export function ChatClient({
         <div className="shrink-0 mb-3">
           <PageHeader
             title="AI Chat"
-            icon={<MessageSquare className="h-5 w-5" />}
+            icon={<Sparkles className="h-5 w-5" strokeWidth={1.5} />}
             actions={
               <div className="flex items-center gap-1.5">
                 <Button size="sm" variant="secondary" onClick={handleNewChat} className="sm:hidden">
@@ -419,7 +418,7 @@ export function ChatClient({
                 {messages.length === 0 && (
                   <div className="flex h-full flex-col items-center justify-center px-4 py-12 text-center">
                     <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-brand/20 bg-brand-subtle text-brand">
-                      <Bot className="h-5 w-5" strokeWidth={1.5} />
+                      <Sparkles className="h-5 w-5" strokeWidth={1.5} />
                     </div>
                     <h3 className="mb-1.5 text-[18px] font-semibold tracking-tight text-text-primary">
                       Ask anything about your archive

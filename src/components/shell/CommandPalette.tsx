@@ -15,7 +15,7 @@ import {
   LayoutDashboard,
   Loader2,
   StickyNote,
-  MessageSquare,
+  Sparkles,
   Mail,
   Users,
   Settings,
@@ -63,9 +63,25 @@ const QUICK_NAV: SearchItem[] = [
   },
   {
     id: "nav-wealth",
-    title: "Wealth & Balances",
-    subtitle: "Accounts, cards, and transactions",
+    title: "Wealth Overview",
+    subtitle: "Net worth, breakdown, and insights",
     url: "/wealth",
+    type: "nav",
+    meta: "Page",
+  },
+  {
+    id: "nav-wealth-accounts",
+    title: "Wealth Accounts & Liabilities",
+    subtitle: "Bank accounts, cards, investments, and loans",
+    url: "/wealth/accounts",
+    type: "nav",
+    meta: "Page",
+  },
+  {
+    id: "nav-wealth-assets",
+    title: "Fixed & Physical Assets",
+    subtitle: "Property, gold, silver, jewellery, and valuables",
+    url: "/wealth/assets",
     type: "nav",
     meta: "Page",
   },
@@ -332,7 +348,7 @@ export function CommandPalette() {
         }
         if (url?.startsWith("/chat")) {
           return (
-            <MessageSquare strokeWidth={1.5} className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+            <Sparkles strokeWidth={1.5} className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
           );
         }
         if (url?.startsWith("/email-sync")) {

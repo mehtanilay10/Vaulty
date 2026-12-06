@@ -1129,6 +1129,32 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
         updateStore((prev) => ({ ...prev, reminders: [reminder, ...prev.reminders] }));
         return jsonResponse({ reminder }, 201);
       }
+      if (method === "PATCH") {
+        const body = await parseJsonBody(init);
+        const remId = typeof body.id === "string" ? body.id : "";
+        const existing = store.reminders.find((r) => r.id === remId);
+        if (!existing) return jsonResponse({ error: "Reminder not found." }, 404);
+        const updated: DemoReminderRecord = {
+          ...existing,
+          isCompleted:
+            typeof body.completed === "boolean"
+              ? body.completed
+              : typeof body.isCompleted === "boolean"
+                ? body.isCompleted
+                : existing.isCompleted,
+          dueAt: typeof body.dueAt === "string" ? body.dueAt : existing.dueAt,
+          title: typeof body.title === "string" ? body.title : existing.title,
+          description:
+            body.description === null || typeof body.description === "string"
+              ? (body.description as string | null)
+              : existing.description,
+        };
+        updateStore((prev) => ({
+          ...prev,
+          reminders: prev.reminders.map((r) => (r.id === remId ? updated : r)),
+        }));
+        return jsonResponse({ reminder: updated });
+      }
     }
 
     const remMatch = pathname.match(/^\/api\/reminders\/([^/]+)$/);
@@ -1402,6 +1428,140 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
         },
       }));
       return jsonResponse({ ok: true });
+    }
+
+    if (pathname === "/api/integrations/gmail/imports" && method === "GET") {
+      const now = Date.now();
+      const savingsAcc = store.accounts.find((a) => a.type === "SAVINGS_ACCOUNT");
+      const ccAcc = store.accounts.find((a) => a.type === "CREDIT_CARD");
+      return jsonResponse({
+        imports: [
+          {
+            id: "demo-email-tx-1",
+            gmailMessageId: "demo-msg-tx-1",
+            sourceProvider: "GMAIL",
+            fromAddress: "alerts@hdfcbank.net",
+            subject: "Alert: UPI payment of INR 1,840.00",
+            bankName: "HDFC Bank",
+            merchant: "Swiggy Instamart",
+            description: "UPI Debit · Swiggy Instamart",
+            amount: 1840,
+            currency: "INR",
+            type: "PURCHASE",
+            referenceNumber: "UPI491827364512",
+            date: new Date(now - 86_400_000).toISOString(),
+            accountId: savingsAcc?.id ?? null,
+            status: "PENDING",
+            aiConfidence: 0.96,
+            aiReason: "Matched HDFC Bank savings debit alert",
+          },
+          {
+            id: "demo-email-tx-2",
+            gmailMessageId: "demo-msg-tx-2",
+            sourceProvider: "GMAIL",
+            fromAddress: "cards@hdfcbank.net",
+            subject: "Regalia Card spent INR 6,450.00 at Indigo",
+            bankName: "HDFC Bank",
+            merchant: "IndiGo Airlines",
+            description: "IndiGo Airlines Flight Booking",
+            amount: 6450,
+            currency: "INR",
+            type: "PURCHASE",
+            referenceNumber: "CC8821049",
+            date: new Date(now - 3 * 86_400_000).toISOString(),
+            accountId: ccAcc?.id ?? null,
+            status: "PENDING",
+            aiConfidence: 0.93,
+            aiReason: "Matched HDFC Regalia Credit Card alert",
+          },
+        ],
+      });
+    }
+
+    if (pathname === "/api/integrations/email/documents" && method === "GET") {
+      const now = Date.now();
+      return jsonResponse({
+        documents: [
+          {
+            id: "demo-email-doc-1",
+            emailMessageId: "demo-msg-doc-1",
+            sourceProvider: "GMAIL",
+            fromAddress: "care@hdfcergo.com",
+            subject: "Your Motor Insurance Renewal Policy Schedule",
+            receivedAt: new Date(now - 2 * 86_400_000).toISOString(),
+            documentTitle: "Motor Insurance Renewal Schedule 2026-27",
+            documentType: "Insurance Policy",
+            filename: "Motor_Policy_KA03MN4821.pdf",
+            mimeType: "application/pdf",
+            fileSizeBytes: 642_000,
+            extractedSummary: "Comprehensive motor renewal policy schedule.",
+            expiryDate: new Date(now + 365 * 86_400_000).toISOString(),
+            aiConfidence: 0.95,
+            aiReason: "PDF policy attachment detected from insurer",
+            status: "PENDING",
+          },
+          {
+            id: "demo-email-doc-2",
+            emailMessageId: "demo-msg-doc-2",
+            sourceProvider: "FORWARDING",
+            fromAddress: "billing@bescom.co.in",
+            subject: "Monthly Electricity Bill Statement",
+            receivedAt: new Date(now - 5 * 86_400_000).toISOString(),
+            documentTitle: "BESCOM Electricity Bill — Dec 2026",
+            documentType: "Utility Bill",
+            filename: "BESCOM_Dec2026.pdf",
+            mimeType: "application/pdf",
+            fileSizeBytes: 218_000,
+            extractedSummary: "Monthly residential electricity bill.",
+            expiryDate: null,
+            aiConfidence: 0.91,
+            aiReason: "Utility statement attachment detected",
+            status: "PENDING",
+          },
+        ],
+      });
+    }
+
+    if (pathname === "/api/integrations/email/reminders" && method === "GET") {
+      const now = Date.now();
+      return jsonResponse({
+        reminders: [
+          {
+            id: "demo-email-rem-1",
+            emailMessageId: "demo-msg-rem-1",
+            sourceProvider: "GMAIL",
+            fromAddress: "billing@bescom.co.in",
+            subject: "Electricity Bill Due — INR 2,340",
+            receivedAt: new Date(now - 2 * 86_400_000).toISOString(),
+            title: "Pay BESCOM Electricity Bill",
+            description: "Account 44812091 — auto-detected from utility email",
+            category: "PAYMENT",
+            dueAt: new Date(now + 6 * 86_400_000).toISOString(),
+            amount: 2340,
+            currency: "INR",
+            aiConfidence: 0.94,
+            aiReason: "Detected utility bill due date",
+            status: "PENDING",
+          },
+          {
+            id: "demo-email-rem-2",
+            emailMessageId: "demo-msg-rem-2",
+            sourceProvider: "GMAIL",
+            fromAddress: "no-reply@primevideo.in",
+            subject: "Annual Prime Membership Renewal Notice",
+            receivedAt: new Date(now - 4 * 86_400_000).toISOString(),
+            title: "Amazon Prime Annual Renewal",
+            description: "Auto-renewal scheduled unless cancelled",
+            category: "SUBSCRIPTION",
+            dueAt: new Date(now + 11 * 86_400_000).toISOString(),
+            amount: 1499,
+            currency: "INR",
+            aiConfidence: 0.89,
+            aiReason: "Detected subscription renewal notice",
+            status: "PENDING",
+          },
+        ],
+      });
     }
 
     // Safe fallback for any unhandled sandbox /api/* request

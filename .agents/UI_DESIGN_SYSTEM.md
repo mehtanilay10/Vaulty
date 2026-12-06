@@ -61,9 +61,11 @@ Always reuse these primitives instead of hand-rolling raw overlays, badges, or f
 - **Overlays & Panels:**
   - `Modal.tsx`: Built on native HTML `<dialog>` + `showModal()`, `closedby="any"` (with pointer fallback), discrete top-layer exit animation (`closeWithAnimation`), bottom-sheet presentation on mobile (`rounded-t-xl`) or full-screen (`fullScreenMobile`), and Esc/backdrop dismissal.
   - `Blade.tsx`: Right-side slide-over inspection/workflow drawer (`sm` to `full` widths) with focus trap (`Tab`/`Shift+Tab`), Esc handling, focus restoration, sticky header/subheader/footer, and wheel scroll locking. Used by `BrokerIntegrationBlade`.
-- **Navigation & Layout:**
+- **Navigation, Command Bars & AI Iconography:**
   - `PageHeader.tsx` + `Breadcrumbs.tsx`: Consistent top header across all `(app)` routes, resolving `STATIC_CRUMBS` and dynamic `/family/[ownerId]/[module]` breadcrumbs automatically.
-  - `CommandBar.tsx`, `SectionHeader.tsx`, `Tabs.tsx`, `Dropdown.tsx`.
+  - `CommandBar.tsx`: Standardized functional hierarchy across modules — (1) single primary solid CTA (`primary`), (2) secondary create/edit/workflow actions, (3) divider + AI actions or cross-page navigation links, and (4) `farItems` on the right for view/grouping/currency toggles or isolated `danger` **Delete** actions.
+  - **AI Iconography:** All AI-assisted triggers, badges, chat entry points, and settings use the `Sparkles` icon from `lucide-react` consistently (while `ScanText` stays scoped to optical document boundary/crop scanning in `CameraScanModal`).
+  - `SectionHeader.tsx`, `Tabs.tsx`, `Dropdown.tsx`.
 - **Feedback, Loading & Empty States:**
   - `Skeleton.tsx`: Route-level `loading.tsx` skeletons matching each module's grid/table cadence.
   - `EmptyState.tsx`, `Alert.tsx`, `Badge.tsx`, `AiStatusBadge.tsx`, `LoadingSpinner.tsx`, `ErrorBoundary.tsx`.

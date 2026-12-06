@@ -7,6 +7,8 @@ import Link from "next/link";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { Tabs, Tab } from "@/components/ui/Tabs";
 import { Select } from "@/components/ui/Select";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
 
 const DocumentPropertiesModal = dynamic(
   () =>
@@ -40,7 +42,7 @@ import remarkGfm from "remark-gfm";
 import {
   FileText,
   Download,
-  ScanText,
+  Sparkles,
   Eye,
   FileCode,
   AlertTriangle,
@@ -56,6 +58,7 @@ import {
   Wallet,
   BellRing,
   ArrowLeftRight,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -173,9 +176,9 @@ export function DocumentDetailClient({
   const router = useRouter();
   const demo = useDemo();
   const { toast, confirmAction } = useFeedback();
-  const [activeTab, setActiveTab] = useState<"preview" | "summary" | "interpretation" | "text">(
-    "preview",
-  );
+  const [activeTab, setActiveTab] = useState<
+    "status" | "preview" | "summary" | "interpretation" | "text"
+  >("preview");
   const [isPropertiesOpen, setIsPropertiesOpen] = useState(false);
   const [isRetryingAi, setIsRetryingAi] = useState(false);
   const [aiErrorMessage, setAiErrorMessage] = useState<string | null>(null);
@@ -414,38 +417,38 @@ export function DocumentDetailClient({
               ) : undefined
             }
           >
+            {isOwner && (
+              <>
+                <CommandBarButton
+                  icon={<Edit3 className="h-3.5 w-3.5" />}
+                  onClick={() => setIsPropertiesOpen(true)}
+                >
+                  Edit
+                </CommandBarButton>
+                {(document.mimeType === "application/pdf" ||
+                  document.mimeType.startsWith("image/")) && (
+                  <CommandBarButton
+                    icon={<Plus className="h-3.5 w-3.5" />}
+                    onClick={() => setIsAddPageOpen(true)}
+                  >
+                    Add Page
+                  </CommandBarButton>
+                )}
+                <CommandBarButton
+                  icon={<Share2 className="h-3.5 w-3.5" />}
+                  onClick={() => setIsShareOpen(true)}
+                >
+                  Share
+                </CommandBarButton>
+                <CommandBarDivider />
+              </>
+            )}
             <CommandBarButton
-              icon={<ScanText className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />}
+              icon={<Sparkles className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />}
               onClick={() => setIsQaOpen(true)}
             >
               Ask AI
             </CommandBarButton>
-            {isOwner && (
-              <CommandBarButton
-                icon={<Edit3 className="h-3.5 w-3.5" />}
-                onClick={() => setIsPropertiesOpen(true)}
-              >
-                Edit
-              </CommandBarButton>
-            )}
-            {isOwner &&
-              (document.mimeType === "application/pdf" ||
-                document.mimeType.startsWith("image/")) && (
-                <CommandBarButton
-                  icon={<Plus className="h-3.5 w-3.5" />}
-                  onClick={() => setIsAddPageOpen(true)}
-                >
-                  Add Page
-                </CommandBarButton>
-              )}
-            {isOwner && (
-              <CommandBarButton
-                icon={<Share2 className="h-3.5 w-3.5" />}
-                onClick={() => setIsShareOpen(true)}
-              >
-                Share
-              </CommandBarButton>
-            )}
             <CommandBarDivider />
             <CommandBarButton
               icon={<Download className="h-3.5 w-3.5" />}
@@ -474,396 +477,30 @@ export function DocumentDetailClient({
         )}
       </div>
 
-      {(document.aiProcessing || isOwner) && (
-        <Card className="overflow-hidden p-0">
-          <div className="flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
-            <div className="flex min-w-0 items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-warning/25 bg-warning-subtle/60 text-warning">
-                <ScanText className="h-4 w-4" strokeWidth={1.5} />
-              </span>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-[13.5px] font-semibold text-text-primary">AI analysis</p>
-                  <Badge
-                    variant={
-                      document.aiProcessing?.status === "COMPLETED"
-                        ? "success"
-                        : document.aiProcessing?.status === "FAILED"
-                          ? "danger"
-                          : document.aiProcessing?.status
-                            ? "warning"
-                            : "default"
-                    }
-                  >
-                    {(document.aiProcessing?.status || "NOT_REQUESTED").replace(/_/g, " ")}
-                  </Badge>
-                  {isAiPending && (
-                    <span className="inline-flex items-center gap-1.5 text-[11px] text-warning">
-                      <RefreshCw className="h-3 w-3 animate-spin" />
-                      <span>Processing in background...</span>
-                    </span>
-                  )}
-                </div>
-                <p className="mt-0.5 text-xs text-text-muted">
-                  Automated summary, plain-language interpretation, OCR text, and date extraction.
-                </p>
-                {document.aiProcessing?.status === "FAILED" &&
-                  document.aiProcessing.errorMessage && (
-                    <p className="mt-1 text-xs text-danger">{document.aiProcessing.errorMessage}</p>
-                  )}
-              </div>
-            </div>
-
-            {isOwner && (
-              <Button
-                variant={document.aiProcessing?.status === "FAILED" ? "primary" : "secondary"}
-                size="sm"
-                onClick={handleRetryAi}
-                disabled={isRetryingAi}
-                className="shrink-0"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${isRetryingAi ? "animate-spin" : ""}`} />
-                {document.aiProcessing?.status === "FAILED"
-                  ? "Retry AI processing"
-                  : document.aiProcessing?.status
-                    ? "Re-run AI analysis"
-                    : "Enable AI processing"}
-              </Button>
-            )}
-          </div>
-          {aiErrorMessage && (
-            <div className="border-t border-border-subtle px-5 py-3">
-              <Alert variant="danger" className="text-xs">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-                <span>{aiErrorMessage}</span>
-              </Alert>
-            </div>
-          )}
-          {extractedMetadata?.expiryDate && (
-            <div className="border-t border-border-subtle bg-success-subtle/30 px-5 py-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-mono text-xs font-medium text-text-primary">
-                  Expiry date detected
-                </p>
-                <div className="flex items-center gap-2">
-                  <Badge variant="default">
-                    {Math.round((extractedMetadata.expiryDateConfidence || 0) * 100)}% confidence
-                  </Badge>
-                  <Badge variant={extractedExpiryIsEffective ? "success" : "warning"}>
-                    {extractedExpiryIsEffective ? "Applied to reminders" : "Review suggested date"}
-                  </Badge>
-                </div>
-              </div>
-              <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-text-primary">
-                {safeFormatDate(extractedMetadata.expiryDate)}
-              </p>
-              {extractedMetadata.expiryDateEvidence && (
-                <p className="mt-1 text-xs text-text-muted">
-                  Evidence: “{extractedMetadata.expiryDateEvidence}”
-                </p>
-              )}
-              <p className="mt-1 text-[11px] text-text-muted">
-                {extractedExpiryIsEffective
-                  ? "Used for expiry reminders. Correct it in the review controls below if needed."
-                  : "Not applied automatically. Verify and save the reviewed date below."}
-              </p>
-            </div>
-          )}
-          {Boolean(
-            extractedMetadata?.expiryDate || document.expiryDate || reviewImportantDates.length > 0,
-          ) && (
-            <div className="border-t border-border-subtle bg-surface-muted/40 px-5 py-4">
-              <p className="text-xs font-semibold text-text-primary">Important dates review</p>
-              <p className="mt-0.5 text-[11px] text-text-muted">
-                Confirm extracted dates so Vaulty updates your reminder schedule accurately.
-              </p>
-              {isOwner && Boolean(extractedMetadata?.expiryDate || document.expiryDate) && (
-                <div className="mt-3 max-w-xs space-y-1">
-                  <label
-                    className="text-xs font-medium text-text-secondary"
-                    htmlFor="review-expiry-date"
-                  >
-                    Document expiry date
-                  </label>
-                  <input
-                    id="review-expiry-date"
-                    type="date"
-                    value={reviewExpiryDate}
-                    onChange={(event) => setReviewExpiryDate(event.target.value)}
-                    className="input w-full font-mono text-xs tabular-nums"
-                  />
-                </div>
-              )}
-              <div className="mt-3 divide-y divide-border-subtle">
-                {reviewImportantDates.map((item, index) => (
-                  <div
-                    key={`${item.type}-${index}`}
-                    className="grid gap-3 py-2.5 first:pt-0 last:pb-0 sm:grid-cols-[1fr_180px] sm:items-center"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-xs font-semibold text-text-primary">{item.type}</p>
-                        <Badge variant={item.confidence >= 0.85 ? "success" : "warning"}>
-                          {Math.round(item.confidence * 100)}% confidence
-                        </Badge>
-                      </div>
-                      {item.evidence && (
-                        <p className="text-[11px] text-text-muted">Evidence: “{item.evidence}”</p>
-                      )}
-                    </div>
-                    {isOwner ? (
-                      <input
-                        aria-label={`${item.type} date`}
-                        type="date"
-                        value={item.date}
-                        onChange={(event) =>
-                          setReviewImportantDates((items) =>
-                            items.map((entry, entryIndex) =>
-                              entryIndex === index ? { ...entry, date: event.target.value } : entry,
-                            ),
-                          )
-                        }
-                        className="input w-full font-mono text-xs tabular-nums"
-                      />
-                    ) : (
-                      <p className="font-mono text-xs tabular-nums text-text-muted">
-                        {item.date ? safeFormatDate(item.date, "Not set") : "Not set"}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-              {isOwner && (
-                <div className="mt-3.5 flex flex-wrap items-center gap-3">
-                  <Button size="sm" onClick={saveReviewedDates} disabled={savingDates}>
-                    {savingDates ? "Saving…" : "Save reviewed dates"}
-                  </Button>
-                  {dateReviewMessage && (
-                    <span className="text-xs text-text-muted">{dateReviewMessage}</span>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </Card>
-      )}
-
-      {isOwner && (
-        <Card className="overflow-hidden p-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-5 py-3.5">
-            <div className="flex items-center gap-2">
-              <Link2 className="h-4 w-4 text-brand" />
-              <p className="text-[13.5px] font-semibold text-text-primary">
-                Linked wealth &amp; reminders
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => setShowAccountLinker((prev) => !prev)}
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Link account
-              </Button>
-              <Link
-                href={`/reminders?action=new&documentId=${encodeURIComponent(document.id)}&category=DOCUMENT`}
-                className="btn btn-secondary h-8 px-2.5 text-xs inline-flex items-center gap-1"
-              >
-                <BellRing className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-                Add reminder
-              </Link>
-            </div>
-          </div>
-
-          {showAccountLinker && (
-            <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-surface-muted/40 px-5 py-3">
-              <Select
-                value={selectedAccountId}
-                onChange={(e) => setSelectedAccountId(e.target.value)}
-                aria-label="Select wealth account to link"
-                className="max-w-xs text-xs"
-              >
-                <option value="">Choose a wealth account or asset...</option>
-                {wealthAccountOptions
-                  .filter((opt) => !linkedAccounts.some((l) => l.accountId === opt.id))
-                  .map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.name}
-                    </option>
-                  ))}
-              </Select>
-              <Button
-                size="sm"
-                disabled={!selectedAccountId || linkingAccount}
-                onClick={async () => {
-                  if (!selectedAccountId || linkingAccount) return;
-                  setLinkingAccount(true);
-                  try {
-                    const res = await fetch(
-                      `/api/wealth/accounts/${encodeURIComponent(selectedAccountId)}/documents`,
-                      {
-                        method: "POST",
-                        headers: csrfHeaders({ "Content-Type": "application/json" }),
-                        body: JSON.stringify({ documentId: document.id }),
-                      },
-                    );
-                    const data = await res.json();
-                    if (!res.ok) throw new Error(data.error || "Failed to link account.");
-                    const matched = wealthAccountOptions.find((a) => a.id === selectedAccountId);
-                    if (matched) {
-                      setLinkedAccounts((prev) => [
-                        {
-                          id: data.link?.id || `${selectedAccountId}-${document.id}`,
-                          accountId: matched.id,
-                          documentId: document.id,
-                          account: {
-                            id: matched.id,
-                            name: matched.name,
-                            type: matched.type,
-                            currency: "INR",
-                            currentBalance: 0,
-                          },
-                        },
-                        ...prev,
-                      ]);
-                    }
-                    setSelectedAccountId("");
-                    setShowAccountLinker(false);
-                    toast("Document linked to wealth account.", "success");
-                  } catch (err) {
-                    toast(err instanceof Error ? err.message : "Failed to link account.", "error");
-                  } finally {
-                    setLinkingAccount(false);
-                  }
-                }}
-              >
-                {linkingAccount ? "Linking..." : "Save link"}
-              </Button>
-            </div>
-          )}
-
-          <div className="grid gap-4 p-5 sm:grid-cols-3">
-            <div>
-              <p className="mb-2 text-[11px] font-medium text-text-muted">Wealth accounts</p>
-              {linkedAccounts.length === 0 ? (
-                <p className="text-xs text-text-muted">No accounts linked.</p>
-              ) : (
-                <div className="space-y-1.5">
-                  {linkedAccounts.map((link) => (
-                    <div
-                      key={link.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-muted/30 px-2.5 py-1.5"
-                    >
-                      <Link
-                        href={`/wealth/accounts/${link.account.id}`}
-                        className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-text-primary hover:text-brand hover:underline"
-                      >
-                        <Wallet className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                        <span className="truncate">{link.account.name}</span>
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          try {
-                            const res = await fetch(
-                              `/api/wealth/accounts/${encodeURIComponent(link.accountId)}/documents?documentId=${encodeURIComponent(document.id)}`,
-                              { method: "DELETE", headers: csrfHeaders() },
-                            );
-                            if (!res.ok) throw new Error("Failed to unlink account.");
-                            setLinkedAccounts((prev) =>
-                              prev.filter((item) => item.accountId !== link.accountId),
-                            );
-                            toast("Unlinked from wealth account.", "success");
-                          } catch (err) {
-                            toast(
-                              err instanceof Error ? err.message : "Failed to unlink account.",
-                              "error",
-                            );
-                          }
-                        }}
-                        aria-label={`Unlink ${link.account.name}`}
-                        className="rounded p-1 text-text-muted transition-colors hover:bg-danger-subtle hover:text-danger"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <p className="mb-2 text-[11px] font-medium text-text-muted">Transactions</p>
-              {!document.wealthTransactions || document.wealthTransactions.length === 0 ? (
-                <p className="text-xs text-text-muted">No transactions linked.</p>
-              ) : (
-                <div className="space-y-1.5">
-                  {document.wealthTransactions.map((tx) => (
-                    <Link
-                      key={tx.id}
-                      href={`/wealth/accounts/${tx.accountId}`}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-muted/30 px-2.5 py-1.5 text-xs transition-colors hover:bg-surface-muted"
-                    >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                        <span className="truncate font-medium text-text-primary">
-                          {tx.description}
-                        </span>
-                      </span>
-                      <span className="shrink-0 font-mono text-[10.5px] text-text-muted">
-                        {tx.currency} {Math.abs(Number(tx.amount)).toLocaleString()}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <p className="mb-2 text-[11px] font-medium text-text-muted">Reminders</p>
-              {!document.reminders || document.reminders.length === 0 ? (
-                <p className="text-xs text-text-muted">No reminders linked.</p>
-              ) : (
-                <div className="space-y-1.5">
-                  {document.reminders.map((rem) => (
-                    <Link
-                      key={rem.id}
-                      href="/reminders"
-                      className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-muted/30 px-2.5 py-1.5 text-xs transition-colors hover:bg-surface-muted"
-                    >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <BellRing className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                        <span className="truncate font-medium text-text-primary">{rem.title}</span>
-                      </span>
-                      <span className="shrink-0 font-mono text-[10.5px] text-text-muted">
-                        {new Date(rem.dueAt).toLocaleDateString()}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </Card>
-      )}
-
       <Card className="overflow-hidden p-0">
         <div className="px-4 pt-2">
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
+            <Tab
+              value="status"
+              active={activeTab === "status"}
+              onClick={() => setActiveTab("status")}
+              icon={<SlidersHorizontal className="h-4 w-4 text-text-secondary" />}
+            >
+              Document status
+            </Tab>
             <Tab
               value="preview"
               active={activeTab === "preview"}
               onClick={() => setActiveTab("preview")}
               icon={<Eye className="h-4 w-4" />}
             >
-              Preview
+              Original document
             </Tab>
             <Tab
               value="summary"
               active={activeTab === "summary"}
               onClick={() => setActiveTab("summary")}
-              icon={<ScanText className="h-4 w-4 text-warning" strokeWidth={1.5} />}
+              icon={<Sparkles className="h-4 w-4 text-warning" strokeWidth={1.5} />}
             >
               Summary
             </Tab>
@@ -887,6 +524,430 @@ export function DocumentDetailClient({
         </div>
 
         <div className="p-4 sm:p-5">
+          {activeTab === "status" && (
+            <div className="space-y-5">
+              {!document.aiProcessing && !isOwner && (
+                <div className="rounded-xl border border-border-subtle bg-surface-muted/40 p-5 text-xs text-text-muted">
+                  AI analysis has not been run for this shared document yet.
+                </div>
+              )}
+              {(document.aiProcessing || isOwner) && (
+                <div className="overflow-hidden rounded-xl border border-border-subtle bg-surface">
+                  <div className="flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-warning/25 bg-warning-subtle/60 text-warning">
+                        <Sparkles className="h-4 w-4" strokeWidth={1.5} />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-[13.5px] font-semibold text-text-primary">
+                            AI analysis
+                          </p>
+                          <Badge
+                            variant={
+                              document.aiProcessing?.status === "COMPLETED"
+                                ? "success"
+                                : document.aiProcessing?.status === "FAILED"
+                                  ? "danger"
+                                  : document.aiProcessing?.status
+                                    ? "warning"
+                                    : "default"
+                            }
+                          >
+                            {(document.aiProcessing?.status || "NOT_REQUESTED").replace(/_/g, " ")}
+                          </Badge>
+                          {isAiPending && (
+                            <span className="inline-flex items-center gap-1.5 text-[11px] text-warning">
+                              <RefreshCw className="h-3 w-3 animate-spin" />
+                              <span>Processing in background...</span>
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-xs text-text-muted">
+                          Automated summary, plain-language interpretation, OCR text, and date
+                          extraction.
+                        </p>
+                        {document.aiProcessing?.status === "FAILED" &&
+                          document.aiProcessing.errorMessage && (
+                            <p className="mt-1 text-xs text-danger">
+                              {document.aiProcessing.errorMessage}
+                            </p>
+                          )}
+                      </div>
+                    </div>
+
+                    {isOwner && (
+                      <Button
+                        variant={
+                          document.aiProcessing?.status === "FAILED" ? "primary" : "secondary"
+                        }
+                        size="sm"
+                        onClick={handleRetryAi}
+                        disabled={isRetryingAi}
+                        className="shrink-0"
+                      >
+                        <RefreshCw
+                          className={`h-3.5 w-3.5 ${isRetryingAi ? "animate-spin" : ""}`}
+                        />
+                        {document.aiProcessing?.status === "FAILED"
+                          ? "Retry AI processing"
+                          : document.aiProcessing?.status
+                            ? "Re-run AI analysis"
+                            : "Enable AI processing"}
+                      </Button>
+                    )}
+                  </div>
+
+                  {aiErrorMessage && (
+                    <div className="border-t border-border-subtle px-5 py-3">
+                      <Alert variant="danger" className="text-xs">
+                        <AlertTriangle className="h-4 w-4 shrink-0" />
+                        <span>{aiErrorMessage}</span>
+                      </Alert>
+                    </div>
+                  )}
+
+                  {extractedMetadata?.expiryDate && (
+                    <div className="border-t border-border-subtle bg-success-subtle/30 px-5 py-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-mono text-xs font-medium text-text-primary">
+                          Expiry date detected
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="default">
+                            {Math.round((extractedMetadata.expiryDateConfidence || 0) * 100)}%
+                            confidence
+                          </Badge>
+                          <Badge variant={extractedExpiryIsEffective ? "success" : "warning"}>
+                            {extractedExpiryIsEffective
+                              ? "Applied to reminders"
+                              : "Review suggested date"}
+                          </Badge>
+                        </div>
+                      </div>
+                      <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-text-primary">
+                        {safeFormatDate(extractedMetadata.expiryDate)}
+                      </p>
+                      {extractedMetadata.expiryDateEvidence && (
+                        <p className="mt-1 text-xs text-text-muted">
+                          Evidence: “{extractedMetadata.expiryDateEvidence}”
+                        </p>
+                      )}
+                      <p className="mt-1 text-[11px] text-text-muted">
+                        {extractedExpiryIsEffective
+                          ? "Used for expiry reminders. Correct it in the review controls below if needed."
+                          : "Not applied automatically. Verify and save the reviewed date below."}
+                      </p>
+                    </div>
+                  )}
+
+                  {Boolean(
+                    extractedMetadata?.expiryDate ||
+                    document.expiryDate ||
+                    reviewImportantDates.length > 0,
+                  ) && (
+                    <div className="border-t border-border-subtle bg-surface-muted/40 px-5 py-4">
+                      <p className="text-xs font-semibold text-text-primary">
+                        Important dates review
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-text-muted">
+                        Confirm extracted dates so Vaulty updates your reminder schedule accurately.
+                      </p>
+
+                      {isOwner && Boolean(extractedMetadata?.expiryDate || document.expiryDate) && (
+                        <div className="mt-4 max-w-xs">
+                          <Label
+                            htmlFor="review-expiry-date"
+                            className="mb-1.5 text-xs font-medium text-text-secondary"
+                          >
+                            Document expiry date
+                          </Label>
+                          <Input
+                            id="review-expiry-date"
+                            type="date"
+                            value={reviewExpiryDate}
+                            onChange={(event) => setReviewExpiryDate(event.target.value)}
+                            className="font-mono text-xs tabular-nums"
+                          />
+                        </div>
+                      )}
+
+                      {reviewImportantDates.length > 0 && (
+                        <div className="mt-4 divide-y divide-border-subtle">
+                          {reviewImportantDates.map((item, index) => (
+                            <div
+                              key={`${item.type}-${index}`}
+                              className="grid gap-3 py-3 first:pt-0 last:pb-0 sm:grid-cols-[1fr_190px] sm:items-center"
+                            >
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="text-xs font-semibold text-text-primary">
+                                    {item.type}
+                                  </p>
+                                  <Badge variant={item.confidence >= 0.85 ? "success" : "warning"}>
+                                    {Math.round(item.confidence * 100)}% confidence
+                                  </Badge>
+                                </div>
+                                {item.evidence && (
+                                  <p className="text-[11px] text-text-muted">
+                                    Evidence: “{item.evidence}”
+                                  </p>
+                                )}
+                              </div>
+                              {isOwner ? (
+                                <Input
+                                  aria-label={`${item.type} date`}
+                                  type="date"
+                                  value={item.date}
+                                  onChange={(event) =>
+                                    setReviewImportantDates((items) =>
+                                      items.map((entry, entryIndex) =>
+                                        entryIndex === index
+                                          ? { ...entry, date: event.target.value }
+                                          : entry,
+                                      ),
+                                    )
+                                  }
+                                  className="font-mono text-xs tabular-nums"
+                                />
+                              ) : (
+                                <p className="font-mono text-xs tabular-nums text-text-muted">
+                                  {item.date ? safeFormatDate(item.date, "Not set") : "Not set"}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {isOwner && (
+                        <div className="mt-4 flex flex-wrap items-center gap-3">
+                          <Button size="sm" onClick={saveReviewedDates} disabled={savingDates}>
+                            {savingDates ? "Saving…" : "Save reviewed dates"}
+                          </Button>
+                          {dateReviewMessage && (
+                            <span className="text-xs text-text-muted">{dateReviewMessage}</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {isOwner && (
+                <div className="overflow-hidden rounded-xl border border-border-subtle bg-surface">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-5 py-3.5">
+                    <div className="flex items-center gap-2">
+                      <Link2 className="h-4 w-4 text-brand" />
+                      <p className="text-[13.5px] font-semibold text-text-primary">
+                        Linked wealth &amp; reminders
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setShowAccountLinker((prev) => !prev)}
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Link account
+                      </Button>
+                      <Link
+                        href={`/reminders?action=new&documentId=${encodeURIComponent(document.id)}&category=DOCUMENT`}
+                        className="btn btn-secondary inline-flex h-8 items-center gap-1 px-2.5 text-xs"
+                      >
+                        <BellRing className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                        Add reminder
+                      </Link>
+                    </div>
+                  </div>
+
+                  {showAccountLinker && (
+                    <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-surface-muted/40 px-5 py-3">
+                      <Select
+                        value={selectedAccountId}
+                        onChange={(e) => setSelectedAccountId(e.target.value)}
+                        aria-label="Select wealth account to link"
+                        className="max-w-xs text-xs"
+                      >
+                        <option value="">Choose a wealth account or asset...</option>
+                        {wealthAccountOptions
+                          .filter((opt) => !linkedAccounts.some((l) => l.accountId === opt.id))
+                          .map((opt) => (
+                            <option key={opt.id} value={opt.id}>
+                              {opt.name}
+                            </option>
+                          ))}
+                      </Select>
+                      <Button
+                        size="sm"
+                        disabled={!selectedAccountId || linkingAccount}
+                        onClick={async () => {
+                          if (!selectedAccountId || linkingAccount) return;
+                          setLinkingAccount(true);
+                          try {
+                            const res = await fetch(
+                              `/api/wealth/accounts/${encodeURIComponent(selectedAccountId)}/documents`,
+                              {
+                                method: "POST",
+                                headers: csrfHeaders({ "Content-Type": "application/json" }),
+                                body: JSON.stringify({ documentId: document.id }),
+                              },
+                            );
+                            const data = await res.json();
+                            if (!res.ok) throw new Error(data.error || "Failed to link account.");
+                            const matched = wealthAccountOptions.find(
+                              (a) => a.id === selectedAccountId,
+                            );
+                            if (matched) {
+                              setLinkedAccounts((prev) => [
+                                {
+                                  id: data.link?.id || `${selectedAccountId}-${document.id}`,
+                                  accountId: matched.id,
+                                  documentId: document.id,
+                                  account: {
+                                    id: matched.id,
+                                    name: matched.name,
+                                    type: matched.type,
+                                    currency: "INR",
+                                    currentBalance: 0,
+                                  },
+                                },
+                                ...prev,
+                              ]);
+                            }
+                            setSelectedAccountId("");
+                            setShowAccountLinker(false);
+                            toast("Document linked to wealth account.", "success");
+                          } catch (err) {
+                            toast(
+                              err instanceof Error ? err.message : "Failed to link account.",
+                              "error",
+                            );
+                          } finally {
+                            setLinkingAccount(false);
+                          }
+                        }}
+                      >
+                        {linkingAccount ? "Linking..." : "Save link"}
+                      </Button>
+                    </div>
+                  )}
+
+                  <div className="grid gap-4 p-5 sm:grid-cols-3">
+                    <div>
+                      <p className="mb-2 text-[11px] font-medium text-text-muted">
+                        Wealth accounts
+                      </p>
+                      {linkedAccounts.length === 0 ? (
+                        <p className="text-xs text-text-muted">No accounts linked.</p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {linkedAccounts.map((link) => (
+                            <div
+                              key={link.id}
+                              className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-muted/30 px-2.5 py-1.5"
+                            >
+                              <Link
+                                href={`/wealth/accounts/${link.account.id}`}
+                                className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-text-primary hover:text-brand hover:underline"
+                              >
+                                <Wallet className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                <span className="truncate">{link.account.name}</span>
+                              </Link>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    const res = await fetch(
+                                      `/api/wealth/accounts/${encodeURIComponent(link.accountId)}/documents?documentId=${encodeURIComponent(document.id)}`,
+                                      { method: "DELETE", headers: csrfHeaders() },
+                                    );
+                                    if (!res.ok) throw new Error("Failed to unlink account.");
+                                    setLinkedAccounts((prev) =>
+                                      prev.filter((item) => item.accountId !== link.accountId),
+                                    );
+                                    toast("Unlinked from wealth account.", "success");
+                                  } catch (err) {
+                                    toast(
+                                      err instanceof Error
+                                        ? err.message
+                                        : "Failed to unlink account.",
+                                      "error",
+                                    );
+                                  }
+                                }}
+                                aria-label={`Unlink ${link.account.name}`}
+                                className="rounded p-1 text-text-muted transition-colors hover:bg-danger-subtle hover:text-danger"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <p className="mb-2 text-[11px] font-medium text-text-muted">Transactions</p>
+                      {!document.wealthTransactions || document.wealthTransactions.length === 0 ? (
+                        <p className="text-xs text-text-muted">No transactions linked.</p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {document.wealthTransactions.map((tx) => (
+                            <Link
+                              key={tx.id}
+                              href={`/wealth/accounts/${tx.accountId}`}
+                              className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-muted/30 px-2.5 py-1.5 text-xs transition-colors hover:bg-surface-muted"
+                            >
+                              <span className="flex min-w-0 items-center gap-1.5">
+                                <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                <span className="truncate font-medium text-text-primary">
+                                  {tx.description}
+                                </span>
+                              </span>
+                              <span className="shrink-0 font-mono text-[10.5px] text-text-muted">
+                                {tx.currency} {Math.abs(Number(tx.amount)).toLocaleString()}
+                              </span>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <p className="mb-2 text-[11px] font-medium text-text-muted">Reminders</p>
+                      {!document.reminders || document.reminders.length === 0 ? (
+                        <p className="text-xs text-text-muted">No reminders linked.</p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {document.reminders.map((rem) => (
+                            <Link
+                              key={rem.id}
+                              href="/reminders"
+                              className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-muted/30 px-2.5 py-1.5 text-xs transition-colors hover:bg-surface-muted"
+                            >
+                              <span className="flex min-w-0 items-center gap-1.5">
+                                <BellRing className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                                <span className="truncate font-medium text-text-primary">
+                                  {rem.title}
+                                </span>
+                              </span>
+                              <span className="shrink-0 font-mono text-[10.5px] text-text-muted">
+                                {new Date(rem.dueAt).toLocaleDateString()}
+                              </span>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           <div
             className={`flex h-[82vh] min-h-[680px] w-full items-center justify-center overflow-hidden rounded-xl border border-border-subtle bg-surface-muted md:h-[86vh] ${
               activeTab === "preview" ? "" : "hidden"

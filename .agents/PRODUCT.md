@@ -24,7 +24,7 @@ Vaulty organizes personal and household life into **9 interconnected modules** b
 ### Top Navbar & Global Command Palette (`Navbar.tsx`, `CommandPalette.tsx`, `PageHeader.tsx`)
 
 - **`Ctrl + K` / `Cmd + K` Omnibox (`CommandPalette.tsx`):** Shows 10 quick pages with module-matched icons (when query is empty) and runs live debounced queries against `/api/search/omni` across Documents, Folders, Wealth accounts, Credentials, and Reminders.
-- **Upload Split Button (`UploadModal` + `CameraScanModal`):** Disabled gracefully with guidance until Google Drive is connected. The chevron dropdown (`Navbar.tsx`) groups quick-create actions: _Documents_ (Upload document, Scan document), _Credentials_ (Add app login, Add bank login, Add authentication → `/credentials?tab=AUTH&action=new`), and _Wealth & planning_ (Add wealth account → `/wealth/accounts?action=new`, Add asset → `/wealth/accounts?action=new&kind=asset`, New note, New reminder).
+- **Upload Split Button (`UploadModal` + `CameraScanModal`):** Disabled gracefully with guidance until Google Drive is connected. The chevron dropdown (`Navbar.tsx`) groups quick-create actions: _Documents_ (Upload document, Scan document), _Credentials_ (Add app login, Add bank login, Add authentication → `/credentials?tab=AUTH&action=new`), _Wealth_ (Add wealth account → `/wealth/accounts?action=new`, Add asset → `/wealth/assets?action=new`), and _Planning_ (New note, New reminder).
 - **Breadcrumbs (`PageHeader.tsx`):** Every App Router route under `src/app/(app)/` maps to static or dynamic breadcrumbs and pairs with a matching `loading.tsx` skeleton.
 
 ---
@@ -32,7 +32,7 @@ Vaulty organizes personal and household life into **9 interconnected modules** b
 ## 2. Public & Authentication Surfaces
 
 - **Landing Page (`/` — `src/app/page.tsx`):** Editorial hero showcase with cursor-reactive 3D workspace preview, scroll-driven 5-chapter 3D scrollytelling tour (`ScrollStage`: _Documents_, _Wealth_, _Credentials_, _Reminders_, _Notes_), interactive master-detail capability explorer across the 5 core modules and 4 supporting tools, security dossier, interactive module preview switcher, persistent `"Live demo"` / `"Try interactive demo"` CTAs linking to `/demo` (in header nav, hero, capability showcase, and footer CTA), and OAuth/email sign-in CTAs. The full-screen shield/orbiting-icons backdrop (`FullScreenVaultCanvas.tsx`) still exists in `src/components/landing/` but is currently unmounted from the page. Authenticated users are redirected automatically to `/dashboard`.
-- **Interactive Sandbox (`/demo` — `src/app/demo/page.tsx`, `DemoWorkspace.tsx`, `DemoContext.tsx`):** Public, browser-only interactive workspace rendering the real `AppShell` (`Navbar`, `Sidebar`, `MobileNav`, `CommandPalette`, `PageHeader`) and production module client components (`DashboardOverviewClient`, `DocumentsOverviewClient`, `DocumentsClient`, `DocumentDetailClient`, `FoldersClient`, `FolderDetailClient`, `WealthClient`, `AccountsClient`, `AccountDetailClient`, `PasswordsClient`, `RemindersClient`, `ReminderCalendarClient`, `NotesClient`, `ChatClient`, `FamilyClient`), fed by in-memory sample data (`src/lib/demo-data.ts`) and a scoped `/api/*` `fetch` interceptor with on-demand `pdf-lib` PDF synthesis (`src/lib/demo-fetch.ts`), instant reset, and `"Create free vault"` conversion CTA.
+- **Interactive Sandbox (`/demo` — `src/app/demo/page.tsx`, `DemoWorkspace.tsx`, `DemoContext.tsx`):** Public, browser-only interactive workspace rendering the real `AppShell` (`Navbar`, `Sidebar`, `MobileNav`, `CommandPalette`, `PageHeader`) and production module client components (`DashboardOverviewClient`, `DocumentsOverviewClient`, `DocumentsClient`, `DocumentDetailClient`, `FoldersClient`, `FolderDetailClient`, `WealthClient`, `AccountsClient`, `AssetsClient`, `AccountDetailClient`, `PasswordsClient`, `RemindersClient`, `ReminderCalendarClient`, `NotesClient`, `ChatClient`, `FamilyClient`, plus read-only `EmailSyncClient` with actions disabled), fed by in-memory sample data (`src/lib/demo-data.ts`) and a scoped `/api/*` `fetch` interceptor with on-demand `pdf-lib` PDF synthesis (`src/lib/demo-fetch.ts`), instant reset, and `"Create free vault"` conversion CTA.
 - **First-Run Onboarding (`/onboarding` — `src/app/onboarding/`):** Guided wizard outside the app shell (`OnboardingWizard.tsx` wrapped in `AppLockProvider`) shown until `User.onboardingCompletedAt` is set. Steps: welcome → master password vault creation (`/api/passwords/setup`, KEK kept in memory for PIN key-wrap) → App Lock setup (4–6 digit PIN via `setupPin` + `wrapCryptoKey`, or WebAuthn passkey, or skip) → finish with optional inline Google Drive connect. `(app)/layout.tsx` redirects any authenticated user with `onboardingCompletedAt = null` to `/onboarding`; `POST /api/user/onboarding` marks completion (or resets with `{ completed: false }`). The Google Drive OAuth callback returns mid-onboarding users to `/onboarding?drive_connected=true` instead of `/settings`. Wizard step persists in `sessionStorage` across the OAuth round-trip.
 - **Auth Flow (`/auth/signin`, `/auth/verify-request`, `/auth/signout`, `/auth/reset-password`):** Google OAuth (Drive + profile scopes), Resend email magic links, and token-validated vault master password reset.
 - **Public Share Viewer (`/share/[token]`):** Standalone viewer supporting optional share passwords, expiration dates, max view limits, and direct file streaming (`/api/share/[token]/file`).
@@ -45,7 +45,7 @@ Vaulty organizes personal and household life into **9 interconnected modules** b
 ### 3.1 Dashboard (`/dashboard`)
 
 - **Life Admin Readiness (`LifeAdminChecklist.tsx`):** 5-step household onboarding checklist tracking starter folder setup (with 1-click `POST /api/folders/templates`), first document, credentials + recovery key, first wealth account or reminder, and emergency family contact, persisted via `/api/user/onboarding`.
-- Live stats strip, recent active **financial** accounts (`!isPhysicalAssetType(type) && status === "ACTIVE"`, multi-currency aware), upcoming reminders & expiring documents, recent documents carousel, and quick links into Vault modules.
+- Live stats strip, recent active **financial** accounts (`!isPhysicalAssetType(type) && status === "ACTIVE"`, multi-currency aware), upcoming reminders & expiring documents, recent documents carousel, recent/pinned **Notes** widget (with checklist progress & quick `+ New note` link), and quick links into Vault modules.
 
 ### 3.2 Documents, Folders & Camera Scanner (`/documents`, `/documents/library`, `/documents/[documentId]`, `/folders`, `/folders/[folderId]`, `/shared`)
 
@@ -53,25 +53,31 @@ Vaulty organizes personal and household life into **9 interconnected modules** b
   - Supports PDF, JPEG, PNG, WEBP up to `MAX_UPLOAD_SIZE` (default 50 MB).
   - Camera capture includes interactive **4-corner perspective cropping**, **color / B&W document / grayscale** enhancement filters, page rotation, drag-free multi-page stitching into one PDF, or **Append Page** to merge new camera scans into an existing PDF document (`POST /api/documents/[id]/append-page`).
 - **Google Drive Storage & Sync:** Files mirror cleanly to `Vaulty/Documents/...` on the user's Google Drive, with on-demand Drive change sync and webhook push notifications. Deleted Drive files mark status `DELETED_EXTERNALLY`.
-- **Document Detail (`/documents/[documentId]`):** Split viewer featuring zoomable PDF/image `DocumentViewer`, inline metadata & tag editing, `ShareModal` (public token links + folder shares), downloadable Drive link, Gemini AI tabs (**Summary**, **Plain-Language Interpretation**, **Extracted OCR Text**, **Important Dates** review/auto-reminders), and embedded **`DocumentQA`** assistant.
+- **Documents Overview (`/documents`):** Stat strip plus a 2×2 bento layout covering **Expiring documents**, **Recent documents**, **My folders**, and **Shared with me**.
+- **Document Detail (`/documents/[documentId]`):** Split/unified tabbed viewer with **Document status** (AI analysis status, retry/enable action, confidence-scored important dates & expiry review, and linked Wealth accounts, transactions & reminders), **Original document** (default selected tab with zoomable PDF/image `DocumentViewer`), **Summary**, **Interpretation**, and **Extracted OCR Text**, plus inline metadata & tag editing, `ShareModal` (public token links + folder shares), downloadable Drive link, and embedded **`DocumentQA`** assistant (`Ask AI`).
 - **Bulk Actions & Expiring View:** Bulk delete/tag/move (`/api/documents/bulk`), batch AI trigger (`/api/documents/ai/batch`), and expiring document triage.
 
-### 3.3 Wealth Ledger, Physical Assets, Brokers & Statements (`/wealth`, `/wealth/accounts`, `/wealth/accounts/[accountId]`, `/wealth/brokers`, `/wealth/transactions`, `/wealth/statements/import`)
+### 3.3 Wealth Ledger, Physical Assets, Brokers & Statements (`/wealth`, `/wealth/accounts`, `/wealth/assets`, `/wealth/accounts/[accountId]`, `/wealth/brokers`, `/wealth/transactions`, `/wealth/statements/import`)
 
-- **Strict Separation of Financial Accounts vs. Fixed/Physical Assets:**
-  - **Financial Accounts & Liabilities (14 types):** `SAVINGS_ACCOUNT`, `CURRENT_ACCOUNT`, `CREDIT_CARD`, `MUTUAL_FUND`, `STOCK_PORTFOLIO`, `LOAN`, `PPF`, `PF`, `GIFT_CARD`, `VOUCHER`, `FIXED_DEPOSIT`, `RECURRING_DEPOSIT`, `CASH`, `OTHER`. Managed via `AccountFormModal`.
-  - **Fixed & Physical Assets (6 types):** `REAL_ESTATE` (Real Estate / Home), `GOLD`, `SILVER`, `JEWELLERY`, `VEHICLE`, `COLLECTIBLE`. Managed via dedicated `AssetFormModal`.
-  - **Separate Valuation & Charts:** On `/wealth`, `WealthSummaryCard` (Assets, Liabilities, Net Worth per currency), `Portfolio breakdown` donut chart, and `Your accounts` reflect **only financial accounts** (`!isPhysicalAssetType`), while fixed/physical assets live in a separate **Fixed & physical assets** section with an **Estimated asset valuation** summary (`Approximate` badge + type breakdown chips). On `/wealth/accounts`, `All Accounts` renders both sections cleanly separated.
-- **Active-First Listing & Non-Active Accordion (`AccountList.tsx`):**
-  - `ACTIVE` accounts/assets always render in the visible top grid.
-  - Non-active (`INACTIVE`, `CLOSED`, `FROZEN`) entries collapse inside an accessible accordion (`Show` / `Hide` with per-status breakdown counts) so deactivated cards or closed accounts stay out of sight until expanded.
-  - On the `/wealth` dashboard, the `Your accounts` and `Fixed & physical assets` snapshots render **ACTIVE entries only** (max 4 each) — inactive/frozen/closed accounts are never shown there; full management including non-active statuses lives on `/wealth/accounts`.
+- **3-Way Separation of Accounts, Liabilities & Fixed/Physical Assets:**
+  - **Accounts (12 types):** `SAVINGS_ACCOUNT`, `CURRENT_ACCOUNT`, `MUTUAL_FUND`, `STOCK_PORTFOLIO`, `PPF`, `PF`, `GIFT_CARD`, `VOUCHER`, `FIXED_DEPOSIT`, `RECURRING_DEPOSIT`, `CASH`, `OTHER`. Managed via `AccountFormModal`.
+  - **Liabilities (2 types):** `CREDIT_CARD`, `LOAN`. Managed via `AccountFormModal` and surfaced separately from asset accounts.
+  - **Fixed & Physical Assets (6 types):** `REAL_ESTATE` (Real Estate / Home), `GOLD`, `SILVER`, `JEWELLERY`, `VEHICLE`, `COLLECTIBLE`. Managed via dedicated `AssetFormModal` on `/wealth/assets`.
+  - **3 Dedicated Pages (`WealthSubNav`):**
+    1. **Wealth Overview (`/wealth`):** `WealthSummaryCard` asymmetric Balance Sheet Hero, `WealthBreakdownChart` + tabbed `WealthInsights`, and 3 active-only snapshot sections (**Accounts**, **Liabilities**, **Assets**).
+    2. **Accounts (`/wealth/accounts`):** `All`, `Accounts`, and `Liabilities` scope tabs, type chips, status filter, category grouping, Grid/List toggle, Merge, and Bulk Delete.
+    3. **Assets (`/wealth/assets`):** Dedicated Fixed & Physical Assets page with Estimated asset valuation hero (`Approximate` badge + type breakdown), search, type chips, category grouping, Grid/List toggle, and Bulk Delete.
+- **Active-First Listing & Non-Active Accordion (`WealthCollection.tsx`, `AccountList.tsx`, `AssetList.tsx`):**
+  - `ACTIVE` accounts/assets always render in the visible top grid or list (optionally grouped by category).
+  - Non-active (`INACTIVE`, `CLOSED`, `FROZEN`) entries collapse inside a native `<details>`/`<summary>` disclosure (`Show` / `Hide` with per-status breakdown counts) so deactivated cards or closed accounts stay out of sight until expanded.
+  - On the `/wealth` dashboard, the **Accounts**, **Liabilities**, and **Assets** snapshots render **ACTIVE entries only** (max 4 each) — inactive/frozen/closed items are never shown there; full management including non-active statuses lives on `/wealth/accounts` and `/wealth/assets`.
 - **Multi-Currency Precision:** Balances, summaries, and charts are strictly bucketed by ISO currency code (`INR`, `USD`, `EUR`, `GBP`, `AED`, `SGD`, `AUD`, `CAD`, `CHF`, `JPY`, `CNY`, `SAR`, `QAR`, `KWD`, `NZD`, `HKD`) and never mixed.
 - **Broker Portfolio Integrations (`/wealth/brokers` & `BrokerIntegrationBlade`):**
   - Two-tab blade (`Connect New` and `Connected`) + full management page.
   - **Zerodha Kite Connect** (`OAUTH_DAILY` daily request-token flow) & **Upstox** (`OAUTH_DAILY` or long-lived `ANALYTICS_TOKEN`).
   - Automatic or user-selected Stock Portfolio & Mutual Fund target accounts, synced holdings (`BrokerHolding` with average buy price, LTP, invested value, current value, P&L, day change), daily/historical trade import (Upstox auto-chunked by Indian Financial Year up to 3 FYs), plus CSV/Holdings backfill importer (`/api/integrations/brokers/import-csv`).
-- **Account Detail & Operations (`/wealth/accounts/[accountId]`):**
+- **Account & Asset Detail (`/wealth/accounts/[accountId]`):**
+  - Adapts automatically for physical assets (`isPhysicalAssetType(type)`): breadcrumbs point to **Assets** (`/wealth/assets`), primary CTA reads **Edit asset** (`AssetFormModal`), post-delete returns to `/wealth/assets`, and bank-statement **Import statement** / **Merge** actions are hidden.
   - Chronological ledger with running `balanceAfter`, inline `TransactionFormModal` add/edit/delete, Broker Holdings table & sync button, voucher/gift-card encrypted `PIN` reveal, maturity amount/end date (`FIXED_DEPOSIT`, `RECURRING_DEPOSIT`, `PPF`), and payment due dates.
   - **Merge Account (`MergeAccountModal`):** Atomically transfers transactions (deduping `externalTradeId` and recalculating chronological running balances via batched `UNNEST`), reassigns email imports, sums balances, and deletes the source account.
   - **Bulk Delete (`BulkDeleteAccountModal`):** Multi-select deletion of accounts.
@@ -79,18 +85,18 @@ Vaulty organizes personal and household life into **9 interconnected modules** b
 
 ### 3.4 Zero-Knowledge Credentials & 2FA (`/credentials`, `/credentials/account`, `/credentials/bank`)
 
-- **Three Focused Views:** App Logins (`APP`), Live 2FA Authenticators (`AUTH`), and Banking Secrets (`BANK` — netbanking password, ATM PIN, UPI PIN, mobile app PIN, transaction PIN).
-- **2FA TOTP & QR Scanner (`AuthenticatorCard`, `QRScannerModal`):** Live 30-second countdown ring + one-click code copy; add secrets manually or scan QR codes via live camera or uploaded screenshot (`jsqr` + `parseOtpAuthUri`).
+- **Three Focused Views:** App Logins (`APP`), Live 2FA Authenticators (`AUTH`), and Banking Secrets (`BANK` — netbanking password, ATM PIN, UPI PIN, mobile app PIN, transaction PIN) sharing unified search and sort toolbars (`Recently added`, `Name (A–Z)`, `Recently accessed`).
+- **2FA TOTP & QR Scanner (`AuthenticatorCard`, `QRScannerModal`, `PasswordForm`):** Live 30-second countdown ring + one-click code copy with envelope-decrypted issuer/account labels; add secrets manually (`Add manually` → `PasswordForm` `authenticatorOnly` mode) or scan QR codes via live camera or uploaded screenshot (`jsqr` + `parseOtpAuthUri`).
 - **Recovery & Security:** Master password setup (`VaultSetupModal`), offline 64-character recovery key + 3 security questions (`RecoverySetupModal`), master password rotation, and RSA-OAEP family key synchronization.
 
 ### 3.5 Tri-Mode Markdown Notes (`/notes`)
 
-- **Modes (`NoteEditor.tsx`):** Seamless switching between **Rich Text** (TipTap WYSIWYG with headings, highlight, links, code blocks, tables), **Raw Markdown**, and **Rendered GFM Preview** (`NoteMarkdown` supporting GFM tables & Mermaid diagrams).
+- **Modes & Workspace (`NotesClient.tsx`, `NoteEditor.tsx`):** Collapsible page-index sidebar (`PanelLeftClose`/`PanelLeftOpen`) paired with seamless switching between **Rich Text** (TipTap WYSIWYG with headings, highlight, links, code blocks, tables), **Raw Markdown**, and **Rendered GFM Preview** (`NoteMarkdown` supporting GFM tables & Mermaid diagrams).
 - **Checklists, Images & Organization:** Nested task-list checkboxes, clipboard image paste & file upload (`/api/notes/[id]/images`), color accents, pinning, archiving, and debounced auto-save.
 
 ### 3.6 Reminders & Calendar (`/reminders`, `/reminders/calendar-view`)
 
-- Create/edit reminders across categories (`DOCUMENT`, `PAYMENT`, `INSURANCE`, `SUBSCRIPTION`, `PERSONAL`), recurrence (`NONE`, `DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`), custom lead-day pills (`notifyDaysBefore`), and channel toggles (`notifyInApp`, `notifyByEmail`).
+- Create/edit reminders across categories (`DOCUMENT`, `PAYMENT`, `INSURANCE`, `SUBSCRIPTION`, `PERSONAL`), recurrence (`NONE`, `DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`), custom lead-day pills (`notifyDaysBefore`), channel toggles (`notifyInApp`, `notifyByEmail`), and inline `+1d` / `+1w` quick snooze buttons on due-today/overdue items.
 - Switch between filterable List view and Monthly Calendar grid showing scheduled reminders, upcoming credit-card/loan dues, and document expiries.
 
 ### 3.7 AI Chat (`/chat`)
@@ -104,11 +110,11 @@ Vaulty organizes personal and household life into **9 interconnected modules** b
 
 ### 3.9 Granular Family Sharing (`/family`, `/family/accept`, `/family/[ownerId]/*`, `/family/documents`, `/family/wealth`, `/family/credentials`, `/family/notes`, `/family/reminders`)
 
-- Invite household members by email (7-day expiring token) with independent toggles for **Documents**, **Wealth**, **Credentials**, **Reminders**, and **Notes**.
+- Invite household members by email (7-day expiring token) with independent toggles for **Documents**, **Wealth**, **Credentials**, **Reminders**, and **Notes**, side-by-side **Shared by you** / **Shared with you** cards, and a unified status-badged member list (pending & accepted).
 - Accept/reject flows (`/family/accept?token=...`), instant permission updates or revocation by the owner, and dedicated read-only views per owner or aggregated across shared family members — including end-to-end client-side credential decryption when the member holds a wrapped `FamilyCredentialKey`.
 
 ### 3.10 Settings, Notifications & Search (`/settings`, `/notifications`, `/search`)
 
-- **Settings (`/settings`):** Profile overview, Google Drive sync/disconnect/wipe Drive AI mirrors (`/api/user/drive-docs`), App Lock PIN & WebAuthn Passkey management, Master Password change & recovery key setup, PDF Password personal values & institution templates (`PdfPasswordSettings`), Web Push toggle (`PushNotificationSetup`), Inbound Email forwarding setup, Session Revocation (`Sign out all devices`), Full-Vault `.zip` Takeout download (`/api/user/takeout`), and irreversible Account Deletion.
+- **Settings (`/settings`):** Five-tab layout (**Profile**, **Security**, **Cloud & Email Sync**, **AI Summary**, **Danger zone**) with a sticky desktop section-index sidebar and sticky mobile/tablet section jump pills covering profile overview, Google Drive sync/disconnect/wipe Drive AI mirrors (`/api/user/drive-docs`), App Lock PIN & WebAuthn Passkey management, Master Password change & recovery key setup, PDF Password personal values & institution templates (`PdfPasswordSettings`), Web Push toggle (`PushNotificationSetup`), Inbound Email forwarding setup, Session Revocation (`Sign out all devices`), Full-Vault `.zip` Takeout download (`/api/user/takeout`), and irreversible Account Deletion.
 - **Notifications (`/notifications` & `NotificationsBell`):** Unread badge, filterable feed, mark-one / mark-all read, and deep links to target items.
 - **Search (`/search`):** Dedicated full-page vault search experience.

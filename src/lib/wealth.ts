@@ -129,6 +129,10 @@ export function isLiabilityType(type: string): boolean {
   return LIABILITY_ACCOUNT_TYPES.includes(type);
 }
 
+export function isFinancialAccountOnlyType(type: string): boolean {
+  return !isPhysicalAssetType(type) && !isLiabilityType(type);
+}
+
 export function getBalanceDelta(
   accountType: string,
   transactionType: string,
@@ -621,5 +625,88 @@ export function getCurrencySymbol(currency: string): string {
     );
   } catch {
     return currency;
+  }
+}
+
+export type WealthAccountGroupId =
+  | "BANKING"
+  | "INVESTMENTS"
+  | "CREDIT_LOANS"
+  | "VOUCHERS_OTHER"
+  | "PROPERTY"
+  | "PRECIOUS_METALS"
+  | "VALUABLES";
+
+export const WEALTH_GROUP_LABELS: Record<WealthAccountGroupId, string> = {
+  BANKING: "Banking & Cash",
+  INVESTMENTS: "Investments & Deposits",
+  CREDIT_LOANS: "Credit & Loans",
+  VOUCHERS_OTHER: "Gift Cards & Other",
+  PROPERTY: "Real Estate",
+  PRECIOUS_METALS: "Gold, Silver & Jewellery",
+  VALUABLES: "Vehicles & Collectibles",
+};
+
+export const FINANCIAL_GROUP_ORDER: readonly WealthAccountGroupId[] = [
+  "BANKING",
+  "INVESTMENTS",
+  "CREDIT_LOANS",
+  "VOUCHERS_OTHER",
+];
+
+export const PHYSICAL_GROUP_ORDER: readonly WealthAccountGroupId[] = [
+  "PROPERTY",
+  "PRECIOUS_METALS",
+  "VALUABLES",
+];
+
+export function getWealthAccountGroup(type: string): WealthAccountGroupId {
+  switch (type) {
+    case "SAVINGS_ACCOUNT":
+    case "CURRENT_ACCOUNT":
+    case "CASH":
+      return "BANKING";
+    case "STOCK_PORTFOLIO":
+    case "MUTUAL_FUND":
+    case "PPF":
+    case "PF":
+    case "FIXED_DEPOSIT":
+    case "RECURRING_DEPOSIT":
+      return "INVESTMENTS";
+    case "CREDIT_CARD":
+    case "LOAN":
+      return "CREDIT_LOANS";
+    case "REAL_ESTATE":
+      return "PROPERTY";
+    case "GOLD":
+    case "SILVER":
+    case "JEWELLERY":
+      return "PRECIOUS_METALS";
+    case "VEHICLE":
+    case "COLLECTIBLE":
+      return "VALUABLES";
+    default:
+      return "VOUCHERS_OTHER";
+  }
+}
+
+export function formatMaskedAccountNumber(accountNumber?: string | null): string | null {
+  if (!accountNumber) return null;
+  const trimmed = accountNumber.trim();
+  if (!trimmed) return null;
+  const digits = trimmed.slice(-4);
+  return trimmed.length <= 4 ? digits : `•••• ${digits}`;
+}
+
+export function formatCompactCurrency(amount: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency,
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(amount);
+  } catch {
+    return formatCurrency(amount, currency);
   }
 }

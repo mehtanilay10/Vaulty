@@ -27,7 +27,7 @@ import {
   ArrowLeft,
   LayoutGrid,
   List,
-  ScanText,
+  Sparkles,
   FileImage,
   File as FileIcon,
   Cloud,
@@ -399,7 +399,7 @@ export function DocumentsClient({
             <>
               <CommandBarDivider />
               <CommandBarButton
-                icon={<ScanText className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />}
+                icon={<Sparkles className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />}
                 onClick={handleBulkAi}
                 disabled={bulkBusy}
               >
@@ -415,14 +415,15 @@ export function DocumentsClient({
               >
                 Move
               </CommandBarButton>
+              <CommandBarButton onClick={() => setSelectedIds([])}>Deselect</CommandBarButton>
               <CommandBarButton
-                icon={<Trash2 className="h-3.5 w-3.5 text-danger" />}
+                danger
+                icon={<Trash2 className="h-3.5 w-3.5" />}
                 onClick={handleBulkDelete}
                 disabled={bulkBusy}
               >
                 Delete
               </CommandBarButton>
-              <CommandBarButton onClick={() => setSelectedIds([])}>Deselect</CommandBarButton>
             </>
           )}
         </CommandBar>
@@ -559,7 +560,7 @@ export function DocumentsClient({
             </span>
             <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" onClick={handleBulkAi} disabled={bulkBusy}>
-                <ScanText className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} />
                 {bulkBusy ? "Queueing…" : "Generate AI summaries"}
               </Button>
               <Button

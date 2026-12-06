@@ -25,7 +25,10 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { WealthClient } from "@/app/(app)/wealth/WealthClient";
 import { AccountsClient } from "@/app/(app)/wealth/accounts/AccountsClient";
+import { AssetsClient } from "@/app/(app)/wealth/assets/AssetsClient";
 import { AccountDetailClient } from "@/app/(app)/wealth/accounts/[accountId]/AccountDetailClient";
+import { EmailSyncClient } from "@/app/(app)/email-sync/EmailSyncClient";
+import { isPhysicalAssetType } from "@/lib/wealth";
 import { UploadProvider } from "@/app/contexts/UploadContext";
 import { invalidateGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
 import {
@@ -345,6 +348,14 @@ export function DemoWorkspace() {
       return <AccountsClient accounts={wealthData.accounts} />;
     }
 
+    if (pathnamePart === "/wealth/assets") {
+      return (
+        <AssetsClient
+          assets={wealthData.accounts.filter((account) => isPhysicalAssetType(account.type))}
+        />
+      );
+    }
+
     if (pathnamePart.startsWith("/wealth/accounts/")) {
       const accountId = pathnamePart.replace("/wealth/accounts/", "").split("/")[0];
       const account = wealthData.accounts.find((a) => a.id === accountId);
@@ -429,22 +440,56 @@ export function DemoWorkspace() {
       return <FamilyClient overview={store.family} />;
     }
 
-    const isEmailSync = pathnamePart.startsWith("/email-sync");
+    if (pathnamePart === "/email-sync" || pathnamePart === "/wealth/email-sync") {
+      const syncAccounts = store.accounts
+        .filter((a) => a.status === "ACTIVE" && !isPhysicalAssetType(a.type))
+        .map((a) => ({
+          id: a.id,
+          name: a.name,
+          bankName: a.bankName ?? a.provider ?? null,
+          type: a.type,
+          currency: a.currency,
+        }));
+      return (
+        <div className="space-y-6">
+          <PageHeader title="Email Sync" icon={<Mail className="h-5 w-5" />} />
+          <EmailSyncClient
+            readOnlyDemo
+            initialInboundConfig={{
+              forwardingAddress: `${store.user.inboundEmailSlug || "aarav-demo"}+${store.user.inboundEmailToken || "demo"}@inbound.example.com`,
+              enabled: true,
+            }}
+            initialGmailConnection={{
+              emailAddress: store.user.email || "aarav.mehta@example.com",
+              status: "CONNECTED",
+              lastSyncedAt: new Date(store.user.updatedAt).toISOString(),
+              connectedAt: new Date(store.user.createdAt).toISOString(),
+              syncLookbackDays: 7,
+            }}
+            initialGmailHasMore={false}
+            initialGmailLookbackDays={7}
+            initialOutlookConnection={null}
+            initialOutlookHasMore={false}
+            initialOutlookLookbackDays={7}
+            accounts={syncAccounts}
+            folders={folderOptions}
+            initialCounts={{ transactions: 2, documents: 2, reminders: 2 }}
+          />
+        </div>
+      );
+    }
+
     return (
       <div className="space-y-6">
         <PageHeader
-          title={isEmailSync ? "Email Auto-Sync" : "Account Settings"}
+          title="Account Settings"
           subtitle="Connected OAuth accounts and security recovery are enabled in your private vault."
-          icon={isEmailSync ? <Mail className="h-5 w-5" /> : <Settings className="h-5 w-5" />}
+          icon={<Settings className="h-5 w-5" />}
         />
         <Card className="p-8">
           <EmptyState
             icon={<Lock className="h-6 w-6" />}
-            title={
-              isEmailSync
-                ? "Email Sync Requires Your Private Vault"
-                : "Security & Recovery Settings"
-            }
+            title="Security & Recovery Settings"
             description="Sign in with your own Google Drive account to connect Gmail or Outlook sync, configure App Lock PINs, generate offline recovery keys, or export encrypted backups."
             action={
               <div className="flex flex-wrap items-center justify-center gap-3">

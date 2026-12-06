@@ -10,7 +10,7 @@ import {
   Wallet,
   Lock,
   Users,
-  MessageSquare,
+  Sparkles,
   Mail,
   Settings,
   Menu,
@@ -106,7 +106,7 @@ export function MobileNav({
       name: "AI Assistant",
       desc: "Grounded document chat",
       href: "/chat",
-      icon: MessageSquare,
+      icon: Sparkles,
       accent: "text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/20",
     },
     {

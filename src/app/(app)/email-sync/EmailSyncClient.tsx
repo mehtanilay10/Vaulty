@@ -26,6 +26,7 @@ import { Select } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { useDemo } from "@/components/demo/DemoContext";
 import { formatCurrency } from "@/lib/wealth";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { FolderTreeSelect } from "@/components/ui/FolderTreeSelect";
@@ -140,6 +141,7 @@ interface Props {
   };
   initialMessage?: string;
   initialError?: string;
+  readOnlyDemo?: boolean;
 }
 
 function suggestedAccount(candidate: TransactionCandidate, accounts: Account[]) {
@@ -166,8 +168,11 @@ export function EmailSyncClient({
   folders,
   initialMessage,
   initialError,
+  readOnlyDemo = false,
 }: Props) {
   const router = useRouter();
+  const demo = useDemo();
+  const isReadOnlyDemo = Boolean(readOnlyDemo || demo.isDemo);
   const { confirmAction } = useFeedback();
   const [copiedInbound, setCopiedInbound] = useState(false);
 
@@ -303,6 +308,7 @@ export function EmailSyncClient({
 
   // Gmail Handlers
   const handleConnectGmail = async () => {
+    if (isReadOnlyDemo) return;
     setError("");
     setGmailBusy("connect");
     try {
@@ -318,6 +324,7 @@ export function EmailSyncClient({
   };
 
   const handleSyncGmail = async () => {
+    if (isReadOnlyDemo) return;
     setError("");
     setMessage("");
     setGmailBusy("sync");
@@ -345,6 +352,7 @@ export function EmailSyncClient({
   };
 
   const handleDisconnectGmail = async () => {
+    if (isReadOnlyDemo) return;
     if (
       !(await confirmAction({
         title: "Disconnect Gmail?",
@@ -376,6 +384,7 @@ export function EmailSyncClient({
 
   // Outlook Handlers
   const handleConnectOutlook = async () => {
+    if (isReadOnlyDemo) return;
     setError("");
     setOutlookBusy("connect");
     try {
@@ -391,6 +400,7 @@ export function EmailSyncClient({
   };
 
   const handleSyncOutlook = async () => {
+    if (isReadOnlyDemo) return;
     setError("");
     setMessage("");
     setOutlookBusy("sync");
@@ -418,6 +428,7 @@ export function EmailSyncClient({
   };
 
   const handleDisconnectOutlook = async () => {
+    if (isReadOnlyDemo) return;
     if (
       !(await confirmAction({
         title: "Disconnect Outlook?",
@@ -449,6 +460,7 @@ export function EmailSyncClient({
 
   // Transaction Actions
   const handleCommitTransaction = async (candidate: TransactionCandidate) => {
+    if (isReadOnlyDemo) return;
     const accountId = selectedAccounts[candidate.id];
     if (!accountId) {
       setError("Please select a wealth account for this transaction.");
@@ -475,6 +487,7 @@ export function EmailSyncClient({
   };
 
   const handleDismissTransaction = async (candidateId: string) => {
+    if (isReadOnlyDemo) return;
     setError("");
     setTxActingId(candidateId);
     try {
@@ -493,6 +506,7 @@ export function EmailSyncClient({
   };
 
   const handleCommitAllTransactions = async () => {
+    if (isReadOnlyDemo) return;
     const eligible = transactions.filter((t) => Boolean(selectedAccounts[t.id]));
     if (eligible.length === 0) {
       setError(
@@ -607,6 +621,7 @@ export function EmailSyncClient({
 
   // Document Actions
   const handleImportDocument = async (doc: DocumentCandidate) => {
+    if (isReadOnlyDemo) return;
     setError("");
     setDocActingId(doc.id);
     try {
@@ -627,6 +642,7 @@ export function EmailSyncClient({
   };
 
   const handleDismissDocument = async (id: string) => {
+    if (isReadOnlyDemo) return;
     setError("");
     setDocActingId(id);
     try {
@@ -645,6 +661,7 @@ export function EmailSyncClient({
   };
 
   const handleImportAllDocuments = async () => {
+    if (isReadOnlyDemo) return;
     if (documents.length === 0) return;
     setError("");
     setDocBulkBusy("import");
@@ -804,6 +821,7 @@ export function EmailSyncClient({
     }
   };
   const handleImportReminder = async (rem: ReminderCandidate) => {
+    if (isReadOnlyDemo) return;
     setError("");
     setRemActingId(rem.id);
     try {
@@ -823,6 +841,7 @@ export function EmailSyncClient({
   };
 
   const handleDismissReminder = async (id: string) => {
+    if (isReadOnlyDemo) return;
     setError("");
     setRemActingId(id);
     try {
@@ -841,6 +860,7 @@ export function EmailSyncClient({
   };
 
   const handleImportAllReminders = async () => {
+    if (isReadOnlyDemo) return;
     if (reminders.length === 0) return;
     setError("");
     setRemBulkBusy("import");
@@ -863,6 +883,17 @@ export function EmailSyncClient({
 
   return (
     <div className="space-y-6">
+      {isReadOnlyDemo && (
+        <Alert variant="info">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              Interactive preview: Email inbox OAuth connections, scanning, and import actions are
+              disabled in demo mode. Sign in with your private vault to connect Gmail, Outlook, or
+              inbound forwarding.
+            </span>
+          </div>
+        </Alert>
+      )}
       {message && (
         <Alert variant="success">
           <div className="flex items-center justify-between">
@@ -934,6 +965,7 @@ export function EmailSyncClient({
                   <Select
                     value={gmailLookbackDays}
                     onChange={(e) => setGmailLookbackDays(e.target.value)}
+                    disabled={isReadOnlyDemo || Boolean(gmailBusy)}
                     className="text-xs h-8"
                   >
                     <option value="2">Last 2 days</option>
@@ -949,7 +981,7 @@ export function EmailSyncClient({
                     variant="primary"
                     size="sm"
                     onClick={handleSyncGmail}
-                    disabled={Boolean(gmailBusy)}
+                    disabled={isReadOnlyDemo || Boolean(gmailBusy)}
                     className="flex-1"
                   >
                     {gmailBusy === "sync" ? (
@@ -964,7 +996,7 @@ export function EmailSyncClient({
                     variant="secondary"
                     size="sm"
                     onClick={handleDisconnectGmail}
-                    disabled={Boolean(gmailBusy)}
+                    disabled={isReadOnlyDemo || Boolean(gmailBusy)}
                   >
                     <Unplug className="h-3.5 w-3.5" />
                   </Button>
@@ -976,7 +1008,7 @@ export function EmailSyncClient({
                   variant="primary"
                   size="sm"
                   onClick={handleConnectGmail}
-                  disabled={Boolean(gmailBusy)}
+                  disabled={isReadOnlyDemo || Boolean(gmailBusy)}
                 >
                   {gmailBusy === "connect" && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
@@ -1021,6 +1053,7 @@ export function EmailSyncClient({
                   <Select
                     value={outlookLookbackDays}
                     onChange={(e) => setOutlookLookbackDays(e.target.value)}
+                    disabled={isReadOnlyDemo || Boolean(outlookBusy)}
                     className="text-xs h-8"
                   >
                     <option value="2">Last 2 days</option>
@@ -1036,7 +1069,7 @@ export function EmailSyncClient({
                     variant="primary"
                     size="sm"
                     onClick={handleSyncOutlook}
-                    disabled={Boolean(outlookBusy)}
+                    disabled={isReadOnlyDemo || Boolean(outlookBusy)}
                     className="flex-1"
                   >
                     {outlookBusy === "sync" ? (
@@ -1051,7 +1084,7 @@ export function EmailSyncClient({
                     variant="secondary"
                     size="sm"
                     onClick={handleDisconnectOutlook}
-                    disabled={Boolean(outlookBusy)}
+                    disabled={isReadOnlyDemo || Boolean(outlookBusy)}
                   >
                     <Unplug className="h-3.5 w-3.5" />
                   </Button>
@@ -1063,7 +1096,7 @@ export function EmailSyncClient({
                   variant="primary"
                   size="sm"
                   onClick={handleConnectOutlook}
-                  disabled={Boolean(outlookBusy)}
+                  disabled={isReadOnlyDemo || Boolean(outlookBusy)}
                 >
                   {outlookBusy === "connect" && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
@@ -1112,7 +1145,9 @@ export function EmailSyncClient({
                 <Button
                   variant="ghost"
                   size="sm"
+                  disabled={isReadOnlyDemo}
                   onClick={() => {
+                    if (isReadOnlyDemo) return;
                     if (initialInboundConfig?.forwardingAddress) {
                       navigator.clipboard.writeText(initialInboundConfig.forwardingAddress);
                       setCopiedInbound(true);
@@ -1232,7 +1267,7 @@ export function EmailSyncClient({
                 <Checkbox
                   checked={transactions.length > 0 && selectedTxIds.size === transactions.length}
                   onChange={toggleSelectAllTx}
-                  disabled={transactions.length === 0}
+                  disabled={isReadOnlyDemo || transactions.length === 0}
                 />
                 <span>Select all ({transactions.length})</span>
               </label>
@@ -1246,7 +1281,7 @@ export function EmailSyncClient({
                     variant="primary"
                     size="sm"
                     onClick={handleCommitSelectedTransactions}
-                    disabled={Boolean(txBulkBusy)}
+                    disabled={isReadOnlyDemo || Boolean(txBulkBusy)}
                   >
                     {txBulkBusy === "commit" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
@@ -1257,7 +1292,7 @@ export function EmailSyncClient({
                     variant="secondary"
                     size="sm"
                     onClick={handleDismissSelectedTransactions}
-                    disabled={Boolean(txBulkBusy)}
+                    disabled={isReadOnlyDemo || Boolean(txBulkBusy)}
                   >
                     {txBulkBusy === "dismiss" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
@@ -1268,7 +1303,7 @@ export function EmailSyncClient({
                     variant="ghost"
                     size="sm"
                     onClick={() => setSelectedTxIds(new Set())}
-                    disabled={Boolean(txBulkBusy)}
+                    disabled={isReadOnlyDemo || Boolean(txBulkBusy)}
                   >
                     Clear
                   </Button>
@@ -1279,7 +1314,7 @@ export function EmailSyncClient({
                     variant="secondary"
                     size="sm"
                     onClick={handleCommitAllTransactions}
-                    disabled={Boolean(txBulkBusy)}
+                    disabled={isReadOnlyDemo || Boolean(txBulkBusy)}
                   >
                     {txBulkBusy === "commit" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
@@ -1324,6 +1359,7 @@ export function EmailSyncClient({
                         <Checkbox
                           checked={isSelected}
                           onChange={() => toggleSelectTx(t.id)}
+                          disabled={isReadOnlyDemo}
                           className="mt-2.5 shrink-0"
                           aria-label={`Select ${t.description || "transaction"}`}
                         />
@@ -1381,6 +1417,7 @@ export function EmailSyncClient({
 
                         <Select
                           value={selectedAccounts[t.id] || ""}
+                          disabled={isReadOnlyDemo}
                           onChange={(e) =>
                             setSelectedAccounts((prev) => ({
                               ...prev,
@@ -1401,7 +1438,7 @@ export function EmailSyncClient({
                           variant="secondary"
                           size="sm"
                           onClick={() => handleCommitTransaction(t)}
-                          disabled={isActing}
+                          disabled={isReadOnlyDemo || isActing}
                           className="h-8 gap-1.5 text-xs font-medium"
                           title="Import into account"
                         >
@@ -1417,7 +1454,7 @@ export function EmailSyncClient({
                           variant="secondary"
                           size="sm"
                           onClick={() => handleDismissTransaction(t.id)}
-                          disabled={isActing}
+                          disabled={isReadOnlyDemo || isActing}
                           className="h-8 gap-1 text-xs text-text-muted hover:text-danger hover:border-danger/30 hover:bg-danger-subtle transition-colors"
                           title="Dismiss"
                         >
@@ -1441,7 +1478,7 @@ export function EmailSyncClient({
                 <Checkbox
                   checked={documents.length > 0 && selectedDocIds.size === documents.length}
                   onChange={toggleSelectAllDocs}
-                  disabled={documents.length === 0}
+                  disabled={isReadOnlyDemo || documents.length === 0}
                 />
                 <span>Select all ({documents.length})</span>
               </label>
@@ -1455,7 +1492,7 @@ export function EmailSyncClient({
                     variant="primary"
                     size="sm"
                     onClick={handleImportSelectedDocuments}
-                    disabled={Boolean(docBulkBusy)}
+                    disabled={isReadOnlyDemo || Boolean(docBulkBusy)}
                   >
                     {docBulkBusy === "import" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
@@ -1466,7 +1503,7 @@ export function EmailSyncClient({
                     variant="secondary"
                     size="sm"
                     onClick={handleDismissSelectedDocuments}
-                    disabled={Boolean(docBulkBusy)}
+                    disabled={isReadOnlyDemo || Boolean(docBulkBusy)}
                   >
                     {docBulkBusy === "dismiss" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
@@ -1477,7 +1514,7 @@ export function EmailSyncClient({
                     variant="ghost"
                     size="sm"
                     onClick={() => setSelectedDocIds(new Set())}
-                    disabled={Boolean(docBulkBusy)}
+                    disabled={isReadOnlyDemo || Boolean(docBulkBusy)}
                   >
                     Clear
                   </Button>
@@ -1488,7 +1525,7 @@ export function EmailSyncClient({
                     variant="secondary"
                     size="sm"
                     onClick={handleImportAllDocuments}
-                    disabled={Boolean(docBulkBusy)}
+                    disabled={isReadOnlyDemo || Boolean(docBulkBusy)}
                   >
                     {docBulkBusy === "import" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
@@ -1526,6 +1563,7 @@ export function EmailSyncClient({
                         <Checkbox
                           checked={isSelected}
                           onChange={() => toggleSelectDoc(d.id)}
+                          disabled={isReadOnlyDemo}
                           className="mt-2.5 shrink-0"
                           aria-label={`Select ${d.documentTitle}`}
                         />
@@ -1571,6 +1609,7 @@ export function EmailSyncClient({
                             }))
                           }
                           rootOptionLabel="Default folder (Root)"
+                          disabled={isReadOnlyDemo}
                           size="sm"
                           className="w-48"
                         />
@@ -1579,7 +1618,7 @@ export function EmailSyncClient({
                           variant="secondary"
                           size="sm"
                           onClick={() => handleImportDocument(d)}
-                          disabled={isActing}
+                          disabled={isReadOnlyDemo || isActing}
                           className="h-8 gap-1.5 text-xs font-medium"
                         >
                           {isActing ? (
@@ -1594,7 +1633,7 @@ export function EmailSyncClient({
                           variant="secondary"
                           size="sm"
                           onClick={() => handleDismissDocument(d.id)}
-                          disabled={isActing}
+                          disabled={isReadOnlyDemo || isActing}
                           className="h-8 gap-1 text-xs text-text-muted hover:text-danger hover:border-danger/30 hover:bg-danger-subtle transition-colors"
                           title="Dismiss"
                         >
@@ -1618,7 +1657,7 @@ export function EmailSyncClient({
                 <Checkbox
                   checked={reminders.length > 0 && selectedRemIds.size === reminders.length}
                   onChange={toggleSelectAllReminders}
-                  disabled={reminders.length === 0}
+                  disabled={isReadOnlyDemo || reminders.length === 0}
                 />
                 <span>Select all ({reminders.length})</span>
               </label>
@@ -1632,7 +1671,7 @@ export function EmailSyncClient({
                     variant="primary"
                     size="sm"
                     onClick={handleImportSelectedReminders}
-                    disabled={Boolean(remBulkBusy)}
+                    disabled={isReadOnlyDemo || Boolean(remBulkBusy)}
                   >
                     {remBulkBusy === "import" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
@@ -1643,7 +1682,7 @@ export function EmailSyncClient({
                     variant="secondary"
                     size="sm"
                     onClick={handleDismissSelectedReminders}
-                    disabled={Boolean(remBulkBusy)}
+                    disabled={isReadOnlyDemo || Boolean(remBulkBusy)}
                   >
                     {remBulkBusy === "dismiss" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
@@ -1654,7 +1693,7 @@ export function EmailSyncClient({
                     variant="ghost"
                     size="sm"
                     onClick={() => setSelectedRemIds(new Set())}
-                    disabled={Boolean(remBulkBusy)}
+                    disabled={isReadOnlyDemo || Boolean(remBulkBusy)}
                   >
                     Clear
                   </Button>
@@ -1665,7 +1704,7 @@ export function EmailSyncClient({
                     variant="secondary"
                     size="sm"
                     onClick={handleImportAllReminders}
-                    disabled={Boolean(remBulkBusy)}
+                    disabled={isReadOnlyDemo || Boolean(remBulkBusy)}
                   >
                     {remBulkBusy === "import" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
@@ -1706,6 +1745,7 @@ export function EmailSyncClient({
                         <Checkbox
                           checked={isSelected}
                           onChange={() => toggleSelectReminder(r.id)}
+                          disabled={isReadOnlyDemo}
                           className="mt-2.5 shrink-0"
                           aria-label={`Select ${r.title}`}
                         />
@@ -1754,7 +1794,7 @@ export function EmailSyncClient({
                           variant="secondary"
                           size="sm"
                           onClick={() => handleImportReminder(r)}
-                          disabled={isActing}
+                          disabled={isReadOnlyDemo || isActing}
                           className="h-8 gap-1.5 text-xs font-medium"
                         >
                           {isActing ? (
@@ -1769,7 +1809,7 @@ export function EmailSyncClient({
                           variant="secondary"
                           size="sm"
                           onClick={() => handleDismissReminder(r.id)}
-                          disabled={isActing}
+                          disabled={isReadOnlyDemo || isActing}
                           className="h-8 gap-1 text-xs text-text-muted hover:text-danger hover:border-danger/30 hover:bg-danger-subtle transition-colors"
                           title="Dismiss"
                         >

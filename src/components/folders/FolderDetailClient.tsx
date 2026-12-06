@@ -40,7 +40,7 @@ import {
   Settings,
   Lock,
   Layers,
-  ScanText,
+  Sparkles,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
@@ -130,15 +130,6 @@ export function FolderDetailClient({
                 </CommandBarButton>
               </>
             )}
-            {canAskAi && (
-              <CommandBarButton
-                icon={<ScanText className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />}
-                onClick={() => setIsQaOpen(true)}
-              >
-                Ask AI
-              </CommandBarButton>
-            )}
-            <CommandBarDivider />
             <CommandBarButton
               icon={<Settings className="h-3.5 w-3.5" />}
               onClick={() => setIsPropertiesOpen(true)}
@@ -146,6 +137,17 @@ export function FolderDetailClient({
             >
               Edit
             </CommandBarButton>
+            {canAskAi && (
+              <>
+                <CommandBarDivider />
+                <CommandBarButton
+                  icon={<Sparkles className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />}
+                  onClick={() => setIsQaOpen(true)}
+                >
+                  Ask AI
+                </CommandBarButton>
+              </>
+            )}
           </CommandBar>
         </div>
       </div>

@@ -2,16 +2,25 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 export default function DashboardLoading() {
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="space-y-3">
         <Skeleton className="h-7 w-52" />
         <Skeleton className="h-[46px] w-full rounded-xl" />
       </div>
 
-      {/* Responsive Module Grid — Max 3 cards per row on desktop, 2 on tablet, 1 on mobile */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 4 }).map((_, cardIndex) => (
-          <div key={cardIndex} className="card flex flex-col overflow-hidden p-0">
+      {/* Responsive Module Grid — 3 cards row 1 + 2 cards row 2 on desktop */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-6">
+        {Array.from({ length: 5 }).map((_, cardIndex) => (
+          <div
+            key={cardIndex}
+            className={`card flex flex-col overflow-hidden p-0 ${
+              cardIndex < 3
+                ? "lg:col-span-2"
+                : cardIndex === 4
+                  ? "md:col-span-2 lg:col-span-3"
+                  : "lg:col-span-3"
+            }`}
+          >
             <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3.5">
               <div className="flex items-center gap-2.5">
                 <Skeleton className="h-7 w-7 rounded-md" />
