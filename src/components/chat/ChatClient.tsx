@@ -28,6 +28,7 @@ import {
   Bot,
 } from "lucide-react";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { useRouter } from "next/navigation";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import {
@@ -75,6 +76,44 @@ function CustomMarkdown({ content }: { content: string }) {
   );
 }
 
+function ChatMessagesSkeleton() {
+  return (
+    <div role="status" aria-label="Loading conversation history" className="space-y-4 py-1">
+      {/* Simulated user prompt */}
+      <div className="flex justify-end">
+        <Skeleton className="h-10 w-56 rounded-2xl rounded-br-sm sm:w-72" />
+      </div>
+
+      {/* Simulated assistant reply with tool trace + sources */}
+      <div className="flex justify-start">
+        <div className="w-[88%] max-w-xl space-y-3 rounded-2xl rounded-bl-sm border border-border-subtle bg-surface p-4 shadow-2xs sm:w-[78%]">
+          <Skeleton className="h-7 w-44 rounded-lg" />
+          <div className="space-y-2">
+            <Skeleton className="h-3.5 w-full rounded" />
+            <Skeleton className="h-3.5 w-[92%] rounded" />
+            <Skeleton className="h-3.5 w-[74%] rounded" />
+          </div>
+          <div className="flex flex-wrap gap-1.5 border-t border-border-subtle pt-2.5">
+            <Skeleton className="h-6 w-28 rounded-md" />
+            <Skeleton className="h-6 w-32 rounded-md" />
+          </div>
+        </div>
+      </div>
+
+      {/* Second simulated exchange */}
+      <div className="flex justify-end">
+        <Skeleton className="h-10 w-44 rounded-2xl rounded-br-sm sm:w-60" />
+      </div>
+      <div className="flex justify-start">
+        <div className="w-[82%] max-w-lg space-y-2.5 rounded-2xl rounded-bl-sm border border-border-subtle bg-surface p-4 shadow-2xs sm:w-[68%]">
+          <Skeleton className="h-3.5 w-full rounded" />
+          <Skeleton className="h-3.5 w-[85%] rounded" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 interface ChatMessageItem {
   id?: string;
   role: string;
@@ -96,7 +135,8 @@ export function ChatClient({
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [sessionId, setSessionId] = useState<string | null>(() => sessions[0]?.id ?? null);
+  const [loadingMessages, setLoadingMessages] = useState(() => sessions.length > 0);
   const [error, setError] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>("missions");
@@ -122,7 +162,18 @@ export function ChatClient({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
-  const initialSessionIdRef = useRef<string | null>(null);
+  const messagesAbortRef = useRef<AbortController | null>(null);
+  const loadSeqRef = useRef(0);
+  const mountedRef = useRef(true);
+  const initialLoadedRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      messagesAbortRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     fetch("/api/agent/missions")
@@ -136,16 +187,11 @@ export function ChatClient({
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-    if (sessions.length > 0 && !sessionId && !initialSessionIdRef.current) {
-      initialSessionIdRef.current = sessions[0].id;
-      setSessionId(sessions[0].id);
-      loadMessages(sessions[0].id, controller.signal);
+    if (sessions.length > 0 && !initialLoadedRef.current) {
+      initialLoadedRef.current = true;
+      void loadMessages(sessions[0].id);
     }
-    return () => {
-      controller.abort();
-    };
-  }, [sessions, sessionId]);
+  }, [sessions]);
 
   useEffect(() => {
     if (messages.length === 0 && !liveStreamText) return;
@@ -167,22 +213,35 @@ export function ChatClient({
     };
   }, []);
 
-  async function loadMessages(sid: string, signal?: AbortSignal) {
+  async function loadMessages(sid: string) {
+    messagesAbortRef.current?.abort();
+    const controller = new AbortController();
+    messagesAbortRef.current = controller;
+    const seq = ++loadSeqRef.current;
+
     try {
-      const res = await fetch(`/api/chat/${sid}/messages`, { signal });
+      const res = await fetch(`/api/chat/${sid}/messages`, { signal: controller.signal });
+      if (controller.signal.aborted || !mountedRef.current || loadSeqRef.current !== seq) return;
       if (res.ok) {
         const data = await res.json();
+        if (controller.signal.aborted || !mountedRef.current || loadSeqRef.current !== seq) return;
         setMessages(data.messages || []);
       } else {
         const errData = await res.json().catch(() => ({}));
+        if (controller.signal.aborted || !mountedRef.current || loadSeqRef.current !== seq) return;
         setError(errData.error || "Failed to load messages for this conversation.");
       }
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
       }
+      if (!mountedRef.current || loadSeqRef.current !== seq) return;
       console.error("Failed to load messages:", err);
       setError("Failed to load messages. Please try again.");
+    } finally {
+      if (mountedRef.current && loadSeqRef.current === seq) {
+        setLoadingMessages(false);
+      }
     }
   }
 
@@ -471,16 +530,23 @@ export function ChatClient({
   };
 
   const handleNewChat = () => {
+    messagesAbortRef.current?.abort();
+    loadSeqRef.current += 1;
+    setLoadingMessages(false);
+    setError(null);
     setSessionId(null);
     setMessages([]);
   };
 
   const handleSessionClick = (sid: string) => {
+    setError(null);
+    setMessages([]);
+    setLoadingMessages(true);
     setSessionId(sid);
     void loadMessages(sid);
   };
 
-  const isMicDisabled = loading || !micSupported;
+  const isMicDisabled = loading || loadingMessages || !micSupported;
 
   const suggestions = [
     "Audit my expiring UAE visas, passports & dues for 30 days",
@@ -555,7 +621,7 @@ export function ChatClient({
                 <button
                   key={mission.id}
                   type="button"
-                  disabled={loading || Boolean(runningMission)}
+                  disabled={loading || loadingMessages || Boolean(runningMission)}
                   onClick={() => void handleRunMission(mission.id)}
                   className="group w-full rounded-lg border border-border-subtle bg-surface-muted/35 p-2.5 text-left transition-colors hover:border-brand/40 hover:bg-brand-subtle/25 disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -679,7 +745,9 @@ export function ChatClient({
                 ref={messagesContainerRef}
                 className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-4"
               >
-                {messages.length === 0 && !loading && !runningMission && (
+                {loadingMessages && <ChatMessagesSkeleton />}
+
+                {!loadingMessages && messages.length === 0 && !loading && !runningMission && (
                   <div className="flex h-full flex-col items-center justify-center px-3 py-6 text-center">
                     <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-brand/20 bg-brand-subtle text-brand">
                       <Bot className="h-6 w-6" strokeWidth={1.5} />
@@ -709,57 +777,58 @@ export function ChatClient({
                   </div>
                 )}
 
-                {messages.map((msg, idx) => (
-                  <div
-                    key={msg.id || `msg-${idx}-${msg.role}-${msg.content.slice(0, 16)}`}
-                    className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                  >
+                {!loadingMessages &&
+                  messages.map((msg, idx) => (
                     <div
-                      className={`max-w-[92%] sm:max-w-[85%] rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 ${
-                        msg.role === "user"
-                          ? "rounded-br-sm bg-brand text-white shadow-xs"
-                          : "rounded-bl-sm border border-border-subtle bg-surface shadow-2xs"
-                      }`}
+                      key={msg.id || `msg-${idx}-${msg.role}-${msg.content.slice(0, 16)}`}
+                      className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                     >
-                      {msg.role === "user" ? (
-                        <p className="whitespace-pre-wrap text-sm text-white">{msg.content}</p>
-                      ) : (
-                        <>
-                          {msg.steps && msg.steps.length > 0 && (
-                            <AgentStepsTrace steps={msg.steps} />
-                          )}
-                          <CustomMarkdown content={msg.content} />
-                          {msg.actions && msg.actions.length > 0 && (
-                            <AgentActionList actions={msg.actions} />
-                          )}
-                        </>
-                      )}
-                      {msg.role === "assistant" &&
-                        msg.referencedDocs &&
-                        msg.referencedDocs.length > 0 && (
-                          <div className="mt-3 border-t border-border-subtle pt-2.5">
-                            <p className="mb-1.5 font-mono text-[11px] font-medium text-text-muted">
-                              Sources ({msg.referencedDocs.length})
-                            </p>
-                            <div className="flex flex-wrap gap-1.5">
-                              {msg.referencedDocs.map((doc) => (
-                                <Link
-                                  key={doc.id}
-                                  href={`/documents/${doc.id}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex max-w-full items-center gap-1 rounded-md border border-border-subtle bg-surface-muted px-2 py-1 text-[11px] text-text-secondary transition-colors hover:border-brand/40 hover:text-brand"
-                                >
-                                  <FileText className="h-3 w-3 shrink-0" />
-                                  <span className="truncate">{doc.name}</span>
-                                </Link>
-                              ))}
-                            </div>
-                          </div>
+                      <div
+                        className={`max-w-[92%] sm:max-w-[85%] rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 ${
+                          msg.role === "user"
+                            ? "rounded-br-sm bg-brand text-white shadow-xs"
+                            : "rounded-bl-sm border border-border-subtle bg-surface shadow-2xs"
+                        }`}
+                      >
+                        {msg.role === "user" ? (
+                          <p className="whitespace-pre-wrap text-sm text-white">{msg.content}</p>
+                        ) : (
+                          <>
+                            {msg.steps && msg.steps.length > 0 && (
+                              <AgentStepsTrace steps={msg.steps} />
+                            )}
+                            <CustomMarkdown content={msg.content} />
+                            {msg.actions && msg.actions.length > 0 && (
+                              <AgentActionList actions={msg.actions} />
+                            )}
+                          </>
                         )}
+                        {msg.role === "assistant" &&
+                          msg.referencedDocs &&
+                          msg.referencedDocs.length > 0 && (
+                            <div className="mt-3 border-t border-border-subtle pt-2.5">
+                              <p className="mb-1.5 font-mono text-[11px] font-medium text-text-muted">
+                                Sources ({msg.referencedDocs.length})
+                              </p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {msg.referencedDocs.map((doc) => (
+                                  <Link
+                                    key={doc.id}
+                                    href={`/documents/${doc.id}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex max-w-full items-center gap-1 rounded-md border border-border-subtle bg-surface-muted px-2 py-1 text-[11px] text-text-secondary transition-colors hover:border-brand/40 hover:text-brand"
+                                  >
+                                    <FileText className="h-3 w-3 shrink-0" />
+                                    <span className="truncate">{doc.name}</span>
+                                  </Link>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
 
                 {(loading || runningMission) && (
                   <div className="flex justify-start">
@@ -813,7 +882,7 @@ export function ChatClient({
                     placeholder="Ask Vaulty Agent to audit expiries, analyze cashflow, or draft a plan..."
                     className="input min-h-[76px] flex-1 resize-none px-3 py-2.5 text-sm leading-relaxed"
                     rows={3}
-                    disabled={loading}
+                    disabled={loading || loadingMessages}
                   />
                   <div className="flex flex-col gap-2 shrink-0">
                     <button
@@ -840,7 +909,7 @@ export function ChatClient({
                     </button>
                     <Button
                       onClick={() => void handleSend()}
-                      disabled={loading || !input.trim()}
+                      disabled={loading || loadingMessages || !input.trim()}
                       className="h-9 w-9 px-0"
                       aria-label="Send message"
                     >

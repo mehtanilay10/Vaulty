@@ -25,6 +25,7 @@ import {
   FolderOpen,
   Share2,
   Bot,
+  Plug,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -116,6 +117,13 @@ export function MobileNav({
       href: "/chat",
       icon: Sparkles,
       accent: "text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/20",
+    },
+    {
+      name: "MCP Access",
+      desc: "External agent tokens & API",
+      href: "/agent/mcp",
+      icon: Plug,
+      accent: "text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/20",
     },
     {
       name: "Email Sync",

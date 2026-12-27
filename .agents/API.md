@@ -1,6 +1,6 @@
 # Vaulty — Verified REST API Catalog
 
-> **Coverage:** All **127** route handlers (`src/app/api/**/route.ts`) verified directly from source.
+> **Coverage:** All **130** route handlers (`src/app/api/**/route.ts`) verified directly from source.
 
 ## Standard Security & Conventions
 
@@ -107,6 +107,9 @@
 | `/api/chat/[sessionId]/messages` | `GET`                            | Session + Owner                                    | Load message history + hydrated `AgentRun` tool steps & `AgentAction` cards for a `ChatSession`                                   |
 | `/api/agent/missions`            | `GET`, `POST`, `PATCH`           | Session + (`POST`/`PATCH`: CSRF) + `agentMissions` | Fetch recent runs/pending approvals, trigger 4 proactive Life-Ops missions, or toggle `agentAutoApproveLowRisk`                   |
 | `/api/agent/actions/[id]`        | `POST`                           | Session + CSRF + `agentActions` (30/min)           | Approve (`executeAgentActionRecord`) or reject (`rejectAgentActionRecord`) a staged `AgentAction`                                 |
+| `/api/agent/mcp-tokens`          | `GET`, `POST`                    | Session + (`POST`: CSRF) + `mcpTokenManage`        | List sanitized `McpToken` records or create SHA-256 hashed scoped Bearer token (plaintext returned once)                          |
+| `/api/agent/mcp-tokens/[id]`     | `DELETE`                         | Session + CSRF + `mcpTokenManage` + Owner          | Immediately revoke an external MCP token (`revokedAt`) and record `MCP_TOKEN_REVOKE` audit log                                    |
+| `/api/mcp`                       | `POST`, `GET`, `DELETE`          | `Bearer vlt_mcp_...` + `mcpApi` (60/min)           | Streamable HTTP MCP (JSON-RPC 2.0) server exposing scope-filtered tools & resources (`initialize`, `tools/*`, `resources/*`)      |
 | `/api/search`                    | `GET`                            | Session + `search` (60/min)                        | Full structured vault search across modules                                                                                       |
 | `/api/search/omni`               | `GET`                            | Session + `searchOmni` (120/min)                   | Fast omnibox search across documents, folders, notes, wealth accounts/transactions, credentials, and reminders (`Ctrl + K`)       |
 

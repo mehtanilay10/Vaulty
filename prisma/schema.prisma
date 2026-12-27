@@ -94,6 +94,7 @@ model User {
   agentRuns            AgentRun[]
   agentActions         AgentAction[]
   documentEmbeddings   DocumentEmbedding[]
+  mcpTokens            McpToken[]
   onboardingCompletedAt DateTime?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
@@ -1251,4 +1252,24 @@ model DocumentEmbedding {
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model McpToken {
+  id          String    @id @default(cuid())
+  userId      String
+  name        String    @db.VarChar(80)
+  tokenPrefix String    @db.VarChar(20)
+  tokenHash   String    @unique @db.VarChar(64)
+  scopes      String[]  @default([])
+  expiresAt   DateTime?
+  lastUsedAt  DateTime?
+  lastUsedIp  String?   @db.VarChar(45)
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, revokedAt])
 }

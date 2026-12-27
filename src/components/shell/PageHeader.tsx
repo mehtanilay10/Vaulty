@@ -7,6 +7,11 @@ import { Breadcrumbs, type Crumb } from "@/components/ui/Breadcrumbs";
 
 const STATIC_CRUMBS: Record<string, Crumb[]> = {
   "/agent": [{ label: "Dashboard", href: "/dashboard" }, { label: "Vaulty Agent" }],
+  "/agent/mcp": [
+    { label: "Dashboard", href: "/dashboard" },
+    { label: "Vaulty Agent", href: "/agent" },
+    { label: "MCP Access" },
+  ],
   "/chat": [{ label: "Dashboard", href: "/dashboard" }, { label: "AI Chat" }],
   "/credentials": [{ label: "Dashboard", href: "/dashboard" }, { label: "Credentials" }],
   "/credentials/account": [

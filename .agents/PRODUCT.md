@@ -15,7 +15,7 @@ Vaulty organizes personal and household life into **9 interconnected modules** b
   4. **Credentials** (`/credentials`) — Master-password zero-knowledge vault (App Passwords, 2FA Authenticator, Bank PINs)
   5. **Reminders** (`/reminders`) — Recurring tasks, dues, and calendar view
   6. **Notes** (`/notes`) — Tri-mode Markdown notebook, checklists, and embedded images
-- **Group 2 — AI & sharing:** 7. **Vaulty Agent** (`/agent`) — Dedicated autonomous Life-Ops missions & approvals hub 8. **AI Chat** (`/chat`) — Conversational cross-module assistant 9. **Email Sync** (`/email-sync`) — Unified Gmail, Outlook & inbound forwarding inbox scanner 10. **Family** (`/family`) — Household member invitations and per-module read-only portals
+- **Group 2 — AI & sharing:** 7. **Vaulty Agent** (`/agent`) — Dedicated autonomous Life-Ops missions & approvals hub 8. **AI Chat** (`/chat`) — Conversational cross-module assistant 9. **MCP Access** (`/agent/mcp`) — Scoped Bearer token & config generator for external MCP agents 10. **Email Sync** (`/email-sync`) — Unified Gmail, Outlook & inbound forwarding inbox scanner 11. **Family** (`/family`) — Household member invitations and per-module read-only portals
 
 ### Mobile Bottom Navigation (`src/components/shell/MobileNav.tsx`)
 
@@ -103,6 +103,7 @@ Vaulty organizes personal and household life into **9 interconnected modules** b
 ### 3.7 Vaulty Agent (`/agent`) & AI Chat (`/chat`)
 
 - **Vaulty Agent (`/agent` — `VaultyAgentClient.tsx`):** Dedicated autonomous Life-Ops workspace featuring 8 one-click mission templates (_Life-Admin Audit_, _Cashflow Guardian_, _Renewal Plan_, _Spend Detective_, _UAE Compliance_, _Tax Readiness_, _Family Readiness_, _Portfolio Pulse_), Confirm-to-Execute vs. Low-risk auto-run `Switch`, pending `AgentAction` approvals queue, and `AgentRun` execution history.
+- **MCP Access (`/agent/mcp` — `McpAccessClient.tsx`):** Generate and revoke SHA-256 hashed, expiring, least-privilege Bearer tokens (`vlt_mcp_...`) for external MCP clients (Claude Desktop, Cursor, Antigravity) over `POST /api/mcp`, complete with ready-to-copy `mcpServers` JSON snippets.
 - **AI Chat (`/chat` — `ChatClient.tsx`):** Multi-session conversational workspace (`ChatSession` + `AgentRun` + `AgentAction`) with SSE streaming, collapsible tool-execution traces, tabbed **Missions | History** sidebar/mobile drawer, Confirm-to-Execute vs. Low-risk auto-run `Switch`, 3-line composer, hybrid semantic + keyword document search (`DocumentEmbedding`, default 12 items / up to 30), cross-module read tools, and strict Zero-Knowledge isolation excluding all credential vaults.
 
 ### 3.8 Email Sync (`/email-sync` & `/wealth/email-sync`)

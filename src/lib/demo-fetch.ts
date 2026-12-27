@@ -14,6 +14,7 @@ import {
   resolveFolderTemplates,
   type FolderTemplatePack,
 } from "@/lib/folder-templates";
+import type { McpScope, McpTokenRecord } from "@/lib/mcp/scopes";
 import { getBalanceDelta } from "@/lib/wealth";
 import type { DocumentWithRelations, WealthAccountDTO, WealthTransactionDTO } from "@/types";
 import type { AppCredential, BankCredential } from "@/types/credentials";
@@ -1658,6 +1659,48 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
       });
 
       return jsonResponse({ action: updatedAction });
+    }
+
+    if (pathname === "/api/agent/mcp-tokens") {
+      if (method === "GET") {
+        return jsonResponse({ tokens: store.mcpTokens });
+      }
+      if (method === "POST") {
+        const body = await parseJsonBody(init);
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        if (!name) return jsonResponse({ error: "Token name is required." }, 400);
+        const scopes = Array.isArray(body.scopes)
+          ? (body.scopes.filter((s) => typeof s === "string") as McpScope[])
+          : (["documents:read"] as McpScope[]);
+        const days = typeof body.expiresInDays === "number" ? body.expiresInDays : null;
+        const nowIso = new Date().toISOString();
+        const plaintext = `vlt_mcp_demo_${Math.random().toString(36).slice(2, 14)}${Math.random().toString(36).slice(2, 10)}`;
+        const record: McpTokenRecord = {
+          id: makeId("demo-mcp"),
+          name,
+          tokenPrefix: plaintext.slice(0, 14),
+          scopes,
+          expiresAt: days ? new Date(Date.now() + days * 86_400_000).toISOString() : null,
+          lastUsedAt: null,
+          lastUsedIp: null,
+          revokedAt: null,
+          createdAt: nowIso,
+        };
+        updateStore((prev) => ({ ...prev, mcpTokens: [record, ...prev.mcpTokens] }));
+        return jsonResponse({ token: plaintext, record }, 201);
+      }
+    }
+
+    const mcpTokenDeleteMatch = pathname.match(/^\/api\/agent\/mcp-tokens\/([^/]+)$/);
+    if (mcpTokenDeleteMatch && method === "DELETE") {
+      const tokenId = mcpTokenDeleteMatch[1];
+      updateStore((prev) => ({
+        ...prev,
+        mcpTokens: prev.mcpTokens.map((t) =>
+          t.id === tokenId ? { ...t, revokedAt: new Date().toISOString() } : t,
+        ),
+      }));
+      return jsonResponse({ success: true });
     }
 
     const chatDeleteMatch = pathname.match(/^\/api\/chat\/([^/]+)$/);

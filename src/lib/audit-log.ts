@@ -70,7 +70,10 @@ export type AuditAction =
   | "FAMILY_INVITE_REJECT"
   | "FAMILY_MEMBERSHIP_UPDATE"
   | "FAMILY_MEMBERSHIP_REVOKE"
-  | "FAMILY_CREDENTIAL_KEY_UPDATE";
+  | "FAMILY_CREDENTIAL_KEY_UPDATE"
+  | "MCP_TOKEN_CREATE"
+  | "MCP_TOKEN_REVOKE"
+  | "MCP_TOOL_CALL";
 
 export interface AuditLogOptions {
   userId: string;

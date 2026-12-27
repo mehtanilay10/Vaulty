@@ -57,10 +57,12 @@ export const RATE_LIMITS = {
   // Notes
   notesImages: preset("notes-images", "notes-images", 30, MINUTE_MS),
 
-  // Autonomous AI Agent
+  // Autonomous AI Agent & MCP
   agentChat: preset("agent-chat", "agent-chat", 30, MINUTE_MS),
   agentMissions: preset("agent-missions", "agent-missions", 20, MINUTE_MS),
   agentActions: preset("agent-actions", "agent-actions", 30, MINUTE_MS),
+  mcpApi: preset("mcp-api", "mcp-api", 60, MINUTE_MS),
+  mcpTokenManage: preset("mcp-token-manage", "mcp-token-manage", 20, MINUTE_MS),
 
   // Wealth statements — parsing can invoke AI fallbacks.
   statementsParse: preset("statements-parse", "statements-parse", 15, MINUTE_MS),

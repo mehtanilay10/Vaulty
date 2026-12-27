@@ -160,6 +160,8 @@ Uses an atomic PostgreSQL `INSERT ... ON CONFLICT ("key") DO UPDATE ... RETURNIN
 | `agentChat`                                       | 30 / 60s                             | `/api/chat`                                     |
 | `agentMissions`                                   | 20 / 60s                             | `/api/agent/missions`                           |
 | `agentActions`                                    | 30 / 60s                             | `/api/agent/actions/[id]`                       |
+| `mcpApi`                                          | 60 / 60s                             | `/api/mcp` (per MCP token)                      |
+| `mcpTokenManage`                                  | 20 / 60s                             | `/api/agent/mcp-tokens` & `[id]`                |
 | `notesImages`                                     | 30 / 60s                             | `/api/notes/[id]/images`                        |
 | `statementsParse`                                 | 15 / 60s                             | `/api/wealth/statements/parse`                  |
 | `statementsUpload`                                | 15 / 60s                             | `/api/wealth/statements/upload`                 |
@@ -192,3 +194,4 @@ Uses an atomic PostgreSQL `INSERT ... ON CONFLICT ("key") DO UPDATE ... RETURNIN
 - **Per-Tool Authorization & Strict Schemas:** Every read and write tool call validates arguments via `.strict()` / typed Zod schemas and enforces server-side ownership (`ownerId === userId`) or `checkDocumentAccess` / `checkFolderAccess`.
 - **Human-in-the-Loop Confirm-to-Execute:** State-changing tools stage `AgentAction` records (`PENDING_APPROVAL`) requiring explicit user confirmation via `POST /api/agent/actions/[id]` (unless the user opts into `agentAutoApproveLowRisk` for `LOW`-risk tools only).
 - **Prompt Injection Defense:** User queries are screened via `detectPromptInjection()` (`src/lib/agent/runner.ts`) and system instructions treat retrieved document, note, and email text as untrusted data.
+- **External MCP Server (`/api/mcp`, `src/lib/mcp/`):** Bearer tokens (`vlt_mcp_...`) are generated with 32 random bytes, stored strictly as SHA-256 hashes (`McpToken.tokenHash`), support instant revocation (`revokedAt`) and expiration (`expiresAt`), enforce per-token module scopes (`documents:read`, `wealth:read`, `reminders:read`, `notes:read`, `email:read`, `family:read`, `actions:propose`, `actions:write`), rate-limit at 60 req/min per token, audit every tool invocation (`MCP_TOOL_CALL`), and never expose credential vaults.

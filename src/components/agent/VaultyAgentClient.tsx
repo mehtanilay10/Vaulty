@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Bot, Clock, History, MessageSquare, Sparkles } from "lucide-react";
+import { Bot, Clock, History, MessageSquare, Plug, Sparkles } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { PageHeader } from "@/components/shell/PageHeader";
@@ -151,6 +151,13 @@ export function VaultyAgentClient() {
                 />
               </div>
 
+              <Link
+                href="/agent/mcp"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-text-primary shadow-2xs transition-colors hover:border-brand/40 hover:text-brand"
+              >
+                <Plug className="h-3.5 w-3.5 text-brand" />
+                MCP Access
+              </Link>
               <Link
                 href="/chat"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-text-primary shadow-2xs transition-colors hover:border-brand/40 hover:text-brand"

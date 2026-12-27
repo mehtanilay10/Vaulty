@@ -1,6 +1,6 @@
 # Vaulty — PostgreSQL & Prisma Data Model
 
-> **Source of truth:** [`prisma/schema.prisma`](file:///d:/GitHub/Vaulty/prisma/schema.prisma) — **45 models** and **25 enums** running on PostgreSQL (`DATABASE_URL`).
+> **Source of truth:** [`prisma/schema.prisma`](file:///d:/GitHub/Vaulty/prisma/schema.prisma) — **46 models** and **25 enums** running on PostgreSQL (`DATABASE_URL`).
 
 ---
 
@@ -19,6 +19,7 @@
 | `20261201180000_share_permission_enums`        | Promoted `FolderShare.permission` → `FolderSharePermission` (`READ_ONLY`) and `VaultShare.permission` → `VaultSharePermission` (`READ_ONLY`, `FULL_ACCESS`) from free-text `String`                               |
 | `20261204000000_add_user_onboarding`           | `User.onboardingCompletedAt` (`DateTime?`) tracking first-run `/onboarding` wizard completion                                                                                                                     |
 | `20261227083000_add_ai_agent_engine`           | `AgentRun`, `AgentAction`, `DocumentEmbedding`, `User.agentAutoApproveLowRisk`, `ChatMessage.agentRunId`, plus `AgentRunStatus`, `AgentActionStatus`, `AgentActionRisk` enums                                     |
+| `20261227143500_add_mcp_tokens`                | `McpToken` table (`tokenPrefix`, SHA-256 `tokenHash`, `scopes`, `expiresAt`, `lastUsedAt`, `lastUsedIp`, `revokedAt`) for external MCP agent access                                                               |
 
 **Migration Rules:**
 
@@ -68,7 +69,7 @@
 
 ---
 
-## Model Catalog (45 Models)
+## Model Catalog (46 Models)
 
 ### 1. Identity & Auth.js (`User`, `Account`, `Session`, `VerificationToken`)
 
@@ -91,6 +92,7 @@
 - **`AgentRun`**: Tracks autonomous tool-calling & proactive mission executions (`missionType`, `goal`, `status` `AgentRunStatus`, `stepsJson`, `finalResponse`, `durationMs`). Index `[userId, createdAt]`, `[sessionId]`.
 - **`AgentAction`**: Human-in-the-loop Confirm-to-Execute action proposals & executed records (`toolName`, `title`, `description`, `argsJson`, `risk` `AgentActionRisk`, `status` `AgentActionStatus`, `resultJson`, `executedAt`). Indexes: `[userId, status, createdAt]`, `[runId]`.
 - **`DocumentEmbedding`**: Per-document hybrid vector embeddings (`model`, `dimensions`, `vectorJson`, `contentHash`) for cosine + keyword document retrieval without external DB extensions. Index `[userId]`.
+- **`McpToken`**: Scoped Bearer tokens for external MCP clients (`name`, `tokenPrefix`, unique SHA-256 `tokenHash`, `scopes` String[], `expiresAt`, `lastUsedAt`, `lastUsedIp`, `revokedAt`). Indexes: `[userId, createdAt]`, `[userId, revokedAt]`.
 
 ### 4. Audit & Storage Sync (`AuditLog`, `StorageConnection`, `SyncEvent`)
 

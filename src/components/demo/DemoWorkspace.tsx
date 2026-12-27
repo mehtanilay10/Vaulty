@@ -19,6 +19,7 @@ import { ReminderCalendarClient } from "@/components/reminders/ReminderCalendarC
 import { RemindersClient } from "@/components/reminders/RemindersClient";
 import { ChatClient } from "@/components/chat/ChatClient";
 import { VaultyAgentClient } from "@/components/agent/VaultyAgentClient";
+import { McpAccessClient } from "@/components/agent/McpAccessClient";
 import { AppShell } from "@/components/shell/AppShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -435,6 +436,10 @@ export function DemoWorkspace() {
 
     if (pathnamePart === "/agent") {
       return <VaultyAgentClient />;
+    }
+
+    if (pathnamePart === "/agent/mcp") {
+      return <McpAccessClient />;
     }
 
     if (pathnamePart === "/chat") {

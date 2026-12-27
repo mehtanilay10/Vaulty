@@ -15,6 +15,7 @@ import {
   Lock,
   StickyNote,
   Bot,
+  Plug,
 } from "lucide-react";
 
 interface SidebarItem {
@@ -91,6 +92,13 @@ const primaryGroups: { label: string; items: SidebarItem[] }[] = [
         activeText: "text-cyan-600 dark:text-cyan-400",
       },
       {
+        name: "MCP Access",
+        href: "/agent/mcp",
+        icon: Plug,
+        dotColor: "bg-sky-600 dark:bg-sky-400",
+        activeText: "text-sky-600 dark:text-sky-400",
+      },
+      {
         name: "Email Sync",
         href: "/email-sync",
         icon: Mail,
@@ -115,6 +123,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
 
   const isItemActive = (href: string) => {
     if (href === "/dashboard") return currentPath === "/dashboard";
+    if (href === "/agent") return currentPath === "/agent";
     return currentPath === href || Boolean(currentPath?.startsWith(`${href}/`));
   };
 

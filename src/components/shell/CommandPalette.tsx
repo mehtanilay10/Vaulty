@@ -21,6 +21,7 @@ import {
   Settings,
   ArrowLeftRight,
   Bot,
+  Plug,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -125,6 +126,14 @@ const QUICK_NAV: SearchItem[] = [
     url: "/chat",
     type: "nav",
     meta: "AI",
+  },
+  {
+    id: "nav-mcp",
+    title: "MCP Access",
+    subtitle: "External AI agent Bearer tokens & config",
+    url: "/agent/mcp",
+    type: "nav",
+    meta: "MCP",
   },
   {
     id: "nav-email-sync",
@@ -354,6 +363,9 @@ export function CommandPalette() {
           return (
             <StickyNote strokeWidth={1.5} className="h-4 w-4 text-teal-600 dark:text-teal-400" />
           );
+        }
+        if (url?.startsWith("/agent/mcp")) {
+          return <Plug strokeWidth={1.5} className="h-4 w-4 text-sky-600 dark:text-sky-400" />;
         }
         if (url?.startsWith("/agent")) {
           return <Bot strokeWidth={1.5} className="h-4 w-4 text-brand" />;

@@ -11,6 +11,7 @@ import {
 } from "@/lib/wealth";
 import { summarizeNoteForDashboard } from "@/lib/note-summary";
 import type { AgentActionCard, AgentToolStep } from "@/lib/agent/types";
+import type { McpTokenRecord } from "@/lib/mcp/scopes";
 import type {
   DocumentWithRelations,
   FolderWithCounts,
@@ -543,6 +544,7 @@ export interface DemoStore {
   agentAutoApproveLowRisk: boolean;
   agentRuns: DemoAgentRunRecord[];
   agentActions: AgentActionCard[];
+  mcpTokens: McpTokenRecord[];
   driveConnected: boolean;
   onboardingCompletedAt: string | null;
 }
@@ -1154,6 +1156,19 @@ export function createInitialDemoStore(now = new Date()): DemoStore {
     agentAutoApproveLowRisk: false,
     agentRuns: [initialAgentRun],
     agentActions: [initialAgentAction],
+    mcpTokens: [
+      {
+        id: "demo-mcp-1",
+        name: "Claude Desktop (Sandbox)",
+        tokenPrefix: "vlt_mcp_demo94",
+        scopes: ["documents:read", "wealth:read", "reminders:read", "actions:propose"],
+        expiresAt: addDaysIso(now, 85),
+        lastUsedAt: addDaysIso(now, -1),
+        lastUsedIp: "127.0.0.1",
+        revokedAt: null,
+        createdAt: addDaysIso(now, -5),
+      },
+    ],
     driveConnected: true,
     onboardingCompletedAt: null,
   };
