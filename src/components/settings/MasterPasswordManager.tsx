@@ -27,7 +27,7 @@ import {
   storeWrappedVaultKey,
   clearWrappedVaultKey,
 } from "@/lib/key-wrap";
-import { RecoverySetupModal } from "@/components/passwords/RecoverySetupModal";
+import { RecoverySetupModal } from "@/components/my-vault/credentials/RecoverySetupModal";
 import type { Credential } from "@/types/credentials";
 
 const APP_FIELDS = ["name", "url", "username", "password"] as const;
@@ -345,7 +345,7 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
             Create a credential vault to start storing logins securely with client-side encryption.
           </p>
         </div>
-        <Link href="/credentials">
+        <Link href="/my-vault/credentials">
           <Button size="sm" className="shrink-0">
             <KeyRound className="h-4 w-4" />
             Set up vault

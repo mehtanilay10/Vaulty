@@ -51,14 +51,14 @@ export function LifeAdminChecklist({
       id: "folders",
       label: "Structure your archive",
       done: hasFolders,
-      href: "/folders",
+      href: "/my-vault/folders",
       detail: "Apply 6 household starter folders",
     },
     {
       id: "document",
       label: "Protect 1 key document",
       done: documentsCount > 0,
-      href: "/documents",
+      href: "/my-vault/documents",
       detail: isDriveConnected
         ? "Upload or scan an ID, policy, or deed"
         : "Connect Google Drive, then upload a file",
@@ -67,7 +67,7 @@ export function LifeAdminChecklist({
       id: "credentials",
       label: "Lock & back up credentials",
       done: hasVault && hasRecovery,
-      href: hasVault ? "/settings" : "/credentials",
+      href: hasVault ? "/settings" : "/my-vault/credentials",
       detail: hasVault
         ? "Save your offline recovery key in Settings"
         : "Create master password & recovery key",
@@ -76,14 +76,14 @@ export function LifeAdminChecklist({
       id: "wealth-or-reminder",
       label: "Track an account or due date",
       done: accountCount > 0 || remindersCount > 0,
-      href: "/wealth/accounts",
+      href: "/my-vault/wealth/accounts",
       detail: "Add a bank/card account or renewal alert",
     },
     {
       id: "family",
       label: "Add an emergency contact",
       done: familyCount > 0,
-      href: "/family",
+      href: "/planning-sharing/family",
       detail: "Invite a trusted family member (read-only)",
     },
   ];

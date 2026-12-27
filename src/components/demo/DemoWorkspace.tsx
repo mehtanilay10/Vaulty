@@ -6,30 +6,30 @@ import { ArrowRight, Lock, RotateCcw, Settings, Mail, ArrowLeft } from "lucide-r
 import { AppLockProvider } from "@/components/app-lock/AppLockProvider";
 import { DemoProvider } from "@/components/demo/DemoContext";
 import { DashboardOverviewClient } from "@/components/dashboard/DashboardOverviewClient";
-import { DocumentDetailClient } from "@/components/documents/DocumentDetailClient";
-import { DocumentsClient } from "@/components/documents/DocumentsClient";
-import { DocumentsOverviewClient } from "@/components/documents/DocumentsOverviewClient";
-import { FolderDetailClient } from "@/components/folders/FolderDetailClient";
-import { FoldersClient } from "@/components/folders/FoldersClient";
-import { FamilyClient } from "@/components/family/FamilyClient";
-import { NotesClient } from "@/components/notes/NotesClient";
-import { PasswordsClient } from "@/components/passwords/PasswordsClient";
+import { DocumentDetailClient } from "@/components/my-vault/documents/DocumentDetailClient";
+import { DocumentsClient } from "@/components/my-vault/documents/DocumentsClient";
+import { DocumentsOverviewClient } from "@/components/my-vault/documents/DocumentsOverviewClient";
+import { FolderDetailClient } from "@/components/my-vault/folders/FolderDetailClient";
+import { FoldersClient } from "@/components/my-vault/folders/FoldersClient";
+import { FamilyClient } from "@/components/planning-sharing/family/FamilyClient";
+import { NotesClient } from "@/components/my-vault/notes/NotesClient";
+import { PasswordsClient } from "@/components/my-vault/credentials/PasswordsClient";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
-import { ReminderCalendarClient } from "@/components/reminders/ReminderCalendarClient";
-import { RemindersClient } from "@/components/reminders/RemindersClient";
-import { ChatClient } from "@/components/chat/ChatClient";
-import { VaultyAgentClient } from "@/components/agent/VaultyAgentClient";
-import { McpAccessClient } from "@/components/agent/McpAccessClient";
+import { ReminderCalendarClient } from "@/components/planning-sharing/reminders/ReminderCalendarClient";
+import { RemindersClient } from "@/components/planning-sharing/reminders/RemindersClient";
+import { ChatClient } from "@/components/ai-assistant/chat/ChatClient";
+import { VaultyAgentClient } from "@/components/ai-assistant/agent/VaultyAgentClient";
+import { McpAccessClient } from "@/components/ai-assistant/agent/McpAccessClient";
 import { AppShell } from "@/components/shell/AppShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { WealthClient } from "@/app/(app)/wealth/WealthClient";
-import { AccountsClient } from "@/app/(app)/wealth/accounts/AccountsClient";
-import { AssetsClient } from "@/app/(app)/wealth/assets/AssetsClient";
-import { AccountDetailClient } from "@/app/(app)/wealth/accounts/[accountId]/AccountDetailClient";
-import { EmailSyncClient } from "@/app/(app)/email-sync/EmailSyncClient";
+import { WealthClient } from "@/app/(app)/my-vault/wealth/WealthClient";
+import { AccountsClient } from "@/app/(app)/my-vault/wealth/accounts/AccountsClient";
+import { AssetsClient } from "@/app/(app)/my-vault/wealth/assets/AssetsClient";
+import { AccountDetailClient } from "@/app/(app)/my-vault/wealth/accounts/[accountId]/AccountDetailClient";
+import { EmailSyncClient } from "@/app/(app)/connections/email-sync/EmailSyncClient";
 import { isPhysicalAssetType } from "@/lib/wealth";
 import { UploadProvider } from "@/app/contexts/UploadContext";
 import { invalidateGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
@@ -284,11 +284,11 @@ export function DemoWorkspace() {
       return <DashboardOverviewClient {...buildDashboardProps(store)} />;
     }
 
-    if (pathnamePart === "/documents") {
+    if (pathnamePart === "/my-vault/documents") {
       return <DocumentsOverviewClient {...buildDocumentsOverviewProps(store)} />;
     }
 
-    if (pathnamePart === "/documents/library") {
+    if (pathnamePart === "/my-vault/documents/library") {
       const folderFilter = new URLSearchParams(searchPart).get("folderId");
       const filteredDocs = folderFilter
         ? store.documents.filter((d) => d.folderId === folderFilter)
@@ -305,8 +305,8 @@ export function DemoWorkspace() {
       );
     }
 
-    if (pathnamePart.startsWith("/documents/")) {
-      const docId = pathnamePart.replace("/documents/", "").split("/")[0];
+    if (pathnamePart.startsWith("/my-vault/documents/")) {
+      const docId = pathnamePart.replace("/my-vault/documents/", "").split("/")[0];
       const doc = store.documents.find((d) => d.id === docId);
       if (!doc) {
         return <DocumentsOverviewClient {...buildDocumentsOverviewProps(store)} />;
@@ -316,12 +316,12 @@ export function DemoWorkspace() {
       );
     }
 
-    if (pathnamePart === "/folders") {
+    if (pathnamePart === "/my-vault/folders") {
       return <FoldersClient initialFolders={foldersWithCounts} />;
     }
 
-    if (pathnamePart.startsWith("/folders/")) {
-      const folderId = pathnamePart.replace("/folders/", "").split("/")[0];
+    if (pathnamePart.startsWith("/my-vault/folders/")) {
+      const folderId = pathnamePart.replace("/my-vault/folders/", "").split("/")[0];
       const folder = foldersWithCounts.find((f) => f.id === folderId);
       if (!folder) {
         return <FoldersClient initialFolders={foldersWithCounts} />;
@@ -336,7 +336,7 @@ export function DemoWorkspace() {
       );
     }
 
-    if (pathnamePart === "/wealth") {
+    if (pathnamePart === "/my-vault/wealth") {
       return (
         <WealthClient
           summary={wealthData.summary}
@@ -346,11 +346,11 @@ export function DemoWorkspace() {
       );
     }
 
-    if (pathnamePart === "/wealth/accounts") {
+    if (pathnamePart === "/my-vault/wealth/accounts") {
       return <AccountsClient accounts={wealthData.accounts} />;
     }
 
-    if (pathnamePart === "/wealth/assets") {
+    if (pathnamePart === "/my-vault/wealth/assets") {
       return (
         <AssetsClient
           assets={wealthData.accounts.filter((account) => isPhysicalAssetType(account.type))}
@@ -358,8 +358,8 @@ export function DemoWorkspace() {
       );
     }
 
-    if (pathnamePart.startsWith("/wealth/accounts/")) {
-      const accountId = pathnamePart.replace("/wealth/accounts/", "").split("/")[0];
+    if (pathnamePart.startsWith("/my-vault/wealth/accounts/")) {
+      const accountId = pathnamePart.replace("/my-vault/wealth/accounts/", "").split("/")[0];
       const account = wealthData.accounts.find((a) => a.id === accountId);
       if (!account) {
         return <AccountsClient accounts={wealthData.accounts} />;
@@ -374,7 +374,7 @@ export function DemoWorkspace() {
       );
     }
 
-    if (pathnamePart === "/credentials") {
+    if (pathnamePart === "/my-vault/credentials") {
       return (
         <PasswordsClient
           hasVault={true}
@@ -386,7 +386,7 @@ export function DemoWorkspace() {
       );
     }
 
-    if (pathnamePart === "/credentials/authenticator") {
+    if (pathnamePart === "/my-vault/credentials/authenticator") {
       return (
         <PasswordsClient
           hasVault={true}
@@ -398,7 +398,10 @@ export function DemoWorkspace() {
       );
     }
 
-    if (pathnamePart === "/credentials/passwords" || pathnamePart === "/credentials/account") {
+    if (
+      pathnamePart === "/my-vault/credentials/passwords" ||
+      pathnamePart === "/my-vault/credentials/account"
+    ) {
       return (
         <PasswordsClient
           hasVault={true}
@@ -410,7 +413,7 @@ export function DemoWorkspace() {
       );
     }
 
-    if (pathnamePart === "/credentials/bank") {
+    if (pathnamePart === "/my-vault/credentials/bank") {
       return (
         <PasswordsClient
           hasVault={true}
@@ -422,35 +425,38 @@ export function DemoWorkspace() {
       );
     }
 
-    if (pathnamePart === "/reminders") {
+    if (pathnamePart === "/planning-sharing/reminders") {
       return <RemindersClient initialReminders={store.reminders} hasFamilyReminders={false} />;
     }
 
-    if (pathnamePart === "/reminders/calendar-view") {
+    if (pathnamePart === "/planning-sharing/reminders/calendar-view") {
       return <ReminderCalendarClient events={buildCalendarEvents(store)} />;
     }
 
-    if (pathnamePart === "/notes") {
+    if (pathnamePart === "/my-vault/notes") {
       return <NotesClient initialNotes={store.notes} hasFamilyNotes={false} />;
     }
 
-    if (pathnamePart === "/agent") {
+    if (pathnamePart === "/ai-assistant/agent") {
       return <VaultyAgentClient />;
     }
 
-    if (pathnamePart === "/agent/mcp") {
+    if (pathnamePart === "/connections/mcp") {
       return <McpAccessClient />;
     }
 
-    if (pathnamePart === "/chat") {
+    if (pathnamePart === "/ai-assistant/chat") {
       return <ChatClient sessions={store.chatSessions} />;
     }
 
-    if (pathnamePart === "/family") {
+    if (pathnamePart === "/planning-sharing/family") {
       return <FamilyClient overview={store.family} />;
     }
 
-    if (pathnamePart === "/email-sync" || pathnamePart === "/wealth/email-sync") {
+    if (
+      pathnamePart === "/connections/email-sync" ||
+      pathnamePart === "/my-vault/wealth/email-sync"
+    ) {
       const syncAccounts = store.accounts
         .filter((a) => a.status === "ACTIVE" && !isPhysicalAssetType(a.type))
         .map((a) => ({

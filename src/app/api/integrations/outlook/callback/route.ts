@@ -9,7 +9,7 @@ import {
 } from "@/lib/outlook/oauth";
 
 export async function GET(req: NextRequest) {
-  const callbackUrl = new URL("/email-sync", req.url);
+  const callbackUrl = new URL("/connections/email-sync", req.url);
   if (req.nextUrl.searchParams.has("error")) {
     callbackUrl.searchParams.set("outlook_error", "access_denied");
     return NextResponse.redirect(callbackUrl);

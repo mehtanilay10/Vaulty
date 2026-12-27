@@ -79,7 +79,7 @@ describe("Web Push adapter", () => {
     const result = await sendPushToUser("user-1", {
       title: "Reminder",
       body: "Your policy expires soon.",
-      url: "/reminders",
+      url: "/planning-sharing/reminders",
     });
 
     expect(setVapidDetailsMock).toHaveBeenCalledWith(

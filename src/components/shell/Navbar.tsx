@@ -130,9 +130,9 @@ export function Navbar({
                 type="button"
                 onClick={() => {
                   if (demo.isDemo) {
-                    demo.navigate("/documents");
+                    demo.navigate("/my-vault/documents");
                   } else {
-                    router.push("/documents");
+                    router.push("/my-vault/documents");
                   }
                   onOpenUpload();
                 }}
@@ -163,9 +163,9 @@ export function Navbar({
                   <DropdownItem
                     onClick={() => {
                       if (demo.isDemo) {
-                        demo.navigate("/documents");
+                        demo.navigate("/my-vault/documents");
                       } else {
-                        router.push("/documents");
+                        router.push("/my-vault/documents");
                       }
                       onOpenUpload();
                     }}
@@ -193,7 +193,7 @@ export function Navbar({
                   <div className="my-1.5 border-t border-border-subtle" />
 
                   <div className="px-2.5 py-1 text-xs font-medium text-text-muted">Credentials</div>
-                  <DropdownItem href="/credentials?tab=APP&action=new">
+                  <DropdownItem href="/my-vault/credentials?tab=APP&action=new">
                     <Globe
                       strokeWidth={1.5}
                       className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0"
@@ -203,7 +203,7 @@ export function Navbar({
                       <span className="text-xs text-text-muted">Website or app credential</span>
                     </div>
                   </DropdownItem>
-                  <DropdownItem href="/credentials?tab=BANK&action=new">
+                  <DropdownItem href="/my-vault/credentials?tab=BANK&action=new">
                     <Building2
                       strokeWidth={1.5}
                       className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0"
@@ -213,7 +213,7 @@ export function Navbar({
                       <span className="text-xs text-text-muted">Netbanking, PINs and ATM</span>
                     </div>
                   </DropdownItem>
-                  <DropdownItem href="/credentials?tab=AUTH&action=new">
+                  <DropdownItem href="/my-vault/credentials?tab=AUTH&action=new">
                     <ShieldCheck
                       strokeWidth={1.5}
                       className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0"
@@ -227,7 +227,7 @@ export function Navbar({
                   <div className="my-1.5 border-t border-border-subtle" />
 
                   <div className="px-2.5 py-1 text-xs font-medium text-text-muted">Wealth</div>
-                  <DropdownItem href="/wealth/accounts?action=new">
+                  <DropdownItem href="/my-vault/wealth/accounts?action=new">
                     <Wallet
                       strokeWidth={1.5}
                       className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0"
@@ -237,7 +237,7 @@ export function Navbar({
                       <span className="text-xs text-text-muted">Bank, card, or investment</span>
                     </div>
                   </DropdownItem>
-                  <DropdownItem href="/wealth/assets?action=new">
+                  <DropdownItem href="/my-vault/wealth/assets?action=new">
                     <Gem
                       strokeWidth={1.5}
                       className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0"
@@ -251,7 +251,7 @@ export function Navbar({
                   <div className="my-1.5 border-t border-border-subtle" />
 
                   <div className="px-2.5 py-1 text-xs font-medium text-text-muted">Planning</div>
-                  <DropdownItem href="/notes?action=new">
+                  <DropdownItem href="/my-vault/notes?action=new">
                     <StickyNote
                       strokeWidth={1.5}
                       className="h-4 w-4 text-teal-600 dark:text-teal-400 shrink-0"
@@ -263,7 +263,7 @@ export function Navbar({
                       </span>
                     </div>
                   </DropdownItem>
-                  <DropdownItem href="/reminders?action=new">
+                  <DropdownItem href="/planning-sharing/reminders?action=new">
                     <Bell
                       strokeWidth={1.5}
                       className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0"

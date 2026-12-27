@@ -26,48 +26,42 @@ interface SidebarItem {
   activeText?: string;
 }
 
+const dashboardItem: SidebarItem = {
+  name: "Dashboard",
+  href: "/dashboard",
+  icon: LayoutDashboard,
+  dotColor: "bg-brand",
+  activeText: "text-brand",
+};
+
 const primaryGroups: { label: string; items: SidebarItem[] }[] = [
   {
-    label: "Your space",
+    label: "My Vault",
     items: [
       {
-        name: "Dashboard",
-        href: "/dashboard",
-        icon: LayoutDashboard,
-        dotColor: "bg-brand",
-        activeText: "text-brand",
-      },
-      {
         name: "Documents",
-        href: "/documents",
+        href: "/my-vault/documents",
         icon: FileText,
         dotColor: "bg-brand",
         activeText: "text-brand",
       },
       {
-        name: "Wealth",
-        href: "/wealth",
-        icon: Wallet,
-        dotColor: "bg-emerald-600 dark:bg-emerald-400",
-        activeText: "text-emerald-600 dark:text-emerald-400",
-      },
-      {
         name: "Credentials",
-        href: "/credentials",
+        href: "/my-vault/credentials",
         icon: Lock,
         dotColor: "bg-purple-600 dark:bg-purple-400",
         activeText: "text-purple-600 dark:text-purple-400",
       },
       {
-        name: "Reminders",
-        href: "/reminders",
-        icon: BellRing,
-        dotColor: "bg-amber-600 dark:bg-amber-400",
-        activeText: "text-amber-600 dark:text-amber-400",
+        name: "Wealth",
+        href: "/my-vault/wealth",
+        icon: Wallet,
+        dotColor: "bg-emerald-600 dark:bg-emerald-400",
+        activeText: "text-emerald-600 dark:text-emerald-400",
       },
       {
         name: "Notes",
-        href: "/notes",
+        href: "/my-vault/notes",
         icon: StickyNote,
         dotColor: "bg-teal-600 dark:bg-teal-400",
         activeText: "text-teal-600 dark:text-teal-400",
@@ -75,42 +69,59 @@ const primaryGroups: { label: string; items: SidebarItem[] }[] = [
     ],
   },
   {
-    label: "AI & sharing",
+    label: "Planning & Sharing",
     items: [
       {
-        name: "Vaulty Agent",
-        href: "/agent",
+        name: "Reminders",
+        href: "/planning-sharing/reminders",
+        icon: BellRing,
+        dotColor: "bg-amber-600 dark:bg-amber-400",
+        activeText: "text-amber-600 dark:text-amber-400",
+      },
+      {
+        name: "Family",
+        href: "/planning-sharing/family",
+        icon: Users,
+        dotColor: "bg-rose-600 dark:bg-rose-400",
+        activeText: "text-rose-600 dark:text-rose-400",
+      },
+    ],
+  },
+  {
+    label: "AI Assistant",
+    items: [
+      {
+        name: "AI Agent",
+        href: "/ai-assistant/agent",
         icon: Bot,
         dotColor: "bg-brand",
         activeText: "text-brand",
       },
       {
         name: "AI Chat",
-        href: "/chat",
+        href: "/ai-assistant/chat",
         icon: Sparkles,
         dotColor: "bg-cyan-600 dark:bg-cyan-400",
         activeText: "text-cyan-600 dark:text-cyan-400",
       },
-      {
-        name: "MCP Access",
-        href: "/agent/mcp",
-        icon: Plug,
-        dotColor: "bg-sky-600 dark:bg-sky-400",
-        activeText: "text-sky-600 dark:text-sky-400",
-      },
+    ],
+  },
+  {
+    label: "Connections",
+    items: [
       {
         name: "Email Sync",
-        href: "/email-sync",
+        href: "/connections/email-sync",
         icon: Mail,
         dotColor: "bg-indigo-600 dark:bg-indigo-400",
         activeText: "text-indigo-600 dark:text-indigo-400",
       },
       {
-        name: "Family",
-        href: "/family",
-        icon: Users,
-        dotColor: "bg-rose-600 dark:bg-rose-400",
-        activeText: "text-rose-600 dark:text-rose-400",
+        name: "MCP Access",
+        href: "/connections/mcp",
+        icon: Plug,
+        dotColor: "bg-sky-600 dark:bg-sky-400",
+        activeText: "text-sky-600 dark:text-sky-400",
       },
     ],
   },
@@ -123,8 +134,56 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
 
   const isItemActive = (href: string) => {
     if (href === "/dashboard") return currentPath === "/dashboard";
-    if (href === "/agent") return currentPath === "/agent";
+    if (href === "/ai-assistant/agent") return currentPath === "/ai-assistant/agent";
     return currentPath === href || Boolean(currentPath?.startsWith(`${href}/`));
+  };
+
+  const renderItem = (item: SidebarItem) => {
+    const Icon = item.icon;
+    const active = isItemActive(item.href);
+
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={
+          demo.isDemo
+            ? (e) => {
+                e.preventDefault();
+                demo.navigate(item.href);
+              }
+            : undefined
+        }
+        aria-current={active ? "page" : undefined}
+        title={collapsed ? item.name : undefined}
+        className={cn(
+          "group relative flex h-9 items-center rounded-lg text-[13.5px] transition-colors duration-150",
+          collapsed ? "justify-center px-2" : "gap-2.5 px-2.5",
+          active
+            ? "bg-surface font-medium text-text-primary border border-border-subtle"
+            : "font-normal text-text-secondary hover:bg-surface-muted/75 hover:text-text-primary border border-transparent",
+        )}
+      >
+        {active && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full",
+              item.dotColor || "bg-brand",
+            )}
+          />
+        )}
+        <Icon
+          strokeWidth={1.5}
+          className={cn(
+            "h-4 w-4 shrink-0 transition-[color,opacity] duration-150",
+            item.activeText || "text-brand",
+            active ? "opacity-100" : "opacity-85 group-hover:opacity-100",
+          )}
+        />
+        {!collapsed && <span className="truncate">{item.name}</span>}
+      </Link>
+    );
   };
 
   return (
@@ -136,62 +195,15 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
       aria-label="Main navigation"
     >
       <nav className={cn("flex-1 overflow-y-auto py-4", collapsed ? "px-2" : "px-3")}>
-        {primaryGroups.map((group, groupIndex) => (
-          <div key={group.label} className={groupIndex > 0 ? "mt-6" : undefined}>
+        <div className="space-y-1">{renderItem(dashboardItem)}</div>
+        {primaryGroups.map((group) => (
+          <div key={group.label} className="mt-6">
             {!collapsed ? (
               <p className="section-eyebrow px-2.5 pb-2">{group.label}</p>
             ) : (
-              groupIndex > 0 && <div className="mx-auto mb-3 h-px w-6 bg-border-subtle" />
+              <div className="mx-auto mb-3 mt-1 h-px w-6 bg-border-subtle" />
             )}
-            <div className="space-y-1">
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const active = isItemActive(item.href);
-
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={
-                      demo.isDemo
-                        ? (e) => {
-                            e.preventDefault();
-                            demo.navigate(item.href);
-                          }
-                        : undefined
-                    }
-                    aria-current={active ? "page" : undefined}
-                    title={collapsed ? item.name : undefined}
-                    className={cn(
-                      "group relative flex h-9 items-center rounded-lg text-[13.5px] transition-colors duration-150",
-                      collapsed ? "justify-center px-2" : "gap-2.5 px-2.5",
-                      active
-                        ? "bg-surface font-medium text-text-primary border border-border-subtle"
-                        : "font-normal text-text-secondary hover:bg-surface-muted/75 hover:text-text-primary border border-transparent",
-                    )}
-                  >
-                    {active && (
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full",
-                          item.dotColor || "bg-brand",
-                        )}
-                      />
-                    )}
-                    <Icon
-                      strokeWidth={1.5}
-                      className={cn(
-                        "h-4 w-4 shrink-0 transition-[color,opacity] duration-150",
-                        item.activeText || "text-brand",
-                        active ? "opacity-100" : "opacity-85 group-hover:opacity-100",
-                      )}
-                    />
-                    {!collapsed && <span className="truncate">{item.name}</span>}
-                  </Link>
-                );
-              })}
-            </div>
+            <div className="space-y-1">{group.items.map(renderItem)}</div>
           </div>
         ))}
       </nav>

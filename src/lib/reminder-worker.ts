@@ -196,7 +196,7 @@ export async function processReminderNotifications(now = new Date()) {
       key: `document-expiry:${doc.id}:${doc.expiryDate.toISOString().slice(0, 10)}:${days}`,
       title,
       message,
-      actionUrl: `/documents/${doc.id}`,
+      actionUrl: `/my-vault/documents/${doc.id}`,
       metadata: { documentId: doc.id, daysUntil: days, expiryDate: doc.expiryDate.toISOString() },
     });
     if (sent) created++;
@@ -220,7 +220,7 @@ export async function processReminderNotifications(now = new Date()) {
       key: `custom-reminder:${reminder.id}:${reminder.dueAt.toISOString().slice(0, 10)}:${days}`,
       title,
       message,
-      actionUrl: "/reminders",
+      actionUrl: "/planning-sharing/reminders",
       metadata: { reminderId: reminder.id, daysUntil: days, dueAt: reminder.dueAt.toISOString() },
     });
     if (sent) created++;
@@ -249,7 +249,7 @@ export async function processReminderNotifications(now = new Date()) {
             ? "Account maturity approaching"
             : "Account or policy expiry approaching",
           message: dueMessage(account.name, days),
-          actionUrl: `/wealth/accounts/${account.id}`,
+          actionUrl: `/my-vault/wealth/accounts/${account.id}`,
           metadata: { accountId: account.id, daysUntil: days },
         });
         if (sent) created++;
@@ -296,7 +296,7 @@ export async function processReminderNotifications(now = new Date()) {
               ? "Credit card payment due today"
               : "Credit card payment coming up",
           message: dueMessage(isLoan ? `${account.name} EMI` : `${account.name} payment`, days),
-          actionUrl: `/wealth/accounts/${account.id}`,
+          actionUrl: `/my-vault/wealth/accounts/${account.id}`,
           metadata: { accountId: account.id, dueAt: nextDue.toISOString(), daysUntil: days },
         });
         if (sent) created++;
@@ -323,7 +323,7 @@ export async function processReminderNotifications(now = new Date()) {
       await sendEmail({
         to: notification.user.email,
         subject: notification.title,
-        html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#172033"><p style="font-size:12px;font-weight:700;letter-spacing:.12em;color:#64748b">VAULTY REMINDER</p><h1 style="font-size:22px">${escapeHtml(notification.title)}</h1><p style="font-size:15px;line-height:1.6;color:#475569">${escapeHtml(notification.message)}</p><p style="margin-top:28px"><a href="${escapeHtml(getAppBaseUrl() + (notification.actionUrl || "/reminders"))}" style="background:#2563eb;color:white;padding:11px 16px;text-decoration:none;border-radius:7px">Open Vaulty</a></p></div>`,
+        html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#172033"><p style="font-size:12px;font-weight:700;letter-spacing:.12em;color:#64748b">VAULTY REMINDER</p><h1 style="font-size:22px">${escapeHtml(notification.title)}</h1><p style="font-size:15px;line-height:1.6;color:#475569">${escapeHtml(notification.message)}</p><p style="margin-top:28px"><a href="${escapeHtml(getAppBaseUrl() + (notification.actionUrl || "/planning-sharing/reminders"))}" style="background:#2563eb;color:white;padding:11px 16px;text-decoration:none;border-radius:7px">Open Vaulty</a></p></div>`,
       });
       await prisma.notification.update({
         where: { id: notification.id },

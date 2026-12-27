@@ -48,26 +48,26 @@ Vaulty implements a dual-theme **"Obsidian Atelier" (Dark Default) / "Warm Alaba
 - Credentials: `purple-600` / `purple-400`
 - Reminders: `amber-600` / `amber-400`
 - Notes: `teal-600` / `teal-400`
-- Vaulty Agent (`/agent`): `brand` (cobalt)
-- AI Chat (`/chat`): `cyan-600` / `cyan-400`
+- Vaulty Agent (`/ai-assistant/agent`): `brand` (cobalt)
+- AI Chat (`/ai-assistant/chat`): `cyan-600` / `cyan-400`
 - Email Sync: `indigo-600` / `indigo-400`
 - Family: `rose-600` / `rose-400`
 
 ---
 
-## 3. Core UI Primitives (`src/components/ui/` & `src/components/agent/`)
+## 3. Core UI Primitives (`src/components/ui/` & `src/components/ai-assistant/agent/`)
 
 Always reuse these primitives (30 primitives in `src/components/ui/`) instead of hand-rolling raw overlays, badges, or form controls:
 
-- **Autonomous Agent Components (`src/components/agent/`):**
-  - `VaultyAgentClient.tsx`: Dedicated `/agent` workspace featuring tabbed **One-Click Missions** (8 templates) & **Approvals & History**, Confirm-to-execute vs. Low-risk auto-run `Switch`, and inline run traces.
+- **Autonomous Agent Components (`src/components/ai-assistant/agent/`):**
+  - `VaultyAgentClient.tsx`: Dedicated `/ai-assistant/agent` workspace featuring tabbed **One-Click Missions** (8 templates) & **Approvals & History**, Confirm-to-execute vs. Low-risk auto-run `Switch`, and inline run traces.
   - `AgentActionCards.tsx`: `AgentStepsTrace` (collapsible tool-execution timeline) and `AgentActionList` (Confirm-to-Execute approval cards with risk badges and inline Approve & Run / Dismiss actions).
 
 - **Overlays & Panels:**
   - `Modal.tsx`: Built on native HTML `<dialog>` + `showModal()`, `closedby="any"` (with pointer fallback), discrete top-layer exit animation (`closeWithAnimation`), bottom-sheet presentation on mobile (`rounded-t-xl`) or full-screen (`fullScreenMobile`), and Esc/backdrop dismissal.
   - `Blade.tsx`: Right-side slide-over inspection/workflow drawer (`sm` to `full` widths) with focus trap (`Tab`/`Shift+Tab`), Esc handling, focus restoration, sticky header/subheader/footer, and wheel scroll locking. Used by `BrokerIntegrationBlade`.
 - **Navigation, Command Bars & AI Iconography:**
-  - `PageHeader.tsx` + `Breadcrumbs.tsx`: Consistent top header across all `(app)` routes, resolving `STATIC_CRUMBS` and dynamic `/family/[ownerId]/[module]` breadcrumbs automatically.
+  - `PageHeader.tsx` + `Breadcrumbs.tsx`: Consistent top header across all `(app)` routes, resolving `STATIC_CRUMBS` and dynamic `/planning-sharing/family/[ownerId]/[module]` breadcrumbs automatically.
   - `CommandBar.tsx`: Standardized functional hierarchy across modules — (1) single primary solid CTA (`primary`), (2) secondary create/edit/workflow actions, (3) divider + AI actions or cross-page navigation links, and (4) `farItems` on the right for view/grouping/currency toggles or isolated `danger` **Delete** actions.
   - **AI & Agent Iconography:** AI-assisted triggers, badges, and settings use `Sparkles` from `lucide-react`, while the Autonomous Agent Command Center and briefing header pair `Bot` with `ShieldCheck` (`AgentActionCards.tsx`, `AgentBriefingCard.tsx`) and `ScanText` stays scoped to optical document boundary/crop scanning in `CameraScanModal`.
   - `SectionHeader.tsx`, `Tabs.tsx`, `Dropdown.tsx`.

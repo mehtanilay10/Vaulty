@@ -6,7 +6,7 @@ import { exchangeUpstoxCode } from "@/lib/broker/upstox";
 import { syncBrokerConnection } from "@/lib/broker/sync-engine";
 
 export async function GET(req: NextRequest) {
-  const redirectUrl = new URL("/wealth/brokers", req.url);
+  const redirectUrl = new URL("/my-vault/wealth/brokers", req.url);
   const errorParam = req.nextUrl.searchParams.get("error");
   if (errorParam) {
     redirectUrl.searchParams.set("broker_error", "upstox_access_denied");

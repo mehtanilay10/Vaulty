@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(loginUrl);
   } catch (error) {
     console.error("GET /api/integrations/brokers/zerodha/connect error:", error);
-    const fallback = new URL("/wealth/brokers", req.url);
+    const fallback = new URL("/my-vault/wealth/brokers", req.url);
     fallback.searchParams.set("broker_error", "zerodha_connect_failed");
     return NextResponse.redirect(fallback);
   }

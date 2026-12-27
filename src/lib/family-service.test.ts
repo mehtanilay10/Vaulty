@@ -301,7 +301,7 @@ describe("createFamilyInvitation", () => {
       }),
     );
     expect(result.emailSent).toBe(false);
-    expect(result.inviteUrl).toContain("/family/accept?token=");
+    expect(result.inviteUrl).toContain("/planning-sharing/family/accept?token=");
     expect(result.invitation.email).toBe("member@example.com");
     expect(result.invitation.status).toBe("PENDING");
     expect(createNotificationMock).toHaveBeenCalledWith(

@@ -929,7 +929,7 @@ async function syncEmailProviderUser(
       type: "WEALTH_TRANSACTION_AUTO_IMPORTED" as NotificationType,
       title: "Transactions Auto-Imported",
       message: `${result.transactionsAutoImported} transaction${result.transactionsAutoImported > 1 ? "s were" : " was"} auto-imported from your ${label} alerts.`,
-      actionUrl: "/wealth",
+      actionUrl: "/my-vault/wealth",
       idempotencyKey: `auto-import:${adapter.provider.toLowerCase()}:${userId}:${Date.now()}`,
     });
   }
@@ -940,7 +940,7 @@ async function syncEmailProviderUser(
       type: "WEALTH_TRANSACTION_PENDING_REVIEW" as NotificationType,
       title: "New Transactions for Review",
       message: `${result.transactionsPendingReview} transaction alert${result.transactionsPendingReview > 1 ? "s require" : " requires"} your review in Wealth.`,
-      actionUrl: "/wealth/accounts",
+      actionUrl: "/my-vault/wealth/accounts",
       idempotencyKey: `pending:${adapter.provider.toLowerCase()}:${userId}:${Date.now()}`,
     });
   }

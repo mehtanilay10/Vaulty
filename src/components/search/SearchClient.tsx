@@ -283,7 +283,7 @@ export function SearchClient({ initialQuery }: { initialQuery: string }) {
         {results.map((doc) => (
           <Link
             key={doc.id}
-            href={`/documents/${doc.id}`}
+            href={`/my-vault/documents/${doc.id}`}
             className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-4 shadow-xs transition-[background-color,border-color,box-shadow] duration-150 hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
           >
             <div>

@@ -76,7 +76,7 @@ Implemented in `src/lib/family-crypto.ts`, `FamilyKeyManager`, and `/api/family/
 2. The SPKI public key (`familyPublicKey`) is uploaded to `PasswordVault`.
 3. The PKCS#8 private key (`familyEncryptedPrivateKey` + `familyPrivateKeyIv`) is encrypted client-side with the user's AES-256-GCM vault KEK before saving on the server.
 4. When sharing credentials with a family member (`FamilyMembership.shareCredentials = true`), the owner exports their raw vault KEK and wraps it with the member's `familyPublicKey` (`wrapVaultKeyForPublicKey`), storing `wrappedKey` in `FamilyCredentialKey`.
-5. The family member decrypts their own private key using their own vault KEK (`decryptFamilyPrivateKey`), unwraps the owner's KEK (`unwrapVaultKeyWithPrivateKey`), and decrypts shared credentials read-only in the browser (`/family/[ownerId]/credentials` or `/family/credentials`).
+5. The family member decrypts their own private key using their own vault KEK (`decryptFamilyPrivateKey`), unwraps the owner's KEK (`unwrapVaultKeyWithPrivateKey`), and decrypts shared credentials read-only in the browser (`/planning-sharing/family/[ownerId]/credentials` or `/planning-sharing/family/credentials`).
 6. Calling `rotateFamilyKeyPair` (e.g., on master password change) prompts owners to re-wrap keys on their next vault visit (`syncOwnedFamilyCredentialKeys`).
 
 ---

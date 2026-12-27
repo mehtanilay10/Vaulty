@@ -79,7 +79,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           type: "WEALTH_ACCOUNT_MERGED" as NotificationType,
           title: "Accounts Merged Successfully",
           message: `Merged "${sourceAccount.name}" into "${targetAccount.name}". ${transactionCount} transaction(s) were transferred.`,
-          actionUrl: `/wealth/accounts/${targetAccount.id}`,
+          actionUrl: `/my-vault/wealth/accounts/${targetAccount.id}`,
         });
 
         return NextResponse.json({

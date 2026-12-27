@@ -60,7 +60,7 @@ Next.js App Router (src/app/(app)/* & src/app/api/*)
 
 ---
 
-## 4. Document Scanner & PDF Pipeline (`src/lib/scanner/`, `src/components/documents/CameraScanModal.tsx`)
+## 4. Document Scanner & PDF Pipeline (`src/lib/scanner/`, `src/components/my-vault/documents/CameraScanModal.tsx`)
 
 - **Camera Capture & Upload Flow:** Live WebRTC viewfinder (`CameraScanModal`, dynamically imported in `AppShell.tsx` with `ssr: false`) or gallery upload -> interactive 4-corner quadrilateral adjustment.
 - **Projective Perspective Correction (`src/lib/scanner/perspective.ts`):** Heckbert $3 \times 3$ projective matrix warp + rotation + `color` / `document` (B&W adaptive threshold contrast) / `grayscale` filter enhancement + resolution capping (`maxDimension = 2048`).

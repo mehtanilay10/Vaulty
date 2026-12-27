@@ -432,7 +432,7 @@ async function runDeterministicMission(
                 `- **${m.memberName}** — Docs: ${m.modules.documents ? "Yes" : "No"}, Wealth: ${m.modules.wealth ? "Yes" : "No"}, Notes: ${m.modules.notes ? "Yes" : "No"}`,
             )
             .join("\n")
-        : "No outgoing family members configured yet under `/family`.",
+        : "No outgoing family members configured yet under `/planning-sharing/family`.",
     ].join("\n");
 
     await proposeWrite("create_note_checklist", {

@@ -1711,7 +1711,7 @@ export function SettingsClient({
                       </Button>
 
                       <Link
-                        href="/email-sync"
+                        href="/connections/email-sync"
                         className="btn btn-ghost text-xs text-brand hover:underline ml-auto"
                       >
                         View email discoveries &rarr;
@@ -1793,7 +1793,7 @@ export function SettingsClient({
                       </Button>
 
                       <Link
-                        href="/email-sync"
+                        href="/connections/email-sync"
                         className="btn btn-ghost text-xs text-brand hover:underline ml-auto"
                       >
                         View email discoveries &rarr;

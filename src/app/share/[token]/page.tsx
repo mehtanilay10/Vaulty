@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { ShareClient } from "@/components/share/ShareClient";
+import { ShareClient } from "@/components/planning-sharing/share/ShareClient";
 
 interface SharePageProps {
   params: Promise<{ token: string }>;

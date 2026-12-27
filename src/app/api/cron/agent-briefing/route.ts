@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
               type: "SYSTEM",
               title: "Vaulty Agent prepared your Life-Admin briefing",
               message: `${result.actions.length} recommended action(s) are ready for your review.`,
-              actionUrl: "/agent",
+              actionUrl: "/ai-assistant/agent",
               idempotencyKey,
             },
           })

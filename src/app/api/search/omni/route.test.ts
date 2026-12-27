@@ -89,7 +89,7 @@ describe("GET /api/search/omni", () => {
     expect(json.results.notes[0]).toMatchObject({
       id: "note-1",
       title: "Tax Checklist",
-      url: "/notes?noteId=note-1",
+      url: "/my-vault/notes?noteId=note-1",
       type: "note",
       meta: "Pinned Note",
     });
@@ -97,7 +97,7 @@ describe("GET /api/search/omni", () => {
     expect(json.results.transactions[0]).toMatchObject({
       id: "tx-1",
       title: "Tax Consultant Fee",
-      url: "/wealth/accounts/acc-1",
+      url: "/my-vault/wealth/accounts/acc-1",
       type: "transaction",
       meta: "Taxes",
     });

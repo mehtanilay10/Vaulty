@@ -38,7 +38,7 @@ async function notifyReconnectRequired(connection: BrokerConnection, message: st
     type: "BROKER_RECONNECT_REQUIRED",
     title: `${providerLabel} session expired`,
     message: `${connection.label}: ${message}`,
-    actionUrl: "/wealth/brokers",
+    actionUrl: "/my-vault/wealth/brokers",
     idempotencyKey: `broker-reconnect:${connection.ownerId}:${connection.id}:${dayKey}`,
     metadata: {
       connectionId: connection.id,

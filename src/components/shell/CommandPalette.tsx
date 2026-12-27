@@ -59,7 +59,7 @@ const QUICK_NAV: SearchItem[] = [
     id: "nav-docs",
     title: "Documents Library",
     subtitle: "All stored files and folders",
-    url: "/documents/library",
+    url: "/my-vault/documents/library",
     type: "nav",
     meta: "Page",
   },
@@ -67,7 +67,7 @@ const QUICK_NAV: SearchItem[] = [
     id: "nav-wealth",
     title: "Wealth Overview",
     subtitle: "Net worth, breakdown, and insights",
-    url: "/wealth",
+    url: "/my-vault/wealth",
     type: "nav",
     meta: "Page",
   },
@@ -75,7 +75,7 @@ const QUICK_NAV: SearchItem[] = [
     id: "nav-wealth-accounts",
     title: "Wealth Accounts & Liabilities",
     subtitle: "Bank accounts, cards, investments, and loans",
-    url: "/wealth/accounts",
+    url: "/my-vault/wealth/accounts",
     type: "nav",
     meta: "Page",
   },
@@ -83,7 +83,7 @@ const QUICK_NAV: SearchItem[] = [
     id: "nav-wealth-assets",
     title: "Fixed & Physical Assets",
     subtitle: "Property, gold, silver, jewellery, and valuables",
-    url: "/wealth/assets",
+    url: "/my-vault/wealth/assets",
     type: "nav",
     meta: "Page",
   },
@@ -91,7 +91,7 @@ const QUICK_NAV: SearchItem[] = [
     id: "nav-cred",
     title: "Credentials Vault",
     subtitle: "Encrypted passwords and logins",
-    url: "/credentials",
+    url: "/my-vault/credentials",
     type: "nav",
     meta: "Page",
   },
@@ -99,7 +99,7 @@ const QUICK_NAV: SearchItem[] = [
     id: "nav-remind",
     title: "Reminders",
     subtitle: "Deadlines, renewals, and payments",
-    url: "/reminders",
+    url: "/planning-sharing/reminders",
     type: "nav",
     meta: "Page",
   },
@@ -107,7 +107,7 @@ const QUICK_NAV: SearchItem[] = [
     id: "nav-notes",
     title: "Notes & Lists",
     subtitle: "Rich text pages, to-dos, and attachments",
-    url: "/notes",
+    url: "/my-vault/notes",
     type: "nav",
     meta: "Page",
   },
@@ -115,7 +115,7 @@ const QUICK_NAV: SearchItem[] = [
     id: "nav-agent",
     title: "Vaulty Agent",
     subtitle: "One-click autonomous missions & approvals",
-    url: "/agent",
+    url: "/ai-assistant/agent",
     type: "nav",
     meta: "AI",
   },
@@ -123,7 +123,7 @@ const QUICK_NAV: SearchItem[] = [
     id: "nav-chat",
     title: "AI Chat",
     subtitle: "Conversational cross-module assistant",
-    url: "/chat",
+    url: "/ai-assistant/chat",
     type: "nav",
     meta: "AI",
   },
@@ -131,7 +131,7 @@ const QUICK_NAV: SearchItem[] = [
     id: "nav-mcp",
     title: "MCP Access",
     subtitle: "External AI agent Bearer tokens & config",
-    url: "/agent/mcp",
+    url: "/connections/mcp",
     type: "nav",
     meta: "MCP",
   },
@@ -139,7 +139,7 @@ const QUICK_NAV: SearchItem[] = [
     id: "nav-email-sync",
     title: "Email Sync",
     subtitle: "Scan Gmail, Outlook, and inbound mail",
-    url: "/email-sync",
+    url: "/connections/email-sync",
     type: "nav",
     meta: "Page",
   },
@@ -147,7 +147,7 @@ const QUICK_NAV: SearchItem[] = [
     id: "nav-family",
     title: "Family Sharing",
     subtitle: "Manage household members and access",
-    url: "/family",
+    url: "/planning-sharing/family",
     type: "nav",
     meta: "Page",
   },
@@ -341,46 +341,46 @@ export function CommandPalette() {
           <BellRing strokeWidth={1.5} className="h-4 w-4 text-amber-600 dark:text-amber-400" />
         );
       case "nav":
-        if (url?.startsWith("/documents")) {
+        if (url?.startsWith("/my-vault/documents")) {
           return <FileText strokeWidth={1.5} className="h-4 w-4 text-brand" />;
         }
-        if (url?.startsWith("/wealth")) {
+        if (url?.startsWith("/my-vault/wealth")) {
           return (
             <Wallet strokeWidth={1.5} className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           );
         }
-        if (url?.startsWith("/credentials")) {
+        if (url?.startsWith("/my-vault/credentials")) {
           return (
             <Lock strokeWidth={1.5} className="h-4 w-4 text-purple-600 dark:text-purple-400" />
           );
         }
-        if (url?.startsWith("/reminders")) {
+        if (url?.startsWith("/planning-sharing/reminders")) {
           return (
             <BellRing strokeWidth={1.5} className="h-4 w-4 text-amber-600 dark:text-amber-400" />
           );
         }
-        if (url?.startsWith("/notes")) {
+        if (url?.startsWith("/my-vault/notes")) {
           return (
             <StickyNote strokeWidth={1.5} className="h-4 w-4 text-teal-600 dark:text-teal-400" />
           );
         }
-        if (url?.startsWith("/agent/mcp")) {
+        if (url?.startsWith("/connections/mcp")) {
           return <Plug strokeWidth={1.5} className="h-4 w-4 text-sky-600 dark:text-sky-400" />;
         }
-        if (url?.startsWith("/agent")) {
+        if (url?.startsWith("/ai-assistant/agent")) {
           return <Bot strokeWidth={1.5} className="h-4 w-4 text-brand" />;
         }
-        if (url?.startsWith("/chat")) {
+        if (url?.startsWith("/ai-assistant/chat")) {
           return (
             <Sparkles strokeWidth={1.5} className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
           );
         }
-        if (url?.startsWith("/email-sync")) {
+        if (url?.startsWith("/connections/email-sync")) {
           return (
             <Mail strokeWidth={1.5} className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
           );
         }
-        if (url?.startsWith("/family")) {
+        if (url?.startsWith("/planning-sharing/family")) {
           return <Users strokeWidth={1.5} className="h-4 w-4 text-rose-600 dark:text-rose-400" />;
         }
         if (url?.startsWith("/settings")) {

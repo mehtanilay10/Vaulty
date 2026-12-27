@@ -12,7 +12,8 @@ import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
 import { useUpload } from "@/app/contexts/UploadContext";
 
 const CameraScanModal = dynamic(
-  () => import("@/components/documents/CameraScanModal").then((mod) => mod.CameraScanModal),
+  () =>
+    import("@/components/my-vault/documents/CameraScanModal").then((mod) => mod.CameraScanModal),
   { ssr: false },
 );
 

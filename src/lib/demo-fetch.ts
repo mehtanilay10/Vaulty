@@ -268,7 +268,7 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
           id: d.id,
           title: d.name,
           subtitle: d.folder?.name || "Unfiled",
-          url: `/documents/${d.id}`,
+          url: `/my-vault/documents/${d.id}`,
           type: "document" as const,
           meta: "Document",
         }));
@@ -280,7 +280,7 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
           id: f.id,
           title: f.name,
           subtitle: "Folder",
-          url: `/folders/${f.id}`,
+          url: `/my-vault/folders/${f.id}`,
           type: "folder" as const,
           meta: "Folder",
         }));
@@ -298,7 +298,7 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
           id: a.id,
           title: a.name,
           subtitle: `${a.currency} ${Number(a.currentBalance).toLocaleString("en-IN")}`,
-          url: `/wealth/accounts/${a.id}`,
+          url: `/my-vault/wealth/accounts/${a.id}`,
           type: "wealth" as const,
           meta: a.type.replace(/_/g, " "),
         }));
@@ -315,7 +315,7 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
           id: t.id,
           title: t.description,
           subtitle: `${t.currency} ${Number(t.amount).toLocaleString("en-IN")}`,
-          url: `/wealth/accounts/${t.accountId}`,
+          url: `/my-vault/wealth/accounts/${t.accountId}`,
           type: "transaction" as const,
           meta: t.type,
         }));
@@ -337,7 +337,7 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
             title: labels?.name || (c.name.startsWith("{") ? "Encrypted credential" : c.name),
             subtitle:
               labels?.username || (c.username.startsWith("{") ? "Protected login" : c.username),
-            url: "/credentials",
+            url: "/my-vault/credentials",
             type: "credential" as const,
             meta: c.type,
           };
@@ -350,7 +350,7 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
           id: r.id,
           title: r.title,
           subtitle: new Date(r.dueAt).toLocaleDateString(),
-          url: "/reminders",
+          url: "/planning-sharing/reminders",
           type: "reminder" as const,
           meta: r.category,
         }));
@@ -368,7 +368,7 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
           id: n.id,
           title: n.title,
           subtitle: n.isPinned ? "Pinned Note" : "Note",
-          url: "/notes",
+          url: "/my-vault/notes",
           type: "note" as const,
           meta: "Note",
         }));

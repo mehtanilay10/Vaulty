@@ -267,7 +267,7 @@ export async function createFamilyInvitation(input: CreateFamilyInvitationInput)
         message: "You have been invited to a family account.",
         metadata: { invitationId: existingInvitation.id },
         idempotencyKey: `family-invite:${existingInvitation.id}:${existingInvitation.token}`,
-        actionUrl: `/family/accept?token=${encodeURIComponent(existingInvitation.token)}`,
+        actionUrl: `/planning-sharing/family/accept?token=${encodeURIComponent(existingInvitation.token)}`,
       });
     }
     const inviteUrl = buildFamilyInviteUrl(existingInvitation.token);
@@ -315,7 +315,7 @@ export async function createFamilyInvitation(input: CreateFamilyInvitationInput)
       message: "You have been invited to a family account.",
       metadata: { invitationId: invitation.id },
       idempotencyKey: `family-invite:${invitation.id}:${token}`,
-      actionUrl: `/family/accept?token=${encodeURIComponent(token)}`,
+      actionUrl: `/planning-sharing/family/accept?token=${encodeURIComponent(token)}`,
     });
   }
 
@@ -537,7 +537,7 @@ export async function acceptFamilyInvitation(input: {
       message: `${existingMembership.member?.name || existingMembership.member?.email || "Your family member"} accepted your invitation.`,
       metadata: { membershipId: existingMembership.id },
       idempotencyKey: `family-accepted-owner:${existingMembership.id}`,
-      actionUrl: "/family",
+      actionUrl: "/planning-sharing/family",
     });
     await createNotification({
       userId: input.userId,
@@ -546,7 +546,7 @@ export async function acceptFamilyInvitation(input: {
       message: `You can now view the modules shared by ${existingMembership.owner?.name || existingMembership.owner?.email || "the owner"}.`,
       metadata: { membershipId: existingMembership.id },
       idempotencyKey: `family-accepted-member:${existingMembership.id}`,
-      actionUrl: "/family",
+      actionUrl: "/planning-sharing/family",
     });
     return serializeMembership(existingMembership);
   }
@@ -592,7 +592,7 @@ export async function acceptFamilyInvitation(input: {
         message: `${existingMembership.member?.name || existingMembership.member?.email || "Your family member"} accepted your invitation.`,
         metadata: { membershipId: existingMembership.id },
         idempotencyKey: `family-accepted-owner:${existingMembership.id}`,
-        actionUrl: "/family",
+        actionUrl: "/planning-sharing/family",
       });
       await writeNotificationInTransaction(tx, {
         userId: input.userId,
@@ -601,7 +601,7 @@ export async function acceptFamilyInvitation(input: {
         message: `You can now view the modules shared by ${existingMembership.owner?.name || existingMembership.owner?.email || "the owner"}.`,
         metadata: { membershipId: existingMembership.id },
         idempotencyKey: `family-accepted-member:${existingMembership.id}`,
-        actionUrl: "/family",
+        actionUrl: "/planning-sharing/family",
       });
       return existingMembership;
     }
@@ -617,7 +617,7 @@ export async function acceptFamilyInvitation(input: {
       message: `${acceptedMembership.member?.name || acceptedMembership.member?.email || "Your family member"} accepted your invitation.`,
       metadata: { membershipId: acceptedMembership.id },
       idempotencyKey: `family-accepted-owner:${acceptedMembership.id}`,
-      actionUrl: "/family",
+      actionUrl: "/planning-sharing/family",
     });
     await writeNotificationInTransaction(tx, {
       userId: input.userId,
@@ -626,7 +626,7 @@ export async function acceptFamilyInvitation(input: {
       message: `You can now view the modules shared by ${acceptedMembership.owner?.name || acceptedMembership.owner?.email || "the owner"}.`,
       metadata: { membershipId: acceptedMembership.id },
       idempotencyKey: `family-accepted-member:${acceptedMembership.id}`,
-      actionUrl: "/family",
+      actionUrl: "/planning-sharing/family",
     });
     return acceptedMembership;
   });
@@ -639,7 +639,7 @@ export async function acceptFamilyInvitation(input: {
       message: `${membership.member?.name || membership.member?.email || "Your family member"} accepted your invitation.`,
       metadata: { membershipId: membership.id },
       idempotencyKey: `family-accepted-owner:${membership.id}`,
-      actionUrl: "/family",
+      actionUrl: "/planning-sharing/family",
     });
   } catch (err) {
     console.error(
@@ -656,7 +656,7 @@ export async function acceptFamilyInvitation(input: {
       message: `You can now view the modules shared by ${membership.owner?.name || membership.owner?.email || "the owner"}.`,
       metadata: { membershipId: membership.id },
       idempotencyKey: `family-accepted-member:${membership.id}`,
-      actionUrl: "/family",
+      actionUrl: "/planning-sharing/family",
     });
   } catch (err) {
     console.error(
@@ -705,7 +705,7 @@ export async function rejectFamilyInvitation(input: {
       message: `${invitation.email} declined your family invitation.`,
       metadata: { invitationId: invitation.id },
       idempotencyKey: `family-invite-rejected:${invitation.id}`,
-      actionUrl: "/family",
+      actionUrl: "/planning-sharing/family",
     });
     return { success: true };
   }
@@ -731,7 +731,7 @@ export async function rejectFamilyInvitation(input: {
       message: `${invitation.email} declined your family invitation.`,
       metadata: { invitationId: invitation.id },
       idempotencyKey: `family-invite-rejected:${invitation.id}`,
-      actionUrl: "/family",
+      actionUrl: "/planning-sharing/family",
     });
     return true;
   });
@@ -749,7 +749,7 @@ export async function rejectFamilyInvitation(input: {
         message: `${invitation.email} declined your family invitation.`,
         metadata: { invitationId: invitation.id },
         idempotencyKey: `family-invite-rejected:${invitation.id}`,
-        actionUrl: "/family",
+        actionUrl: "/planning-sharing/family",
       });
       return { success: true };
     }
@@ -767,7 +767,7 @@ export async function rejectFamilyInvitation(input: {
     message: `${invitation.email} declined your family invitation.`,
     metadata: { invitationId: invitation.id },
     idempotencyKey: `family-invite-rejected:${invitation.id}`,
-    actionUrl: "/family",
+    actionUrl: "/planning-sharing/family",
   });
 
   return { success: true };
@@ -926,7 +926,7 @@ export async function updateFamilyMembership(input: {
       message: `${membership.member?.name || "The owner"} updated the modules shared with you.`,
       metadata: { membershipId: membership.id, flags: input.flags },
       idempotencyKey: `family-sharing-updated:${membership.id}:${JSON.stringify(input.flags)}`,
-      actionUrl: "/family",
+      actionUrl: "/planning-sharing/family",
     });
     return result;
   });
@@ -938,7 +938,7 @@ export async function updateFamilyMembership(input: {
     message: `${membership.member?.name || "The owner"} updated the modules shared with you.`,
     metadata: { membershipId: membership.id, flags: input.flags },
     idempotencyKey: `family-sharing-updated:${membership.id}:${JSON.stringify(input.flags)}`,
-    actionUrl: "/family",
+    actionUrl: "/planning-sharing/family",
   });
 
   return serializeMembership(updated);
@@ -962,7 +962,7 @@ export async function revokeFamilyMembership(input: { ownerId: string; membershi
       message: `${membership.member?.name || "The owner"} removed your family access.`,
       metadata: { membershipId: membership.id },
       idempotencyKey: `family-revoked:${membership.id}`,
-      actionUrl: "/family",
+      actionUrl: "/planning-sharing/family",
     });
     await tx.familyMembership.delete({ where: { id: membership.id } });
   });
@@ -974,7 +974,7 @@ export async function revokeFamilyMembership(input: { ownerId: string; membershi
     message: `${membership.member?.name || "The owner"} removed your family access.`,
     metadata: { membershipId: membership.id },
     idempotencyKey: `family-revoked:${membership.id}`,
-    actionUrl: "/family",
+    actionUrl: "/planning-sharing/family",
   });
 
   return { success: true };
@@ -1371,7 +1371,7 @@ export async function registerFamilyCredentialKey(input: {
             "A family member updated their encryption key. Re-share credentials to restore their access.",
           metadata: { membershipId: membership.id, memberId: input.userId },
           idempotencyKey: `family-credential-key-rotated:${membership.id}:${result.familyKeyUpdatedAt?.getTime() ?? Date.now()}`,
-          actionUrl: "/family",
+          actionUrl: "/planning-sharing/family",
         });
       }
     }
@@ -1444,7 +1444,7 @@ export async function storeWrappedFamilyCredentialKey(input: {
         message: "The credential key for your family account is ready.",
         metadata: { membershipId: membership.id, keyVersion: stored.keyVersion },
         idempotencyKey: `family-credential-key-shared:${membership.id}:${stored.keyVersion}`,
-        actionUrl: "/family/credentials",
+        actionUrl: "/planning-sharing/family/credentials",
       });
     }
     return stored;
@@ -1458,7 +1458,7 @@ export async function storeWrappedFamilyCredentialKey(input: {
       message: "The credential key for your family account is ready.",
       metadata: { membershipId: membership.id, keyVersion: key.keyVersion },
       idempotencyKey: `family-credential-key-shared:${membership.id}:${key.keyVersion}`,
-      actionUrl: "/family/credentials",
+      actionUrl: "/planning-sharing/family/credentials",
     });
   }
 

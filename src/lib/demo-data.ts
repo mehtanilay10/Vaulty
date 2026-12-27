@@ -1,6 +1,6 @@
 import type { AiStatus, DocumentStorageStatus, StorageProvider } from "@prisma/client";
 import type { DashboardOverviewProps } from "@/components/dashboard/DashboardOverviewClient";
-import type { CalendarEvent } from "@/components/reminders/ReminderCalendarClient";
+import type { CalendarEvent } from "@/components/planning-sharing/reminders/ReminderCalendarClient";
 import { HOUSEHOLD_FOLDER_TEMPLATES } from "@/lib/folder-templates";
 import { encryptEnvelopeWithKey, isEnvelopeEncryption } from "@/lib/envelope-crypto";
 import {
@@ -1060,7 +1060,7 @@ export function createInitialDemoStore(now = new Date()): DemoStore {
       type: "DOCUMENT_EXPIRING",
       title: "Passport expiring in 18 days",
       message: "Passport_Renewal_2026.pdf expires soon. Schedule your renewal slot.",
-      link: "/documents/demo-doc-passport",
+      link: "/my-vault/documents/demo-doc-passport",
       isRead: false,
       createdAt: addDaysIso(now, -1),
     },
@@ -1069,7 +1069,7 @@ export function createInitialDemoStore(now = new Date()): DemoStore {
       type: "PAYMENT_DUE",
       title: "Regalia Credit Card due in 6 days",
       message: "Current statement balance INR 38,400 due on day 12.",
-      link: "/wealth/accounts/demo-acc-cc",
+      link: "/my-vault/wealth/accounts/demo-acc-cc",
       isRead: false,
       createdAt: addDaysIso(now, -2),
     },
@@ -1078,7 +1078,7 @@ export function createInitialDemoStore(now = new Date()): DemoStore {
       type: "AI_COMPLETE",
       title: "AI analysis finished for 5 documents",
       message: "OCR text, plain-language summaries, and key dates are ready for search & Q&A.",
-      link: "/chat",
+      link: "/ai-assistant/chat",
       isRead: true,
       createdAt: addDaysIso(now, -4),
     },
@@ -1458,7 +1458,7 @@ export function buildCalendarEvents(store: DemoStore): CalendarEvent[] {
         type: "DOCUMENT_EXPIRY",
         title: `${doc.name} expires`,
         date: new Date(doc.expiryDate).toISOString().slice(0, 10),
-        link: `/documents/${doc.id}`,
+        link: `/my-vault/documents/${doc.id}`,
       });
     }
   }
@@ -1472,7 +1472,7 @@ export function buildCalendarEvents(store: DemoStore): CalendarEvent[] {
         type: "CREDIT_CARD_DUE",
         title: `${acc.name} due`,
         date: due.toISOString().slice(0, 10),
-        link: `/wealth/accounts/${acc.id}`,
+        link: `/my-vault/wealth/accounts/${acc.id}`,
       });
     }
   }

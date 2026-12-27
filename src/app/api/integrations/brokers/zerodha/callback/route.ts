@@ -6,7 +6,7 @@ import { exchangeZerodhaRequestToken } from "@/lib/broker/zerodha";
 import { syncBrokerConnection } from "@/lib/broker/sync-engine";
 
 export async function GET(req: NextRequest) {
-  const redirectUrl = new URL("/wealth/brokers", req.url);
+  const redirectUrl = new URL("/my-vault/wealth/brokers", req.url);
   const statusParam = req.nextUrl.searchParams.get("status");
   const requestToken = req.nextUrl.searchParams.get("request_token");
   const stateParam = req.nextUrl.searchParams.get("state");

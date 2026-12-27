@@ -22,13 +22,13 @@ export default function AppNotFound() {
               Dashboard
             </Button>
           </Link>
-          <Link href="/documents" className="w-full sm:w-auto">
+          <Link href="/my-vault/documents" className="w-full sm:w-auto">
             <Button variant="secondary" className="w-full justify-center">
               <FileText className="h-4 w-4 mr-1.5" />
               Documents
             </Button>
           </Link>
-          <Link href="/wealth" className="w-full sm:w-auto">
+          <Link href="/my-vault/wealth" className="w-full sm:w-auto">
             <Button variant="ghost" className="w-full justify-center">
               <Wallet className="h-4 w-4 mr-1.5" />
               Wealth

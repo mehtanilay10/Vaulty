@@ -169,7 +169,7 @@ export function DashboardOverviewClient({
       id: `doc-${doc.id}`,
       title: doc.name,
       sub: `${doc.folder?.name || "Unfiled"}${doc.expiryDate ? ` · Expires ${new Date(doc.expiryDate).toLocaleDateString()}` : ""}`,
-      href: `/documents/${doc.id}`,
+      href: `/my-vault/documents/${doc.id}`,
       badge: getUrgency(doc.expiryDate),
       sortTime: doc.expiryDate ? new Date(doc.expiryDate).getTime() : Number.MAX_SAFE_INTEGER,
     })),
@@ -182,7 +182,7 @@ export function DashboardOverviewClient({
         id: `rem-${reminder.id}`,
         title: reminder.title,
         sub: new Date(reminder.dueAt).toLocaleDateString(),
-        href: "/reminders",
+        href: "/planning-sharing/reminders",
         badge: {
           label: days < 0 ? `${Math.abs(days)}d overdue` : days === 0 ? "Today" : `${days}d left`,
           variant: (days < 0 ? "danger" : days <= 3 ? "warning" : "default") as
@@ -195,7 +195,7 @@ export function DashboardOverviewClient({
       id: `wealth-${reminder.accountId}-${reminder.reminderType}`,
       title: reminder.accountName,
       sub: getReminderLabel(reminder),
-      href: `/wealth/accounts/${reminder.accountId}`,
+      href: `/my-vault/wealth/accounts/${reminder.accountId}`,
       badge: {
         label: reminder.reminderType === "PAYMENT_DUE" ? "Payment" : "Expiry",
         variant: "warning" as const,
@@ -265,7 +265,7 @@ export function DashboardOverviewClient({
               </div>
             </div>
             <Link
-              href="/documents"
+              href="/my-vault/documents"
               className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
             >
               Open <ChevronRight className="h-3.5 w-3.5" />
@@ -304,7 +304,7 @@ export function DashboardOverviewClient({
                 documents.recent.slice(0, 3).map((doc) => (
                   <Link
                     key={doc.id}
-                    href={`/documents/${doc.id}`}
+                    href={`/my-vault/documents/${doc.id}`}
                     className="group flex items-center gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-surface-muted"
                   >
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-brand/20 bg-brand-subtle text-brand">
@@ -326,7 +326,7 @@ export function DashboardOverviewClient({
             </div>
 
             <Link
-              href="/documents/library"
+              href="/my-vault/documents/library"
               className="mt-4 inline-flex items-center justify-between rounded-lg border border-border-subtle bg-surface-muted/50 px-3 py-2 text-xs font-semibold text-text-secondary transition-colors hover:border-border hover:text-text-primary"
             >
               <span>Browse full library</span>
@@ -351,7 +351,7 @@ export function DashboardOverviewClient({
               </div>
             </div>
             <Link
-              href="/wealth"
+              href="/my-vault/wealth"
               className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
             >
               Open <ChevronRight className="h-3.5 w-3.5" />
@@ -429,7 +429,7 @@ export function DashboardOverviewClient({
                   return (
                     <Link
                       key={account.id}
-                      href={`/wealth/accounts/${account.id}`}
+                      href={`/my-vault/wealth/accounts/${account.id}`}
                       className="group flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-surface-muted"
                     >
                       <div className="flex min-w-0 items-center gap-2">
@@ -471,7 +471,7 @@ export function DashboardOverviewClient({
             </div>
 
             <Link
-              href="/wealth/accounts"
+              href="/my-vault/wealth/accounts"
               className="mt-4 inline-flex items-center justify-between rounded-lg border border-border-subtle bg-surface-muted/50 px-3 py-2 text-xs font-medium text-text-secondary transition-colors hover:border-border hover:text-text-primary"
             >
               <span>Manage accounts</span>
@@ -495,7 +495,7 @@ export function DashboardOverviewClient({
               </div>
             </div>
             <Link
-              href="/credentials"
+              href="/my-vault/credentials"
               className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
             >
               Open <ChevronRight className="h-3.5 w-3.5" />
@@ -518,7 +518,7 @@ export function DashboardOverviewClient({
               <div className="flex-1 space-y-4">
                 <div className="grid grid-cols-3 divide-x divide-border-subtle rounded-lg border border-border-subtle bg-surface-muted/45 text-center">
                   <Link
-                    href="/credentials/account"
+                    href="/my-vault/credentials/account"
                     className="px-2 py-2.5 transition-colors hover:bg-surface-muted"
                   >
                     <p className="font-mono text-base font-medium tabular-nums text-text-primary">
@@ -527,7 +527,7 @@ export function DashboardOverviewClient({
                     <p className="text-[11px] font-medium text-text-muted">Apps</p>
                   </Link>
                   <Link
-                    href="/credentials/bank"
+                    href="/my-vault/credentials/bank"
                     className="px-2 py-2.5 transition-colors hover:bg-surface-muted"
                   >
                     <p className="font-mono text-base font-medium tabular-nums text-text-primary">
@@ -536,7 +536,7 @@ export function DashboardOverviewClient({
                     <p className="text-[11px] font-medium text-text-muted">Banks</p>
                   </Link>
                   <Link
-                    href="/credentials?tab=AUTH"
+                    href="/my-vault/credentials?tab=AUTH"
                     className="px-2 py-2.5 transition-colors hover:bg-surface-muted"
                   >
                     <p className="font-mono text-base font-medium tabular-nums text-brand">
@@ -578,7 +578,7 @@ export function DashboardOverviewClient({
             )}
 
             <Link
-              href="/credentials"
+              href="/my-vault/credentials"
               className="mt-4 inline-flex items-center justify-between rounded-lg border border-border-subtle bg-surface-muted/50 px-3 py-2 text-xs font-medium text-text-secondary transition-colors hover:border-border hover:text-text-primary"
             >
               <span>Manage credentials</span>
@@ -604,7 +604,7 @@ export function DashboardOverviewClient({
               </div>
             </div>
             <Link
-              href="/reminders"
+              href="/planning-sharing/reminders"
               className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
             >
               Open <ChevronRight className="h-3.5 w-3.5" />
@@ -668,7 +668,7 @@ export function DashboardOverviewClient({
             </div>
 
             <Link
-              href="/reminders"
+              href="/planning-sharing/reminders"
               className="mt-4 inline-flex items-center justify-between rounded-lg border border-border-subtle bg-surface-muted/50 px-3 py-2 text-xs font-medium text-text-secondary transition-colors hover:border-border hover:text-text-primary"
             >
               <span>Manage reminders</span>
@@ -694,7 +694,7 @@ export function DashboardOverviewClient({
               </div>
             </div>
             <Link
-              href="/notes"
+              href="/my-vault/notes"
               className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
             >
               Open <ChevronRight className="h-3.5 w-3.5" />
@@ -727,7 +727,7 @@ export function DashboardOverviewClient({
               <div className="flex items-center justify-between px-1 pb-1">
                 <p className="section-eyebrow">Recent &amp; pinned</p>
                 <Link
-                  href="/notes?action=new"
+                  href="/my-vault/notes?action=new"
                   className="inline-flex items-center gap-1 text-[11px] font-medium text-brand hover:underline"
                 >
                   <Plus className="h-3 w-3" /> New note
@@ -743,7 +743,7 @@ export function DashboardOverviewClient({
                   return (
                     <Link
                       key={note.id}
-                      href={`/notes?noteId=${note.id}`}
+                      href={`/my-vault/notes?noteId=${note.id}`}
                       className="group flex items-center justify-between gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-surface-muted"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
@@ -791,7 +791,7 @@ export function DashboardOverviewClient({
             </div>
 
             <Link
-              href="/notes"
+              href="/my-vault/notes"
               className="mt-4 inline-flex items-center justify-between rounded-lg border border-border-subtle bg-surface-muted/50 px-3 py-2 text-xs font-medium text-text-secondary transition-colors hover:border-border hover:text-text-primary"
             >
               <span>Manage notes</span>

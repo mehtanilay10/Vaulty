@@ -8,7 +8,7 @@ import {
 } from "@/lib/gmail/oauth";
 
 export async function GET(req: NextRequest) {
-  const callbackUrl = new URL("/email-sync", req.url);
+  const callbackUrl = new URL("/connections/email-sync", req.url);
   const error = req.nextUrl.searchParams.get("error");
   if (error) {
     callbackUrl.searchParams.set("gmail_error", "access_denied");
