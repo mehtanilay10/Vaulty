@@ -1,0 +1,1218 @@
+import { Type, type FunctionDeclaration } from "@google/genai";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { checkDocumentAccess } from "@/lib/authz";
+import { calculateWealthSummary, isPhysicalAssetType } from "@/lib/wealth";
+import { hybridSearchDocuments } from "./embeddings";
+import type { AgentActionCard, AgentActionRisk, AgentReferencedDoc } from "./types";
+
+/**
+ * Gemini function declarations exposed to the autonomous Vaulty Agent.
+ * Zero-knowledge credential tables (PasswordVault, AppCredential, BankCredential)
+ * are intentionally NEVER exposed to any AI tool.
+ */
+export const AGENT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
+  {
+    name: "search_documents",
+    description:
+      "Hybrid semantic and keyword search across the user's documents, OCR extracted text, AI summaries, tags, and shared folders.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        query: {
+          type: Type.STRING,
+          description: "Search query (supports English, Arabic, document names, or concepts).",
+        },
+        limit: {
+          type: Type.NUMBER,
+          description: "Maximum documents to return (1 to 25, default 12).",
+        },
+      },
+      required: ["query"],
+    },
+  },
+  {
+    name: "get_expiring_items",
+    description:
+      "Retrieve upcoming expiring documents (Passports, Emirates IDs, Visas, Ejari, Insurance), upcoming reminders, and credit card/loan payment due dates.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        daysAhead: {
+          type: Type.NUMBER,
+          description: "Number of days ahead to check (default 60, max 365).",
+        },
+      },
+    },
+  },
+  {
+    name: "get_wealth_summary",
+    description:
+      "Retrieve the user's multi-currency financial net worth, liquid accounts, liabilities (cards/loans), and physical assets (separated from liquid totals).",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {},
+    },
+  },
+  {
+    name: "query_transactions",
+    description:
+      "Search recent financial transactions across the user's wealth accounts by keyword, category, or transaction type.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        search: {
+          type: Type.STRING,
+          description: "Optional description or merchant keyword filter.",
+        },
+        category: {
+          type: Type.STRING,
+          description: "Optional transaction category filter.",
+        },
+        limit: {
+          type: Type.NUMBER,
+          description: "Max transactions to return (default 20, max 50).",
+        },
+      },
+    },
+  },
+  {
+    name: "get_broker_holdings",
+    description:
+      "Retrieve synced Zerodha / Upstox equity and mutual fund holdings with invested value, current value, and P&L.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {},
+    },
+  },
+  {
+    name: "list_reminders",
+    description: "List active, overdue, or upcoming reminders.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        includeCompleted: {
+          type: Type.BOOLEAN,
+          description: "Whether to include completed reminders (default false).",
+        },
+        limit: {
+          type: Type.NUMBER,
+          description: "Max reminders to return (default 20, max 50).",
+        },
+      },
+    },
+  },
+  {
+    name: "search_notes",
+    description: "Search user's Markdown notes and interactive checklists.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        query: {
+          type: Type.STRING,
+          description: "Optional keyword to filter notes by title or content.",
+        },
+        limit: {
+          type: Type.NUMBER,
+          description: "Max notes to return (default 10, max 25).",
+        },
+      },
+    },
+  },
+  {
+    name: "get_pending_email_imports",
+    description:
+      "Inspect pending transactions, documents, and reminders discovered by Gmail, Outlook, or Inbound Email Sync awaiting user review.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {},
+    },
+  },
+  {
+    name: "get_family_sharing_status",
+    description: "Check active family sharing memberships and per-module permissions.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {},
+    },
+  },
+  {
+    name: "create_reminder",
+    description:
+      "Propose (or execute if low-risk auto-approve is enabled) creating a reminder for a due date, renewal, or follow-up.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING, description: "Clear reminder title." },
+        description: { type: Type.STRING, description: "Optional context or steps." },
+        category: {
+          type: Type.STRING,
+          description: "One of DOCUMENT, PAYMENT, INSURANCE, SUBSCRIPTION, PERSONAL.",
+        },
+        dueAt: { type: Type.STRING, description: "ISO 8601 date string (YYYY-MM-DD)." },
+        recurrence: {
+          type: Type.STRING,
+          description: "One of NONE, DAILY, WEEKLY, MONTHLY, YEARLY.",
+        },
+        documentId: { type: Type.STRING, description: "Optional linked document ID." },
+        wealthAccountId: { type: Type.STRING, description: "Optional linked wealth account ID." },
+      },
+      required: ["title", "dueAt"],
+    },
+  },
+  {
+    name: "create_note_checklist",
+    description:
+      "Propose (or execute if low-risk auto-approve is enabled) creating a Markdown note with an interactive action checklist.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING, description: "Note title." },
+        content: { type: Type.STRING, description: "Markdown summary content." },
+        todos: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+          description: "List of checklist action items.",
+        },
+      },
+      required: ["title", "content"],
+    },
+  },
+  {
+    name: "snooze_reminder",
+    description:
+      "Propose (or execute if low-risk auto-approve is enabled) snoozing an existing reminder forward by N days.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        reminderId: { type: Type.STRING, description: "ID of the reminder to snooze." },
+        days: { type: Type.NUMBER, description: "Number of days to snooze (1 to 90)." },
+      },
+      required: ["reminderId", "days"],
+    },
+  },
+  {
+    name: "tag_document",
+    description:
+      "Propose (or execute if low-risk auto-approve is enabled) adding an organizational tag to an owned document.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        documentId: { type: Type.STRING, description: "Document ID." },
+        tagName: { type: Type.STRING, description: "Short tag name (e.g., passport, ejari, tax)." },
+      },
+      required: ["documentId", "tagName"],
+    },
+  },
+  {
+    name: "categorize_transaction",
+    description:
+      "Propose categorizing a financial transaction in the user's ledger (always requires user approval).",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        transactionId: { type: Type.STRING, description: "Transaction ID." },
+        category: { type: Type.STRING, description: "Normalized category label." },
+      },
+      required: ["transactionId", "category"],
+    },
+  },
+  {
+    name: "approve_email_import",
+    description:
+      "Propose importing a pending email-discovered reminder into the user's Reminders module (always requires user approval).",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        importId: { type: Type.STRING, description: "EmailReminderImport ID." },
+      },
+      required: ["importId"],
+    },
+  },
+];
+
+const SearchDocsSchema = z.object({
+  query: z.string().trim().min(1).max(400),
+  limit: z.coerce.number().int().min(1).max(25).optional().default(12),
+});
+
+const ExpiringSchema = z.object({
+  daysAhead: z.coerce.number().int().min(1).max(365).optional().default(60),
+});
+
+const QueryTransactionsSchema = z.object({
+  search: z.string().trim().max(120).optional(),
+  category: z.string().trim().max(80).optional(),
+  limit: z.coerce.number().int().min(1).max(60).optional().default(25),
+});
+
+const ListRemindersSchema = z.object({
+  includeCompleted: z.boolean().optional().default(false),
+  limit: z.coerce.number().int().min(1).max(60).optional().default(25),
+});
+
+const SearchNotesSchema = z.object({
+  query: z.string().trim().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(30).optional().default(15),
+});
+
+export const CreateReminderArgsSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  description: z.string().trim().max(1500).optional().default(""),
+  category: z
+    .enum(["DOCUMENT", "PAYMENT", "INSURANCE", "SUBSCRIPTION", "PERSONAL"])
+    .optional()
+    .default("PERSONAL"),
+  dueAt: z.string().trim().min(4).max(40),
+  recurrence: z.enum(["NONE", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"]).optional().default("NONE"),
+  documentId: z.string().trim().min(1).max(128).optional(),
+  wealthAccountId: z.string().trim().min(1).max(128).optional(),
+});
+
+export const CreateNoteChecklistArgsSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  content: z.string().trim().min(1).max(10000),
+  todos: z.array(z.string().trim().min(1).max(300)).max(25).optional().default([]),
+});
+
+export const SnoozeReminderArgsSchema = z.object({
+  reminderId: z.string().trim().min(1).max(128),
+  days: z.coerce.number().int().min(1).max(90).default(3),
+});
+
+export const TagDocumentArgsSchema = z.object({
+  documentId: z.string().trim().min(1).max(128),
+  tagName: z.string().trim().min(1).max(48),
+});
+
+export const CategorizeTransactionArgsSchema = z.object({
+  transactionId: z.string().trim().min(1).max(128),
+  category: z.string().trim().min(1).max(80),
+});
+
+export const ApproveEmailImportArgsSchema = z.object({
+  importId: z.string().trim().min(1).max(128),
+});
+
+export type WriteToolName =
+  | "create_reminder"
+  | "create_note_checklist"
+  | "snooze_reminder"
+  | "tag_document"
+  | "categorize_transaction"
+  | "approve_email_import";
+
+export const WRITE_TOOL_META: Record<
+  WriteToolName,
+  { risk: AgentActionRisk; titlePrefix: string }
+> = {
+  create_reminder: { risk: "LOW", titlePrefix: "Create Reminder" },
+  create_note_checklist: { risk: "LOW", titlePrefix: "Create Checklist Note" },
+  snooze_reminder: { risk: "LOW", titlePrefix: "Snooze Reminder" },
+  tag_document: { risk: "LOW", titlePrefix: "Tag Document" },
+  categorize_transaction: { risk: "MEDIUM", titlePrefix: "Categorize Transaction" },
+  approve_email_import: { risk: "MEDIUM", titlePrefix: "Import Email Reminder" },
+};
+
+export function isWriteTool(toolName: string): toolName is WriteToolName {
+  return toolName in WRITE_TOOL_META;
+}
+
+export interface ReadToolOutput {
+  data: unknown;
+  summary: string;
+  referencedDocs?: AgentReferencedDoc[];
+}
+
+export async function executeReadTool(
+  toolName: string,
+  rawArgs: Record<string, unknown>,
+  userId: string,
+): Promise<ReadToolOutput> {
+  switch (toolName) {
+    case "search_documents": {
+      const parsed = SearchDocsSchema.parse(rawArgs);
+      const matches = await hybridSearchDocuments({
+        userId,
+        query: parsed.query,
+        limit: parsed.limit,
+      });
+      return {
+        data: matches.map((m) => ({
+          id: m.id,
+          name: m.name,
+          folderName: m.folderName,
+          tags: m.tags,
+          expiryDate: m.expiryDate ? m.expiryDate.toISOString().slice(0, 10) : null,
+          score: m.score,
+          matchReason: m.matchReason,
+          summary: m.summaryMarkdown ? m.summaryMarkdown.slice(0, 1200) : null,
+          excerpt: m.extractedText ? m.extractedText.slice(0, 1200) : null,
+        })),
+        summary:
+          matches.length > 0
+            ? `Found ${matches.length} relevant document(s)`
+            : "No matching documents found",
+        referencedDocs: matches.map((m) => ({
+          id: m.id,
+          name: m.name,
+          folderName: m.folderName,
+        })),
+      };
+    }
+
+    case "get_expiring_items": {
+      const parsed = ExpiringSchema.parse(rawArgs);
+      const now = new Date();
+      const cutoff = new Date(now.getTime() + parsed.daysAhead * 86_400_000);
+
+      const [docs, reminders, accounts] = await Promise.all([
+        prisma.document.findMany({
+          where: {
+            ownerId: userId,
+            expiryDate: { not: null, lte: cutoff },
+          },
+          orderBy: { expiryDate: "asc" },
+          take: 30,
+          select: {
+            id: true,
+            name: true,
+            expiryDate: true,
+            folder: { select: { name: true } },
+          },
+        }),
+        prisma.reminder.findMany({
+          where: {
+            userId,
+            isActive: true,
+            isCompleted: false,
+            dueAt: { lte: cutoff },
+          },
+          orderBy: { dueAt: "asc" },
+          take: 30,
+          select: {
+            id: true,
+            title: true,
+            category: true,
+            dueAt: true,
+            documentId: true,
+          },
+        }),
+        prisma.wealthAccount.findMany({
+          where: { ownerId: userId, status: "ACTIVE" },
+          select: {
+            id: true,
+            name: true,
+            type: true,
+            currency: true,
+            currentBalance: true,
+            dueDate: true,
+            expiryDate: true,
+            endDate: true,
+          },
+        }),
+      ]);
+
+      const accountDues = accounts
+        .filter((a) => a.dueDate !== null || a.expiryDate !== null || a.endDate !== null)
+        .map((a) => ({
+          id: a.id,
+          name: a.name,
+          type: a.type,
+          currency: a.currency,
+          balance: Number(a.currentBalance),
+          monthlyDueDay: a.dueDate,
+          expiryDate: (a.endDate || a.expiryDate)?.toISOString().slice(0, 10) || null,
+        }));
+
+      return {
+        data: {
+          daysAhead: parsed.daysAhead,
+          expiringDocuments: docs.map((d) => ({
+            id: d.id,
+            name: d.name,
+            folder: d.folder?.name || "Unfiled",
+            expiryDate: d.expiryDate?.toISOString().slice(0, 10) || null,
+          })),
+          upcomingReminders: reminders.map((r) => ({
+            id: r.id,
+            title: r.title,
+            category: r.category,
+            dueAt: r.dueAt.toISOString().slice(0, 10),
+            overdue: r.dueAt.getTime() < now.getTime(),
+          })),
+          accountPaymentDues: accountDues,
+        },
+        summary: `Checked ${docs.length} expiring doc(s), ${reminders.length} reminder(s), and ${accountDues.length} account due(s)`,
+        referencedDocs: docs.map((d) => ({
+          id: d.id,
+          name: d.name,
+          folderName: d.folder?.name || "Unfiled",
+        })),
+      };
+    }
+
+    case "get_wealth_summary": {
+      const accounts = await prisma.wealthAccount.findMany({
+        where: { ownerId: userId },
+        orderBy: { updatedAt: "desc" },
+        select: {
+          id: true,
+          name: true,
+          type: true,
+          status: true,
+          currency: true,
+          currentBalance: true,
+          creditLimit: true,
+          dueDate: true,
+          maturityAmount: true,
+          endDate: true,
+          expiryDate: true,
+          bankName: true,
+          provider: true,
+        },
+      });
+
+      const activeAccounts = accounts.filter((a) => a.status === "ACTIVE");
+      const wealthResult = calculateWealthSummary(
+        activeAccounts.map((a) => ({
+          type: a.type,
+          status: a.status,
+          currency: a.currency,
+          currentBalance: Number(a.currentBalance),
+        })),
+      );
+
+      return {
+        data: {
+          summary: wealthResult.summary,
+          activeAccounts: activeAccounts.map((a) => ({
+            id: a.id,
+            name: a.name,
+            type: a.type,
+            isPhysicalAsset: isPhysicalAssetType(a.type),
+            currency: a.currency,
+            balance: Number(a.currentBalance),
+            creditLimit: a.creditLimit ? Number(a.creditLimit) : null,
+            dueDate: a.dueDate,
+            institution: a.bankName || a.provider || null,
+          })),
+          inactiveCount: accounts.length - activeAccounts.length,
+        },
+        summary: `Loaded ${activeAccounts.length} active account(s)/asset(s) across ${wealthResult.summary.currencyTotals.length} currency bucket(s)`,
+      };
+    }
+
+    case "query_transactions": {
+      const parsed = QueryTransactionsSchema.parse(rawArgs);
+      const txs = await prisma.wealthTransaction.findMany({
+        where: {
+          account: { ownerId: userId },
+          ...(parsed.category
+            ? { category: { contains: parsed.category, mode: "insensitive" } }
+            : {}),
+          ...(parsed.search
+            ? {
+                OR: [
+                  { description: { contains: parsed.search, mode: "insensitive" } },
+                  { category: { contains: parsed.search, mode: "insensitive" } },
+                ],
+              }
+            : {}),
+        },
+        include: {
+          account: { select: { id: true, name: true, currency: true, type: true } },
+        },
+        orderBy: { date: "desc" },
+        take: parsed.limit,
+      });
+
+      return {
+        data: txs.map((t) => ({
+          id: t.id,
+          accountId: t.accountId,
+          accountName: t.account.name,
+          currency: t.account.currency,
+          type: t.type,
+          amount: Number(t.amount),
+          description: t.description,
+          category: t.category,
+          date: t.date.toISOString().slice(0, 10),
+        })),
+        summary: `Retrieved ${txs.length} transaction(s)`,
+      };
+    }
+
+    case "get_broker_holdings": {
+      const holdings = await prisma.brokerHolding.findMany({
+        where: { connection: { ownerId: userId } },
+        include: {
+          connection: { select: { provider: true, status: true } },
+          account: { select: { currency: true } },
+        },
+        orderBy: { currentValue: "desc" },
+        take: 40,
+      });
+
+      return {
+        data: holdings.map((h) => ({
+          symbol: h.symbol,
+          name: h.instrumentName,
+          broker: h.connection.provider,
+          quantity: Number(h.quantity),
+          avgPrice: Number(h.averagePrice),
+          lastPrice: Number(h.lastPrice),
+          investedValue: Number(h.investedValue),
+          currentValue: Number(h.currentValue),
+          pnl: Number(h.pnl),
+          currency: h.account.currency,
+        })),
+        summary: `Loaded ${holdings.length} broker holding(s)`,
+      };
+    }
+
+    case "list_reminders": {
+      const parsed = ListRemindersSchema.parse(rawArgs);
+      const reminders = await prisma.reminder.findMany({
+        where: {
+          userId,
+          isActive: true,
+          ...(parsed.includeCompleted ? {} : { isCompleted: false }),
+        },
+        orderBy: { dueAt: "asc" },
+        take: parsed.limit,
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          category: true,
+          dueAt: true,
+          recurrence: true,
+          isCompleted: true,
+          documentId: true,
+          wealthAccountId: true,
+        },
+      });
+
+      return {
+        data: reminders.map((r) => ({
+          ...r,
+          dueAt: r.dueAt.toISOString().slice(0, 10),
+        })),
+        summary: `Listed ${reminders.length} reminder(s)`,
+      };
+    }
+
+    case "search_notes": {
+      const parsed = SearchNotesSchema.parse(rawArgs);
+      const notes = await prisma.notePage.findMany({
+        where: {
+          userId,
+          isArchived: false,
+          ...(parsed.query
+            ? {
+                OR: [
+                  { title: { contains: parsed.query, mode: "insensitive" } },
+                  { content: { contains: parsed.query, mode: "insensitive" } },
+                ],
+              }
+            : {}),
+        },
+        orderBy: [{ isPinned: "desc" }, { updatedAt: "desc" }],
+        take: parsed.limit,
+        select: {
+          id: true,
+          title: true,
+          content: true,
+          todos: true,
+          isPinned: true,
+          updatedAt: true,
+        },
+      });
+
+      return {
+        data: notes.map((n) => ({
+          id: n.id,
+          title: n.title,
+          isPinned: n.isPinned,
+          contentPreview: n.content ? n.content.slice(0, 600) : "",
+          todos: n.todos,
+          updatedAt: n.updatedAt.toISOString().slice(0, 10),
+        })),
+        summary: `Found ${notes.length} note(s)`,
+      };
+    }
+
+    case "get_pending_email_imports": {
+      const [txImports, docImports, remImports] = await Promise.all([
+        prisma.emailTransactionImport.findMany({
+          where: { ownerId: userId, status: "PENDING" },
+          orderBy: { date: "desc" },
+          take: 15,
+          select: {
+            id: true,
+            subject: true,
+            fromAddress: true,
+            amount: true,
+            currency: true,
+            type: true,
+            aiConfidence: true,
+            date: true,
+          },
+        }),
+        prisma.emailDocumentImport.findMany({
+          where: { ownerId: userId, status: "PENDING" },
+          orderBy: { receivedAt: "desc" },
+          take: 15,
+          select: {
+            id: true,
+            documentTitle: true,
+            documentType: true,
+            expiryDate: true,
+            aiConfidence: true,
+            receivedAt: true,
+          },
+        }),
+        prisma.emailReminderImport.findMany({
+          where: { ownerId: userId, status: "PENDING" },
+          orderBy: { dueAt: "asc" },
+          take: 15,
+          select: {
+            id: true,
+            title: true,
+            category: true,
+            dueAt: true,
+            amount: true,
+            currency: true,
+            aiConfidence: true,
+          },
+        }),
+      ]);
+
+      return {
+        data: {
+          pendingTransactions: txImports.map((t) => ({
+            ...t,
+            sender: t.fromAddress,
+            confidence: t.aiConfidence,
+            amount: t.amount ? Number(t.amount) : null,
+            emailDate: t.date.toISOString().slice(0, 10),
+          })),
+          pendingDocuments: docImports.map((d) => ({
+            ...d,
+            confidence: d.aiConfidence,
+            expiryDate: d.expiryDate?.toISOString().slice(0, 10) || null,
+            emailDate: d.receivedAt.toISOString().slice(0, 10),
+          })),
+          pendingReminders: remImports.map((r) => ({
+            ...r,
+            confidence: r.aiConfidence,
+            amount: r.amount ? Number(r.amount) : null,
+            dueAt: r.dueAt.toISOString().slice(0, 10),
+          })),
+        },
+        summary: `Found ${txImports.length} email tx, ${docImports.length} email doc, and ${remImports.length} email reminder import(s)`,
+      };
+    }
+
+    case "get_family_sharing_status": {
+      const [owned, joined] = await Promise.all([
+        prisma.familyMembership.findMany({
+          where: { ownerId: userId },
+          include: { member: { select: { name: true, email: true } } },
+        }),
+        prisma.familyMembership.findMany({
+          where: { memberId: userId },
+          include: { owner: { select: { name: true, email: true } } },
+        }),
+      ]);
+
+      return {
+        data: {
+          sharedWithMembers: owned.map((m) => ({
+            memberName: m.member.name || m.member.email || "Family Member",
+            modules: {
+              documents: m.shareDocuments,
+              wealth: m.shareWealth,
+              credentials: m.shareCredentials,
+              reminders: m.shareReminders,
+              notes: m.shareNotes,
+            },
+          })),
+          sharedByOwners: joined.map((m) => ({
+            ownerName: m.owner.name || m.owner.email || "Family Owner",
+            modules: {
+              documents: m.shareDocuments,
+              wealth: m.shareWealth,
+              credentials: m.shareCredentials,
+              reminders: m.shareReminders,
+              notes: m.shareNotes,
+            },
+          })),
+        },
+        summary: `${owned.length} outgoing and ${joined.length} incoming family membership(s)`,
+      };
+    }
+
+    default:
+      throw new Error(`Unknown read tool: ${toolName}`);
+  }
+}
+
+export async function runWriteToolExecution(params: {
+  toolName: WriteToolName;
+  args: Record<string, unknown>;
+  userId: string;
+}): Promise<Record<string, unknown>> {
+  const { toolName, args, userId } = params;
+
+  switch (toolName) {
+    case "create_reminder": {
+      const parsed = CreateReminderArgsSchema.parse(args);
+      const dueDate = new Date(parsed.dueAt);
+      if (Number.isNaN(dueDate.getTime())) {
+        throw new Error("Invalid dueAt date format.");
+      }
+
+      let validDocumentId: string | null = null;
+      if (parsed.documentId) {
+        const docAccess = await checkDocumentAccess(userId, parsed.documentId);
+        if (docAccess.hasAccess) validDocumentId = parsed.documentId;
+      }
+
+      let validWealthAccountId: string | null = null;
+      if (parsed.wealthAccountId) {
+        const acc = await prisma.wealthAccount.findFirst({
+          where: { id: parsed.wealthAccountId, ownerId: userId },
+          select: { id: true },
+        });
+        if (acc) validWealthAccountId = acc.id;
+      }
+
+      const reminder = await prisma.reminder.create({
+        data: {
+          userId,
+          title: parsed.title,
+          description: parsed.description || null,
+          category: parsed.category,
+          dueAt: dueDate,
+          recurrence: parsed.recurrence,
+          documentId: validDocumentId,
+          wealthAccountId: validWealthAccountId,
+        },
+        select: { id: true, title: true, dueAt: true, category: true },
+      });
+
+      return {
+        createdReminderId: reminder.id,
+        title: reminder.title,
+        dueAt: reminder.dueAt.toISOString().slice(0, 10),
+        category: reminder.category,
+      };
+    }
+
+    case "create_note_checklist": {
+      const parsed = CreateNoteChecklistArgsSchema.parse(args);
+      const todos = parsed.todos.map((text, idx) => ({
+        id: `todo-${Date.now()}-${idx}`,
+        text,
+        completed: false,
+      }));
+
+      const note = await prisma.notePage.create({
+        data: {
+          userId,
+          title: parsed.title,
+          content: parsed.content,
+          todos,
+          isPinned: true,
+        },
+        select: { id: true, title: true },
+      });
+
+      return {
+        createdNoteId: note.id,
+        title: note.title,
+        checklistCount: todos.length,
+      };
+    }
+
+    case "snooze_reminder": {
+      const parsed = SnoozeReminderArgsSchema.parse(args);
+      const existing = await prisma.reminder.findFirst({
+        where: { id: parsed.reminderId, userId },
+        select: { id: true, title: true, dueAt: true },
+      });
+      if (!existing) {
+        throw new Error("Reminder not found or unauthorized.");
+      }
+
+      const nextDue = new Date(existing.dueAt.getTime() + parsed.days * 86_400_000);
+      const updated = await prisma.reminder.update({
+        where: { id: existing.id },
+        data: { dueAt: nextDue },
+        select: { id: true, title: true, dueAt: true },
+      });
+
+      return {
+        reminderId: updated.id,
+        title: updated.title,
+        newDueAt: updated.dueAt.toISOString().slice(0, 10),
+      };
+    }
+
+    case "tag_document": {
+      const parsed = TagDocumentArgsSchema.parse(args);
+      const doc = await prisma.document.findFirst({
+        where: { id: parsed.documentId, ownerId: userId },
+        select: { id: true, name: true },
+      });
+      if (!doc) {
+        throw new Error("Document not found or unauthorized.");
+      }
+
+      const cleanTag = parsed.tagName.toLowerCase().trim();
+      const tag = await prisma.tag.upsert({
+        where: { name: cleanTag },
+        create: { name: cleanTag },
+        update: {},
+      });
+
+      await prisma.documentTag.upsert({
+        where: {
+          documentId_tagId: { documentId: doc.id, tagId: tag.id },
+        },
+        create: { documentId: doc.id, tagId: tag.id },
+        update: {},
+      });
+
+      return { documentId: doc.id, documentName: doc.name, tag: cleanTag };
+    }
+
+    case "categorize_transaction": {
+      const parsed = CategorizeTransactionArgsSchema.parse(args);
+      const tx = await prisma.wealthTransaction.findFirst({
+        where: { id: parsed.transactionId, account: { ownerId: userId } },
+        select: { id: true, description: true },
+      });
+      if (!tx) {
+        throw new Error("Transaction not found or unauthorized.");
+      }
+
+      const updated = await prisma.wealthTransaction.update({
+        where: { id: tx.id },
+        data: { category: parsed.category },
+        select: { id: true, category: true },
+      });
+
+      return { transactionId: updated.id, category: updated.category };
+    }
+
+    case "approve_email_import": {
+      const parsed = ApproveEmailImportArgsSchema.parse(args);
+      const pending = await prisma.emailReminderImport.findFirst({
+        where: { id: parsed.importId, ownerId: userId, status: "PENDING" },
+      });
+      if (!pending) {
+        throw new Error("Pending email reminder import not found.");
+      }
+
+      const createdReminder = await prisma.reminder.create({
+        data: {
+          userId,
+          title: pending.title,
+          description: pending.description,
+          category:
+            pending.category === "PAYMENT" ||
+            pending.category === "SUBSCRIPTION" ||
+            pending.category === "INSURANCE" ||
+            pending.category === "DOCUMENT"
+              ? pending.category
+              : "PERSONAL",
+          dueAt: pending.dueAt,
+        },
+        select: { id: true, title: true, dueAt: true },
+      });
+
+      await prisma.emailReminderImport.update({
+        where: { id: pending.id },
+        data: { status: "IMPORTED", importedReminderId: createdReminder.id },
+      });
+
+      return {
+        importId: pending.id,
+        createdReminderId: createdReminder.id,
+        title: createdReminder.title,
+      };
+    }
+  }
+}
+
+export function describeWriteProposal(
+  toolName: WriteToolName,
+  rawArgs: Record<string, unknown>,
+): { title: string; description: string; args: Record<string, unknown>; risk: AgentActionRisk } {
+  const meta = WRITE_TOOL_META[toolName];
+
+  switch (toolName) {
+    case "create_reminder": {
+      const parsed = CreateReminderArgsSchema.parse(rawArgs);
+      return {
+        title: `Reminder: ${parsed.title}`,
+        description: `Schedule ${parsed.category.toLowerCase()} reminder for ${parsed.dueAt}${
+          parsed.recurrence !== "NONE" ? ` (${parsed.recurrence.toLowerCase()})` : ""
+        }.`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
+    case "create_note_checklist": {
+      const parsed = CreateNoteChecklistArgsSchema.parse(rawArgs);
+      return {
+        title: `Checklist Note: ${parsed.title}`,
+        description: `Create pinned note with ${parsed.todos.length} action item(s).`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
+    case "snooze_reminder": {
+      const parsed = SnoozeReminderArgsSchema.parse(rawArgs);
+      return {
+        title: `Snooze Reminder (+${parsed.days}d)`,
+        description: `Move reminder due date forward by ${parsed.days} day(s).`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
+    case "tag_document": {
+      const parsed = TagDocumentArgsSchema.parse(rawArgs);
+      return {
+        title: `Add Tag "#${parsed.tagName}"`,
+        description: `Attach tag "${parsed.tagName}" to document ${parsed.documentId}.`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
+    case "categorize_transaction": {
+      const parsed = CategorizeTransactionArgsSchema.parse(rawArgs);
+      return {
+        title: `Categorize Transaction -> ${parsed.category}`,
+        description: `Update ledger transaction category to "${parsed.category}".`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
+    case "approve_email_import": {
+      const parsed = ApproveEmailImportArgsSchema.parse(rawArgs);
+      return {
+        title: `Import Email Reminder`,
+        description: `Convert staged email reminder (${parsed.importId}) into an active reminder.`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
+  }
+}
+
+export async function stageOrExecuteWriteTool(params: {
+  runId: string;
+  userId: string;
+  toolName: WriteToolName;
+  rawArgs: Record<string, unknown>;
+  autoApproveLowRisk: boolean;
+}): Promise<AgentActionCard> {
+  const proposal = describeWriteProposal(params.toolName, params.rawArgs);
+  const shouldAutoExecute = params.autoApproveLowRisk && proposal.risk === "LOW";
+
+  if (shouldAutoExecute) {
+    try {
+      const result = await runWriteToolExecution({
+        toolName: params.toolName,
+        args: proposal.args,
+        userId: params.userId,
+      });
+      const created = await prisma.agentAction.create({
+        data: {
+          runId: params.runId,
+          userId: params.userId,
+          toolName: params.toolName,
+          title: proposal.title,
+          description: proposal.description,
+          argsJson: proposal.args as object,
+          risk: proposal.risk,
+          status: "EXECUTED",
+          resultJson: result as object,
+          executedAt: new Date(),
+        },
+      });
+      return {
+        id: created.id,
+        runId: created.runId,
+        toolName: created.toolName,
+        title: created.title,
+        description: created.description,
+        args: proposal.args,
+        risk: created.risk,
+        status: created.status,
+        result,
+        executedAt: created.executedAt?.toISOString() || null,
+      };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const failed = await prisma.agentAction.create({
+        data: {
+          runId: params.runId,
+          userId: params.userId,
+          toolName: params.toolName,
+          title: proposal.title,
+          description: proposal.description,
+          argsJson: proposal.args as object,
+          risk: proposal.risk,
+          status: "FAILED",
+          errorMessage: message,
+        },
+      });
+      return {
+        id: failed.id,
+        runId: failed.runId,
+        toolName: failed.toolName,
+        title: failed.title,
+        description: failed.description,
+        args: proposal.args,
+        risk: failed.risk,
+        status: failed.status,
+        errorMessage: failed.errorMessage,
+      };
+    }
+  }
+
+  const pending = await prisma.agentAction.create({
+    data: {
+      runId: params.runId,
+      userId: params.userId,
+      toolName: params.toolName,
+      title: proposal.title,
+      description: proposal.description,
+      argsJson: proposal.args as object,
+      risk: proposal.risk,
+      status: "PENDING_APPROVAL",
+    },
+  });
+
+  return {
+    id: pending.id,
+    runId: pending.runId,
+    toolName: pending.toolName,
+    title: pending.title,
+    description: pending.description,
+    args: proposal.args,
+    risk: pending.risk,
+    status: pending.status,
+  };
+}
+
+export async function executeAgentActionRecord(
+  actionId: string,
+  userId: string,
+): Promise<AgentActionCard> {
+  const action = await prisma.agentAction.findFirst({
+    where: { id: actionId, userId },
+  });
+  if (!action) {
+    throw new Error("Action not found.");
+  }
+  if (action.status !== "PENDING_APPROVAL") {
+    throw new Error(`Action is already ${action.status}.`);
+  }
+  if (!isWriteTool(action.toolName)) {
+    throw new Error(`Unsupported action tool: ${action.toolName}`);
+  }
+
+  try {
+    const result = await runWriteToolExecution({
+      toolName: action.toolName,
+      args: (action.argsJson as Record<string, unknown>) || {},
+      userId,
+    });
+
+    const updated = await prisma.agentAction.update({
+      where: { id: action.id },
+      data: {
+        status: "EXECUTED",
+        resultJson: result as object,
+        executedAt: new Date(),
+      },
+    });
+
+    const remainingPending = await prisma.agentAction.count({
+      where: { runId: action.runId, status: "PENDING_APPROVAL" },
+    });
+    if (remainingPending === 0) {
+      await prisma.agentRun.update({
+        where: { id: action.runId },
+        data: { status: "COMPLETED" },
+      });
+    }
+
+    return {
+      id: updated.id,
+      runId: updated.runId,
+      toolName: updated.toolName,
+      title: updated.title,
+      description: updated.description,
+      args: (updated.argsJson as Record<string, unknown>) || {},
+      risk: updated.risk,
+      status: updated.status,
+      result,
+      executedAt: updated.executedAt?.toISOString() || null,
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    await prisma.agentAction.update({
+      where: { id: action.id },
+      data: { status: "FAILED", errorMessage: message },
+    });
+    throw err;
+  }
+}
+
+export async function rejectAgentActionRecord(
+  actionId: string,
+  userId: string,
+): Promise<AgentActionCard> {
+  const action = await prisma.agentAction.findFirst({
+    where: { id: actionId, userId },
+  });
+  if (!action) {
+    throw new Error("Action not found.");
+  }
+  if (action.status !== "PENDING_APPROVAL") {
+    throw new Error(`Action is already ${action.status}.`);
+  }
+
+  const updated = await prisma.agentAction.update({
+    where: { id: action.id },
+    data: { status: "REJECTED" },
+  });
+
+  const remainingPending = await prisma.agentAction.count({
+    where: { runId: action.runId, status: "PENDING_APPROVAL" },
+  });
+  if (remainingPending === 0) {
+    await prisma.agentRun.update({
+      where: { id: action.runId },
+      data: { status: "COMPLETED" },
+    });
+  }
+
+  return {
+    id: updated.id,
+    runId: updated.runId,
+    toolName: updated.toolName,
+    title: updated.title,
+    description: updated.description,
+    args: (updated.argsJson as Record<string, unknown>) || {},
+    risk: updated.risk,
+    status: updated.status,
+  };
+}

@@ -436,8 +436,16 @@ export function EmailSyncClient({
 
   return (
     <div className="space-y-6">
-      {error && <Alert variant="danger">{error}</Alert>}
-      {message && <Alert variant="success">{message}</Alert>}
+      {error && (
+        <Alert variant="danger" onDismiss={() => setError("")}>
+          <span>{error}</span>
+        </Alert>
+      )}
+      {message && (
+        <Alert variant="success" onDismiss={() => setMessage("")}>
+          <span>{message}</span>
+        </Alert>
+      )}
 
       {/* Connected Inboxes Section */}
       <section className="space-y-3">

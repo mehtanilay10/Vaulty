@@ -12,12 +12,26 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { Folder, FolderPlus, ChevronRight, Users, FileText, Layers, Check } from "lucide-react";
+import {
+  Folder,
+  FolderPlus,
+  ChevronRight,
+  Users,
+  FileText,
+  Layers,
+  Check,
+  Sparkles,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { csrfHeaders } from "@/lib/csrf-client";
-import { HOUSEHOLD_FOLDER_TEMPLATES } from "@/lib/folder-templates";
+import {
+  FOLDER_PACK_OPTIONS,
+  HOUSEHOLD_FOLDER_TEMPLATES,
+  resolveFolderTemplatePack,
+  type FolderTemplatePack,
+} from "@/lib/folder-templates";
 import { cn } from "@/lib/utils";
 import type { FolderWithCounts } from "@/types";
 
@@ -26,6 +40,8 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
   const { toast } = useFeedback();
   const [folders, setFolders] = useState(initialFolders);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [showStarterPacks, setShowStarterPacks] = useState(false);
+  const [activePack, setActivePack] = useState<FolderTemplatePack>("global");
   const [selectedTemplates, setSelectedTemplates] = useState<string[]>(() =>
     HOUSEHOLD_FOLDER_TEMPLATES.map((t) => t.id),
   );
@@ -38,6 +54,18 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
     setFolders(initialFolders);
   }, [initialFolders]);
   /* eslint-enable react-hooks/set-state-in-effect */
+
+  const existingFolderNames = new Set(folders.map((f) => f.name.trim().toLowerCase()));
+  const visibleTemplates = resolveFolderTemplatePack(activePack);
+
+  const handleSelectPack = (pack: FolderTemplatePack) => {
+    setActivePack(pack);
+    const packTemplates = resolveFolderTemplatePack(pack);
+    const newIds = packTemplates
+      .filter((t) => !existingFolderNames.has(t.name.trim().toLowerCase()))
+      .map((t) => t.id);
+    setSelectedTemplates(newIds.length > 0 ? newIds : packTemplates.map((t) => t.id));
+  };
 
   const toggleTemplate = (id: string) => {
     setSelectedTemplates((prev) =>
@@ -62,11 +90,12 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
         setFolders(data.folders);
       }
       toast(
-        `Created ${data?.createdCount ?? selectedTemplates.length} household folder${
+        `Created ${data?.createdCount ?? selectedTemplates.length} starter folder${
           (data?.createdCount ?? 0) === 1 ? "" : "s"
-        }.`,
+        }${data?.skippedCount ? ` (${data.skippedCount} already existed)` : ""}.`,
         "success",
       );
+      setShowStarterPacks(false);
       router.refresh();
     } catch (error) {
       toast(error instanceof Error ? error.message : "Could not apply folder templates.", "error");
@@ -77,6 +106,122 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
 
   const totalDocuments = folders.reduce((sum, f) => sum + (f._count?.documents || 0), 0);
   const totalChildren = folders.reduce((sum, f) => sum + (f._count?.children || 0), 0);
+
+  const starterPackPanel = (
+    <div className="border-t border-border-subtle bg-surface-muted/35 px-5 py-5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h4 className="text-[13px] font-semibold text-text-primary">
+            Curated starter folder packs
+          </h4>
+          <p className="text-xs text-text-muted">
+            Choose Global, UAE &amp; Dubai, or India Life-Admin templates. They sync to Google Drive
+            when you upload files.
+          </p>
+        </div>
+        <span className="font-mono text-[11px] tabular-nums text-text-muted">
+          {selectedTemplates.length}/{visibleTemplates.length} selected
+        </span>
+      </div>
+
+      <div className="mb-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Starter folder packs">
+        {FOLDER_PACK_OPTIONS.map((pack) => {
+          const active = activePack === pack.id;
+          return (
+            <button
+              key={pack.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => handleSelectPack(pack.id)}
+              className={cn(
+                "rounded-lg border px-3 py-1.5 text-left transition-colors",
+                active
+                  ? "border-brand/50 bg-brand-subtle text-brand"
+                  : "border-border-subtle bg-surface text-text-secondary hover:text-text-primary",
+              )}
+            >
+              <span className="block text-xs font-semibold">{pack.label}</span>
+              <span className="block text-[10px] opacity-80">{pack.subtitle}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        {visibleTemplates.map((template) => {
+          const selected = selectedTemplates.includes(template.id);
+          const alreadyExists = existingFolderNames.has(template.name.trim().toLowerCase());
+          return (
+            <button
+              key={template.id}
+              type="button"
+              onClick={() => toggleTemplate(template.id)}
+              aria-pressed={selected}
+              className={cn(
+                "flex items-start gap-3 rounded-lg border p-3 text-left transition-colors",
+                selected
+                  ? "border-brand/40 bg-brand-subtle/40"
+                  : "border-border-subtle bg-surface hover:border-border-strong",
+              )}
+            >
+              <span
+                className={cn(
+                  "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
+                  selected
+                    ? "border-brand bg-brand text-white"
+                    : "border-border bg-surface text-transparent",
+                )}
+              >
+                <Check className="h-3 w-3" strokeWidth={2.5} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center justify-between gap-1.5">
+                  <span className="text-[13px] font-medium text-text-primary">{template.name}</span>
+                  {alreadyExists && (
+                    <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[9.5px] text-text-muted">
+                      Added
+                    </span>
+                  )}
+                </span>
+                <span className="mt-0.5 block text-[11.5px] leading-snug text-text-muted">
+                  {template.description}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5">
+        {folders.length > 0 && (
+          <Button
+            variant="ghost"
+            onClick={() => setShowStarterPacks(false)}
+            disabled={isApplyingTemplates}
+          >
+            Close
+          </Button>
+        )}
+        <Button
+          variant="secondary"
+          onClick={() => setIsCreateOpen(true)}
+          disabled={!isConnected || isApplyingTemplates}
+        >
+          <FolderPlus className="h-4 w-4" />
+          Create custom folder
+        </Button>
+        <Button
+          onClick={handleApplyTemplates}
+          disabled={selectedTemplates.length === 0 || isApplyingTemplates}
+        >
+          {isApplyingTemplates
+            ? "Applying folders..."
+            : `Apply starter folders (${selectedTemplates.length})`}
+        </Button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -92,8 +237,20 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
           >
             Create folder
           </CommandBarButton>
+          {folders.length > 0 && (
+            <CommandBarButton
+              icon={<Sparkles className="h-3.5 w-3.5 text-brand" />}
+              onClick={() => setShowStarterPacks((prev) => !prev)}
+            >
+              {showStarterPacks ? "Hide starter packs" : "UAE & India starter packs"}
+            </CommandBarButton>
+          )}
         </CommandBar>
       </div>
+
+      {folders.length > 0 && showStarterPacks && (
+        <Card className="overflow-hidden p-0">{starterPackPanel}</Card>
+      )}
 
       <section className="space-y-3">
         <SectionHeader
@@ -122,83 +279,10 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
             <EmptyState
               icon={<Folder className="h-6 w-6" />}
               title="No folders created yet"
-              description="Start with a curated household folder structure or create your own custom root folder."
+              description="Start with Global, UAE & Dubai, or India household folder packs, or create your own custom folder."
               className="pb-6"
             />
-            <div className="border-t border-border-subtle bg-surface-muted/35 px-5 py-5">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h4 className="text-[13px] font-semibold text-text-primary">
-                    Household starter folders
-                  </h4>
-                  <p className="text-xs text-text-muted">
-                    Select folders to provision now. They sync to Google Drive automatically when
-                    you upload your first file.
-                  </p>
-                </div>
-                <span className="font-mono text-[11px] tabular-nums text-text-muted">
-                  {selectedTemplates.length}/{HOUSEHOLD_FOLDER_TEMPLATES.length} selected
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {HOUSEHOLD_FOLDER_TEMPLATES.map((template) => {
-                  const selected = selectedTemplates.includes(template.id);
-                  return (
-                    <button
-                      key={template.id}
-                      type="button"
-                      onClick={() => toggleTemplate(template.id)}
-                      aria-pressed={selected}
-                      className={cn(
-                        "flex items-start gap-3 rounded-lg border p-3 text-left transition-colors",
-                        selected
-                          ? "border-brand/40 bg-brand-subtle/40"
-                          : "border-border-subtle bg-surface hover:border-border-strong",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
-                          selected
-                            ? "border-brand bg-brand text-white"
-                            : "border-border bg-surface text-transparent",
-                        )}
-                      >
-                        <Check className="h-3 w-3" strokeWidth={2.5} />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block text-[13px] font-medium text-text-primary">
-                          {template.name}
-                        </span>
-                        <span className="mt-0.5 block text-[11.5px] leading-snug text-text-muted">
-                          {template.description}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5">
-                <Button
-                  variant="secondary"
-                  onClick={() => setIsCreateOpen(true)}
-                  disabled={!isConnected || isApplyingTemplates}
-                >
-                  <FolderPlus className="h-4 w-4" />
-                  Create custom folder
-                </Button>
-                <Button
-                  onClick={handleApplyTemplates}
-                  disabled={selectedTemplates.length === 0 || isApplyingTemplates}
-                >
-                  {isApplyingTemplates
-                    ? "Applying folders..."
-                    : `Apply starter folders (${selectedTemplates.length})`}
-                </Button>
-              </div>
-            </div>
+            {starterPackPanel}
           </Card>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

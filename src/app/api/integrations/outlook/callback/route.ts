@@ -29,11 +29,18 @@ export async function GET(req: NextRequest) {
     await prisma.$transaction(async (tx) => {
       const existing = await tx.outlookConnection.findUnique({ where: { ownerId: userId } });
       const sameAccount = existing?.emailAddress.toLowerCase() === email.toLowerCase();
-      const refreshToken =
-        tokens.refreshToken ||
-        (sameAccount && existing
-          ? decryptOutlookRefreshToken(existing.refreshTokenEncrypted)
-          : null);
+      let refreshToken = tokens.refreshToken;
+      if (!refreshToken && sameAccount && existing) {
+        try {
+          refreshToken = decryptOutlookRefreshToken(existing.refreshTokenEncrypted);
+        } catch (decryptErr) {
+          console.warn(
+            "[Outlook OAuth] Existing refresh token could not be decrypted; requiring new refresh token:",
+            decryptErr instanceof Error ? decryptErr.message : String(decryptErr),
+          );
+          refreshToken = null;
+        }
+      }
       if (!refreshToken)
         throw new Error(
           "Microsoft did not return an offline refresh token. Reconnect and approve offline access.",

@@ -18,6 +18,7 @@ import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { ReminderCalendarClient } from "@/components/reminders/ReminderCalendarClient";
 import { RemindersClient } from "@/components/reminders/RemindersClient";
 import { ChatClient } from "@/components/chat/ChatClient";
+import { VaultyAgentClient } from "@/components/agent/VaultyAgentClient";
 import { AppShell } from "@/components/shell/AppShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -430,6 +431,10 @@ export function DemoWorkspace() {
 
     if (pathnamePart === "/notes") {
       return <NotesClient initialNotes={store.notes} hasFamilyNotes={false} />;
+    }
+
+    if (pathnamePart === "/agent") {
+      return <VaultyAgentClient />;
     }
 
     if (pathnamePart === "/chat") {

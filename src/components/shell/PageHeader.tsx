@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Breadcrumbs, type Crumb } from "@/components/ui/Breadcrumbs";
 
 const STATIC_CRUMBS: Record<string, Crumb[]> = {
+  "/agent": [{ label: "Dashboard", href: "/dashboard" }, { label: "Vaulty Agent" }],
   "/chat": [{ label: "Dashboard", href: "/dashboard" }, { label: "AI Chat" }],
   "/credentials": [{ label: "Dashboard", href: "/dashboard" }, { label: "Credentials" }],
   "/credentials/account": [
@@ -145,7 +146,9 @@ export function PageHeader({
             >
               {title}
             </h1>
-            {subtitle && <p className="mt-0.5 truncate text-xs text-text-muted">{subtitle}</p>}
+            {subtitle && (
+              <p className="mt-0.5 line-clamp-2 text-xs text-text-muted sm:truncate">{subtitle}</p>
+            )}
           </div>
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2 sm:shrink-0">{actions}</div>}

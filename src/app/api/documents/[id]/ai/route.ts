@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { checkDocumentAccess } from "@/lib/authz";
 import { ensureAiJobAndProcessing } from "@/lib/ai/job-service";
-import { GEMINI_MODEL } from "@/lib/gemini";
+import { processSingleAiJobById } from "@/lib/ai/worker";
+import { GEMINI_MODEL, getGeminiApiKeys } from "@/lib/gemini";
 import { timeoutStaleAiProcessing } from "@/lib/ai-timeout";
 import { validateCSRFRequest } from "@/lib/csrf";
 import { userRateLimitResponse } from "@/lib/security-rate-limit";
@@ -55,6 +56,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
 
     const { job, aiProcessing } = await ensureAiJobAndProcessing(document.id, GEMINI_MODEL);
+
+    if (getGeminiApiKeys().length > 0 && job.status === "QUEUED") {
+      try {
+        after(async () => {
+          await processSingleAiJobById(job.id);
+        });
+      } catch {
+        // Outside Next.js request scope (e.g., direct unit test call) — cron/worker handles queued job
+      }
+    }
 
     return NextResponse.json({
       message: "AI processing job created.",

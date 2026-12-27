@@ -57,6 +57,11 @@ export const RATE_LIMITS = {
   // Notes
   notesImages: preset("notes-images", "notes-images", 30, MINUTE_MS),
 
+  // Autonomous AI Agent
+  agentChat: preset("agent-chat", "agent-chat", 30, MINUTE_MS),
+  agentMissions: preset("agent-missions", "agent-missions", 20, MINUTE_MS),
+  agentActions: preset("agent-actions", "agent-actions", 30, MINUTE_MS),
+
   // Wealth statements — parsing can invoke AI fallbacks.
   statementsParse: preset("statements-parse", "statements-parse", 15, MINUTE_MS),
   statementsUpload: preset("statements-upload", "statements-upload", 15, MINUTE_MS),

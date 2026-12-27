@@ -6,11 +6,12 @@ import { validateCSRFRequest } from "@/lib/csrf";
 import { userRateLimitResponse } from "@/lib/security-rate-limit";
 import { RATE_LIMITS } from "@/lib/rate-limits";
 import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
-import { resolveFolderTemplates } from "@/lib/folder-templates";
+import { resolveFolderTemplatePack, resolveFolderTemplates } from "@/lib/folder-templates";
 
 const TemplatesBodySchema = z
   .object({
     templateIds: z.array(z.string().trim().min(1).max(64)).min(1).max(20).optional(),
+    pack: z.enum(["global", "uae", "india", "all"]).optional(),
   })
   .strict();
 
@@ -37,7 +38,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid folder template selection." }, { status: 400 });
     }
 
-    const { templates, invalidIds } = resolveFolderTemplates(parsed.data.templateIds);
+    const { templates, invalidIds } = parsed.data.templateIds
+      ? resolveFolderTemplates(parsed.data.templateIds)
+      : parsed.data.pack
+        ? { templates: resolveFolderTemplatePack(parsed.data.pack), invalidIds: [] }
+        : resolveFolderTemplates(undefined);
     if (invalidIds.length > 0 || templates.length === 0) {
       return NextResponse.json(
         { error: "One or more folder template IDs are invalid." },

@@ -24,6 +24,7 @@ import {
   StickyNote,
   FolderOpen,
   Share2,
+  Bot,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -103,8 +104,15 @@ export function MobileNav({
       accent: "text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20",
     },
     {
-      name: "AI Assistant",
-      desc: "Grounded document chat",
+      name: "Vaulty Agent",
+      desc: "Autonomous missions & approvals",
+      href: "/agent",
+      icon: Bot,
+      accent: "text-brand bg-brand-subtle border-brand/20",
+    },
+    {
+      name: "AI Chat",
+      desc: "Grounded cross-module Q&A",
       href: "/chat",
       icon: Sparkles,
       accent: "text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/20",

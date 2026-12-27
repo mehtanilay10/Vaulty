@@ -46,8 +46,8 @@ records). Areas of particular interest include:
 - OAuth token storage and refresh flows (`src/lib/gmail/`, `src/lib/outlook/`,
   `src/lib/google-drive/`).
 
-Known limitations are documented in
-[`.agents/ARCHITECTURE.md`](.agents/ARCHITECTURE.md#4-security--cryptography-model)
+Known limitations and AI Agent security boundaries are documented in
+[`.agents/SECURITY_AND_CRYPTO.md`](.agents/SECURITY_AND_CRYPTO.md)
 — please read it before reporting issues that are already documented
 limitations (e.g., credential vault key-extractability caveats, passkey
 app-lock not being server-verified WebAuthn).

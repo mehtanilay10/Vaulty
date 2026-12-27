@@ -51,6 +51,7 @@ Validated in [`src/env.ts`](file:///d:/GitHub/Vaulty/src/env.ts) and enumerated 
 | :-------------------------------------------------------------------- | :----------------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
 | `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`            | >= 1 required in prod                                        | Rotates automatically with 30s cooldown on HTTP 429                                              |
 | `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`                               | `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`             | Primary and fallback models                                                                      |
+| `GEMINI_EMBEDDING_MODEL`                                              | `text-embedding-004`                                         | Gemini embedding model for hybrid document search (falls back to local lexical vectors offline)  |
 | `AI_WORKER_BATCH_SIZE`, `AI_WORKER_BATCH_INTERVAL_MS`, `AI_WORKER_ID` | `2`, `180000`, `worker-1`                                    | AI worker tuning (`src/lib/ai/config.ts`)                                                        |
 | `EMAIL_WORKER_POLL_INTERVAL_MS`                                       | `300000` (5 min)                                             | Email worker loop sleep interval                                                                 |
 | `MAX_UPLOAD_SIZE`                                                     | `52428800` (50 MB)                                           | Document upload cap                                                                              |
@@ -122,6 +123,7 @@ For quick local sign-in during `NODE_ENV=development` (after seeding or signing 
   - `.github/workflows/email-sync-cron.yml`: Every 15 minutes -> `GET /api/cron/email-sync`.
   - `.github/workflows/broker-sync-cron.yml`: Mon–Sat `02:45 UTC` (08:15 IST) & Mon–Fri `10:30 UTC` (16:00 IST) -> `GET /api/cron/broker-sync`.
   - `vercel.json`: Daily `30 3 * * *` (03:30 UTC / 09:00 IST) -> `/api/cron/reminders`.
+  - `.github/workflows/agent-briefing-cron.yml`: Daily `04:00 UTC` (08:00 Dubai GST / 09:30 IST) -> `GET /api/cron/agent-briefing` (`Authorization: Bearer $CRON_SECRET`) staging agent actions & inbox notifications.
 
 ---
 

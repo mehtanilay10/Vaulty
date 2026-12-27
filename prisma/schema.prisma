@@ -90,6 +90,10 @@ model User {
   familyMembershipsJoined FamilyMembership[] @relation("FamilyMembershipsJoined")
   notes                NotePage[]
   brokerConnections    BrokerConnection[]
+  agentAutoApproveLowRisk Boolean @default(false)
+  agentRuns            AgentRun[]
+  agentActions         AgentAction[]
+  documentEmbeddings   DocumentEmbedding[]
   onboardingCompletedAt DateTime?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
@@ -186,6 +190,7 @@ model Document {
   wealthAccounts     WealthAccountDocument[]
   wealthTransactions WealthTransaction[] @relation("TransactionDocument")
   reminders          Reminder[]              @relation("ReminderDocument")
+  embedding          DocumentEmbedding?
 
   @@index([ownerId])
   @@index([folderId])
@@ -438,6 +443,7 @@ model ChatSession {
 
   user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages ChatMessage[]
+  agentRuns AgentRun[]
 
   @@index([userId])
 }
@@ -448,6 +454,7 @@ model ChatMessage {
   role           String
   content        String   @db.Text
   referencedDocs String?
+  agentRunId     String?
   createdAt      DateTime @default(now())
 
   session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -1162,4 +1169,86 @@ model NotePage {
 
   @@index([userId, isPinned])
   @@index([userId, updatedAt])
+}
+
+enum AgentRunStatus {
+  RUNNING
+  AWAITING_APPROVAL
+  COMPLETED
+  FAILED
+}
+
+enum AgentActionStatus {
+  PENDING_APPROVAL
+  EXECUTED
+  REJECTED
+  FAILED
+}
+
+enum AgentActionRisk {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model AgentRun {
+  id            String         @id @default(cuid())
+  userId        String
+  sessionId     String?
+  missionType   String         @default("CHAT")
+  goal          String         @db.Text
+  status        AgentRunStatus @default(RUNNING)
+  planSummary   String?        @db.Text
+  stepsJson     Json?
+  finalResponse String?        @db.Text
+  durationMs    Int?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session ChatSession?  @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  actions AgentAction[]
+
+  @@index([userId, createdAt])
+  @@index([sessionId])
+}
+
+model AgentAction {
+  id           String            @id @default(cuid())
+  runId        String
+  userId       String
+  toolName     String
+  title        String
+  description  String            @db.Text
+  argsJson     Json
+  risk         AgentActionRisk   @default(LOW)
+  status       AgentActionStatus @default(PENDING_APPROVAL)
+  resultJson   Json?
+  errorMessage String?           @db.Text
+  executedAt   DateTime?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  run  AgentRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, createdAt])
+  @@index([runId])
+}
+
+model DocumentEmbedding {
+  id          String   @id @default(cuid())
+  documentId  String   @unique
+  userId      String
+  model       String
+  dimensions  Int
+  vectorJson  Json
+  contentHash String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

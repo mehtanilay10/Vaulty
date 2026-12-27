@@ -104,7 +104,15 @@ Never print or serialize into logs, error responses, or audit metadata:
 
 ---
 
-## 8. Formatting & Git Hooks
+## 8. AI Agent Tooling & Zero-Knowledge Discipline
+
+- **Zero-Knowledge Exclusion:** Never expose `PasswordVault`, `AppCredential`, `BankCredential`, or decrypted wealth `pin` values in `AGENT_FUNCTION_DECLARATIONS` (`src/lib/agent/tools.ts`) or any Gemini prompt context.
+- **Strict Tool Schemas & Human-in-the-Loop:** Validate every tool call's arguments with Zod schemas, enforce ownership / `checkDocumentAccess` / `checkFolderAccess` inside each executor, and stage state-changing mutations as `AgentAction` (`PENDING_APPROVAL`) unless `User.agentAutoApproveLowRisk` is enabled for `LOW`-risk tools only.
+- **Non-Fatal Embedding Updates:** Post-OCR embedding indexing (`upsertDocumentEmbedding` in `src/lib/ai/worker.ts`) must catch and warn on errors without failing the primary `AiJob`.
+
+---
+
+## 9. Formatting & Git Hooks
 
 - `husky` + `lint-staged` (`package.json`) runs `prettier --write` and `eslint --fix` on `*.{ts,tsx,js,jsx,json,css,md}`.
 - Before pushing or merging, run `yarn type-check`, `yarn lint`, `yarn test`, and verify clean Next.js compilation.

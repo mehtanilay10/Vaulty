@@ -12,14 +12,29 @@ import {
 } from "@/lib/demo-data";
 import { buildDemoDocumentPdf, createDemoFetchHandler } from "@/lib/demo-fetch";
 import { decryptEnvelopeWithKey, isEnvelopeEncryption } from "@/lib/envelope-crypto";
-import { HOUSEHOLD_FOLDER_TEMPLATES, resolveFolderTemplates } from "@/lib/folder-templates";
+import {
+  ALL_FOLDER_TEMPLATES,
+  HOUSEHOLD_FOLDER_TEMPLATES,
+  INDIA_LIFE_ADMIN_TEMPLATES,
+  UAE_LIFE_ADMIN_TEMPLATES,
+  resolveFolderTemplatePack,
+  resolveFolderTemplates,
+} from "@/lib/folder-templates";
 import { base32Decode } from "@/lib/totp";
 
 describe("demo-data & folder-templates", () => {
-  it("resolves all household folder templates by default and flags invalid IDs", () => {
+  it("resolves all household folder templates by default and supports UAE & India packs", () => {
     const all = resolveFolderTemplates();
     expect(all.invalidIds).toEqual([]);
     expect(all.templates).toHaveLength(HOUSEHOLD_FOLDER_TEMPLATES.length);
+
+    const uae = resolveFolderTemplatePack("uae");
+    expect(uae).toHaveLength(UAE_LIFE_ADMIN_TEMPLATES.length);
+
+    const india = resolveFolderTemplatePack("india");
+    expect(india).toHaveLength(INDIA_LIFE_ADMIN_TEMPLATES.length);
+
+    expect(resolveFolderTemplatePack("all")).toHaveLength(ALL_FOLDER_TEMPLATES.length);
 
     const partial = resolveFolderTemplates(["identity-travel", "bad-id"]);
     expect(partial.templates.map((t) => t.id)).toEqual(["identity-travel"]);
@@ -101,6 +116,24 @@ describe("demo-data & folder-templates", () => {
     expect(appCredsRes?.status).toBe(200);
     const appCredsJson = await appCredsRes?.json();
     expect(appCredsJson.credentials).toHaveLength(DEMO_APP_CREDENTIALS.length);
+
+    // Autonomous Agent mission + Confirm-to-Execute in demo sandbox
+    const missionRes = await handler("/api/agent/missions", {
+      method: "POST",
+      body: JSON.stringify({ missionId: "cashflow_guardian" }),
+    });
+    expect(missionRes?.status).toBe(200);
+    const missionJson = await missionRes?.json();
+    expect(missionJson.actions).toHaveLength(1);
+    const createdActionId = missionJson.actions[0].id;
+
+    const beforeReminders = store.reminders.length;
+    const approveRes = await handler(`/api/agent/actions/${createdActionId}`, {
+      method: "POST",
+      body: JSON.stringify({ decision: "approve" }),
+    });
+    expect(approveRes?.status).toBe(200);
+    expect(store.reminders.length).toBe(beforeReminders + 1);
   });
 
   it("encrypts and decrypts demo credentials using Envelope Encryption for PasswordCard", async () => {

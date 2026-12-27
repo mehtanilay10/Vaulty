@@ -1,6 +1,6 @@
 # Vaulty — Verified REST API Catalog
 
-> **Coverage:** All **124** route handlers (`src/app/api/**/route.ts`) verified directly from source.
+> **Coverage:** All **127** route handlers (`src/app/api/**/route.ts`) verified directly from source.
 
 ## Standard Security & Conventions
 
@@ -95,18 +95,20 @@
 
 ## 6. Notes, Reminders, Notifications, Chat & Search
 
-| Endpoint                         | Methods                          | Auth, CSRF & Rate Limit                         | Purpose                                                                                                                     |
-| :------------------------------- | :------------------------------- | :---------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
-| `/api/notes`                     | `GET`, `POST`                    | Session + (`POST`: CSRF)                        | List owned notes (filtering archived/pinned) or create `NotePage`                                                           |
-| `/api/notes/[id]`                | `GET`, `PATCH`, `DELETE`         | Session + (`PATCH`/`DELETE`: CSRF) + Owner      | Read, update title/markdown/todos/pin/archive/color, or delete note                                                         |
-| `/api/notes/[id]/images`         | `POST`, `DELETE`                 | Session + CSRF + `notesImages` (30/min) + Owner | Attach/remove note images (`Json` storage on `NotePage`)                                                                    |
-| `/api/reminders`                 | `GET`, `POST`, `PATCH`, `DELETE` | Session + (`POST`/`PATCH`/`DELETE`: CSRF)       | CRUD recurring reminders + combined calendar events feed                                                                    |
-| `/api/notifications`             | `GET`, `PATCH`                   | Session + (`PATCH`: CSRF)                       | Fetch inbox notifications + unread count; mark single or all read                                                           |
-| `/api/push/subscription`         | `GET`, `POST`, `DELETE`          | Session + (`POST`/`DELETE`: CSRF)               | Return VAPID public key/status; register (HTTPS-validated) or remove encrypted `PushSubscription`                           |
-| `/api/chat`                      | `POST`                           | Session + CSRF                                  | Create/send Gemini chat turn grounded in user's extracted document text; returns cited `referencedDocs`                     |
-| `/api/chat/[sessionId]/messages` | `GET`                            | Session + Owner                                 | Load message history for a `ChatSession`                                                                                    |
-| `/api/search`                    | `GET`                            | Session + `search` (60/min)                     | Full structured vault search across modules                                                                                 |
-| `/api/search/omni`               | `GET`                            | Session + `searchOmni` (120/min)                | Fast omnibox search across documents, folders, notes, wealth accounts/transactions, credentials, and reminders (`Ctrl + K`) |
+| Endpoint                         | Methods                          | Auth, CSRF & Rate Limit                            | Purpose                                                                                                                           |
+| :------------------------------- | :------------------------------- | :------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/notes`                     | `GET`, `POST`                    | Session + (`POST`: CSRF)                           | List owned notes (filtering archived/pinned) or create `NotePage`                                                                 |
+| `/api/notes/[id]`                | `GET`, `PATCH`, `DELETE`         | Session + (`PATCH`/`DELETE`: CSRF) + Owner         | Read, update title/markdown/todos/pin/archive/color, or delete note                                                               |
+| `/api/notes/[id]/images`         | `POST`, `DELETE`                 | Session + CSRF + `notesImages` (30/min) + Owner    | Attach/remove note images (`Json` storage on `NotePage`)                                                                          |
+| `/api/reminders`                 | `GET`, `POST`, `PATCH`, `DELETE` | Session + (`POST`/`PATCH`/`DELETE`: CSRF)          | CRUD recurring reminders + combined calendar events feed                                                                          |
+| `/api/notifications`             | `GET`, `PATCH`                   | Session + (`PATCH`: CSRF)                          | Fetch inbox notifications + unread count; mark single or all read                                                                 |
+| `/api/push/subscription`         | `GET`, `POST`, `DELETE`          | Session + (`POST`/`DELETE`: CSRF)                  | Return VAPID public key/status; register (HTTPS-validated) or remove encrypted `PushSubscription`                                 |
+| `/api/chat`                      | `POST`                           | Session + CSRF + `agentChat` (30/min)              | Multi-tool autonomous Vaulty Agent (supports `stream: true` SSE & JSON) with cross-module read tools & Confirm-to-Execute actions |
+| `/api/chat/[sessionId]/messages` | `GET`                            | Session + Owner                                    | Load message history + hydrated `AgentRun` tool steps & `AgentAction` cards for a `ChatSession`                                   |
+| `/api/agent/missions`            | `GET`, `POST`, `PATCH`           | Session + (`POST`/`PATCH`: CSRF) + `agentMissions` | Fetch recent runs/pending approvals, trigger 4 proactive Life-Ops missions, or toggle `agentAutoApproveLowRisk`                   |
+| `/api/agent/actions/[id]`        | `POST`                           | Session + CSRF + `agentActions` (30/min)           | Approve (`executeAgentActionRecord`) or reject (`rejectAgentActionRecord`) a staged `AgentAction`                                 |
+| `/api/search`                    | `GET`                            | Session + `search` (60/min)                        | Full structured vault search across modules                                                                                       |
+| `/api/search/omni`               | `GET`                            | Session + `searchOmni` (120/min)                   | Fast omnibox search across documents, folders, notes, wealth accounts/transactions, credentials, and reminders (`Ctrl + K`)       |
 
 ## 7. Email Sync, Google Drive & Inbound Webhooks
 
@@ -177,5 +179,6 @@
 | `/api/cron/broker-sync`       | `GET`, `POST`           | Bearer `CRON_SECRET` (`timingSafeEqual`)         | Sync active Zerodha/Upstox connections & notify on expired daily tokens                                                                                     |
 | `/api/cron/email-sync`        | `GET`, `POST`           | Bearer `CRON_SECRET` (`timingSafeEqual`)         | Sync active Gmail & Outlook connections                                                                                                                     |
 | `/api/cron/reminders`         | `GET`                   | Bearer `CRON_SECRET` (`timingSafeEqual`)         | Daily sweep dispatching reminder, credit due, and expiry notifications (`In-App`, `Email`, `Web Push`)                                                      |
+| `/api/cron/agent-briefing`    | `GET`                   | Bearer `CRON_SECRET` (`timingSafeEqual`)         | Scheduled proactive `life_admin_audit` sweep staging agent actions & creating inbox briefing notifications                                                  |
 | `/api/admin/ai-worker`        | `GET`, `POST`           | Session + `isConfiguredAdmin` (+ CSRF on `POST`) | Admin worker controls (`stop`, `recover`, `process`, `stats`)                                                                                               |
 | `/api/admin/cleanup-ai`       | `POST`                  | Session + `isConfiguredAdmin` + CSRF             | Admin reset of `AiProcessing` rows and cancelation of active/failed `AiJob`s                                                                                |

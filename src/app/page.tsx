@@ -8,16 +8,18 @@ import {
   ArrowRight,
   ArrowUpRight,
   BellRing,
+  Bot,
   Check,
   Cloud,
+  Cpu,
   Download,
   FileText,
   Lock,
   LockKeyhole,
   Mail,
-  MessageSquare,
   Search,
   ShieldCheck,
+  Sparkles,
   StickyNote,
   Users,
   Wallet,
@@ -28,56 +30,57 @@ import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { ScrollStage } from "@/components/landing/ScrollStage";
 import { cn } from "@/lib/utils";
 
-type PreviewTab = "dashboard" | "documents" | "wealth" | "credentials" | "reminders" | "notes";
+type PreviewTab =
+  "agent" | "dashboard" | "documents" | "wealth" | "credentials" | "reminders" | "notes";
 
 const capabilities = [
   {
     number: "01",
-    icon: FileText,
-    title: "Documents",
+    icon: Bot,
+    title: "Vaulty Agent",
     description:
-      "Organize PDFs and scans in nested folders with 4-corner perspective cropping, multi-page PDF stitching, append-page support, and bidirectional Google Drive sync.",
-    detail: "Nested folders · Camera scan · Append pages · Share links",
+      "Multi-step autonomous Life-Ops AI agent that reasons across your Documents, Wealth, Reminders, Notes, and Email Sync—with transparent tool traces and Confirm-to-Execute approvals.",
+    detail: "Tool calling · SSE streaming · Confirm-to-execute · Zero-knowledge boundary",
   },
   {
     number: "02",
-    icon: Wallet,
-    title: "Wealth",
+    icon: FileText,
+    title: "Bilingual Documents & Scan",
     description:
-      "Track financial accounts separately from estimated physical assets per currency, with Zerodha and Upstox portfolio sync, statement imports, and account merging.",
-    detail: "Multi-currency · Zerodha and Upstox · Statement import",
+      "Analyze English and Arabic PDFs (Passports, Emirates IDs, Ejari, DEWA, Policies) with hybrid semantic search, 4-corner perspective cropping, and bidirectional Google Drive sync.",
+    detail: "Arabic + English OCR · Hybrid search · Camera scan · Share links",
   },
   {
     number: "03",
-    icon: Lock,
-    title: "Credentials",
+    icon: Wallet,
+    title: "Multi-Currency Wealth",
     description:
-      "Store app passwords, banking PINs, and live 30-second authenticator codes secured by client-side AES-256-GCM envelope encryption, App Lock, and offline recovery.",
-    detail: "App Pass · Bank Pass · Authenticator · PIN and Passkey lock",
+      "Track liquid accounts separately from liabilities and physical assets across AED, INR, USD, and 13+ currencies—guarded by the Cashflow Guardian agent.",
+    detail: "Multi-currency · Cashflow Guardian · Zerodha & Upstox · Statement import",
   },
   {
     number: "04",
-    icon: BellRing,
-    title: "Reminders",
+    icon: Lock,
+    title: "Zero-Knowledge Vault",
     description:
-      "Track passport renewals, policy expiries, credit-card payment dues, and recurring schedules in List and Calendar views via inbox, email, or Web Push.",
-    detail: "List and calendar · Card dues · Web Push alerts",
+      "Store app passwords, banking PINs, and live 2FA codes encrypted client-side with AES-256-GCM and 600k PBKDF2—strictly unreachable by AI agents.",
+    detail: "Client-side AES-256-GCM · 2FA TOTP · App Lock · Offline recovery",
   },
   {
     number: "05",
-    icon: StickyNote,
-    title: "Notes",
+    icon: BellRing,
+    title: "Proactive Reminders",
     description:
-      "Write in Rich Text, raw Markdown, or rendered GFM Preview with inline task checklists, clipboard screenshot paste, tables, pinning, and auto-save.",
-    detail: "Rich text · Raw Markdown · Checklists · Image paste",
+      "Turn extracted passport, visa, Ejari, and credit-card deadlines into staggered reminders with List and Calendar views, email digests, and Web Push alerts.",
+    detail: "Agent-scheduled dues · List & calendar · Web Push alerts",
   },
   {
     number: "06",
-    icon: MessageSquare,
-    title: "AI Chat",
+    icon: StickyNote,
+    title: "Action Checklists & Notes",
     description:
-      "Generate structured summaries, plain-language interpretations, OCR text, and confidence-scored dates, plus multi-turn Q&A grounded in your files.",
-    detail: "OCR indexing · Date review · Grounded citations",
+      "Auto-generated renewal checklists and Rich/Markdown notes with nested to-dos, Mermaid diagrams, image paste, pinning, and instant search.",
+    detail: "Agent checklists · Rich text · Raw Markdown · Image paste",
   },
   {
     number: "07",
@@ -85,12 +88,12 @@ const capabilities = [
     title: "Email Sync",
     description:
       "Discover transactions, invoices, and due dates from Gmail, Outlook, or your private forwarding address with local encrypted PDF statement decryption.",
-    detail: "Gmail and Outlook · Inbound forwarding · Local PDF rules",
+    detail: "Gmail & Outlook · Inbound forwarding · Local PDF rules",
   },
   {
     number: "08",
     icon: Users,
-    title: "Family",
+    title: "Family Sharing",
     description:
       "Invite household members by email with server-enforced read-only permissions scoped per module across Documents, Wealth, Credentials, Reminders, and Notes.",
     detail: "Per-module access · Read-only portal · Instant revocation",
@@ -106,14 +109,15 @@ const capabilities = [
 ];
 
 const principles = [
-  "Google OAuth and magic links",
-  "Client-side credential encryption",
-  "Direct Google Drive and camera scan",
-  "Email sync and full .zip export",
+  "Multi-tool autonomous AI reasoning",
+  "Human-in-the-loop Confirm-to-Execute",
+  "Zero-knowledge credential boundary",
+  "Bilingual Arabic & English document OCR",
 ];
 
 const PREVIEW_TABS: { id: PreviewTab; label: string }[] = [
-  { id: "dashboard", label: "Dashboard" },
+  { id: "agent", label: "Vaulty Agent" },
+  { id: "dashboard", label: "Overview" },
   { id: "documents", label: "Documents" },
   { id: "wealth", label: "Wealth" },
   { id: "credentials", label: "Credentials" },
@@ -123,7 +127,7 @@ const PREVIEW_TABS: { id: PreviewTab; label: string }[] = [
 
 export default function LandingPage() {
   const { data: session, status } = useSession();
-  const [previewTab, setPreviewTab] = useState<PreviewTab>("dashboard");
+  const [previewTab, setPreviewTab] = useState<PreviewTab>("agent");
   const [activeCapabilityIdx, setActiveCapabilityIdx] = useState(0);
   const [heroTilt, setHeroTilt] = useState({ rx: 3, ry: -5 });
   const [motionPaused, setMotionPaused] = useState(false);
@@ -252,18 +256,20 @@ export default function LandingPage() {
         <section className="border-b border-border-subtle">
           <div className="vaulty-hero-handoff mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1fr_1fr]">
             <div className="max-w-xl">
-              <p className="mb-4 text-xs font-medium text-text-muted">
-                Personal and family information space
+              <p className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-subtle px-3 py-1 text-xs font-semibold text-brand">
+                <Sparkles className="h-3.5 w-3.5" />
+                Zero-Knowledge Autonomous Life-Ops AI Agent
               </p>
 
               <h1 className="text-[2.5rem] font-medium leading-[1.06] tracking-[-0.03em] text-text-primary sm:text-[3.35rem] lg:text-[3.75rem]">
-                The important records in your life,{" "}
-                <span className="font-editorial font-normal text-brand">kept together</span>
+                Your personal life admin,{" "}
+                <span className="font-editorial font-normal text-brand">orchestrated safely</span>
               </h1>
 
               <p className="mt-5 max-w-lg text-[15px] leading-[1.7] text-text-secondary">
-                Documents, Wealth, Credentials, Reminders, and Notes in one private workspace backed
-                by your Google Drive.
+                Vaulty Agent connects your Drive documents, multi-currency wealth, reminders, notes,
+                and email sync to prevent missed renewals and cashflow surprises—while passwords
+                stay encrypted client-side and off-limits to AI.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -350,6 +356,47 @@ export default function LandingPage() {
 
                 {/* Preview Body */}
                 <div className="p-4 sm:p-5">
+                  {previewTab === "agent" && (
+                    <div className="space-y-3">
+                      <div className="rounded-xl border border-brand/25 bg-brand-subtle/30 p-3">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-text-primary">
+                            <Cpu className="h-3.5 w-3.5 text-brand" />
+                            Mission: 30-Day Life-Admin Audit
+                          </span>
+                          <span className="font-mono text-[11px] text-success">3 tools · 68ms</span>
+                        </div>
+                        <div className="mt-2 space-y-1 font-mono text-[11px] text-text-secondary">
+                          <p>1. search_documents(&quot;Ejari OR Passport&quot;) → 2 expiring</p>
+                          <p>2. get_wealth_summary() → Liquid cash covers dues (12.6x)</p>
+                          <p>3. create_reminder() → Staged for human approval</p>
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl border border-border-subtle bg-surface-muted/40 p-3 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-text-primary">
+                            Confirm-to-Execute: Renew Dubai Ejari &amp; DEWA
+                          </span>
+                          <span className="rounded border border-warning/30 bg-warning/10 px-2 py-0.5 font-mono text-[10px] text-warning">
+                            Needs approval
+                          </span>
+                        </div>
+                        <p className="mt-1 text-text-muted">
+                          UAE_Ejari_Dubai_Marina.pdf expires in 24 days · AED 92,000/yr
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between rounded-xl border border-success/25 bg-success/5 px-3 py-2 text-[11px] text-text-secondary">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-success">
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                          Zero-Knowledge Boundary Active
+                        </span>
+                        <span className="font-mono text-text-muted">Credentials unreachable</span>
+                      </div>
+                    </div>
+                  )}
+
                   {previewTab === "dashboard" && (
                     <div className="space-y-3">
                       <div className="grid grid-cols-3 gap-3">

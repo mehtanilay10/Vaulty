@@ -1,11 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { checkFolderAccess } from "@/lib/authz";
 import { validateFileTypeAndExtension, getMaxUploadSize } from "@/lib/file-validation";
 import { getProviderForUser } from "@/lib/storage/factory";
 import { ensureAiJobAndProcessing } from "@/lib/ai/job-service";
-import { GEMINI_MODEL } from "@/lib/gemini";
+import { processSingleAiJobById } from "@/lib/ai/worker";
+import { GEMINI_MODEL, getGeminiApiKeys } from "@/lib/gemini";
 import type { StorageProviderType } from "@/lib/storage/provider";
 import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
 import { validateCSRFRequest } from "@/lib/csrf";
@@ -243,7 +244,16 @@ export async function POST(req: NextRequest) {
     }
 
     if (generateAi) {
-      await ensureAiJobAndProcessing(document.id, GEMINI_MODEL);
+      const { job } = await ensureAiJobAndProcessing(document.id, GEMINI_MODEL);
+      if (getGeminiApiKeys().length > 0 && job.status === "QUEUED") {
+        try {
+          after(async () => {
+            await processSingleAiJobById(job.id);
+          });
+        } catch {
+          // Outside Next.js request scope — cron/worker handles queued job
+        }
+      }
     }
 
     await createAuditLog({

@@ -168,6 +168,24 @@ export async function ensureAiJobsAndProcessing(
   );
 }
 
+export async function claimSpecificAiJob(jobId: string, workerId: string): Promise<AiJob | null> {
+  const now = new Date();
+  const [updated] = await prisma.$queryRaw<AiJob[]>`
+    UPDATE "AiJob"
+    SET status = 'PROCESSING',
+        attempts = attempts + 1,
+        "startedAt" = ${now},
+        "lockedAt" = ${now},
+        "lockedBy" = ${workerId},
+        "lastHeartbeatAt" = ${now},
+        "updatedAt" = ${now}
+    WHERE id = ${jobId}
+      AND status = 'QUEUED'
+    RETURNING *
+  `;
+  return updated || null;
+}
+
 export async function claimNextAiJob(workerId: string): Promise<AiJob | null> {
   const now = new Date();
 

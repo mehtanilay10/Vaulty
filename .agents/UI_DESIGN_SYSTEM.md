@@ -48,15 +48,20 @@ Vaulty implements a dual-theme **"Obsidian Atelier" (Dark Default) / "Warm Alaba
 - Credentials: `purple-600` / `purple-400`
 - Reminders: `amber-600` / `amber-400`
 - Notes: `teal-600` / `teal-400`
-- AI Chat: `cyan-600` / `cyan-400`
+- Vaulty Agent (`/agent`): `brand` (cobalt)
+- AI Chat (`/chat`): `cyan-600` / `cyan-400`
 - Email Sync: `indigo-600` / `indigo-400`
 - Family: `rose-600` / `rose-400`
 
 ---
 
-## 3. Core UI Primitives (`src/components/ui/`)
+## 3. Core UI Primitives (`src/components/ui/` & `src/components/agent/`)
 
-Always reuse these primitives instead of hand-rolling raw overlays, badges, or form controls:
+Always reuse these primitives (30 primitives in `src/components/ui/`) instead of hand-rolling raw overlays, badges, or form controls:
+
+- **Autonomous Agent Components (`src/components/agent/`):**
+  - `VaultyAgentClient.tsx`: Dedicated `/agent` workspace featuring tabbed **One-Click Missions** (8 templates) & **Approvals & History**, Confirm-to-execute vs. Low-risk auto-run `Switch`, and inline run traces.
+  - `AgentActionCards.tsx`: `AgentStepsTrace` (collapsible tool-execution timeline) and `AgentActionList` (Confirm-to-Execute approval cards with risk badges and inline Approve & Run / Dismiss actions).
 
 - **Overlays & Panels:**
   - `Modal.tsx`: Built on native HTML `<dialog>` + `showModal()`, `closedby="any"` (with pointer fallback), discrete top-layer exit animation (`closeWithAnimation`), bottom-sheet presentation on mobile (`rounded-t-xl`) or full-screen (`fullScreenMobile`), and Esc/backdrop dismissal.
@@ -64,7 +69,7 @@ Always reuse these primitives instead of hand-rolling raw overlays, badges, or f
 - **Navigation, Command Bars & AI Iconography:**
   - `PageHeader.tsx` + `Breadcrumbs.tsx`: Consistent top header across all `(app)` routes, resolving `STATIC_CRUMBS` and dynamic `/family/[ownerId]/[module]` breadcrumbs automatically.
   - `CommandBar.tsx`: Standardized functional hierarchy across modules — (1) single primary solid CTA (`primary`), (2) secondary create/edit/workflow actions, (3) divider + AI actions or cross-page navigation links, and (4) `farItems` on the right for view/grouping/currency toggles or isolated `danger` **Delete** actions.
-  - **AI Iconography:** All AI-assisted triggers, badges, chat entry points, and settings use the `Sparkles` icon from `lucide-react` consistently (while `ScanText` stays scoped to optical document boundary/crop scanning in `CameraScanModal`).
+  - **AI & Agent Iconography:** AI-assisted triggers, badges, and settings use `Sparkles` from `lucide-react`, while the Autonomous Agent Command Center and briefing header pair `Bot` with `ShieldCheck` (`AgentActionCards.tsx`, `AgentBriefingCard.tsx`) and `ScanText` stays scoped to optical document boundary/crop scanning in `CameraScanModal`.
   - `SectionHeader.tsx`, `Tabs.tsx`, `Dropdown.tsx`.
 - **Feedback, Loading & Empty States:**
   - `Skeleton.tsx`: Route-level `loading.tsx` skeletons matching each module's grid/table cadence.
@@ -72,7 +77,7 @@ Always reuse these primitives instead of hand-rolling raw overlays, badges, or f
 - **Inputs & Controls:**
   - `Button.tsx` (enforces clear visual hierarchy — max one primary solid CTA per visual section), `Input.tsx`, `Select.tsx`, `Textarea.tsx`, `Checkbox.tsx`, `Switch.tsx`, `Label.tsx`, `MultiSelectPills.tsx`, `FolderTreeSelect.tsx`.
 - **Rich Viewers & Chrome:**
-  - `DocumentViewer.tsx`, `MermaidChart.tsx`, `StatCard.tsx`, `Card.tsx`, `UserAvatar.tsx`, `PWAInstallButton.tsx`.
+  - `DocumentViewer.tsx`, `DocumentLinkPicker.tsx`, `MermaidChart.tsx`, `StatCard.tsx`, `Card.tsx`, `UserAvatar.tsx`, `PWAInstallButton.tsx`.
 
 ---
 
@@ -88,5 +93,4 @@ Always reuse these primitives instead of hand-rolling raw overlays, badges, or f
 ## 5. Scroll-Driven 3D Landing Showcase (`src/components/landing/ScrollStage.tsx`)
 
 - **Scroll-Driven 3D-to-2D Scrollytelling Stage (`ScrollStage.tsx`):** Desktop sticky 5-chapter orbital tour (`520vh` track) matching Vaulty's 5 core modules (`Documents`, `Wealth`, `Credentials`, `Reminders`, `Notes`) with authentic module UI windows, Z-axis layer stagger, a native CSS `scroll()` progress bar, `view()` hero depth handoff and 3D card entry animations, and an explicit Pause/Resume motion control (`prefers-reduced-motion` safe).
-- **Dormant Backdrop (`FullScreenVaultCanvas.tsx`):** Full-viewport canvas shield + orbiting app-icon renderer still exists but is currently **not mounted** on `/` (removed from `page.tsx`); re-mount it there if the backdrop is wanted again.
 - `SiteFooter.tsx` handles standalone external pages (`/share/*`), while `AppFooter` renders inside authenticated routes and `src/app/page.tsx` renders the marketing footer.

@@ -17,7 +17,8 @@ src/proxy.ts (Next.js 16 Middleware Gate)
    │
    ▼
 Next.js App Router (src/app/(app)/* & src/app/api/*)
-   ├─ PostgreSQL / Neon (Prisma ORM: 42 models, 22 enums, atomic SecurityRateLimit, AiJob queue)
+   ├─ PostgreSQL / Neon (Prisma ORM: 45 models, 25 enums, atomic SecurityRateLimit, AiJob queue, AgentRun/AgentAction)
+   ├─ Vaulty Autonomous Agent (src/lib/agent/ -> ReAct tool loop, 4 proactive missions, hybrid DocumentEmbedding search, Zero-Knowledge boundary)
    ├─ Storage Provider (src/lib/storage/drive-provider.ts -> Google Drive REST v3 + watch webhooks)
    ├─ Gemini AI Pool (src/lib/gemini.ts -> GEMINI_API_KEY_1..3 rotation + 30s 429 cooldown + fallback model)
    ├─ Email Sync & Forwarding (Gmail API + Microsoft Graph Outlook + Resend SVIX inbound webhook)
@@ -77,17 +78,26 @@ Next.js App Router (src/app/(app)/* & src/app/api/*)
    - Uploads or batch AI triggers enqueue `AiJob` records (`QUEUED`, `maxAttempts: 5`).
    - `claimNextAiJob(workerId)` atomically locks the next available job (`status = PROCESSING`, `lockedBy`, `lockedAt`).
    - Periodic heartbeats update `lastHeartbeatAt` every `AI_PROCESSING_TIMEOUT_MS / 4` (`180_000 / 4 = 45s`). Stale/crashed jobs are recovered via `recoverStaleAiJobs()`.
-3. **Processing Execution (`src/lib/ai/processor.ts`):**
-   - Downloads file from Google Drive -> runs Gemini extraction producing:
+3. **Processing Execution (`src/lib/ai/processor.ts` & `src/lib/gemini.ts`):**
+   - Downloads file from Google Drive -> runs bilingual **English + Arabic** Gemini extraction (supporting global documents as well as Emirates ID, UAE Visa, Ejari, DEWA, and RTA Mulkiya) producing:
      - `extractedText` (capped by `MAX_EXTRACTED_TEXT_LENGTH = 2MB`)
      - `summaryMarkdown`
      - `interpretationMarkdown`
      - `extractedMetadata` (JSON containing `documentType`, `expiryDate`, confidence score `0..1`, evidence snippet, and `importantDates[]`)
    - Uploads text, summary `.md`, and interpretation `.md` mirrors into Google Drive's `Vaulty/` subfolders.
    - Dates with high confidence can populate `Document.expiryDate` and create corresponding reminders.
+   - Upon completion, `src/lib/ai/worker.ts` invokes `upsertDocumentEmbedding()` (`src/lib/agent/embeddings.ts`) to store a normalized vector in `DocumentEmbedding` (using Gemini `text-embedding-004` or a 128-dim lexical trigram fallback).
 4. **Execution Modes:**
+   - **Interactive Single-Doc Fast-Lane:** Single-document uploads (`POST /api/documents/upload`) and AI triggers (`POST /api/documents/[id]/ai`) schedule `processSingleAiJobById(job.id)` via Next.js `after()` when Gemini API keys are configured so extraction completes immediately without waiting on the 3-minute cron.
    - **Serverless Cron:** GitHub Actions `.github/workflows/ai-worker-cron.yml` triggers `GET /api/cron/ai-worker` every 3 minutes with Bearer `CRON_SECRET`.
    - **Standalone Daemon:** `yarn ai:worker` (`src/workers/ai-worker.ts`) polls continuously (`AI_WORKER_CONCURRENCY = 2`, `AI_MIN_REQUEST_GAP_MS = 60_000`, `AI_WORKER_BATCH_SIZE`) with graceful `SIGINT`/`SIGTERM` shutdown.
+
+### 5.1 Autonomous Life-Ops AI Agent (`src/lib/agent/`, `/api/chat`, `/api/agent/*`)
+
+- **Multi-Tool ReAct Loop (`src/lib/agent/runner.ts`, `src/lib/agent/tools.ts`):** Executes up to 4 Gemini function-calling rounds across Documents (`hybridSearchDocuments`), Wealth (`calculateWealthSummary`, transactions, broker holdings), Reminders, Notes, Email Sync imports, and Family sharing status—streaming live `run_started`, `step`, `action`, `sources`, and `token` SSE events (`POST /api/chat` with `stream: true`) or falling back deterministically when Gemini API keys are absent.
+- **Zero-Knowledge Boundary:** `PasswordVault`, `AppCredential`, and `BankCredential` are never exposed to any AI tool.
+- **Confirm-to-Execute Guardrail (`AgentRun`, `AgentAction`):** Write tools (`create_reminder`, `create_note_checklist`, `snooze_reminder`, `tag_document`, `categorize_transaction`, `approve_email_import`) stage `PENDING_APPROVAL` action cards approved/dismissed via `POST /api/agent/actions/[id]` (with optional `User.agentAutoApproveLowRisk` toggle for `LOW`-risk tools via `PATCH /api/agent/missions`).
+- **Proactive Life-Ops Missions (`src/lib/agent/missions.ts`):** Powers 4 one-click and scheduled missions (`life_admin_audit`, `cashflow_guardian`, `renewal_orchestrator`, `subscription_detective`) and daily automated briefings via `.github/workflows/agent-briefing-cron.yml` -> `GET /api/cron/agent-briefing`.
 
 ---
 
@@ -144,5 +154,5 @@ Three ingestion channels converge into a unified multi-module AI classification 
 ## 10. Interactive Browser Sandbox (`/demo`)
 
 - **`DemoWorkspace` (`src/components/demo/DemoWorkspace.tsx`) & `DemoContext` (`src/components/demo/DemoContext.tsx`):** Public workspace rendering Vaulty's real `AppShell` (`Navbar`, `Sidebar`, `MobileNav`, `PageHeader`, `CommandPalette`) and module client components without authentication or backend writes.
-- **Scoped API Interception (`src/lib/demo-fetch.ts`) & Seed Store (`src/lib/demo-data.ts`):** Wraps `window.fetch` while `/demo` is mounted to serve in-memory CRUD responses (search omnibox, starter folder templates, reminders, notes, wealth accounts/analytics, chat Q&A, family sharing, and on-demand `pdf-lib` PDF synthesis for `/api/documents/[id]/file`), plus ephemeral Web Crypto AES-256-GCM encryption (`encryptDemoStoreCredentials`) so `PasswordCard` and `AuthenticatorCard` run real decryption flows locally.
+- **Scoped API Interception (`src/lib/demo-fetch.ts`) & Seed Store (`src/lib/demo-data.ts`):** Wraps `window.fetch` while `/demo` is mounted to serve in-memory CRUD responses (search omnibox, global + UAE starter folder templates, reminders, notes, wealth accounts/analytics, streaming `/api/chat` & `/api/agent/missions`, `/api/agent/actions/[id]` execution, family sharing, and on-demand `pdf-lib` PDF synthesis for `/api/documents/[id]/file`), plus ephemeral Web Crypto AES-256-GCM encryption (`encryptDemoStoreCredentials`) so `PasswordCard` and `AuthenticatorCard` run real decryption flows locally.
 - **Analytics:** `<Analytics />` (`@vercel/analytics/next` v2.0.1) mounted in `src/app/layout.tsx`.

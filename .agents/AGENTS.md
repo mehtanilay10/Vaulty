@@ -8,8 +8,9 @@
 
 Vaulty is a private **personal and family information space** combining:
 
-- **Google Drive-backed Documents & Multi-Page Scanner** (nested folders, 4-corner perspective cropping, PDF stitching & append-page, expiring tracking, public tokenized/password shares)
-- **Gemini AI Document Understanding & Grounded Chat** (durable DB job queue `AiJob`, 3-key rotation with 30s rate-limit cooldown, OCR text, Markdown summary & plain-language interpretation, confidence-scored date extraction, document-grounded Q&A chat)
+- **Vaulty Autonomous Life-Ops AI Agent & Command Center** (multi-tool Gemini function calling across Documents, Wealth, Reminders, Notes, and Email Sync; real-time SSE streaming; 8 proactive Life-Ops missions; Confirm-to-Execute human-in-the-loop actions with low-risk auto-run Switch; strict Zero-Knowledge boundary keeping credentials unreachable by AI)
+- **Google Drive-backed Documents & Multi-Page Scanner** (nested folders, Global + UAE + India Life-Admin starter packs, 4-corner perspective cropping, PDF stitching & append-page, expiring tracking, public tokenized/password shares)
+- **Bilingual Gemini Document Understanding & Hybrid Search** (durable DB job queue `AiJob`, 3-key rotation with 30s rate-limit cooldown, English + Arabic OCR text, Markdown summary & plain-language interpretation, confidence-scored date extraction, `DocumentEmbedding` cosine + keyword hybrid search)
 - **Zero-Knowledge Credentials & 2FA Authenticator Vault** (client-side AES-256-GCM envelope encryption + 600,000-iteration PBKDF2 KEK, TOTP live codes with QR camera/image scan, offline recovery key & security questions, RSA-OAEP wrapped family key sharing, cross-device App Lock PIN/Passkey)
 - **Multi-Currency Wealth Ledger, Physical Assets, Brokers & Statement Imports** (20 account/asset types with strict separation between exact financial accounts and estimated fixed/physical assets, Zerodha & Upstox holdings/trade sync, CSV/XLSX/text/encrypted-PDF statement importer, account merge & bulk delete)
 - **Tri-Mode Markdown Notes** (Rich Text TipTap editor, raw Markdown source, GFM Preview, nested task checklists, tables, image paste/upload, pinning & archiving)
@@ -27,8 +28,8 @@ Vaulty is a private **personal and family information space** combining:
 | [**`.agents/PRODUCT.md`**](file:///d:/GitHub/Vaulty/.agents/PRODUCT.md)                         | App surfaces, navigation, feature modules, business rules, and end-to-end user workflows                              |
 | [**`.agents/ARCHITECTURE.md`**](file:///d:/GitHub/Vaulty/.agents/ARCHITECTURE.md)               | Next.js 16 runtime topology, `src/proxy.ts`, Auth.js, Storage, AI workers, Email sync, Brokers, Push & PWA            |
 | [**`.agents/SECURITY_AND_CRYPTO.md`**](file:///d:/GitHub/Vaulty/.agents/SECURITY_AND_CRYPTO.md) | Client-side envelope encryption, App Lock, Recovery, RSA-OAEP family keys, Server AES-256-GCM, CSRF, Rate limits      |
-| [**`.agents/DATA_MODEL.md`**](file:///d:/GitHub/Vaulty/.agents/DATA_MODEL.md)                   | PostgreSQL & Prisma schema (`prisma/schema.prisma`): 42 models, 22 enums, compound indexes, 10 migrations             |
-| [**`.agents/API.md`**](file:///d:/GitHub/Vaulty/.agents/API.md)                                 | Verified catalog of all 124 API route handlers (`src/app/api/`) with auth, CSRF, rate limits & validation             |
+| [**`.agents/DATA_MODEL.md`**](file:///d:/GitHub/Vaulty/.agents/DATA_MODEL.md)                   | PostgreSQL & Prisma schema (`prisma/schema.prisma`): 45 models, 25 enums, compound indexes, 11 migrations             |
+| [**`.agents/API.md`**](file:///d:/GitHub/Vaulty/.agents/API.md)                                 | Verified catalog of all 127 API route handlers (`src/app/api/`) with auth, CSRF, rate limits & validation             |
 | [**`.agents/DEVELOPMENT.md`**](file:///d:/GitHub/Vaulty/.agents/DEVELOPMENT.md)                 | Environment setup, `.env` keys, Yarn 4.5.3 scripts, standalone workers, Vitest/Playwright, troubleshooting            |
 | [**`.agents/CODING_CONVENTIONS.md`**](file:///d:/GitHub/Vaulty/.agents/CODING_CONVENTIONS.md)   | Server/client boundaries, transaction safety (`UNNEST`), error sanitization, Zod validation, `pdf-lib` & Buffer rules |
 | [**`.agents/UI_DESIGN_SYSTEM.md`**](file:///d:/GitHub/Vaulty/.agents/UI_DESIGN_SYSTEM.md)       | Obsidian Atelier / Warm Alabaster tokens, typography, UI primitives, `<dialog>`/`Blade`, breadcrumbs & 3D showcase    |
@@ -74,8 +75,8 @@ Vaulty is a private **personal and family information space** combining:
 
 ```text
 prisma/
-  schema.prisma                 # 42 Prisma models, 22 enums (PostgreSQL)
-  migrations/                   # 10 ordered SQL migrations (20261121 -> 20261204)
+  schema.prisma                 # 45 Prisma models, 25 enums (PostgreSQL)
+  migrations/                   # 11 ordered SQL migrations (20261121 -> 20261227)
 
 public/
   manifest.json                 # PWA manifest (dark #0b0e14 theme, standalone mode)
@@ -110,18 +111,19 @@ src/
     auth/                       # Sign-in, Sign-out, Verify Request, Vault Master Password Reset
     contexts/UploadContext.tsx  # Shared modal/folder state for UploadModal & CameraScanModal
     (app)/                      # Authenticated workspace routes + loading.tsx skeletons + error boundaries
-    api/                        # 124 REST API, cron, webhook, OAuth callback, and admin route handlers
+    api/                        # 127 REST API, cron, webhook, OAuth callback, and admin route handlers
   components/
+    agent/                      # VaultyAgentClient, AgentActionList & AgentStepsTrace (missions, approvals & tool trace)
     app-lock/                   # AppLockProvider (PIN + WebAuthn Passkey wrapping) & full-screen AppLockScreen
     auth/                       # AuthShell, SignInButton(s)
-    chat/                       # ChatClient (session sidebar, grounded Q&A, citation badges)
+    chat/                       # ChatClient (AI Chat with SSE streaming, Missions/History tabs & 3-line composer)
     dashboard/                  # DashboardOverviewClient, LifeAdminChecklist (5-step household readiness card)
     demo/                       # DemoContext, DemoWorkspace (real AppShell + module client sandbox runner)
     documents/                  # UploadModal, CameraScanModal, DocumentsClient, DocumentDetailClient, DocumentQA, ShareModal, Properties
     family/                     # FamilyClient, FamilyCredentialsClient, FamilyAcceptClient, FamilyModulePicker/Badges, ErrorBoundary
     folders/                    # FoldersClient, FolderDetailClient, CreateFolderModal, FolderPropertiesModal
     icons/                      # VaultLogo
-    landing/                    # ScrollStage (5-module 3D tour, mounted); FullScreenVaultCanvas & Vault3DCanvas/Showcase (dormant/unused)
+    landing/                    # ScrollStage (5-module 3D tour, mounted)
     notes/                      # NotesClient, NoteEditor (TipTap rich/markdown/preview), NoteMarkdown
     notifications/              # NotificationsClient, PushNotificationSetup
     passwords/                  # PasswordsClient, PasswordCard, AuthenticatorCard, PasswordForm, QRScannerModal, Recovery/Vault Setup
@@ -131,9 +133,10 @@ src/
     settings/                   # SettingsClient, MasterPasswordManager, PdfPasswordSettings
     shared/                     # SharedClient (folders/documents shared with user)
     shell/                      # AppShell, Navbar, Sidebar, MobileNav, PageHeader, CommandPalette, NotificationsBell, Footers
-    ui/                         # 24 reusable primitives (Modal, Blade, Button, Card, CommandBar, DocumentViewer, Skeleton, etc.)
+    ui/                         # 30 reusable primitives (Modal, Blade, Button, Card, CommandBar, DocumentViewer, Skeleton, etc.)
     wealth/                     # AccountList/AssetList/WealthCollection/AccountCard, AccountFormModal, AssetFormModal, BrokerIntegrationBlade/Panel, Merge/BulkDelete/Tx/Charts
   lib/
+    agent/                      # Multi-tool Agent runner, 4 proactive Life-Ops missions, hybrid embeddings
     ai/                         # Gemini job queue, claim/heartbeat worker, processor, retry, recovery, error codes
     broker/                     # Zerodha & Upstox clients, AES-256-GCM credential crypto, FY trade chunking, sync engine, CSV import
     gmail/ & outlook/           # Gmail & Outlook OAuth + transaction classification, deduping, account matching
@@ -148,7 +151,7 @@ src/
     totp.ts, note-markdown.ts, note-summary.ts, notifications.ts, email.ts, web-push.ts, reminders.ts, reminder-worker.ts, gemini.ts
     demo-data.ts, demo-fetch.ts, folder-templates.ts
 
-e2e/ & *.test.ts                # Playwright E2E specs + 52 Vitest test suites (348 unit tests)
+e2e/ & *.test.ts                # Playwright E2E specs + 57 Vitest test suites (362 unit tests)
 ```
 
 ---

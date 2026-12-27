@@ -7,6 +7,7 @@ import { CheckCircle2, ArrowRight, FolderPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { csrfHeaders } from "@/lib/csrf-client";
+import { FOLDER_PACK_OPTIONS, type FolderTemplatePack } from "@/lib/folder-templates";
 import { cn } from "@/lib/utils";
 
 export interface LifeAdminChecklistProps {
@@ -36,6 +37,7 @@ export function LifeAdminChecklist({
   const { toast } = useFeedback();
   const [dismissed, setDismissed] = useState(Boolean(initialOnboardingCompletedAt));
   const [foldersApplied, setFoldersApplied] = useState(false);
+  const [selectedPack, setSelectedPack] = useState<FolderTemplatePack>("global");
   const [applyingFolders, setApplyingFolders] = useState(false);
   const [savingDismiss, setSavingDismiss] = useState(false);
 
@@ -96,7 +98,7 @@ export function LifeAdminChecklist({
       const res = await fetch("/api/folders/templates", {
         method: "POST",
         headers: csrfHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({}),
+        body: JSON.stringify(selectedPack === "global" ? {} : { pack: selectedPack }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
@@ -220,7 +222,30 @@ export function LifeAdminChecklist({
               </Link>
 
               {isFolderAction && (
-                <div className="pl-8">
+                <div className="space-y-1.5 pl-8">
+                  <div className="flex flex-wrap gap-1">
+                    {FOLDER_PACK_OPTIONS.map((pack) => (
+                      <button
+                        key={pack.id}
+                        type="button"
+                        onClick={() => setSelectedPack(pack.id)}
+                        className={cn(
+                          "rounded border px-1.5 py-0.5 text-[10px] font-medium transition-colors",
+                          selectedPack === pack.id
+                            ? "border-brand/40 bg-brand-subtle text-brand"
+                            : "border-border-subtle bg-surface text-text-muted hover:text-text-primary",
+                        )}
+                      >
+                        {pack.id === "global"
+                          ? "Global"
+                          : pack.id === "uae"
+                            ? "UAE"
+                            : pack.id === "india"
+                              ? "India"
+                              : "All"}
+                      </button>
+                    ))}
+                  </div>
                   <Button
                     type="button"
                     size="sm"

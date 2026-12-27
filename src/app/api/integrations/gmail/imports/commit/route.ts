@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { getCurrentUser } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { createAuditLog } from "@/lib/audit-log";
@@ -80,47 +81,64 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const importedCount = await prisma.$transaction(async (tx) => {
-      let count = 0;
-
-      // Batch fetch all selected accounts inside transaction in a single query to eliminate N+1 queries
-      const activeAccounts = await tx.wealthAccount.findMany({
-        where: { id: { in: accountIds }, ownerId: user.id, status: "ACTIVE" },
-      });
-      if (activeAccounts.length !== accountIds.length) {
-        throw new Error("A selected wealth account is no longer active or available.");
-      }
-      const activeAccountById = new Map(activeAccounts.map((acc) => [acc.id, acc]));
-
-      const grouped = new Map<string, typeof candidates>();
-      for (const candidate of candidates) {
-        const accountId = itemByCandidate.get(candidate.id)!.accountId;
-        const group = grouped.get(accountId) || [];
-        group.push(candidate);
-        grouped.set(accountId, group);
-      }
-
-      for (const [accountId, accountCandidates] of grouped) {
-        const account = activeAccountById.get(accountId);
-        if (!account)
+    const importedCount = await prisma.$transaction(
+      async (tx) => {
+        // 1. Batch fetch all selected active accounts inside the transaction
+        const activeAccounts = await tx.wealthAccount.findMany({
+          where: { id: { in: accountIds }, ownerId: user.id, status: "ACTIVE" },
+        });
+        if (activeAccounts.length !== accountIds.length) {
           throw new Error("A selected wealth account is no longer active or available.");
+        }
+        const activeAccountById = new Map(activeAccounts.map((acc) => [acc.id, acc]));
 
-        let currentRunning = Number(account.currentBalance);
-        const ordered = [...accountCandidates].sort((a, b) => a.date.getTime() - b.date.getTime());
-        for (const candidate of ordered) {
-          // Claim the candidate with a conditional status update. If another request
-          // imports it concurrently, only one transaction can claim the PENDING row.
-          const claimed = await tx.emailTransactionImport.updateMany({
-            where: { id: candidate.id, ownerId: user.id, status: "PENDING" },
-            data: { status: "IMPORTED", accountId, importedAt: new Date() },
-          });
-          if (claimed.count !== 1) continue;
+        // 2. Atomically claim all PENDING candidates in a single round-trip via UNNEST
+        const claimIds = candidates.map((c) => c.id);
+        const claimAccountIds = candidates.map((c) => itemByCandidate.get(c.id)!.accountId);
+        const claimedRows = await tx.$queryRaw<Array<{ id: string }>>`
+          UPDATE "EmailTransactionImport" AS eti
+          SET "status" = 'IMPORTED',
+              "accountId" = v.account_id,
+              "importedAt" = NOW(),
+              "updatedAt" = NOW()
+          FROM UNNEST(${claimIds}::text[], ${claimAccountIds}::text[]) AS v(id, account_id)
+          WHERE eti."id" = v.id
+            AND eti."ownerId" = ${user.id}
+            AND eti."status" = 'PENDING'
+          RETURNING eti."id"
+        `;
+        const claimedIdSet = new Set(claimedRows.map((row) => row.id));
+        if (claimedIdSet.size === 0) return 0;
 
-          const delta = getBalanceDelta(account.type, candidate.type, Number(candidate.amount));
-          currentRunning += delta;
+        // 3. Group claimed candidates by account and compute chronological running balances in memory
+        const grouped = new Map<string, typeof candidates>();
+        for (const candidate of candidates) {
+          if (!claimedIdSet.has(candidate.id)) continue;
+          const accountId = itemByCandidate.get(candidate.id)!.accountId;
+          const group = grouped.get(accountId) || [];
+          group.push(candidate);
+          grouped.set(accountId, group);
+        }
 
-          await tx.wealthTransaction.create({
-            data: {
+        const txRows: Prisma.WealthTransactionCreateManyInput[] = [];
+        const updatedAccountIds: string[] = [];
+        const updatedBalances: string[] = [];
+
+        for (const [accountId, accountCandidates] of grouped) {
+          const account = activeAccountById.get(accountId);
+          if (!account) {
+            throw new Error("A selected wealth account is no longer active or available.");
+          }
+
+          let currentRunning = Number(account.currentBalance);
+          const ordered = [...accountCandidates].sort(
+            (a, b) => a.date.getTime() - b.date.getTime(),
+          );
+          for (const candidate of ordered) {
+            const delta = getBalanceDelta(account.type, candidate.type, Number(candidate.amount));
+            currentRunning += delta;
+
+            txRows.push({
               accountId,
               type: candidate.type,
               amount: Number(candidate.amount),
@@ -130,18 +148,32 @@ export async function POST(req: NextRequest) {
               date: candidate.date,
               balanceAfter: currentRunning.toFixed(2),
               notes: `Imported from ${candidate.sourceProvider === "FORWARDING" ? "forwarded email" : candidate.sourceProvider === "OUTLOOK" ? "Outlook" : "Gmail"} alert (${candidate.fromAddress}).`,
-            },
-          });
-          count += 1;
+            });
+          }
+
+          updatedAccountIds.push(accountId);
+          updatedBalances.push(currentRunning.toFixed(2));
         }
 
-        await tx.wealthAccount.update({
-          where: { id: accountId },
-          data: { currentBalance: currentRunning.toFixed(2) },
-        });
-      }
-      return count;
-    });
+        // 4. Bulk insert all WealthTransaction rows and batch update all WealthAccount balances
+        if (txRows.length > 0) {
+          await tx.wealthTransaction.createMany({ data: txRows });
+        }
+
+        if (updatedAccountIds.length > 0) {
+          await tx.$executeRaw`
+            UPDATE "WealthAccount" AS wa
+            SET "currentBalance" = v.balance::decimal(18, 2),
+                "updatedAt" = NOW()
+            FROM UNNEST(${updatedAccountIds}::text[], ${updatedBalances}::text[]) AS v(id, balance)
+            WHERE wa."id" = v.id AND wa."ownerId" = ${user.id}
+          `;
+        }
+
+        return txRows.length;
+      },
+      { timeout: 20000, maxWait: 5000 },
+    );
 
     await createAuditLog({
       userId: user.id,

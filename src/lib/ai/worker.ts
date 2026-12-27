@@ -1,8 +1,17 @@
 import { prisma } from "@/lib/prisma";
 import { AiJobStatus } from "@prisma/client";
-import { claimNextAiJob, heartbeatJob, markJobCompleted, markJobFailed } from "./job-service";
+import {
+  claimNextAiJob,
+  claimSpecificAiJob,
+  heartbeatJob,
+  markJobCompleted,
+  markJobFailed,
+  type AiJob,
+} from "./job-service";
+import { getGeminiApiKeys } from "@/lib/gemini";
 import { runAiProcessingPipeline } from "./processor";
 import { recoverStaleAiJobs } from "./recovery";
+import { upsertDocumentEmbedding } from "@/lib/agent/embeddings";
 import {
   AI_PROCESSING_TIMEOUT_MS,
   AI_WORKER_CONCURRENCY,
@@ -70,23 +79,8 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export async function processNextAiJob(
-  skipGap: boolean = false,
-): Promise<{ processed: boolean; jobId: string | null }> {
-  const workerId = getWorkerId();
-  console.log(`[worker] Attempting to claim next job (workerId=${workerId})`);
-  const job = await claimNextAiJob(workerId);
-
-  if (!job) {
-    console.log(`[worker] No jobs available to claim`);
-    return { processed: false, jobId: null };
-  }
-
-  console.log(
-    `[worker] Claimed job ${job.id} for document ${job.documentId} (attempt ${job.attempts + 1})`,
-  );
+async function executeClaimedJob(job: AiJob, workerId: string): Promise<void> {
   activeJobs++;
-
   try {
     const document = await prisma.document.findUnique({
       where: { id: job.documentId },
@@ -103,7 +97,7 @@ export async function processNextAiJob(
 
     if (!document) {
       await markJobFailed(job.id, { code: "INVALID_FILE", message: "Document not found." });
-      return { processed: true, jobId: job.id };
+      return;
     }
 
     let heartbeatInterval: NodeJS.Timeout | undefined;
@@ -130,21 +124,21 @@ export async function processNextAiJob(
       });
 
       await markJobCompleted(job.id, result);
+      try {
+        await upsertDocumentEmbedding({
+          documentId: document.id,
+          userId: document.ownerId,
+          name: document.name,
+          summaryMarkdown: result.summaryMarkdown,
+          extractedText: result.extractedText,
+        });
+      } catch (embedErr) {
+        console.warn(`[worker] Non-fatal embedding update failed for ${document.id}:`, embedErr);
+      }
       console.log(`[worker] Completed job ${job.id}`);
     } finally {
       if (heartbeatInterval) clearInterval(heartbeatInterval);
     }
-
-    const now = Date.now();
-    if (!skipGap) {
-      const timeSinceLastCompletion = now - lastCompletedAt;
-      if (timeSinceLastCompletion < AI_MIN_REQUEST_GAP_MS) {
-        await sleep(AI_MIN_REQUEST_GAP_MS - timeSinceLastCompletion);
-      }
-    }
-    lastCompletedAt = Date.now();
-
-    return { processed: true, jobId: job.id };
   } catch (err: unknown) {
     const e = err as { code?: string; message?: string };
     console.error(`[worker] AI processing error for job ${job.id}:`, err);
@@ -153,10 +147,58 @@ export async function processNextAiJob(
       message: e?.message || "AI processing failed.",
     });
     console.log(`[worker] Marked job ${job.id} as failed`);
-    return { processed: true, jobId: job.id };
   } finally {
     activeJobs--;
   }
+}
+
+/**
+ * Interactive fast-lane: immediately claims and processes a newly queued single-document
+ * AI job without waiting for the 3-minute cron or batch gap.
+ */
+export async function processSingleAiJobById(
+  jobId: string,
+): Promise<{ processed: boolean; jobId: string | null }> {
+  if (getGeminiApiKeys().length === 0) {
+    return { processed: false, jobId: null };
+  }
+  const workerId = `${getWorkerId()}-fastlane`;
+  const job = await claimSpecificAiJob(jobId, workerId);
+  if (!job) {
+    return { processed: false, jobId: null };
+  }
+  await executeClaimedJob(job, workerId);
+  return { processed: true, jobId: job.id };
+}
+
+export async function processNextAiJob(
+  skipGap: boolean = false,
+): Promise<{ processed: boolean; jobId: string | null }> {
+  const workerId = getWorkerId();
+  console.log(`[worker] Attempting to claim next job (workerId=${workerId})`);
+  const job = await claimNextAiJob(workerId);
+
+  if (!job) {
+    console.log(`[worker] No jobs available to claim`);
+    return { processed: false, jobId: null };
+  }
+
+  console.log(
+    `[worker] Claimed job ${job.id} for document ${job.documentId} (attempt ${job.attempts + 1})`,
+  );
+
+  await executeClaimedJob(job, workerId);
+
+  const now = Date.now();
+  if (!skipGap) {
+    const timeSinceLastCompletion = now - lastCompletedAt;
+    if (timeSinceLastCompletion < AI_MIN_REQUEST_GAP_MS) {
+      await sleep(AI_MIN_REQUEST_GAP_MS - timeSinceLastCompletion);
+    }
+  }
+  lastCompletedAt = Date.now();
+
+  return { processed: true, jobId: job.id };
 }
 
 export async function processAiBatch(

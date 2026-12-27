@@ -18,11 +18,15 @@ import {
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { AgentActionList, AgentStepsTrace } from "@/components/agent/AgentActionCards";
+import type { AgentActionCard, AgentToolStep } from "@/lib/agent/types";
 
 interface Message {
   id: string;
   role: "user" | "assistant";
   content: string;
+  steps?: AgentToolStep[];
+  actions?: AgentActionCard[];
   createdAt: Date;
 }
 
@@ -115,6 +119,8 @@ export function DocumentQA({
         id: crypto.randomUUID(),
         role: "assistant",
         content: data.response || "No response received.",
+        steps: Array.isArray(data.steps) ? (data.steps as AgentToolStep[]) : undefined,
+        actions: Array.isArray(data.actions) ? (data.actions as AgentActionCard[]) : undefined,
         createdAt: new Date(),
       };
       setMessages((prev) => [...prev, assistantMessage]);
@@ -186,8 +192,16 @@ export function DocumentQA({
       footer={
         <div className="w-full">
           {error && (
-            <div className="mb-2.5 rounded-xl border border-danger/20 bg-danger-subtle p-2.5 text-xs text-danger">
-              {error}
+            <div className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-danger/20 bg-danger-subtle p-2.5 text-xs text-danger">
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={() => setError(null)}
+                className="ml-auto shrink-0 text-current/70 hover:text-current"
+                aria-label="Dismiss error"
+              >
+                ×
+              </button>
             </div>
           )}
           <form
@@ -277,9 +291,15 @@ export function DocumentQA({
                 }`}
               >
                 {msg.role === "assistant" ? (
-                  <div className="prose prose-xs sm:prose-sm dark:prose-invert max-w-none text-xs sm:text-sm">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
-                  </div>
+                  <>
+                    {msg.steps && msg.steps.length > 0 && <AgentStepsTrace steps={msg.steps} />}
+                    <div className="prose prose-xs sm:prose-sm dark:prose-invert max-w-none text-xs sm:text-sm">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
+                    </div>
+                    {msg.actions && msg.actions.length > 0 && (
+                      <AgentActionList actions={msg.actions} />
+                    )}
+                  </>
                 ) : (
                   <p className="whitespace-pre-wrap">{msg.content}</p>
                 )}

@@ -20,6 +20,7 @@ import {
   Users,
   Settings,
   ArrowLeftRight,
+  Bot,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -110,9 +111,17 @@ const QUICK_NAV: SearchItem[] = [
     meta: "Page",
   },
   {
+    id: "nav-agent",
+    title: "Vaulty Agent",
+    subtitle: "One-click autonomous missions & approvals",
+    url: "/agent",
+    type: "nav",
+    meta: "AI",
+  },
+  {
     id: "nav-chat",
-    title: "AI Chat Assistant",
-    subtitle: "Ask questions about your documents",
+    title: "AI Chat",
+    subtitle: "Conversational cross-module assistant",
     url: "/chat",
     type: "nav",
     meta: "AI",
@@ -345,6 +354,9 @@ export function CommandPalette() {
           return (
             <StickyNote strokeWidth={1.5} className="h-4 w-4 text-teal-600 dark:text-teal-400" />
           );
+        }
+        if (url?.startsWith("/agent")) {
+          return <Bot strokeWidth={1.5} className="h-4 w-4 text-brand" />;
         }
         if (url?.startsWith("/chat")) {
           return (

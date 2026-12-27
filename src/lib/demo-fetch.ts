@@ -9,7 +9,11 @@ import {
   type DemoReminderRecurrence,
   type DemoStore,
 } from "@/lib/demo-data";
-import { resolveFolderTemplates } from "@/lib/folder-templates";
+import {
+  resolveFolderTemplatePack,
+  resolveFolderTemplates,
+  type FolderTemplatePack,
+} from "@/lib/folder-templates";
 import { getBalanceDelta } from "@/lib/wealth";
 import type { DocumentWithRelations, WealthAccountDTO, WealthTransactionDTO } from "@/types";
 import type { AppCredential, BankCredential } from "@/types/credentials";
@@ -403,7 +407,18 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
       const ids = Array.isArray(body.templateIds)
         ? body.templateIds.filter((v): v is string => typeof v === "string")
         : undefined;
-      const { templates } = resolveFolderTemplates(ids);
+      const pack =
+        body.pack === "global" ||
+        body.pack === "uae" ||
+        body.pack === "india" ||
+        body.pack === "all"
+          ? (body.pack as FolderTemplatePack)
+          : undefined;
+      const { templates } = ids
+        ? resolveFolderTemplates(ids)
+        : pack
+          ? { templates: resolveFolderTemplatePack(pack) }
+          : resolveFolderTemplates(undefined);
       const existingNames = new Set(store.folders.map((f) => f.name.trim().toLowerCase()));
       const now = new Date();
       const created: DemoFolderRecord[] = [];
@@ -1262,7 +1277,7 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
       }
     }
 
-    // Chat Q&A
+    // Chat Q&A + Agent Command Center
     const chatMessagesMatch = pathname.match(/^\/api\/chat\/([^/]+)\/messages$/);
     if (chatMessagesMatch && method === "GET") {
       const sid = chatMessagesMatch[1];
@@ -1271,6 +1286,8 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
         role: m.role,
         content: m.content,
         referencedDocs: m.citedDocuments,
+        steps: m.steps || [],
+        actions: m.actions || [],
         createdAt: m.createdAt,
       }));
       return jsonResponse({ messages: msgs });
@@ -1281,10 +1298,62 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
       const message = typeof body.message === "string" ? body.message.trim() : "";
       if (!message) return jsonResponse({ error: "Message is required." }, 400);
       const docId = typeof body.documentId === "string" ? body.documentId : null;
+      const wantsStream = Boolean(body.stream);
       const sid =
         typeof body.sessionId === "string" && body.sessionId ? body.sessionId : makeId("demo-chat");
       const reply = answerDemoQuestion(docId, message);
       const nowIso = new Date().toISOString();
+      const runId = makeId("demo-run");
+
+      const steps = [
+        {
+          id: makeId("step"),
+          toolName: "search_documents",
+          label: "Hybrid Search Documents",
+          kind: "read" as const,
+          status: "completed" as const,
+          summary: `Matched ${reply.citedDocs.length} document(s) in vault`,
+          durationMs: 36,
+        },
+        ...(message.toLowerCase().match(/cash|card|wealth|due|audit|ejari|passport/)
+          ? [
+              {
+                id: makeId("step"),
+                toolName: "get_expiring_items",
+                label: "Check Expiring Items & Dues",
+                kind: "read" as const,
+                status: "completed" as const,
+                summary: `Cross-checked ${store.reminders.length} reminders and active accounts`,
+                durationMs: 24,
+              },
+            ]
+          : []),
+      ];
+
+      const shouldProposeAction = /remind|checklist|plan|audit|ejari|passport/i.test(message);
+      const actions = shouldProposeAction
+        ? [
+            {
+              id: makeId("demo-action"),
+              runId,
+              toolName: "create_reminder",
+              title: "Reminder: Follow up on Vaulty Agent insight",
+              description: `Create a scheduled reminder based on: "${message.slice(0, 60)}"`,
+              args: {
+                title: message.toLowerCase().includes("ejari")
+                  ? "Renew Dubai Ejari Contract"
+                  : "Follow up on Passport / Policy",
+                description: reply.answer.slice(0, 140),
+                category: "DOCUMENT",
+                dueAt: new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10),
+              },
+              risk: "LOW" as const,
+              status: store.agentAutoApproveLowRisk
+                ? ("EXECUTED" as const)
+                : ("PENDING_APPROVAL" as const),
+            },
+          ]
+        : [];
 
       updateStore((prev) => {
         const exists = prev.chatSessions.some((s) => s.id === sid);
@@ -1294,6 +1363,7 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
         const existingMsgs = prev.chatMessages[sid] || [];
         return {
           ...prev,
+          agentActions: [...actions, ...prev.agentActions],
           chatSessions: sessions,
           chatMessages: {
             ...prev.chatMessages,
@@ -1305,6 +1375,8 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
                 role: "assistant",
                 content: reply.answer,
                 citedDocuments: reply.citedDocs,
+                steps,
+                actions,
                 createdAt: nowIso,
               },
             ],
@@ -1312,11 +1384,280 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
         };
       });
 
+      if (wantsStream) {
+        const encoder = new TextEncoder();
+        const events = [
+          { type: "run_started", runId, sessionId: sid },
+          ...steps.map((step) => ({ type: "step", step })),
+          ...actions.map((action) => ({ type: "action", action })),
+          { type: "sources", referencedDocs: reply.citedDocs },
+          { type: "token", text: reply.answer },
+          {
+            type: "done",
+            result: {
+              runId,
+              sessionId: sid,
+              missionType: "CHAT",
+              status: actions.some((a) => a.status === "PENDING_APPROVAL")
+                ? "AWAITING_APPROVAL"
+                : "COMPLETED",
+              response: reply.answer,
+              referencedDocs: reply.citedDocs,
+              steps,
+              actions,
+              durationMs: 68,
+            },
+          },
+        ];
+        const bodyStream = new ReadableStream({
+          start(controller) {
+            for (const ev of events) {
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify(ev)}\n\n`));
+            }
+            controller.close();
+          },
+        });
+        return new Response(bodyStream, {
+          status: 200,
+          headers: { "Content-Type": "text/event-stream; charset=utf-8" },
+        });
+      }
+
       return jsonResponse({
         sessionId: sid,
         response: reply.answer,
         referencedDocs: reply.citedDocs,
+        runId,
+        steps,
+        actions,
       });
+    }
+
+    if (pathname === "/api/agent/missions" && method === "GET") {
+      return jsonResponse({
+        autoApproveLowRisk: store.agentAutoApproveLowRisk,
+        pendingActions: store.agentActions.filter((a) => a.status === "PENDING_APPROVAL"),
+        runs: store.agentRuns,
+      });
+    }
+
+    if (pathname === "/api/agent/missions" && method === "PATCH") {
+      const body = await parseJsonBody(init);
+      const nextVal = Boolean(body.autoApproveLowRisk);
+      updateStore((prev) => ({ ...prev, agentAutoApproveLowRisk: nextVal }));
+      return jsonResponse({ autoApproveLowRisk: nextVal });
+    }
+
+    if (pathname === "/api/agent/missions" && method === "POST") {
+      const body = await parseJsonBody(init);
+      const missionId = typeof body.missionId === "string" ? body.missionId : "life_admin_audit";
+      const runId = makeId("demo-run");
+      const nowIso = new Date().toISOString();
+
+      const steps = [
+        {
+          id: makeId("step"),
+          toolName: "get_expiring_items",
+          label: "Scan Expiring Documents & Dues",
+          kind: "read" as const,
+          status: "completed" as const,
+          summary: `Inspected ${store.documents.length} documents and ${store.reminders.length} reminders`,
+          durationMs: 38,
+        },
+        {
+          id: makeId("step"),
+          toolName: "get_wealth_summary",
+          label: "Analyze Multi-Currency Liquidity",
+          kind: "read" as const,
+          status: "completed" as const,
+          summary: `Verified ${store.accounts.length} active accounts & assets`,
+          durationMs: 26,
+        },
+      ];
+
+      const actionId = makeId("demo-action");
+      const actionTitle =
+        missionId === "cashflow_guardian"
+          ? "Reminder: Clear HDFC Regalia Card before Day 12"
+          : missionId === "renewal_orchestrator"
+            ? "Checklist Note: Passport & UAE Ejari Renewal Pack"
+            : missionId === "subscription_detective"
+              ? "Reminder: Review Annual Prime Renewal (INR 1,499)"
+              : missionId === "uae_relocation_compliance"
+                ? "Checklist Note: UAE & Visa Compliance Pack"
+                : missionId === "tax_readiness_pack"
+                  ? "Checklist Note: Tax & Audit Readiness Pack"
+                  : missionId === "family_emergency_readiness"
+                    ? "Checklist Note: Family Emergency Continuity Plan"
+                    : missionId === "investment_portfolio_pulse"
+                      ? "Reminder: Quarterly Zerodha & PPF Review"
+                      : "Checklist Note: 30-Day Life-Admin Action Plan";
+
+      const isNoteTool =
+        missionId === "life_admin_audit" ||
+        missionId === "renewal_orchestrator" ||
+        missionId === "uae_relocation_compliance" ||
+        missionId === "tax_readiness_pack" ||
+        missionId === "family_emergency_readiness";
+
+      const action = {
+        id: actionId,
+        runId,
+        toolName: isNoteTool ? "create_note_checklist" : "create_reminder",
+        title: actionTitle,
+        description:
+          "Generated autonomously by Vaulty Agent across your encrypted vault and ledger.",
+        args: isNoteTool
+          ? {
+              title: actionTitle.replace("Checklist Note: ", ""),
+              content:
+                "## Autonomous Action Checklist\n- Renew **Passport_Renewal_2026.pdf** (18d left)\n- Renew **UAE_Ejari_Dubai_Marina.pdf** (24d left)\n- Verify **ITR / PPF** and family continuity links",
+              todos: [
+                "Book passport biometric slot (6-month rule)",
+                "Send 90-day Ejari renewal confirmation",
+                "Verify DEWA premise 394-01928-4 & family access",
+              ],
+            }
+          : {
+              title: actionTitle.replace("Reminder: ", ""),
+              description: "Scheduled via Vaulty Agent Mission",
+              category: missionId === "subscription_detective" ? "SUBSCRIPTION" : "PAYMENT",
+              dueAt: new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10),
+            },
+        risk: "LOW" as const,
+        status: store.agentAutoApproveLowRisk
+          ? ("EXECUTED" as const)
+          : ("PENDING_APPROVAL" as const),
+      };
+
+      const responseMap: Record<string, string> = {
+        life_admin_audit:
+          "## 30-Day Life-Admin Audit\n- **Urgent Expiries:** `Passport_Renewal_2026.pdf` (18 days) & `UAE_Ejari_Dubai_Marina.pdf` (24 days).\n- **Payment Due:** `Regalia Credit Card` (INR 38,400 due day 12).\n- **Pending Email Sync:** 2 utility/subscription notices ready to review.",
+        cashflow_guardian:
+          "## Bill & Cashflow Guardian\n- **INR Liquid Cash:** `INR 4,85,200` in HDFC Salary Savings.\n- **Upcoming Liabilities:** `Regalia Credit Card` (`INR 38,400` due day 12) — **100% covered** with 12.6x liquidity buffer.\n- **UAE Commitment:** Ejari contract (`AED 92,000/yr`) up for renewal in 24 days.",
+        renewal_orchestrator:
+          "## Renewal Plan: Passport & UAE Ejari\n1. Book passport biometric renewal immediately (18 days remaining).\n2. Confirm Dubai Marina Ejari renewal terms (`12026048192`) and link updated DEWA account.\n3. Scan renewed PDFs directly in Vaulty Camera Scanner.",
+        subscription_detective:
+          "## Subscription & Spend Detective\n- Scanned recent ledger & email detections.\n- Flagged **Amazon Prime Annual Renewal** (`INR 1,499` in 11 days) and **BESCOM Electricity Bill** (`INR 2,340` in 6 days).",
+        uae_relocation_compliance:
+          "## UAE & Visa Compliance Check\n- **Ejari Contract:** `12026048192` expires in **24 days** (DEWA premise `394-01928-4`).\n- **Passport Rule Alert:** Passport `Z4829104` expires in **18 days** — renew before residency/travel to satisfy the 6-month validity threshold.",
+        tax_readiness_pack:
+          "## Tax & Audit Readiness Pack\n- Located `AY2026_27_ITR_Acknowledgement.pdf` and `Public Provident Fund` (`INR 6,15,000`).\n- Ready to bundle health policy (`HLT-2026-99412`) and rent receipts into your filing checklist.",
+        family_emergency_readiness:
+          "## Family Emergency Readiness\n- Checked household sharing coverage: **Documents** & **Notes** shared with spouse.\n- Emergency binder note and offline recovery key verified.",
+        investment_portfolio_pulse:
+          "## Investment & Broker Pulse\n- **Zerodha Equity & MF:** `INR 12,40,000` active portfolio.\n- **PPF Maturity Tracked:** `INR 6,15,000` @ 7.1% interest.",
+      };
+
+      const finalResponse = responseMap[missionId] || responseMap.life_admin_audit;
+      const runRecord = {
+        id: runId,
+        missionType: missionId,
+        goal: `Autonomous Mission: ${missionId}`,
+        status:
+          action.status === "PENDING_APPROVAL"
+            ? ("AWAITING_APPROVAL" as const)
+            : ("COMPLETED" as const),
+        finalResponse,
+        steps,
+        actions: [action],
+        createdAt: nowIso,
+      };
+
+      updateStore((prev) => ({
+        ...prev,
+        agentRuns: [runRecord, ...prev.agentRuns],
+        agentActions: [action, ...prev.agentActions],
+      }));
+
+      return jsonResponse({
+        runId,
+        missionType: missionId,
+        status: runRecord.status,
+        response: finalResponse,
+        referencedDocs: [
+          { id: "demo-doc-passport", name: "Passport_Renewal_2026.pdf" },
+          { id: "demo-doc-ejari", name: "UAE_Ejari_Dubai_Marina.pdf" },
+        ],
+        steps,
+        actions: [action],
+        durationMs: 64,
+      });
+    }
+
+    const agentActionMatch = pathname.match(/^\/api\/agent\/actions\/([^/]+)$/);
+    if (agentActionMatch && method === "POST") {
+      const actionId = agentActionMatch[1];
+      const body = await parseJsonBody(init);
+      const decision = body.decision === "reject" ? "reject" : "approve";
+      const target = store.agentActions.find((a) => a.id === actionId);
+      if (!target) return jsonResponse({ error: "Action not found." }, 404);
+
+      const nextStatus = decision === "approve" ? ("EXECUTED" as const) : ("REJECTED" as const);
+      const updatedAction = {
+        ...target,
+        status: nextStatus,
+        executedAt: decision === "approve" ? new Date().toISOString() : null,
+      };
+
+      updateStore((prev) => {
+        const nextReminders = [...prev.reminders];
+        const nextNotes = [...prev.notes];
+
+        if (decision === "approve") {
+          if (target.toolName === "create_reminder") {
+            const args = target.args || {};
+            nextReminders.unshift({
+              id: makeId("demo-rem"),
+              title: String(args.title || target.title),
+              description: typeof args.description === "string" ? args.description : null,
+              category: (args.category as DemoReminderCategory) || "DOCUMENT",
+              dueAt: new Date(
+                typeof args.dueAt === "string" ? args.dueAt : Date.now() + 7 * 86_400_000,
+              ).toISOString(),
+              recurrence: "NONE",
+              notifyDaysBefore: [7, 1, 0],
+              notifyInApp: true,
+              notifyByEmail: false,
+              isCompleted: false,
+              createdAt: new Date().toISOString(),
+            });
+          } else if (target.toolName === "create_note_checklist") {
+            const args = target.args || {};
+            const todosRaw = Array.isArray(args.todos) ? args.todos : [];
+            nextNotes.unshift({
+              id: makeId("demo-note"),
+              userId: prev.user.id,
+              title: String(args.title || target.title),
+              content: String(args.content || ""),
+              todos: todosRaw.map((t, idx) => ({
+                id: `todo-${idx}`,
+                text: String(t),
+                completed: false,
+              })),
+              images: [],
+              color: null,
+              isPinned: true,
+              isArchived: false,
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            });
+          }
+        }
+
+        return {
+          ...prev,
+          reminders: nextReminders,
+          notes: nextNotes,
+          agentActions: prev.agentActions.map((a) => (a.id === actionId ? updatedAction : a)),
+          agentRuns: prev.agentRuns.map((r) => ({
+            ...r,
+            actions: r.actions.map((a) => (a.id === actionId ? updatedAction : a)),
+          })),
+        };
+      });
+
+      return jsonResponse({ action: updatedAction });
     }
 
     const chatDeleteMatch = pathname.match(/^\/api\/chat\/([^/]+)$/);

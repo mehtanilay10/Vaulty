@@ -120,7 +120,7 @@ Additionally, **local password-protected PDF statement unlocking** runs strictly
 - `Strict-Transport-Security`: `max-age=63072000; includeSubDomains; preload`
 - `X-Frame-Options: DENY` and `frame-ancestors 'none'`
 - `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`
-- `Permissions-Policy`: `camera=(self), microphone=(), geolocation=()` (scoped strictly to camera document/QR scanning)
+- `Permissions-Policy`: `camera=(self), microphone=(self), geolocation=()` (scoped strictly to camera document/QR scanning and Vaulty Agent voice input)
 - Strict Content-Security-Policy restricting scripts, styles, fonts, images (`lh3.googleusercontent.com`, `drive.google.com`, `blob:`, `data:`), workers (`blob:`, `cdnjs.cloudflare.com`), `object-src 'none'`, `form-action` limited to `'self'`, Google OAuth, and Microsoft Login.
 
 ### 6.4 Webhooks, Crons & Admin Endpoints
@@ -157,6 +157,9 @@ Uses an atomic PostgreSQL `INSERT ... ON CONFLICT ("key") DO UPDATE ... RETURNIN
 | `documentsAppendPage`                             | 10 / 60s                             | `/api/documents/[id]/append-page`               |
 | `documentsBulk`                                   | 10 / 60s                             | `/api/documents/bulk`                           |
 | `foldersTemplates`                                | 20 / 60s                             | `/api/folders/templates`                        |
+| `agentChat`                                       | 30 / 60s                             | `/api/chat`                                     |
+| `agentMissions`                                   | 20 / 60s                             | `/api/agent/missions`                           |
+| `agentActions`                                    | 30 / 60s                             | `/api/agent/actions/[id]`                       |
 | `notesImages`                                     | 30 / 60s                             | `/api/notes/[id]/images`                        |
 | `statementsParse`                                 | 15 / 60s                             | `/api/wealth/statements/parse`                  |
 | `statementsUpload`                                | 15 / 60s                             | `/api/wealth/statements/upload`                 |
@@ -180,3 +183,12 @@ Uses an atomic PostgreSQL `INSERT ... ON CONFLICT ("key") DO UPDATE ... RETURNIN
 - **Notes Images & Document Page Append:** Note image uploads (`/api/notes/[id]/images`) and note inline base64 payloads (`/api/notes/[id]`) explicitly block SVG MIME/signatures (`image/svg+xml`) to avoid stored SVG script execution risks; `POST /api/documents/[id]/append-page` enforces `MAX_UPLOAD_SIZE` and strict PDF/JPEG/PNG/WEBP image validation.
 - **CSV Takeout Formula Neutralization (`/api/user/takeout`):** CSV cell values beginning with spreadsheet formula prefixes (`=`, `+`, `-`, `@`, tab, CR) are neutralized with a leading apostrophe before archiving.
 - **Public `/demo` Sandbox Isolation (`src/lib/demo-data.ts`, `src/lib/demo-fetch.ts`):** Operates strictly in browser memory with an ephemeral per-session AES-256-GCM `CryptoKey`, never touching PostgreSQL, real Google Drive tokens, Gemini API quotas, or user credentials.
+
+---
+
+## 9. AI Agent Guardrails & Zero-Knowledge Boundary
+
+- **Credential Vault Isolation:** `AGENT_FUNCTION_DECLARATIONS` (`src/lib/agent/tools.ts`) strictly excludes `PasswordVault`, `AppCredential`, and `BankCredential`. The AI agent cannot query, decrypt, or inspect passwords, banking PINs, or TOTP seeds.
+- **Per-Tool Authorization & Strict Schemas:** Every read and write tool call validates arguments via `.strict()` / typed Zod schemas and enforces server-side ownership (`ownerId === userId`) or `checkDocumentAccess` / `checkFolderAccess`.
+- **Human-in-the-Loop Confirm-to-Execute:** State-changing tools stage `AgentAction` records (`PENDING_APPROVAL`) requiring explicit user confirmation via `POST /api/agent/actions/[id]` (unless the user opts into `agentAutoApproveLowRisk` for `LOW`-risk tools only).
+- **Prompt Injection Defense:** User queries are screened via `detectPromptInjection()` (`src/lib/agent/runner.ts`) and system instructions treat retrieved document, note, and email text as untrusted data.

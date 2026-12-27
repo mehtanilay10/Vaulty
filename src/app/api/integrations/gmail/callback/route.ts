@@ -28,14 +28,24 @@ export async function GET(req: NextRequest) {
     // Use transaction to prevent race condition
     await prisma.$transaction(async (tx) => {
       const existing = await tx.gmailConnection.findUnique({ where: { ownerId: userId } });
-      const existingTokenForSameAccount =
-        existing && existing.emailAddress.toLowerCase() === tokens.email.toLowerCase()
-          ? decryptGmailRefreshToken(existing.refreshTokenEncrypted)
-          : null;
-      const refreshToken = tokens.refreshToken || existingTokenForSameAccount;
-      const accountChanged = Boolean(
-        existing && existing.emailAddress.toLowerCase() !== tokens.email.toLowerCase(),
+      const sameAccount = Boolean(
+        existing && existing.emailAddress.toLowerCase() === tokens.email.toLowerCase(),
       );
+
+      let refreshToken = tokens.refreshToken;
+      if (!refreshToken && sameAccount && existing) {
+        try {
+          refreshToken = decryptGmailRefreshToken(existing.refreshTokenEncrypted);
+        } catch (decryptErr) {
+          console.warn(
+            "[Gmail OAuth] Existing refresh token could not be decrypted; requiring new refresh token:",
+            decryptErr instanceof Error ? decryptErr.message : String(decryptErr),
+          );
+          refreshToken = null;
+        }
+      }
+
+      const accountChanged = Boolean(existing && !sameAccount);
       if (!refreshToken) {
         throw new Error(
           "Google did not return an offline refresh token. Reconnect and approve offline access.",

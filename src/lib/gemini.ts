@@ -10,6 +10,7 @@ import {
 
 export const GEMINI_MODEL = CONFIG_GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
 export const GEMINI_FALLBACK_MODEL = CONFIG_GEMINI_FALLBACK_MODEL || DEFAULT_GEMINI_FALLBACK_MODEL;
+export const GEMINI_EMBEDDING_MODEL = process.env.GEMINI_EMBEDDING_MODEL || "text-embedding-004";
 
 /**
  * 30-second cooldown period for keys that encounter 429 / RESOURCE_EXHAUSTED.
@@ -207,12 +208,12 @@ export interface GeminiProcessResult {
 }
 
 const SYSTEM_PROMPT = `
-You are an expert, objective document analyst for Vaulty, a private personal document vault.
-Your task is to analyze the provided document (PDF or image) and output a JSON response containing three fields:
-1. "extractedText": Complete, verbatim text extracted from the document. Preserve numbers, dates, medical values, names, units, and formatting layout as accurately as possible.
-2. "summaryMarkdown": A clear, structured Markdown summary of the document. Use section headings like "## Document Summary", "## Key Details", and bullet points.
-3. "interpretationMarkdown": Helpful informational interpretation of what the document indicates or means.
-4. "documentMetadata": Structured metadata for reminders. Extract documentType and expiryDate (ISO YYYY-MM-DD) only when explicitly printed. Set expiryDateConfidence from 0 to 1 and quote a short expiryDateEvidence excerpt. Also extract importantDates as an array of explicitly printed deadlines such as insurance premium due dates, policy renewal dates, payment due dates, subscription end dates, and other financial deadlines. Each item must include a concise type, ISO YYYY-MM-DD date, confidence 0..1, and short evidence quote. Never infer dates from issue date, policy duration, age, or assumptions.
+You are an expert, objective bilingual document analyst for Vaulty, a private personal and family document vault supporting global users and Dubai/UAE residents.
+Your task is to analyze the provided document (PDF or image—which may be in English, Arabic, bilingual Arabic/English, or other languages) and output a JSON response containing four fields:
+1. "extractedText": Complete, verbatim text extracted from the document. Preserve numbers, dates, Arabic and English text, medical values, names, units, currency codes (AED, INR, USD, EUR, GBP, etc.), and formatting layout as accurately as possible.
+2. "summaryMarkdown": A clear, structured English Markdown summary of the document (if the source document is in Arabic or bilingual, include key translated English values alongside original identifiers like Emirates ID, Ejari contract number, Visa UID, DEWA premise number, or Mulkiya plate/TC number). Use section headings like "## Document Summary", "## Key Details", and bullet points.
+3. "interpretationMarkdown": Helpful informational interpretation of what the document indicates or means, including practical next steps or renewal considerations (for example, 6-month passport validity rules or tenancy/visa renewal notice windows).
+4. "documentMetadata": Structured metadata for reminders. Extract documentType and expiryDate (ISO YYYY-MM-DD) only when explicitly printed. Set expiryDateConfidence from 0 to 1 and quote a short expiryDateEvidence excerpt. Also extract importantDates as an array of explicitly printed deadlines such as insurance premium due dates, policy renewal dates, visa/Emirates ID/Ejari expiry dates, utility/DEWA payment due dates, subscription end dates, and other financial deadlines. Each item must include a concise type, ISO YYYY-MM-DD date, confidence 0..1, and short evidence quote. Never infer dates from issue date, policy duration, age, or assumptions.
 
 CRITICAL RULES AND MANDATES:
 - DO NOT invent, fabricate, or hallucinate facts, dates, names, or values.
@@ -381,4 +382,42 @@ export async function processDocumentWithGemini(
         : [],
     },
   };
+}
+
+/**
+ * Generates a normalized embedding vector using Gemini's embedding model.
+ * Returns null if no Gemini API key is configured or if embedding fails so callers
+ * can gracefully fall back to deterministic local hybrid vectors.
+ */
+export async function generateTextEmbedding(
+  text: string,
+): Promise<{ model: string; vector: number[] } | null> {
+  const keys = getGeminiApiKeys();
+  if (keys.length === 0 || !text.trim()) {
+    return null;
+  }
+
+  const trimmed = text.trim().slice(0, 8000);
+  const client = getRandomGeminiClient();
+
+  try {
+    const response = await client.ai.models.embedContent({
+      model: GEMINI_EMBEDDING_MODEL,
+      contents: trimmed,
+    });
+    const values = response.embeddings?.[0]?.values;
+    if (!Array.isArray(values) || values.length === 0) {
+      return null;
+    }
+    return {
+      model: GEMINI_EMBEDDING_MODEL,
+      vector: values,
+    };
+  } catch (err) {
+    if (isGeminiQuotaError(err)) {
+      markGeminiKeyCooldown(client.apiKey, GEMINI_COOLDOWN_MS);
+    }
+    console.warn("[Gemini] Embedding generation failed, falling back to lexical vector:", err);
+    return null;
+  }
 }

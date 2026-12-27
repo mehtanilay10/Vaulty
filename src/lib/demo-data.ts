@@ -10,6 +10,7 @@ import {
   withoutPin,
 } from "@/lib/wealth";
 import { summarizeNoteForDashboard } from "@/lib/note-summary";
+import type { AgentActionCard, AgentToolStep } from "@/lib/agent/types";
 import type {
   DocumentWithRelations,
   FolderWithCounts,
@@ -173,6 +174,24 @@ export const DEMO_DOCUMENTS: DemoDocument[] = [
     extractedText:
       "VEHICLE: KA-03-MN-4821 · IDV: INR 9,40,000 · ADD-ONS: ZERO DEP, ENGINE PROTECT, RSA",
     suggestedQuestions: ["What add-ons are included on the car insurance?"],
+  },
+  {
+    id: "demo-doc-ejari",
+    name: "UAE_Ejari_Dubai_Marina.pdf",
+    folderName: "Home & Property",
+    mimeType: "application/pdf",
+    sizeLabel: "640 KB",
+    expiryDaysFromNow: 24,
+    tags: ["ejari", "dubai", "uae", "tenancy"],
+    summaryMarkdown:
+      "Bilingual Arabic/English **Dubai Land Department Ejari Contract** for Dubai Marina residence. Annual rent **AED 92,000**; expires in **24 days** (90-day RERA notice applies).",
+    interpretationMarkdown:
+      "Under Dubai RERA tenancy rules, renewal terms or rent adjustments require **90 days** prior notice. Coordinate DEWA account renewal once Ejari certificate is renewed.",
+    extractedText:
+      "عقد إيجار موحد · DUBAI LAND DEPARTMENT · EJARI NO: 12026048192 · ANNUAL RENT: AED 92,000 · EXPIRY: +24 DAYS · DEWA PREMISE: 394-01928-4",
+    suggestedQuestions: [
+      "When does my Dubai Ejari contract expire and what is the DEWA premise number?",
+    ],
   },
 ];
 
@@ -405,9 +424,23 @@ export function answerDemoQuestion(
     };
   }
 
+  if (
+    q.includes("ejari") ||
+    q.includes("dubai") ||
+    q.includes("dewa") ||
+    q.includes("uae") ||
+    selectedDocId === "demo-doc-ejari"
+  ) {
+    return {
+      answer:
+        "Your bilingual **Dubai Ejari Tenancy Contract** (`12026048192`, annual rent **AED 92,000**) expires in **24 days**. Linked DEWA premise number: `394-01928-4`. Remember RERA's 90-day renewal notice window.",
+      citedDocs: [{ id: "demo-doc-ejari", name: "UAE_Ejari_Dubai_Marina.pdf" }],
+    };
+  }
+
   return {
     answer:
-      "Based on your sample vault: your **Passport** expires in 18 days, your **Health Floater** (`INR 15,00,000` cover) renews in 42 days, and your **Apartment Lease** requires 60 days notice. Select a document or ask about expiry, deductibles, rent, or vehicle coverage.",
+      "Based on your sample vault: your **Passport** expires in 18 days, your **Dubai Ejari** expires in 24 days, and your **Health Floater** (`INR 15,00,000` cover) renews in 42 days. Ask me to run an audit, check cashflow, or draft a renewal plan.",
     citedDocs: [
       { id: "demo-doc-passport", name: "Passport_Renewal_2026.pdf" },
       { id: "demo-doc-health", name: "Family_Floater_Health_Policy.pdf" },
@@ -455,6 +488,19 @@ export interface DemoChatMessageRecord {
   role: "user" | "assistant";
   content: string;
   citedDocuments?: Array<{ id: string; name: string }>;
+  steps?: AgentToolStep[];
+  actions?: AgentActionCard[];
+  createdAt: string;
+}
+
+export interface DemoAgentRunRecord {
+  id: string;
+  missionType: string;
+  goal: string;
+  status: "RUNNING" | "AWAITING_APPROVAL" | "COMPLETED" | "FAILED";
+  finalResponse: string | null;
+  steps: AgentToolStep[];
+  actions: AgentActionCard[];
   createdAt: string;
 }
 
@@ -494,6 +540,9 @@ export interface DemoStore {
   chatMessages: Record<string, DemoChatMessageRecord[]>;
   family: FamilyOverview;
   notifications: DemoNotificationRecord[];
+  agentAutoApproveLowRisk: boolean;
+  agentRuns: DemoAgentRunRecord[];
+  agentActions: AgentActionCard[];
   driveConnected: boolean;
   onboardingCompletedAt: string | null;
 }
@@ -522,6 +571,7 @@ export function createInitialDemoStore(now = new Date()): DemoStore {
     inboundEmailSlug: "aarav-demo",
     inboundEmailEnabled: true,
     inboundAllowedSenders: ["statements@hdfcbank.net", "noreply@zerodha.com"],
+    agentAutoApproveLowRisk: false,
     onboardingCompletedAt: null,
     createdAt: addDays(now, -90),
     updatedAt: addDays(now, -1),
@@ -1037,6 +1087,55 @@ export function createInitialDemoStore(now = new Date()): DemoStore {
     credentialSearchLabels[c.id] = { name: c.name, username: c.username };
   }
 
+  const initialAgentAction: AgentActionCard = {
+    id: "demo-action-ejari",
+    runId: "demo-run-initial",
+    toolName: "create_reminder",
+    title: "Reminder: Renew Dubai Ejari & DEWA",
+    description:
+      "UAE_Ejari_Dubai_Marina.pdf expires in 24 days. Schedule a follow-up reminder 14 days before expiry.",
+    args: {
+      title: "Renew Dubai Ejari & DEWA",
+      description: "Ejari 12026048192 · DEWA Premise 394-01928-4",
+      category: "DOCUMENT",
+      dueAt: addDaysIso(now, 10).slice(0, 10),
+      documentId: "demo-doc-ejari",
+    },
+    risk: "LOW",
+    status: "PENDING_APPROVAL",
+  };
+
+  const initialAgentRun: DemoAgentRunRecord = {
+    id: "demo-run-initial",
+    missionType: "life_admin_audit",
+    goal: "Overnight 30-Day Life-Admin Audit",
+    status: "AWAITING_APPROVAL",
+    finalResponse:
+      "Detected **2 urgent expiries** (`Passport_Renewal_2026.pdf` in 18 days, `UAE_Ejari_Dubai_Marina.pdf` in 24 days) and **1 credit card due** (`Regalia Credit Card`, covered by liquid savings).",
+    steps: [
+      {
+        id: "demo-step-1",
+        toolName: "get_expiring_items",
+        label: "Scan Expiring Documents & Dues",
+        kind: "read",
+        status: "completed",
+        summary: "Found Passport (18d), Ejari (24d), and Regalia Card due on day 12",
+        durationMs: 42,
+      },
+      {
+        id: "demo-step-2",
+        toolName: "get_wealth_summary",
+        label: "Check Multi-Currency Liquidity",
+        kind: "read",
+        status: "completed",
+        summary: "Liquid savings INR 4,85,200 covers card liability INR 38,400",
+        durationMs: 28,
+      },
+    ],
+    actions: [initialAgentAction],
+    createdAt: addDaysIso(now, -1),
+  };
+
   return {
     user,
     folders,
@@ -1052,6 +1151,9 @@ export function createInitialDemoStore(now = new Date()): DemoStore {
     chatMessages,
     family,
     notifications,
+    agentAutoApproveLowRisk: false,
+    agentRuns: [initialAgentRun],
+    agentActions: [initialAgentAction],
     driveConnected: true,
     onboardingCompletedAt: null,
   };

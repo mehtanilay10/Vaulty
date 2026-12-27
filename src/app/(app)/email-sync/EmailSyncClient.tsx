@@ -895,31 +895,13 @@ export function EmailSyncClient({
         </Alert>
       )}
       {message && (
-        <Alert variant="success">
-          <div className="flex items-center justify-between">
-            <span>{message}</span>
-            <button
-              type="button"
-              onClick={() => setMessage("")}
-              className="ml-2 text-text-muted hover:text-text-primary"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+        <Alert variant="success" onDismiss={() => setMessage("")}>
+          <span>{message}</span>
         </Alert>
       )}
       {error && (
-        <Alert variant="danger">
-          <div className="flex items-center justify-between">
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={() => setError("")}
-              className="ml-2 text-text-muted hover:text-text-primary"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+        <Alert variant="danger" onDismiss={() => setError("")}>
+          <span>{error}</span>
         </Alert>
       )}
 

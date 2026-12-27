@@ -14,6 +14,7 @@ import {
   BellRing,
   Lock,
   StickyNote,
+  Bot,
 } from "lucide-react";
 
 interface SidebarItem {
@@ -75,6 +76,13 @@ const primaryGroups: { label: string; items: SidebarItem[] }[] = [
   {
     label: "AI & sharing",
     items: [
+      {
+        name: "Vaulty Agent",
+        href: "/agent",
+        icon: Bot,
+        dotColor: "bg-brand",
+        activeText: "text-brand",
+      },
       {
         name: "AI Chat",
         href: "/chat",

@@ -1,6 +1,6 @@
 # Vaulty — PostgreSQL & Prisma Data Model
 
-> **Source of truth:** [`prisma/schema.prisma`](file:///d:/GitHub/Vaulty/prisma/schema.prisma) — **42 models** and **22 enums** running on PostgreSQL (`DATABASE_URL`).
+> **Source of truth:** [`prisma/schema.prisma`](file:///d:/GitHub/Vaulty/prisma/schema.prisma) — **45 models** and **25 enums** running on PostgreSQL (`DATABASE_URL`).
 
 ---
 
@@ -18,6 +18,7 @@
 | `20261201153000_add_cross_module_links`        | Added `WealthAccountDocument`, `WealthTransaction.documentId`, and `Reminder.documentId` / `Reminder.wealthAccountId` for cross-module linking                                                                    |
 | `20261201180000_share_permission_enums`        | Promoted `FolderShare.permission` → `FolderSharePermission` (`READ_ONLY`) and `VaultShare.permission` → `VaultSharePermission` (`READ_ONLY`, `FULL_ACCESS`) from free-text `String`                               |
 | `20261204000000_add_user_onboarding`           | `User.onboardingCompletedAt` (`DateTime?`) tracking first-run `/onboarding` wizard completion                                                                                                                     |
+| `20261227083000_add_ai_agent_engine`           | `AgentRun`, `AgentAction`, `DocumentEmbedding`, `User.agentAutoApproveLowRisk`, `ChatMessage.agentRunId`, plus `AgentRunStatus`, `AgentActionStatus`, `AgentActionRisk` enums                                     |
 
 **Migration Rules:**
 
@@ -26,7 +27,7 @@
 
 ---
 
-## Enum Reference (22 Enums)
+## Enum Reference (25 Enums)
 
 ### Storage & Sync (5)
 
@@ -36,10 +37,13 @@
 - `SyncEventStatus`: `SUCCESS`, `FAILED`, `PENDING`
 - `SyncEventOperation`: `UPLOAD`, `DOWNLOAD`, `UPDATE`, `RENAME`, `MOVE`, `DELETE`, `IMPORT`, `CONFLICT`
 
-### AI Processing (2)
+### AI Processing & Autonomous Agent (5)
 
 - `AiStatus`: `NOT_REQUESTED`, `QUEUED`, `PROCESSING`, `COMPLETED`, `FAILED`
 - `AiJobStatus`: `QUEUED`, `PROCESSING`, `COMPLETED`, `FAILED`, `CANCELLED`
+- `AgentRunStatus`: `RUNNING`, `AWAITING_APPROVAL`, `COMPLETED`, `FAILED`
+- `AgentActionStatus`: `PENDING_APPROVAL`, `EXECUTED`, `REJECTED`, `FAILED`
+- `AgentActionRisk`: `LOW`, `MEDIUM`, `HIGH`
 
 ### Wealth & Broker Portfolio (7)
 
@@ -64,11 +68,11 @@
 
 ---
 
-## Model Catalog (42 Models)
+## Model Catalog (45 Models)
 
 ### 1. Identity & Auth.js (`User`, `Account`, `Session`, `VerificationToken`)
 
-- **`User`**: Central identity (`id` cuid, `email` unique, `emailVerified`, `image`, `defaultStorageProvider`, `sessionVersion` Int default `0` for global session revocation, notification toggles `reminderEmailsEnabled`, `reminderInAppEnabled`, `pushNotificationsEnabled`, first-run wizard flag `onboardingCompletedAt` DateTime?, and inbound email forwarding settings `inboundEmailToken` unique varchar(64), `inboundEmailSlug` unique varchar(64), `inboundEmailEnabled`, `inboundAllowedSenders` String[]). Cascades on delete across user-owned child relations.
+- **`User`**: Central identity (`id` cuid, `email` unique, `emailVerified`, `image`, `defaultStorageProvider`, `sessionVersion` Int default `0` for global session revocation, notification toggles `reminderEmailsEnabled`, `reminderInAppEnabled`, `pushNotificationsEnabled`, agent preference `agentAutoApproveLowRisk` Boolean default `false`, first-run wizard flag `onboardingCompletedAt` DateTime?, and inbound email forwarding settings `inboundEmailToken` unique varchar(64), `inboundEmailSlug` unique varchar(64), `inboundEmailEnabled`, `inboundAllowedSenders` String[]). Cascades on delete across user-owned child relations.
 - **`Account`**, **`Session`**, **`VerificationToken`**: Standard `@auth/prisma-adapter` models (`@@unique([provider, providerAccountId])`, `@@unique([identifier, token])`).
 
 ### 2. Documents, Folders & Sharing (`Folder`, `Document`, `ShareLink`, `Tag`, `DocumentTag`, `FolderShare`)
@@ -79,11 +83,14 @@
 - **`Tag` & `DocumentTag`**: Normalized unique tags joined via composite PK `@@id([documentId, tagId])` with `[tagId]` index.
 - **`FolderShare`**: Direct user-to-user read-only folder sharing (`@@unique([folderId, sharedWithUserId])`). Subfolders inherit access via recursive ancestor CTE queries in `src/lib/authz.ts`.
 
-### 3. AI Processing & Grounded Chat (`AiProcessing`, `AiJob`, `ChatSession`, `ChatMessage`)
+### 3. AI Processing, Grounded Chat & Autonomous Agent (`AiProcessing`, `AiJob`, `ChatSession`, `ChatMessage`, `AgentRun`, `AgentAction`, `DocumentEmbedding`)
 
 - **`AiProcessing`**: 1-to-1 per `Document` (`documentId` unique) holding `status` (`AiStatus`), `extractedText` (`@db.Text`), `summaryMarkdown`, `interpretationMarkdown`, `extractedMetadata` (`Json`), `errorMessage`, `modelUsed`, `processedAt`.
 - **`AiJob`**: Durable PostgreSQL worker queue per document (`status` `AiJobStatus`, `attempts`, `maxAttempts` default 5, `availableAt`, `startedAt`, `completedAt`, `failedAt`, `lockedAt`, `lockedBy`, `lastHeartbeatAt`, `lastError`, `errorCode`). Index `[status, availableAt]` and `[documentId]`.
-- **`ChatSession` & `ChatMessage`**: Multi-turn document QA history (`role`, `content`, `referencedDocs`). Indexes: `[userId]`, `[sessionId]`, `[createdAt]`, `[sessionId, createdAt]`.
+- **`ChatSession` & `ChatMessage`**: Multi-turn agent & document QA history (`role`, `content`, `referencedDocs`, `agentRunId`). Indexes: `[userId]`, `[sessionId]`, `[createdAt]`, `[sessionId, createdAt]`.
+- **`AgentRun`**: Tracks autonomous tool-calling & proactive mission executions (`missionType`, `goal`, `status` `AgentRunStatus`, `stepsJson`, `finalResponse`, `durationMs`). Index `[userId, createdAt]`, `[sessionId]`.
+- **`AgentAction`**: Human-in-the-loop Confirm-to-Execute action proposals & executed records (`toolName`, `title`, `description`, `argsJson`, `risk` `AgentActionRisk`, `status` `AgentActionStatus`, `resultJson`, `executedAt`). Indexes: `[userId, status, createdAt]`, `[runId]`.
+- **`DocumentEmbedding`**: Per-document hybrid vector embeddings (`model`, `dimensions`, `vectorJson`, `contentHash`) for cosine + keyword document retrieval without external DB extensions. Index `[userId]`.
 
 ### 4. Audit & Storage Sync (`AuditLog`, `StorageConnection`, `SyncEvent`)
 

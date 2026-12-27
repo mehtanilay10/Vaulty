@@ -1,8 +1,10 @@
 # Vaulty
 
-**Vaulty** is a private, self-hostable **personal and household information space** built with Next.js 16, React 19, TypeScript, Tailwind CSS v4, and PostgreSQL (Prisma).
+**Vaulty** is a **Zero-Knowledge Autonomous Life-Ops AI Agent** and private personal/household information space built with Next.js 16, React 19, TypeScript, Tailwind CSS v4, and PostgreSQL (Prisma).
 
-It brings together **Google Drive-backed documents & multi-page camera scans**, **Gemini AI extraction & grounded chat**, a **zero-knowledge password & 2FA authenticator vault**, **multi-currency wealth & physical asset ledgers with Zerodha/Upstox broker sync**, **tri-mode Markdown notes**, **Gmail / Outlook / inbound-email auto-sync**, **recurring reminders**, and **granular per-module family sharing**.
+It pairs a **multi-tool Gemini AI agent with SSE streaming, proactive Life-Ops missions, hybrid semantic/keyword search, and human-in-the-loop Confirm-to-Execute actions** with **Google Drive-backed documents (English & Arabic OCR) & multi-page camera scans**, a **zero-knowledge password & 2FA authenticator vault** (strictly isolated from AI), **multi-currency wealth & physical asset ledgers with Zerodha/Upstox broker sync**, **tri-mode Markdown notes**, **Gmail / Outlook / inbound-email auto-sync**, **recurring reminders**, and **granular per-module family sharing**.
+
+> **Try it instantly:** Launch the browser-only interactive sandbox at `/demo` (no sign-in required) to test live agent missions, Confirm-to-Execute approvals, client-side AES-256-GCM decryption, and Global + UAE sample records.
 
 ---
 
@@ -10,15 +12,16 @@ It brings together **Google Drive-backed documents & multi-page camera scans**, 
 
 ### 1. Documents, Nested Folders & Multi-Page Camera Scanner
 
-- **Google Drive as Storage Backend:** Files sync cleanly into a managed `Vaulty/` hierarchy (`Documents/`, `Extracted Text/`, `AI Summaries/`, `AI Interpretations/`) with incremental Drive `changes.list` syncing and webhook push support.
+- **Google Drive as Storage Backend & Global/UAE/India Packs:** Files sync cleanly into a managed `Vaulty/` hierarchy (`Documents/`, `Extracted Text/`, `AI Summaries/`, `AI Interpretations/`) with incremental Drive `changes.list` syncing, webhook push support, and curated **Global Household**, **UAE & Dubai** (`Emirates ID`, `Ejari`, `DEWA/RTA`), and **India Resident** (`Aadhaar/PAN`, `ITR/EPF`, `Property/RC`) starter folder packs.
 - **4-Corner Perspective Scanner:** Live camera capture or image import with Heckbert projective perspective warping (`color`, B&W `document`, or `grayscale` enhancement), rotation, multi-page PDF stitching, and **Append Page** support to merge new scans onto existing Drive PDFs.
 - **Sharing & Expiry Tracking:** Direct read-only folder sharing (recursive hierarchy inheritance), expiring document triage, and public share links with optional passwords, expiry dates, and max view counters.
 
-### 2. Gemini AI Document Understanding & Grounded Chat
+### 2. Autonomous Vaulty Agent, Bilingual OCR & Hybrid Search
 
-- **Durable Background Queue (`AiJob`):** Uploads or batch AI runs enqueue jobs processed asynchronously by cron or a standalone worker (`yarn ai:worker`) with heartbeats, automatic stale-job recovery, and multi-key (`GEMINI_API_KEY_1..3`) rotation + 30-second rate-limit cooldowns.
-- **Structured Outputs:** Extracts OCR text, Markdown summaries, plain-language interpretations, document classifications, and confidence-scored important dates (auto-populating expiry/reminder tracking).
-- **Grounded Multi-Turn Chat (`/chat` & Document Q&A):** Ask natural-language questions answered with citations linked directly back to your documents.
+- **Multi-Tool Autonomous Agent (`/agent` & `/chat`):** Dedicated **Vaulty Agent** (`/agent`) hub and **AI Chat** (`/chat`) powered by Gemini function calling (`@google/genai`) across Documents, Wealth, Reminders, Notes, and Email Sync with real-time SSE streaming, collapsible tool-execution traces (`AgentStepsTrace`), a `Switch` toggle between Confirm-to-Execute and Low-risk auto-run, and **human-in-the-loop action cards** (`AgentRun` & `AgentAction`).
+- **Zero-Knowledge Boundary:** Client-encrypted passwords, banking PINs, and 2FA TOTP seeds in `PasswordVault` are strictly excluded from all AI tool declarations and prompts.
+- **8 Proactive Life-Ops Missions:** One-click & scheduled (`GET /api/cron/agent-briefing`) autonomous workflows: **30-Day Life-Admin Audit**, **Bill & Cashflow Guardian**, **Document Renewal Orchestrator**, **Subscription & Spend Detective**, **UAE & Visa Compliance Check**, **Tax & Audit Readiness Pack**, **Family Emergency Readiness**, and **Investment & Broker Pulse**.
+- **Bilingual Arabic + English OCR & Hybrid Search (`DocumentEmbedding`):** Durable `AiJob` worker queue (`yarn ai:worker` or `/api/cron/ai-worker`) with 3-key rotation and 30s cooldowns extracts English and Arabic records (including UAE Emirates ID, Visa, Ejari, DEWA, and RTA documents) and indexes them via cosine vector similarity + keyword ranking (`text-embedding-004` with local lexical trigram fallback).
 
 ### 3. Zero-Knowledge Credentials Vault, 2FA & App Lock
 
@@ -62,7 +65,7 @@ It brings together **Google Drive-backed documents & multi-page camera scans**, 
 | Layer                   | Technology                                                                                                    |
 | :---------------------- | :------------------------------------------------------------------------------------------------------------ |
 | **Framework & UI**      | Next.js `16.4.6` (App Router, Turbopack), React `19.3.1`, TypeScript `5.9`, Tailwind CSS `v4`, `lucide-react` |
-| **Database & ORM**      | PostgreSQL + Prisma `6.3` (**42 models**, **22 enums**, atomic DB rate limiter)                               |
+| **Database & ORM**      | PostgreSQL + Prisma `6.3` (**45 models**, **25 enums**, atomic DB rate limiter)                               |
 | **Authentication**      | Auth.js v5 (`next-auth@5.0.0-beta.32`, `@auth/prisma-adapter`) with Google OAuth & Resend Magic Links         |
 | **AI & Document Tools** | `@google/genai`, `pdf-lib`, `pdfjs-dist`, `react-pdf`, `jsqr`, `xlsx`, `fflate`, `mermaid`, `@tiptap/*`       |
 | **Email & Push**        | `resend`, `googleapis`, Microsoft Graph REST v1.0, `web-push` + PWA Service Worker (`public/sw.js`)           |
@@ -128,14 +131,14 @@ yarn build        # Production build
 
 For deep technical documentation generated directly from the codebase:
 
-| Guide                                                                                   | Contents                                                                             |
-| :-------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
-| [**`AGENTS.md`**](file:///d:/GitHub/Vaulty/.agents/AGENTS.md)                           | Engineering rules, AI agent workflow, and full repository map                        |
-| [**`PRODUCT.md`**](file:///d:/GitHub/Vaulty/.agents/PRODUCT.md)                         | Modules, navigation hierarchy, business logic, and user flows                        |
-| [**`ARCHITECTURE.md`**](file:///d:/GitHub/Vaulty/.agents/ARCHITECTURE.md)               | Middleware gate (`proxy.ts`), Drive, Gemini AI queue, Email Sync, Brokers & PWA      |
-| [**`SECURITY_AND_CRYPTO.md`**](file:///d:/GitHub/Vaulty/.agents/SECURITY_AND_CRYPTO.md) | Zero-knowledge crypto, App Lock, Recovery, RSA-OAEP Family keys, CSRF & Rate Limits  |
-| [**`DATA_MODEL.md`**](file:///d:/GitHub/Vaulty/.agents/DATA_MODEL.md)                   | Full catalog of all 41 Prisma models, 20 enums, indexes, and 7 migrations            |
-| [**`API.md`**](file:///d:/GitHub/Vaulty/.agents/API.md)                                 | Complete REST API reference covering all 106 route handlers                          |
-| [**`DEVELOPMENT.md`**](file:///d:/GitHub/Vaulty/.agents/DEVELOPMENT.md)                 | Full env reference, Yarn scripts, CI/Cron workflows & troubleshooting                |
-| [**`CODING_CONVENTIONS.md`**](file:///d:/GitHub/Vaulty/.agents/CODING_CONVENTIONS.md)   | DB transaction safety (`UNNEST`), client/server splits, validation & redaction rules |
-| [**`UI_DESIGN_SYSTEM.md`**](file:///d:/GitHub/Vaulty/.agents/UI_DESIGN_SYSTEM.md)       | Obsidian Atelier / Warm Alabaster tokens, UI primitives & shell architecture         |
+| Guide                                                                                   | Contents                                                                                      |
+| :-------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- |
+| [**`AGENTS.md`**](file:///d:/GitHub/Vaulty/.agents/AGENTS.md)                           | Engineering rules, AI agent workflow, and full repository map                                 |
+| [**`PRODUCT.md`**](file:///d:/GitHub/Vaulty/.agents/PRODUCT.md)                         | Modules, navigation hierarchy, business logic, and user flows                                 |
+| [**`ARCHITECTURE.md`**](file:///d:/GitHub/Vaulty/.agents/ARCHITECTURE.md)               | Middleware gate (`proxy.ts`), Vaulty Agent, Drive, Gemini AI queue, Email Sync, Brokers & PWA |
+| [**`SECURITY_AND_CRYPTO.md`**](file:///d:/GitHub/Vaulty/.agents/SECURITY_AND_CRYPTO.md) | Zero-knowledge crypto, AI Agent boundaries, App Lock, Recovery, RSA-OAEP keys, CSRF & Limits  |
+| [**`DATA_MODEL.md`**](file:///d:/GitHub/Vaulty/.agents/DATA_MODEL.md)                   | Full catalog of all 45 Prisma models, 25 enums, indexes, and 11 migrations                    |
+| [**`API.md`**](file:///d:/GitHub/Vaulty/.agents/API.md)                                 | Complete REST API reference covering all 127 route handlers                                   |
+| [**`DEVELOPMENT.md`**](file:///d:/GitHub/Vaulty/.agents/DEVELOPMENT.md)                 | Full env reference, Yarn scripts, CI/Cron workflows & troubleshooting                         |
+| [**`CODING_CONVENTIONS.md`**](file:///d:/GitHub/Vaulty/.agents/CODING_CONVENTIONS.md)   | DB transaction safety (`UNNEST`), client/server splits, validation & redaction rules          |
+| [**`UI_DESIGN_SYSTEM.md`**](file:///d:/GitHub/Vaulty/.agents/UI_DESIGN_SYSTEM.md)       | Obsidian Atelier / Warm Alabaster tokens, UI primitives & shell architecture                  |

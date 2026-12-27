@@ -24,8 +24,33 @@ export async function GET(
     const messages = await prisma.chatMessage.findMany({
       where: { sessionId },
       orderBy: { createdAt: "asc" },
-      select: { id: true, role: true, content: true, referencedDocs: true, createdAt: true },
+      select: {
+        id: true,
+        role: true,
+        content: true,
+        referencedDocs: true,
+        agentRunId: true,
+        createdAt: true,
+      },
     });
+
+    const runIds = messages
+      .map((m) => m.agentRunId)
+      .filter((id): id is string => typeof id === "string" && id.length > 0);
+
+    const runs =
+      runIds.length > 0
+        ? await prisma.agentRun.findMany({
+            where: { id: { in: runIds }, userId: user.id },
+            include: {
+              actions: {
+                orderBy: { createdAt: "asc" },
+              },
+            },
+          })
+        : [];
+
+    const runById = new Map(runs.map((r) => [r.id, r]));
 
     const parsedMessages = messages.map((m) => {
       let referencedDocs = [];
@@ -40,9 +65,31 @@ export async function GET(
           referencedDocs = [];
         }
       }
+
+      const run = m.agentRunId ? runById.get(m.agentRunId) : undefined;
       return {
-        ...m,
+        id: m.id,
+        role: m.role,
+        content: m.content,
         referencedDocs,
+        createdAt: m.createdAt,
+        runId: m.agentRunId,
+        steps: Array.isArray(run?.stepsJson) ? run.stepsJson : [],
+        actions: run
+          ? run.actions.map((a) => ({
+              id: a.id,
+              runId: a.runId,
+              toolName: a.toolName,
+              title: a.title,
+              description: a.description,
+              args: a.argsJson,
+              risk: a.risk,
+              status: a.status,
+              result: a.resultJson,
+              errorMessage: a.errorMessage,
+              executedAt: a.executedAt?.toISOString() || null,
+            }))
+          : [],
       };
     });
 
