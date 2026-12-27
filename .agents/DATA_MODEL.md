@@ -1,6 +1,6 @@
 # Vaulty — PostgreSQL & Prisma Data Model
 
-> **Source of truth:** [`prisma/schema.prisma`](file:///d:/GitHub/Vaulty/prisma/schema.prisma) — **46 models** and **25 enums** running on PostgreSQL (`DATABASE_URL`).
+> **Source of truth:** [`prisma/schema.prisma`](../prisma/schema.prisma) — **47 models** and **25 enums** running on PostgreSQL (`DATABASE_URL`).
 
 ---
 
@@ -20,6 +20,7 @@
 | `20261204000000_add_user_onboarding`           | `User.onboardingCompletedAt` (`DateTime?`) tracking first-run `/onboarding` wizard completion                                                                                                                     |
 | `20261227083000_add_ai_agent_engine`           | `AgentRun`, `AgentAction`, `DocumentEmbedding`, `User.agentAutoApproveLowRisk`, `ChatMessage.agentRunId`, plus `AgentRunStatus`, `AgentActionStatus`, `AgentActionRisk` enums                                     |
 | `20261227143500_add_mcp_tokens`                | `McpToken` table (`tokenPrefix`, SHA-256 `tokenHash`, `scopes`, `expiresAt`, `lastUsedAt`, `lastUsedIp`, `revokedAt`) for external MCP agent access                                                               |
+| `20261227160000_agent_plan_memory_metrics`     | `AgentRun.planSummary`/`planJson`/`metricsJson` columns and new `AgentMemory` table (`kind`, `content`, `[userId, createdAt]` index) for durable agent planning, impact metrics & long-term memory                |
 
 **Migration Rules:**
 
@@ -69,7 +70,7 @@
 
 ---
 
-## Model Catalog (46 Models)
+## Model Catalog (47 Models)
 
 ### 1. Identity & Auth.js (`User`, `Account`, `Session`, `VerificationToken`)
 
@@ -84,12 +85,13 @@
 - **`Tag` & `DocumentTag`**: Normalized unique tags joined via composite PK `@@id([documentId, tagId])` with `[tagId]` index.
 - **`FolderShare`**: Direct user-to-user read-only folder sharing (`@@unique([folderId, sharedWithUserId])`). Subfolders inherit access via recursive ancestor CTE queries in `src/lib/authz.ts`.
 
-### 3. AI Processing, Grounded Chat & Autonomous Agent (`AiProcessing`, `AiJob`, `ChatSession`, `ChatMessage`, `AgentRun`, `AgentAction`, `DocumentEmbedding`)
+### 3. AI Processing, Grounded Chat & Autonomous Agent (`AiProcessing`, `AiJob`, `ChatSession`, `ChatMessage`, `AgentRun`, `AgentAction`, `AgentMemory`, `DocumentEmbedding`)
 
 - **`AiProcessing`**: 1-to-1 per `Document` (`documentId` unique) holding `status` (`AiStatus`), `extractedText` (`@db.Text`), `summaryMarkdown`, `interpretationMarkdown`, `extractedMetadata` (`Json`), `errorMessage`, `modelUsed`, `processedAt`.
 - **`AiJob`**: Durable PostgreSQL worker queue per document (`status` `AiJobStatus`, `attempts`, `maxAttempts` default 5, `availableAt`, `startedAt`, `completedAt`, `failedAt`, `lockedAt`, `lockedBy`, `lastHeartbeatAt`, `lastError`, `errorCode`). Index `[status, availableAt]` and `[documentId]`.
 - **`ChatSession` & `ChatMessage`**: Multi-turn agent & document QA history (`role`, `content`, `referencedDocs`, `agentRunId`). Indexes: `[userId]`, `[sessionId]`, `[createdAt]`, `[sessionId, createdAt]`.
-- **`AgentRun`**: Tracks autonomous tool-calling & proactive mission executions (`missionType`, `goal`, `status` `AgentRunStatus`, `stepsJson`, `finalResponse`, `durationMs`). Index `[userId, createdAt]`, `[sessionId]`.
+- **`AgentRun`**: Tracks autonomous tool-calling & proactive mission executions (`missionType`, `goal`, `status` `AgentRunStatus`, `stepsJson`, `finalResponse`, `durationMs`, plus `planSummary`/`planJson` for the explicit `submit_plan` reasoning steps and `metricsJson` for per-run impact metrics: tools used, read/write steps, actions proposed/executed, documents referenced, memories recalled, plan submitted). Index `[userId, createdAt]`, `[sessionId]`.
+- **`AgentMemory`**: Durable per-user long-term agent memory (`kind`, `content` `@db.Text`) written by the `remember_fact` tool (deduplicated, capped at 300 rows/user with oldest-first eviction) and injected into the system prompt (latest 25) as untrusted context; `recall_memories` reads it back. Index `[userId, createdAt]`.
 - **`AgentAction`**: Human-in-the-loop Confirm-to-Execute action proposals & executed records (`toolName`, `title`, `description`, `argsJson`, `risk` `AgentActionRisk`, `status` `AgentActionStatus`, `resultJson`, `executedAt`). Indexes: `[userId, status, createdAt]`, `[runId]`.
 - **`DocumentEmbedding`**: Per-document hybrid vector embeddings (`model`, `dimensions`, `vectorJson`, `contentHash`) for cosine + keyword document retrieval without external DB extensions. Index `[userId]`.
 - **`McpToken`**: Scoped Bearer tokens for external MCP clients (`name`, `tokenPrefix`, unique SHA-256 `tokenHash`, `scopes` String[], `expiresAt`, `lastUsedAt`, `lastUsedIp`, `revokedAt`). Indexes: `[userId, createdAt]`, `[userId, revokedAt]`.

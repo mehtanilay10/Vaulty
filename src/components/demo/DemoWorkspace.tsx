@@ -18,7 +18,7 @@ import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { ReminderCalendarClient } from "@/components/planning-sharing/reminders/ReminderCalendarClient";
 import { RemindersClient } from "@/components/planning-sharing/reminders/RemindersClient";
 import { ChatClient } from "@/components/ai-assistant/chat/ChatClient";
-import { VaultyAgentClient } from "@/components/ai-assistant/agent/VaultyAgentClient";
+import { AgentClient } from "@/components/ai-assistant/agent/AgentClient";
 import { McpAccessClient } from "@/components/ai-assistant/agent/McpAccessClient";
 import { AppShell } from "@/components/shell/AppShell";
 import { PageHeader } from "@/components/shell/PageHeader";
@@ -438,7 +438,7 @@ export function DemoWorkspace() {
     }
 
     if (pathnamePart === "/ai-assistant/agent") {
-      return <VaultyAgentClient />;
+      return <AgentClient />;
     }
 
     if (pathnamePart === "/connections/mcp") {

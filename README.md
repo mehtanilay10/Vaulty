@@ -19,8 +19,9 @@ It pairs a **multi-tool Gemini AI agent with SSE streaming, proactive Life-Ops m
 ### 2. Autonomous Vaulty Agent, Bilingual OCR & Hybrid Search
 
 - **Multi-Tool Autonomous Agent (`/ai-assistant/agent` & `/ai-assistant/chat`):** Dedicated **Vaulty Agent** (`/ai-assistant/agent`) hub and **AI Chat** (`/ai-assistant/chat`) powered by Gemini function calling (`@google/genai`) across Documents, Wealth, Reminders, Notes, and Email Sync with real-time SSE streaming, collapsible tool-execution traces (`AgentStepsTrace`), a `Switch` toggle between Confirm-to-Execute and Low-risk auto-run, and **human-in-the-loop action cards** (`AgentRun` & `AgentAction`).
+- **Visible Planning, Run Metrics & Self-Critique:** The agent publishes an explicit numbered **plan** (`submit_plan`) before acting, reports per-run **impact metrics** (tool calls, actions proposed/executed, documents referenced, memories used), verifies its own draft against tool outputs before streaming, and remembers durable user facts/preferences across sessions via `AgentMemory` (`remember_fact` / `recall_memories`). Responses follow the user's language (English or Arabic).
 - **Zero-Knowledge Boundary:** Client-encrypted passwords, banking PINs, and 2FA TOTP seeds in `PasswordVault` are strictly excluded from all AI tool declarations and prompts.
-- **8 Proactive Life-Ops Missions:** One-click & scheduled (`GET /api/cron/agent-briefing`) autonomous workflows: **30-Day Life-Admin Audit**, **Bill & Cashflow Guardian**, **Document Renewal Orchestrator**, **Subscription & Spend Detective**, **UAE & Visa Compliance Check**, **Tax & Audit Readiness Pack**, **Family Emergency Readiness**, and **Investment & Broker Pulse**.
+- **8 Proactive Life-Ops Missions:** One-click & scheduled (`GET /api/cron/agent-briefing`, daily rotation) autonomous workflows: **30-Day Life-Admin Audit**, **Bill & Cashflow Guardian**, **Document Renewal Orchestrator**, **Subscription & Spend Detective**, **UAE & Visa Compliance Check**, **Tax & Audit Readiness Pack**, **Family Emergency Readiness**, and **Investment & Broker Pulse**.
 - **External MCP Server (`/connections/mcp` & `/api/mcp`):** Expose Vaulty's authorized read/propose tools and resources to external agents (Claude Desktop, Cursor, Antigravity) over Streamable HTTP JSON-RPC 2.0 using SHA-256 hashed, expiring, least-privilege Bearer tokens (`McpToken`) with rate limiting, audit logs, and Zero-Knowledge credential isolation.
 - **Bilingual Arabic + English OCR & Hybrid Search (`DocumentEmbedding`):** Durable `AiJob` worker queue (`yarn ai:worker` or `/api/cron/ai-worker`) with 3-key rotation and 30s cooldowns extracts English and Arabic records (including UAE Emirates ID, Visa, Ejari, DEWA, and RTA documents) and indexes them via cosine vector similarity + keyword ranking (`text-embedding-004` with local lexical trigram fallback).
 
@@ -66,7 +67,7 @@ It pairs a **multi-tool Gemini AI agent with SSE streaming, proactive Life-Ops m
 | Layer                   | Technology                                                                                                    |
 | :---------------------- | :------------------------------------------------------------------------------------------------------------ |
 | **Framework & UI**      | Next.js `16.4.6` (App Router, Turbopack), React `19.3.1`, TypeScript `5.9`, Tailwind CSS `v4`, `lucide-react` |
-| **Database & ORM**      | PostgreSQL + Prisma `6.3` (**46 models**, **25 enums**, atomic DB rate limiter)                               |
+| **Database & ORM**      | PostgreSQL + Prisma `6.3` (**47 models**, **25 enums**, atomic DB rate limiter)                               |
 | **Authentication**      | Auth.js v5 (`next-auth@5.0.0-beta.32`, `@auth/prisma-adapter`) with Google OAuth & Resend Magic Links         |
 | **AI & Document Tools** | `@google/genai`, `pdf-lib`, `pdfjs-dist`, `react-pdf`, `jsqr`, `xlsx`, `fflate`, `mermaid`, `@tiptap/*`       |
 | **Email & Push**        | `resend`, `googleapis`, Microsoft Graph REST v1.0, `web-push` + PWA Service Worker (`public/sw.js`)           |
@@ -94,7 +95,7 @@ Minimum required variables in `.env` for local development:
 - `GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET` — For Google sign-in & Drive storage
 - `GEMINI_API_KEY_1` — For AI document extraction, chat, and email classification
 
-See [`.agents/DEVELOPMENT.md`](file:///d:/GitHub/Vaulty/.agents/DEVELOPMENT.md) and [`.env.example`](file:///d:/GitHub/Vaulty/.env.example) for the complete reference including Resend inbound forwarding, Outlook OAuth, VAPID Web Push, Zerodha/Upstox broker endpoints/proxies, dedicated encryption key overrides, and dynamic rate limits.
+See [`.agents/DEVELOPMENT.md`](.agents/DEVELOPMENT.md) and [`.env.example`](.env.example) for the complete reference including Resend inbound forwarding, Outlook OAuth, VAPID Web Push, Zerodha/Upstox broker endpoints/proxies, dedicated encryption key overrides, and dynamic rate limits.
 
 ### 2. Initialize Database & Run
 
@@ -132,14 +133,14 @@ yarn build        # Production build
 
 For deep technical documentation generated directly from the codebase:
 
-| Guide                                                                                   | Contents                                                                                      |
-| :-------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- |
-| [**`AGENTS.md`**](file:///d:/GitHub/Vaulty/.agents/AGENTS.md)                           | Engineering rules, AI agent workflow, and full repository map                                 |
-| [**`PRODUCT.md`**](file:///d:/GitHub/Vaulty/.agents/PRODUCT.md)                         | Modules, navigation hierarchy, business logic, and user flows                                 |
-| [**`ARCHITECTURE.md`**](file:///d:/GitHub/Vaulty/.agents/ARCHITECTURE.md)               | Middleware gate (`proxy.ts`), Vaulty Agent, Drive, Gemini AI queue, Email Sync, Brokers & PWA |
-| [**`SECURITY_AND_CRYPTO.md`**](file:///d:/GitHub/Vaulty/.agents/SECURITY_AND_CRYPTO.md) | Zero-knowledge crypto, AI Agent boundaries, App Lock, Recovery, RSA-OAEP keys, CSRF & Limits  |
-| [**`DATA_MODEL.md`**](file:///d:/GitHub/Vaulty/.agents/DATA_MODEL.md)                   | Full catalog of all 46 Prisma models, 25 enums, indexes, and 12 migrations                    |
-| [**`API.md`**](file:///d:/GitHub/Vaulty/.agents/API.md)                                 | Complete REST API reference covering all 130 route handlers                                   |
-| [**`DEVELOPMENT.md`**](file:///d:/GitHub/Vaulty/.agents/DEVELOPMENT.md)                 | Full env reference, Yarn scripts, CI/Cron workflows & troubleshooting                         |
-| [**`CODING_CONVENTIONS.md`**](file:///d:/GitHub/Vaulty/.agents/CODING_CONVENTIONS.md)   | DB transaction safety (`UNNEST`), client/server splits, validation & redaction rules          |
-| [**`UI_DESIGN_SYSTEM.md`**](file:///d:/GitHub/Vaulty/.agents/UI_DESIGN_SYSTEM.md)       | Obsidian Atelier / Warm Alabaster tokens, UI primitives & shell architecture                  |
+| Guide                                                          | Contents                                                                                      |
+| :------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- |
+| [**`AGENTS.md`**](.agents/AGENTS.md)                           | Engineering rules, AI agent workflow, and full repository map                                 |
+| [**`PRODUCT.md`**](.agents/PRODUCT.md)                         | Modules, navigation hierarchy, business logic, and user flows                                 |
+| [**`ARCHITECTURE.md`**](.agents/ARCHITECTURE.md)               | Middleware gate (`proxy.ts`), Vaulty Agent, Drive, Gemini AI queue, Email Sync, Brokers & PWA |
+| [**`SECURITY_AND_CRYPTO.md`**](.agents/SECURITY_AND_CRYPTO.md) | Zero-knowledge crypto, AI Agent boundaries, App Lock, Recovery, RSA-OAEP keys, CSRF & Limits  |
+| [**`DATA_MODEL.md`**](.agents/DATA_MODEL.md)                   | Full catalog of all 47 Prisma models, 25 enums, indexes, and 13 migrations                    |
+| [**`API.md`**](.agents/API.md)                                 | Complete REST API reference covering all 130 route handlers                                   |
+| [**`DEVELOPMENT.md`**](.agents/DEVELOPMENT.md)                 | Full env reference, Yarn scripts, CI/Cron workflows & troubleshooting                         |
+| [**`CODING_CONVENTIONS.md`**](.agents/CODING_CONVENTIONS.md)   | DB transaction safety (`UNNEST`), client/server splits, validation & redaction rules          |
+| [**`UI_DESIGN_SYSTEM.md`**](.agents/UI_DESIGN_SYSTEM.md)       | Obsidian Atelier / Warm Alabaster tokens, UI primitives & shell architecture                  |

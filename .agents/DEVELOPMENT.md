@@ -12,7 +12,7 @@
 
 ## 2. Environment Variables (`.env` / `.env.local`)
 
-Validated in [`src/env.ts`](file:///d:/GitHub/Vaulty/src/env.ts) and enumerated in [`.env.example`](file:///d:/GitHub/Vaulty/.env.example) + service modules:
+Validated in [`src/env.ts`](../src/env.ts) and enumerated in [`.env.example`](../.env.example) + service modules:
 
 ### Core Auth, Database & Security
 
@@ -61,7 +61,7 @@ Validated in [`src/env.ts`](file:///d:/GitHub/Vaulty/src/env.ts) and enumerated 
 
 ### Dynamic Per-Scope Rate Limit Overrides
 
-Every preset in [`src/lib/rate-limits.ts`](file:///d:/GitHub/Vaulty/src/lib/rate-limits.ts) supports:
+Every preset in [`src/lib/rate-limits.ts`](../src/lib/rate-limits.ts) supports:
 
 - `RATE_LIMIT_<SCOPE>_LIMIT`
 - `RATE_LIMIT_<SCOPE>_WINDOW_MS`
@@ -123,7 +123,7 @@ For quick local sign-in during `NODE_ENV=development` (after seeding or signing 
   - `.github/workflows/email-sync-cron.yml`: Every 15 minutes -> `GET /api/cron/email-sync`.
   - `.github/workflows/broker-sync-cron.yml`: Mon–Sat `02:45 UTC` (08:15 IST) & Mon–Fri `10:30 UTC` (16:00 IST) -> `GET /api/cron/broker-sync`.
   - `vercel.json`: Daily `30 3 * * *` (03:30 UTC / 09:00 IST) -> `/api/cron/reminders`.
-  - `.github/workflows/agent-briefing-cron.yml`: Daily `04:00 UTC` (08:00 Dubai GST / 09:30 IST) -> `GET /api/cron/agent-briefing` (`Authorization: Bearer $CRON_SECRET`) staging agent actions & inbox notifications.
+  - `.github/workflows/agent-briefing-cron.yml`: Daily `04:00 UTC` (08:00 Dubai GST / 09:30 IST) -> `GET /api/cron/agent-briefing` (`Authorization: Bearer $CRON_SECRET`) rotating through all 8 Life-Ops missions by day-of-year, staging agent actions & sending inbox notifications with run metrics.
 
 ---
 

@@ -78,6 +78,8 @@ export async function GET() {
         status: r.status,
         finalResponse: r.finalResponse,
         steps: Array.isArray(r.stepsJson) ? r.stepsJson : [],
+        plan: r.planJson ?? null,
+        metrics: r.metricsJson ?? null,
         durationMs: r.durationMs,
         createdAt: r.createdAt.toISOString(),
         actions: r.actions.map((a) => ({

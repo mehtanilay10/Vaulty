@@ -18,11 +18,14 @@ export default function CredentialsLoading() {
         <Skeleton className="h-[46px] w-full rounded-xl" />
       </div>
 
-      {/* 3 Tabs */}
-      <div className="flex gap-4 border-b border-border-subtle pb-2.5">
-        <Skeleton className="h-6 w-24 rounded" />
-        <Skeleton className="h-6 w-24 rounded" />
-        <Skeleton className="h-6 w-32 rounded" />
+      {/* 3 Tabs (py-2.5 ≈ h-10) with count badges */}
+      <div className="flex gap-1 border-b border-border-subtle px-1">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="flex items-center gap-2 rounded-t-md px-3.5 py-2.5">
+            <Skeleton className="h-3.5 w-20" />
+            <Skeleton className="h-4 w-7 rounded-full" />
+          </div>
+        ))}
       </div>
 
       {/* Toolbar surface */}
@@ -37,7 +40,7 @@ export default function CredentialsLoading() {
       {/* Expandable credential rows */}
       <div className="grid grid-cols-1 gap-3">
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="card flex items-center justify-between px-4 py-3.5">
+          <div key={i} className="card flex items-center justify-between px-4 py-3">
             <div className="flex items-center gap-3.5">
               <Skeleton className="h-10 w-10 rounded-lg" />
               <div className="space-y-1.5">

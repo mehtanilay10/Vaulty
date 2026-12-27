@@ -236,7 +236,7 @@ export function DashboardOverviewClient({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Overview" icon={<LayoutDashboard className="h-5 w-5" />} />
+      <PageHeader title="Dashboard" icon={<LayoutDashboard className="h-5 w-5" />} />
 
       <LifeAdminChecklist
         foldersCount={documents.folders}

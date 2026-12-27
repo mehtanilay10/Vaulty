@@ -3,9 +3,35 @@ import { Skeleton } from "@/components/ui/Skeleton";
 export default function DashboardLoading() {
   return (
     <div className="space-y-6">
-      <div className="space-y-3">
-        <Skeleton className="h-7 w-52" />
-        <Skeleton className="h-[46px] w-full rounded-xl" />
+      {/* PageHeader — icon + title only (no breadcrumbs or command bar on dashboard) */}
+      <div className="flex items-center gap-3">
+        <Skeleton className="h-9 w-9 shrink-0 rounded-lg" />
+        <Skeleton className="h-7 w-32" />
+      </div>
+
+      {/* LifeAdminChecklist — header strip + 5 readiness columns */}
+      <div className="card overflow-hidden p-0">
+        <div className="flex items-center justify-between gap-3 border-b border-border-subtle bg-surface-muted/40 px-5 py-3">
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-4 w-10" />
+            <div className="space-y-1">
+              <Skeleton className="h-3.5 w-36" />
+              <Skeleton className="h-2.5 w-56" />
+            </div>
+          </div>
+          <Skeleton className="h-1.5 w-28 rounded-full" />
+        </div>
+        <div className="grid grid-cols-1 divide-y divide-border-subtle sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-5">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="space-y-2 p-4">
+              <div className="flex items-center gap-2.5">
+                <Skeleton className="h-4 w-4 shrink-0 rounded-full" />
+                <Skeleton className="h-3.5 w-28" />
+              </div>
+              <Skeleton className="ml-[26px] h-2.5 w-36 max-w-full" />
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Responsive Module Grid — 3 cards row 1 + 2 cards row 2 on desktop */}

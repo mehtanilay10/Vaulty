@@ -17,8 +17,8 @@ src/proxy.ts (Next.js 16 Middleware Gate)
    │
    ▼
 Next.js App Router (src/app/(app)/* & src/app/api/*)
-   ├─ PostgreSQL / Neon (Prisma ORM: 45 models, 25 enums, atomic SecurityRateLimit, AiJob queue, AgentRun/AgentAction)
-   ├─ Vaulty Autonomous Agent (src/lib/agent/ -> ReAct tool loop, 4 proactive missions, hybrid DocumentEmbedding search, Zero-Knowledge boundary)
+   ├─ PostgreSQL / Neon (Prisma ORM: 47 models, 25 enums, atomic SecurityRateLimit, AiJob queue, AgentRun/AgentAction/AgentMemory)
+   ├─ Vaulty Autonomous Agent (src/lib/agent/ -> plan-first ReAct tool loop with memory, run metrics & self-critique, hybrid DocumentEmbedding search, Zero-Knowledge boundary)
    ├─ Storage Provider (src/lib/storage/drive-provider.ts -> Google Drive REST v3 + watch webhooks)
    ├─ Gemini AI Pool (src/lib/gemini.ts -> GEMINI_API_KEY_1..3 rotation + 30s 429 cooldown + fallback model)
    ├─ Email Sync & Forwarding (Gmail API + Microsoft Graph Outlook + Resend SVIX inbound webhook)
@@ -94,10 +94,14 @@ Next.js App Router (src/app/(app)/* & src/app/api/*)
 
 ### 5.1 Autonomous Life-Ops AI Agent (`src/lib/agent/`, `/api/chat`, `/api/agent/*`)
 
-- **Multi-Tool ReAct Loop (`src/lib/agent/runner.ts`, `src/lib/agent/tools.ts`):** Executes up to 4 Gemini function-calling rounds across Documents (`hybridSearchDocuments`), Wealth (`calculateWealthSummary`, transactions, broker holdings), Reminders, Notes, Email Sync imports, and Family sharing status—streaming live `run_started`, `step`, `action`, `sources`, and `token` SSE events (`POST /api/chat` with `stream: true`) or falling back deterministically when Gemini API keys are absent.
+- **Plan-First Multi-Tool ReAct Loop (`src/lib/agent/runner.ts`, `src/lib/agent/tools.ts`):** Executes up to 4 Gemini function-calling rounds across Documents (`hybridSearchDocuments`), Wealth (`calculateWealthSummary`, transactions, broker holdings), Reminders, Notes, Email Sync imports, and Family sharing status. For multi-step requests the model first calls the `submit_plan` control tool, which persists a numbered plan to `AgentRun.planJson`/`planSummary` and streams a `plan` SSE event rendered as `AgentPlanCard` in chat and the missions page. Streams live `run_started`, `plan`, `step`, `action`, `sources`, `token`, and `done` SSE events (`POST /api/chat` with `stream: true`) or falls back deterministically when Gemini API keys are absent.
+- **Durable Long-Term Memory (`AgentMemory`):** `remember_fact` writes user-scoped durable facts/preferences (kind + content, capped at 300 per user with oldest-first eviction, deduplicated); `recall_memories` is a read tool; the latest 25 memories are injected into the system prompt as untrusted context. Secrets are excluded by prompt rule. Memory tools are agent-internal and are **not** exposed through the external MCP server.
+- **Self-Critique Verification Pass:** After the model drafts a response (>200 chars), a second Gemini call (`critiqueAgentDraft`) fact-checks dates, amounts, currencies, and document names against collected tool outputs and returns a corrected draft or `VERIFIED`; any failure keeps the original draft (fail-safe). Skipped for deterministic fallback output.
+- **Language Matching:** Arabic-script detection on the user message injects an explicit "respond entirely in Arabic" directive; otherwise the agent responds in English.
+- **Run Metrics (`AgentRun.metricsJson`):** Every run records tools used, read/write step counts, actions proposed/executed, documents referenced, memories recalled, whether a plan was submitted, and `durationMs`; serialized into chat history/messages and rendered as `AgentRunMetricsBar` ("Run impact" chips) plus Recent Runs on `/ai-assistant/agent`.
 - **Zero-Knowledge Boundary:** `PasswordVault`, `AppCredential`, and `BankCredential` are never exposed to any AI tool.
-- **Confirm-to-Execute Guardrail (`AgentRun`, `AgentAction`):** Write tools (`create_reminder`, `create_note_checklist`, `snooze_reminder`, `tag_document`, `categorize_transaction`, `approve_email_import`) stage `PENDING_APPROVAL` action cards approved/dismissed via `POST /api/agent/actions/[id]` (with optional `User.agentAutoApproveLowRisk` toggle for `LOW`-risk tools via `PATCH /api/agent/missions`).
-- **Proactive Life-Ops Missions (`src/lib/agent/missions.ts`):** Powers 4 one-click and scheduled missions (`life_admin_audit`, `cashflow_guardian`, `renewal_orchestrator`, `subscription_detective`) and daily automated briefings via `.github/workflows/agent-briefing-cron.yml` -> `GET /api/cron/agent-briefing`.
+- **Confirm-to-Execute Guardrail (`AgentRun`, `AgentAction`):** Write tools (`create_reminder`, `create_note_checklist`, `create_note`, `log_transaction`, `snooze_reminder`, `tag_document`, `categorize_transaction`, `approve_email_import`) stage `PENDING_APPROVAL` action cards approved/dismissed via `POST /api/agent/actions/[id]` (with optional `User.agentAutoApproveLowRisk` toggle for `LOW`-risk tools only; `log_transaction` is `MEDIUM` risk and always requires approval; `MEDIUM`/`HIGH` tools never auto-run).
+- **Proactive Life-Ops Missions (`src/lib/agent/missions.ts`):** Powers 8 one-click missions (`life_admin_audit`, `cashflow_guardian`, `renewal_orchestrator`, `subscription_detective`, `uae_relocation_compliance`, `tax_readiness_pack`, `family_emergency_readiness`, `investment_portfolio_pulse`) with curated `MISSION_PLAN_STEPS` fallback plans, plus a daily automated briefing via `.github/workflows/agent-briefing-cron.yml` -> `GET /api/cron/agent-briefing`, which rotates through all 8 missions by day-of-year and sends in-app notifications including run metrics.
 
 ---
 

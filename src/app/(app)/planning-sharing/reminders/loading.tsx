@@ -21,11 +21,33 @@ export default function RemindersLoading() {
         <Skeleton className="h-[46px] w-full rounded-xl" />
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_20rem]">
+      {/* 3 overview StatCards */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="card space-y-3 p-4.5">
+            <div className="flex items-start justify-between">
+              <Skeleton className="h-9 w-9 rounded-xl" />
+              <Skeleton className="h-4 w-12 rounded-full" />
+            </div>
+            <div className="space-y-1.5">
+              <Skeleton className="h-7 w-10" />
+              <Skeleton className="h-3 w-24" />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="card overflow-hidden p-0">
-          <div className="flex items-center gap-2 border-b border-border-subtle px-4 py-3">
-            <Skeleton className="h-8 w-24 rounded-lg" />
-            <Skeleton className="h-8 w-24 rounded-lg" />
+          <div className="flex flex-col gap-3 border-b border-border-subtle px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1.5">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-3 w-48" />
+            </div>
+            <div className="flex items-center gap-1 self-start rounded-lg border border-border-subtle bg-surface-muted/60 p-0.5 sm:self-auto">
+              <Skeleton className="h-7 w-20 rounded-md" />
+              <Skeleton className="h-7 w-20 rounded-md" />
+            </div>
           </div>
           <div className="divide-y divide-border-subtle">
             {Array.from({ length: 5 }).map((_, i) => (

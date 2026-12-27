@@ -1,6 +1,6 @@
 # Vaulty — UI Design System & Frontend Architecture
 
-Vaulty implements a dual-theme **"Obsidian Atelier" (Dark Default) / "Warm Alabaster" (Light)** archival aesthetic built with **Tailwind CSS `v4` (`@theme`)**, semantic CSS custom properties ([`src/app/globals.css`](file:///d:/GitHub/Vaulty/src/app/globals.css)), crisp typography, and native accessible browser primitives.
+Vaulty implements a dual-theme **"Obsidian Atelier" (Dark Default) / "Warm Alabaster" (Light)** archival aesthetic built with **Tailwind CSS `v4` (`@theme`)**, semantic CSS custom properties ([`src/app/globals.css`](../src/app/globals.css)), crisp typography, and native accessible browser primitives.
 
 ---
 
@@ -60,8 +60,8 @@ Vaulty implements a dual-theme **"Obsidian Atelier" (Dark Default) / "Warm Alaba
 Always reuse these primitives (30 primitives in `src/components/ui/`) instead of hand-rolling raw overlays, badges, or form controls:
 
 - **Autonomous Agent Components (`src/components/ai-assistant/agent/`):**
-  - `VaultyAgentClient.tsx`: Dedicated `/ai-assistant/agent` workspace featuring tabbed **One-Click Missions** (8 templates) & **Approvals & History**, Confirm-to-execute vs. Low-risk auto-run `Switch`, and inline run traces.
-  - `AgentActionCards.tsx`: `AgentStepsTrace` (collapsible tool-execution timeline) and `AgentActionList` (Confirm-to-Execute approval cards with risk badges and inline Approve & Run / Dismiss actions).
+  - `AgentClient.tsx`: Dedicated `/ai-assistant/agent` workspace mirroring the AI Chat shell — collapsible **Runs** history sidebar/mobile drawer, chat-style thread (user mission bubble + assistant bubble with `AgentPlanCard`, `AgentStepsTrace`, markdown response, `AgentRunMetricsBar`, `AgentActionList`, source links), pending-approvals bubble, Confirm-to-execute vs. Low-risk auto-run `Switch`, and a bottom workflow-launcher chip bar.
+  - `AgentActionCards.tsx`: `AgentStepsTrace` (collapsible tool-execution timeline), `AgentPlanCard` (numbered explicit plan steps from `submit_plan`), `AgentRunMetricsBar` (per-run impact chips: tools, actions, docs, memories, duration), and `AgentActionList` (Confirm-to-Execute approval cards with risk badges and inline Approve & Run / Dismiss actions).
 
 - **Overlays & Panels:**
   - `Modal.tsx`: Built on native HTML `<dialog>` + `showModal()`, `closedby="any"` (with pointer fallback), discrete top-layer exit animation (`closeWithAnimation`), bottom-sheet presentation on mobile (`rounded-t-xl`) or full-screen (`fullScreenMobile`), and Esc/backdrop dismissal.

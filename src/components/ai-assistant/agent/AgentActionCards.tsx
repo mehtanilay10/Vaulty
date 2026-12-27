@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Clock,
   Cpu,
+  ListOrdered,
   ShieldCheck,
   Sparkles,
   XCircle,
@@ -15,7 +16,12 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
-import type { AgentActionCard, AgentToolStep } from "@/lib/agent/types";
+import type {
+  AgentActionCard,
+  AgentPlanItem,
+  AgentRunMetrics,
+  AgentToolStep,
+} from "@/lib/agent/types";
 import { cn } from "@/lib/utils";
 
 export function AgentStepsTrace({
@@ -67,6 +73,84 @@ export function AgentStepsTrace({
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+export function AgentPlanCard({ plan }: { plan?: AgentPlanItem[] | null }) {
+  const [expanded, setExpanded] = useState(true);
+
+  if (!plan || plan.length === 0) return null;
+
+  return (
+    <div className="mb-2.5 rounded-lg border border-brand/25 bg-brand-subtle/25 px-3 py-2">
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        className="flex w-full items-center justify-between gap-2 text-left text-[11.5px] font-medium text-text-secondary hover:text-text-primary"
+      >
+        <span className="inline-flex items-center gap-1.5">
+          <ListOrdered className="h-3.5 w-3.5 text-brand" />
+          <span>
+            Agent plan — {plan.length} step{plan.length === 1 ? "" : "s"}
+          </span>
+        </span>
+        {expanded ? (
+          <ChevronDown className="h-3.5 w-3.5 text-text-muted" />
+        ) : (
+          <ChevronRight className="h-3.5 w-3.5 text-text-muted" />
+        )}
+      </button>
+
+      {expanded && (
+        <ol className="mt-2 space-y-1 border-t border-brand/15 pt-2">
+          {plan.map((item, idx) => (
+            <li
+              key={item.id}
+              className="flex items-start gap-2 text-[11px] leading-snug text-text-secondary"
+            >
+              <span className="mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand/15 font-mono text-[9px] font-semibold text-brand">
+                {idx + 1}
+              </span>
+              <span>{item.text}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+export function AgentRunMetricsBar({ metrics }: { metrics?: AgentRunMetrics | null }) {
+  if (!metrics) return null;
+
+  const chips: Array<{ label: string; value: string | number }> = [
+    { label: "tool calls", value: metrics.toolsUsed },
+    { label: "actions proposed", value: metrics.writeActionsProposed },
+    { label: "actions executed", value: metrics.writeActionsExecuted },
+    { label: "docs referenced", value: metrics.documentsReferenced },
+  ];
+  if (metrics.memoriesRecalled > 0) {
+    chips.push({ label: "memories used", value: metrics.memoriesRecalled });
+  }
+
+  return (
+    <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-border-subtle pt-2.5">
+      <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+        <Sparkles className="h-3 w-3 text-brand" />
+        Run impact
+      </span>
+      {chips.map((chip) => (
+        <span
+          key={chip.label}
+          className="rounded border border-border-subtle bg-surface-muted px-1.5 py-0.5 text-[10.5px] text-text-secondary"
+        >
+          <span className="font-semibold text-text-primary">{chip.value}</span> {chip.label}
+        </span>
+      ))}
+      <span className="ml-auto font-mono text-[10px] text-text-muted">
+        {(metrics.durationMs / 1000).toFixed(1)}s
+      </span>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { executeAgentMission } from "@/lib/agent/missions";
+import { AGENT_MISSIONS, type AgentMissionId } from "@/lib/agent/types";
 
 function isAuthorized(req: NextRequest) {
   const expected = process.env.CRON_SECRET;
@@ -10,6 +11,13 @@ function isAuthorized(req: NextRequest) {
   const actual = Buffer.from(header.slice(7));
   const target = Buffer.from(expected);
   return actual.length === target.length && timingSafeEqual(actual, target);
+}
+
+const MISSION_IDS = AGENT_MISSIONS.map((m) => m.id as AgentMissionId);
+
+function dayOfYear(date: Date): number {
+  const start = new Date(Date.UTC(date.getUTCFullYear(), 0, 0));
+  return Math.floor((date.getTime() - start.getTime()) / 86_400_000);
 }
 
 export async function GET(req: NextRequest) {
@@ -22,6 +30,9 @@ export async function GET(req: NextRequest) {
 
   try {
     const todayKey = new Date().toISOString().slice(0, 10);
+    const missionId = MISSION_IDS[dayOfYear(new Date()) % MISSION_IDS.length];
+    const mission = AGENT_MISSIONS.find((m) => m.id === missionId);
+
     const activeUsers = await prisma.user.findMany({
       where: {
         onboardingCompletedAt: { not: null },
@@ -36,20 +47,41 @@ export async function GET(req: NextRequest) {
     for (const u of activeUsers) {
       const result = await executeAgentMission({
         userId: u.id,
-        missionId: "life_admin_audit",
+        missionId,
       });
       briefingsGenerated++;
       actionsStaged += result.actions.length;
 
-      if (result.actions.length > 0) {
-        const idempotencyKey = `agent-briefing:${u.id}:${todayKey}`;
+      const metrics = result.metrics;
+      const detailParts: string[] = [];
+      if (metrics) {
+        detailParts.push(`${metrics.toolsUsed} tool call(s)`);
+        if (metrics.writeActionsProposed > 0) {
+          detailParts.push(
+            `${metrics.writeActionsProposed} action(s) proposed (${metrics.writeActionsExecuted} executed)`,
+          );
+        }
+        if (metrics.documentsReferenced > 0) {
+          detailParts.push(`${metrics.documentsReferenced} document(s) referenced`);
+        }
+      }
+
+      const hasFindings =
+        result.actions.length > 0 ||
+        (metrics ? metrics.documentsReferenced > 0 || metrics.readSteps > 1 : false);
+
+      if (hasFindings) {
+        const idempotencyKey = `agent-briefing:${u.id}:${todayKey}:${missionId}`;
         await prisma.notification
           .create({
             data: {
               userId: u.id,
               type: "SYSTEM",
-              title: "Vaulty Agent prepared your Life-Admin briefing",
-              message: `${result.actions.length} recommended action(s) are ready for your review.`,
+              title: `Vaulty Agent: ${mission?.title || missionId}`,
+              message:
+                result.actions.length > 0
+                  ? `${result.actions.length} recommended action(s) are ready for your review.${detailParts.length > 0 ? ` (${detailParts.join(", ")})` : ""}`
+                  : `Your proactive ${mission?.shortTitle || "agent"} scan completed.${detailParts.length > 0 ? ` Found ${detailParts.join(", ")}.` : ""}`,
               actionUrl: "/ai-assistant/agent",
               idempotencyKey,
             },
@@ -63,6 +95,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         message: "Agent briefings processed.",
+        missionId,
         usersProcessed: briefingsGenerated,
         actionsStaged,
       },

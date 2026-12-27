@@ -40,6 +40,8 @@ const TOOL_REQUIRED_SCOPE: Record<string, McpScope> = {
   get_family_sharing_status: "family:read",
   create_reminder: "actions:propose",
   create_note_checklist: "actions:propose",
+  create_note: "actions:propose",
+  log_transaction: "actions:propose",
   snooze_reminder: "actions:propose",
   tag_document: "actions:propose",
   categorize_transaction: "actions:propose",

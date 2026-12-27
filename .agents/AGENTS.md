@@ -8,7 +8,7 @@
 
 Vaulty is a private **personal and family information space** combining:
 
-- **Vaulty Autonomous Life-Ops AI Agent & Command Center** (multi-tool Gemini function calling across Documents, Wealth, Reminders, Notes, and Email Sync; real-time SSE streaming; 8 proactive Life-Ops missions; Confirm-to-Execute human-in-the-loop actions with low-risk auto-run Switch; strict Zero-Knowledge boundary keeping credentials unreachable by AI)
+- **Vaulty Autonomous Life-Ops AI Agent & Command Center** (plan-first Gemini function calling across Documents, Wealth, Reminders, Notes, and Email Sync; explicit `submit_plan` reasoning steps, durable cross-session `AgentMemory` (`remember_fact`/`recall_memories`), per-run impact `metricsJson`, self-critique draft verification, user-language matching, real-time SSE streaming; 8 proactive Life-Ops missions with daily rotation; Confirm-to-Execute human-in-the-loop actions with low-risk auto-run Switch; strict Zero-Knowledge boundary keeping credentials unreachable by AI)
 - **Google Drive-backed Documents & Multi-Page Scanner** (nested folders, Global + UAE + India Life-Admin starter packs, 4-corner perspective cropping, PDF stitching & append-page, expiring tracking, public tokenized/password shares)
 - **Bilingual Gemini Document Understanding & Hybrid Search** (durable DB job queue `AiJob`, 3-key rotation with 30s rate-limit cooldown, English + Arabic OCR text, Markdown summary & plain-language interpretation, confidence-scored date extraction, `DocumentEmbedding` cosine + keyword hybrid search)
 - **Zero-Knowledge Credentials & 2FA Authenticator Vault** (client-side AES-256-GCM envelope encryption + 600,000-iteration PBKDF2 KEK, TOTP live codes with QR camera/image scan, offline recovery key & security questions, RSA-OAEP wrapped family key sharing, cross-device App Lock PIN/Passkey)
@@ -22,20 +22,20 @@ Vaulty is a private **personal and family information space** combining:
 
 ## Documentation Index
 
-| Document                                                                                        | Scope                                                                                                                 |
-| :---------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
-| [**`.agents/AGENTS.md`**](file:///d:/GitHub/Vaulty/.agents/AGENTS.md)                           | Entry point, non-negotiable engineering rules, repository map, and safe change workflow                               |
-| [**`.agents/PRODUCT.md`**](file:///d:/GitHub/Vaulty/.agents/PRODUCT.md)                         | App surfaces, navigation, feature modules, business rules, and end-to-end user workflows                              |
-| [**`.agents/ARCHITECTURE.md`**](file:///d:/GitHub/Vaulty/.agents/ARCHITECTURE.md)               | Next.js 16 runtime topology, `src/proxy.ts`, Auth.js, Storage, AI workers, Email sync, Brokers, Push & PWA            |
-| [**`.agents/SECURITY_AND_CRYPTO.md`**](file:///d:/GitHub/Vaulty/.agents/SECURITY_AND_CRYPTO.md) | Client-side envelope encryption, App Lock, Recovery, RSA-OAEP family keys, Server AES-256-GCM, CSRF, Rate limits      |
-| [**`.agents/DATA_MODEL.md`**](file:///d:/GitHub/Vaulty/.agents/DATA_MODEL.md)                   | PostgreSQL & Prisma schema (`prisma/schema.prisma`): 46 models, 25 enums, compound indexes, 12 migrations             |
-| [**`.agents/API.md`**](file:///d:/GitHub/Vaulty/.agents/API.md)                                 | Verified catalog of all 130 API route handlers (`src/app/api/`) with auth, CSRF, rate limits & validation             |
-| [**`.agents/DEVELOPMENT.md`**](file:///d:/GitHub/Vaulty/.agents/DEVELOPMENT.md)                 | Environment setup, `.env` keys, Yarn 4.5.3 scripts, standalone workers, Vitest/Playwright, troubleshooting            |
-| [**`.agents/CODING_CONVENTIONS.md`**](file:///d:/GitHub/Vaulty/.agents/CODING_CONVENTIONS.md)   | Server/client boundaries, transaction safety (`UNNEST`), error sanitization, Zod validation, `pdf-lib` & Buffer rules |
-| [**`.agents/UI_DESIGN_SYSTEM.md`**](file:///d:/GitHub/Vaulty/.agents/UI_DESIGN_SYSTEM.md)       | Obsidian Atelier / Warm Alabaster tokens, typography, UI primitives, `<dialog>`/`Blade`, breadcrumbs & 3D showcase    |
-| [**`README.md`**](file:///d:/GitHub/Vaulty/README.md)                                           | Root user/developer overview, setup guide, stack summary, and quick reference                                         |
+| Document                                                               | Scope                                                                                                                 |
+| :--------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| [**`.agents/AGENTS.md`**](.agents/AGENTS.md)                           | Entry point, non-negotiable engineering rules, repository map, and safe change workflow                               |
+| [**`.agents/PRODUCT.md`**](.agents/PRODUCT.md)                         | App surfaces, navigation, feature modules, business rules, and end-to-end user workflows                              |
+| [**`.agents/ARCHITECTURE.md`**](.agents/ARCHITECTURE.md)               | Next.js 16 runtime topology, `src/proxy.ts`, Auth.js, Storage, AI workers, Email sync, Brokers, Push & PWA            |
+| [**`.agents/SECURITY_AND_CRYPTO.md`**](.agents/SECURITY_AND_CRYPTO.md) | Client-side envelope encryption, App Lock, Recovery, RSA-OAEP family keys, Server AES-256-GCM, CSRF, Rate limits      |
+| [**`.agents/DATA_MODEL.md`**](.agents/DATA_MODEL.md)                   | PostgreSQL & Prisma schema (`prisma/schema.prisma`): 47 models, 25 enums, compound indexes, 13 migrations             |
+| [**`.agents/API.md`**](.agents/API.md)                                 | Verified catalog of all 130 API route handlers (`src/app/api/`) with auth, CSRF, rate limits & validation             |
+| [**`.agents/DEVELOPMENT.md`**](.agents/DEVELOPMENT.md)                 | Environment setup, `.env` keys, Yarn 4.5.3 scripts, standalone workers, Vitest/Playwright, troubleshooting            |
+| [**`.agents/CODING_CONVENTIONS.md`**](.agents/CODING_CONVENTIONS.md)   | Server/client boundaries, transaction safety (`UNNEST`), error sanitization, Zod validation, `pdf-lib` & Buffer rules |
+| [**`.agents/UI_DESIGN_SYSTEM.md`**](.agents/UI_DESIGN_SYSTEM.md)       | Obsidian Atelier / Warm Alabaster tokens, typography, UI primitives, `<dialog>`/`Blade`, breadcrumbs & 3D showcase    |
+| [**`README.md`**](README.md)                                           | Root user/developer overview, setup guide, stack summary, and quick reference                                         |
 
-> Note: The root [`AGENTS.md`](file:///d:/GitHub/Vaulty/AGENTS.md) file contains the Next.js 16 auto-generated framework block (`<!-- BEGIN:nextjs-agent-rules -->`). Do not remove that block; `next dev` regenerates it automatically.
+> Note: The root [`AGENTS.md`](AGENTS.md) file contains the Next.js 16 auto-generated framework block (`<!-- BEGIN:nextjs-agent-rules -->`). Do not remove that block; `next dev` regenerates it automatically.
 
 ---
 
@@ -75,8 +75,8 @@ Vaulty is a private **personal and family information space** combining:
 
 ```text
 prisma/
-  schema.prisma                 # 46 Prisma models, 25 enums (PostgreSQL)
-  migrations/                   # 12 ordered SQL migrations (20261121 -> 20261227)
+  schema.prisma                 # 47 Prisma models, 25 enums (PostgreSQL)
+  migrations/                   # 13 ordered SQL migrations (20261121 -> 20261227)
 
 public/
   manifest.json                 # PWA manifest (dark #0b0e14 theme, standalone mode)
@@ -113,10 +113,11 @@ src/
     (app)/                      # Authenticated workspace routes + loading.tsx skeletons + error boundaries
     api/                        # 130 REST API, MCP, cron, webhook, OAuth callback, and admin route handlers
   components/
-    agent/                      # VaultyAgentClient, McpAccessClient, AgentActionList & AgentStepsTrace
+    ai-assistant/
+      agent/                    # AgentClient, McpAccessClient, AgentActionCards (AgentStepsTrace, AgentPlanCard, AgentRunMetricsBar, AgentActionList)
+      chat/                     # ChatClient (AI Chat with SSE streaming, Missions/History tabs, plan & metrics cards)
     app-lock/                   # AppLockProvider (PIN + WebAuthn Passkey wrapping) & full-screen AppLockScreen
     auth/                       # AuthShell, SignInButton(s)
-    chat/                       # ChatClient (AI Chat with SSE streaming, Missions/History tabs & 3-line composer)
     dashboard/                  # DashboardOverviewClient, LifeAdminChecklist (5-step household readiness card)
     demo/                       # DemoContext, DemoWorkspace (real AppShell + module client sandbox runner)
     documents/                  # UploadModal, CameraScanModal, DocumentsClient, DocumentDetailClient, DocumentQA, ShareModal, Properties
@@ -136,7 +137,7 @@ src/
     ui/                         # 30 reusable primitives (Modal, Blade, Button, Card, CommandBar, DocumentViewer, Skeleton, etc.)
     wealth/                     # AccountList/AssetList/WealthCollection/AccountCard, AccountFormModal, AssetFormModal, BrokerIntegrationBlade/Panel, Merge/BulkDelete/Tx/Charts
   lib/
-    agent/                      # Multi-tool Agent runner, 8 proactive Life-Ops missions, hybrid embeddings
+    agent/                      # Multi-tool Agent runner (plan -> act -> critique), 8 proactive Life-Ops missions, AgentMemory, hybrid embeddings
     mcp/                        # Streamable HTTP MCP JSON-RPC 2.0 server, scopes & SHA-256 token auth
     ai/                         # Gemini job queue, claim/heartbeat worker, processor, retry, recovery, error codes
     broker/                     # Zerodha & Upstox clients, AES-256-GCM credential crypto, FY trade chunking, sync engine, CSV import

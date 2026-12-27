@@ -15,7 +15,17 @@ export default function NotificationsLoading() {
         </div>
       </div>
 
-      <Skeleton className="h-14 w-full rounded-xl" />
+      {/* PushNotificationSetup card */}
+      <div className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <Skeleton className="h-9 w-9 shrink-0 rounded-lg" />
+          <div className="space-y-1.5">
+            <Skeleton className="h-3.5 w-52" />
+            <Skeleton className="h-3 w-72 max-w-full" />
+          </div>
+        </div>
+        <Skeleton className="h-9 w-32 rounded-lg" />
+      </div>
 
       <div className="flex items-center justify-between">
         <Skeleton className="h-3.5 w-44" />

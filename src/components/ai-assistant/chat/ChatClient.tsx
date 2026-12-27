@@ -32,11 +32,18 @@ import { useRouter } from "next/navigation";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import {
   type AgentActionCard,
+  type AgentPlanItem,
   type AgentReferencedDoc,
+  type AgentRunMetrics,
   type AgentStreamEvent,
   type AgentToolStep,
 } from "@/lib/agent/types";
-import { AgentActionList, AgentStepsTrace } from "@/components/ai-assistant/agent/AgentActionCards";
+import {
+  AgentActionList,
+  AgentPlanCard,
+  AgentRunMetricsBar,
+  AgentStepsTrace,
+} from "@/components/ai-assistant/agent/AgentActionCards";
 
 const MermaidChart = dynamic(
   () => import("@/components/ui/MermaidChart").then((m) => m.MermaidChart),
@@ -118,6 +125,8 @@ interface ChatMessageItem {
   referencedDocs?: AgentReferencedDoc[];
   steps?: AgentToolStep[];
   actions?: AgentActionCard[];
+  plan?: AgentPlanItem[] | null;
+  metrics?: AgentRunMetrics | null;
 }
 
 export function ChatClient({
@@ -140,6 +149,7 @@ export function ChatClient({
   const [togglingAutoApprove, setTogglingAutoApprove] = useState(false);
   const [liveSteps, setLiveSteps] = useState<AgentToolStep[]>([]);
   const [liveActions, setLiveActions] = useState<AgentActionCard[]>([]);
+  const [livePlan, setLivePlan] = useState<AgentPlanItem[]>([]);
   const [liveStreamText, setLiveStreamText] = useState("");
   const [liveSources, setLiveSources] = useState<AgentReferencedDoc[]>([]);
 
@@ -366,6 +376,7 @@ export function ChatClient({
     setError(null);
     setLiveSteps([]);
     setLiveActions([]);
+    setLivePlan([]);
     setLiveStreamText("");
     setLiveSources([]);
 
@@ -398,6 +409,8 @@ export function ChatClient({
           referencedDocs?: AgentReferencedDoc[];
           steps?: AgentToolStep[];
           actions?: AgentActionCard[];
+          plan?: AgentPlanItem[] | null;
+          metrics?: AgentRunMetrics | null;
         } | null = null;
 
         while (true) {
@@ -417,6 +430,8 @@ export function ChatClient({
             if (event.type === "run_started" && !sessionId && event.sessionId) {
               setSessionId(event.sessionId);
               router.refresh();
+            } else if (event.type === "plan") {
+              setLivePlan(event.plan);
             } else if (event.type === "step") {
               setLiveSteps((prev) => [...prev, event.step]);
             } else if (event.type === "action") {
@@ -445,6 +460,8 @@ export function ChatClient({
               referencedDocs: resolvedResult.referencedDocs,
               steps: resolvedResult.steps,
               actions: resolvedResult.actions,
+              plan: resolvedResult.plan ?? livePlan,
+              metrics: resolvedResult.metrics ?? null,
             },
           ]);
         }
@@ -462,6 +479,8 @@ export function ChatClient({
             referencedDocs: data.referencedDocs,
             steps: data.steps,
             actions: data.actions,
+            plan: data.plan ?? null,
+            metrics: data.metrics ?? null,
           },
         ]);
       }
@@ -473,6 +492,7 @@ export function ChatClient({
       setLoading(false);
       setLiveSteps([]);
       setLiveActions([]);
+      setLivePlan([]);
       setLiveStreamText("");
       setLiveSources([]);
       if (textareaRef.current) {
@@ -701,10 +721,12 @@ export function ChatClient({
                           <p className="whitespace-pre-wrap text-sm text-white">{msg.content}</p>
                         ) : (
                           <>
+                            <AgentPlanCard plan={msg.plan} />
                             {msg.steps && msg.steps.length > 0 && (
                               <AgentStepsTrace steps={msg.steps} />
                             )}
                             <CustomMarkdown content={msg.content} />
+                            <AgentRunMetricsBar metrics={msg.metrics} />
                             {msg.actions && msg.actions.length > 0 && (
                               <AgentActionList actions={msg.actions} />
                             )}
@@ -740,6 +762,7 @@ export function ChatClient({
                 {loading && (
                   <div className="flex justify-start">
                     <div className="max-w-[92%] sm:max-w-[85%] rounded-2xl rounded-bl-sm border border-border-subtle bg-surface px-4 py-3 shadow-2xs">
+                      {livePlan.length > 0 && <AgentPlanCard plan={livePlan} />}
                       {liveSteps.length > 0 && (
                         <AgentStepsTrace steps={liveSteps} defaultExpanded />
                       )}

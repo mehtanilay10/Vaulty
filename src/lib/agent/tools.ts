@@ -2,7 +2,13 @@ import { Type, type FunctionDeclaration } from "@google/genai";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { checkDocumentAccess } from "@/lib/authz";
-import { calculateWealthSummary, isPhysicalAssetType } from "@/lib/wealth";
+import {
+  calculateWealthSummary,
+  getBalanceDelta,
+  getStoredTransactionAmount,
+  isPhysicalAssetType,
+  WEALTH_TRANSACTION_TYPES,
+} from "@/lib/wealth";
 import { hybridSearchDocuments } from "./embeddings";
 import type { AgentActionCard, AgentActionRisk, AgentReferencedDoc } from "./types";
 
@@ -134,6 +140,99 @@ export const AGENT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
     parameters: {
       type: Type.OBJECT,
       properties: {},
+    },
+  },
+  {
+    name: "recall_memories",
+    description:
+      "Recall durable facts, preferences, and context Vaulty Agent has remembered about this user across sessions (e.g., preferred currency, key dates, recurring providers).",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        query: {
+          type: Type.STRING,
+          description: "Optional keyword to filter remembered facts.",
+        },
+        limit: {
+          type: Type.NUMBER,
+          description: "Max memories to return (default 20, max 50).",
+        },
+      },
+    },
+  },
+  {
+    name: "submit_plan",
+    description:
+      "Internal planning tool: for any multi-step request, call this FIRST with your ordered plan of steps before using other tools. The plan is shown to the user as your visible reasoning.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        steps: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+          description: "Ordered list of 1-8 short action steps you intend to take.",
+        },
+      },
+      required: ["steps"],
+    },
+  },
+  {
+    name: "remember_fact",
+    description:
+      "Internal memory tool: durably remember a stable fact, preference, or goal about the user for future sessions (e.g., 'prefers AED summaries', 'Ejari renews every March'). Do NOT store secrets, passwords, or one-off details.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        content: {
+          type: Type.STRING,
+          description: "The fact or preference to remember (max 500 chars).",
+        },
+        kind: {
+          type: Type.STRING,
+          description: "One of fact, preference, goal, entity (default fact).",
+        },
+      },
+      required: ["content"],
+    },
+  },
+  {
+    name: "create_note",
+    description:
+      "Propose (or execute if low-risk auto-approve is enabled) creating a plain Markdown note (no checklist).",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING, description: "Note title." },
+        content: { type: Type.STRING, description: "Markdown note content." },
+      },
+      required: ["title", "content"],
+    },
+  },
+  {
+    name: "log_transaction",
+    description:
+      "Propose (always requires user approval) logging a financial transaction into one of the user's wealth accounts, updating its running balance.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        accountId: {
+          type: Type.STRING,
+          description: "Wealth account ID to post the transaction to.",
+        },
+        type: {
+          type: Type.STRING,
+          description: `Transaction type: one of ${WEALTH_TRANSACTION_TYPES.filter((t) => t !== "ADJUSTMENT").join(", ")}.`,
+        },
+        amount: { type: Type.NUMBER, description: "Transaction amount (positive number)." },
+        description: { type: Type.STRING, description: "Merchant or transaction description." },
+        category: { type: Type.STRING, description: "Optional category label." },
+        date: {
+          type: Type.STRING,
+          description: "Optional ISO date (YYYY-MM-DD); defaults to today.",
+        },
+        notes: { type: Type.STRING, description: "Optional extra notes." },
+      },
+      required: ["accountId", "type", "amount", "description"],
     },
   },
   {
@@ -290,6 +389,40 @@ export const CategorizeTransactionArgsSchema = z.object({
   category: z.string().trim().min(1).max(80),
 });
 
+const RecallMemoriesSchema = z.object({
+  query: z.string().trim().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(50).optional().default(20),
+});
+
+export const SubmitPlanArgsSchema = z.object({
+  steps: z.array(z.string().trim().min(1).max(240)).min(1).max(8),
+});
+
+export const RememberFactArgsSchema = z.object({
+  content: z.string().trim().min(1).max(500),
+  kind: z.enum(["fact", "preference", "goal", "entity"]).optional().default("fact"),
+});
+
+export const CreateNoteArgsSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  content: z.string().trim().min(1).max(20000),
+});
+
+const AGENT_WRITABLE_TX_TYPES = WEALTH_TRANSACTION_TYPES.filter((t) => t !== "ADJUSTMENT") as [
+  string,
+  ...string[],
+];
+
+export const LogTransactionArgsSchema = z.object({
+  accountId: z.string().trim().min(1).max(128),
+  type: z.enum(AGENT_WRITABLE_TX_TYPES),
+  amount: z.coerce.number().positive().max(1e12),
+  description: z.string().trim().min(1).max(300),
+  category: z.string().trim().max(80).optional(),
+  date: z.string().trim().max(40).optional(),
+  notes: z.string().trim().max(2000).optional(),
+});
+
 export const ApproveEmailImportArgsSchema = z.object({
   importId: z.string().trim().min(1).max(128),
 });
@@ -297,6 +430,8 @@ export const ApproveEmailImportArgsSchema = z.object({
 export type WriteToolName =
   | "create_reminder"
   | "create_note_checklist"
+  | "create_note"
+  | "log_transaction"
   | "snooze_reminder"
   | "tag_document"
   | "categorize_transaction"
@@ -308,6 +443,8 @@ export const WRITE_TOOL_META: Record<
 > = {
   create_reminder: { risk: "LOW", titlePrefix: "Create Reminder" },
   create_note_checklist: { risk: "LOW", titlePrefix: "Create Checklist Note" },
+  create_note: { risk: "LOW", titlePrefix: "Create Note" },
+  log_transaction: { risk: "MEDIUM", titlePrefix: "Log Transaction" },
   snooze_reminder: { risk: "LOW", titlePrefix: "Snooze Reminder" },
   tag_document: { risk: "LOW", titlePrefix: "Tag Document" },
   categorize_transaction: { risk: "MEDIUM", titlePrefix: "Categorize Transaction" },
@@ -754,6 +891,32 @@ export async function executeReadTool(
       };
     }
 
+    case "recall_memories": {
+      const parsed = RecallMemoriesSchema.parse(rawArgs);
+      const memories = await prisma.agentMemory.findMany({
+        where: {
+          userId,
+          ...(parsed.query ? { content: { contains: parsed.query, mode: "insensitive" } } : {}),
+        },
+        orderBy: { updatedAt: "desc" },
+        take: parsed.limit,
+        select: { id: true, kind: true, content: true, updatedAt: true },
+      });
+
+      return {
+        data: memories.map((m) => ({
+          id: m.id,
+          kind: m.kind,
+          content: m.content,
+          updatedAt: m.updatedAt.toISOString().slice(0, 10),
+        })),
+        summary:
+          memories.length > 0
+            ? `Recalled ${memories.length} remembered fact(s)/preference(s)`
+            : "No matching memories found",
+      };
+    }
+
     default:
       throw new Error(`Unknown read tool: ${toolName}`);
   }
@@ -834,6 +997,104 @@ export async function runWriteToolExecution(params: {
         createdNoteId: note.id,
         title: note.title,
         checklistCount: todos.length,
+      };
+    }
+
+    case "create_note": {
+      const parsed = CreateNoteArgsSchema.parse(args);
+      const note = await prisma.notePage.create({
+        data: {
+          userId,
+          title: parsed.title,
+          content: parsed.content,
+          isPinned: false,
+        },
+        select: { id: true, title: true },
+      });
+
+      return {
+        createdNoteId: note.id,
+        title: note.title,
+      };
+    }
+
+    case "log_transaction": {
+      const parsed = LogTransactionArgsSchema.parse(args);
+      const txDate = parsed.date ? new Date(parsed.date) : new Date();
+      if (Number.isNaN(txDate.getTime())) {
+        throw new Error("Invalid transaction date format.");
+      }
+
+      const result = await prisma.$transaction(async (tx) => {
+        const account = await tx.wealthAccount.findFirst({
+          where: { id: parsed.accountId, ownerId: userId },
+          select: {
+            id: true,
+            name: true,
+            type: true,
+            currency: true,
+            currentBalance: true,
+            status: true,
+          },
+        });
+        if (!account) {
+          throw new Error("Wealth account not found or unauthorized.");
+        }
+        if (account.status !== "ACTIVE") {
+          throw new Error("Cannot log transactions to an inactive account.");
+        }
+
+        const currentBalance = Number(account.currentBalance);
+        if (!Number.isFinite(currentBalance)) {
+          throw new Error("Account current balance is invalid.");
+        }
+        const balanceDelta = getBalanceDelta(account.type, parsed.type, parsed.amount);
+        const balanceAfter = Number((currentBalance + balanceDelta).toFixed(2));
+        const storedAmount = getStoredTransactionAmount(parsed.type, parsed.amount);
+
+        const transaction = await tx.wealthTransaction.create({
+          data: {
+            accountId: account.id,
+            type: parsed.type as (typeof WEALTH_TRANSACTION_TYPES)[number],
+            amount: storedAmount.toFixed(2),
+            currency: account.currency,
+            description: parsed.description,
+            date: txDate,
+            balanceAfter: balanceAfter.toFixed(2),
+            category: parsed.category || null,
+            notes: parsed.notes || null,
+          },
+          select: { id: true, description: true, amount: true, type: true },
+        });
+
+        await tx.wealthAccount.update({
+          where: { id: account.id },
+          data: { currentBalance: balanceAfter.toFixed(2) },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            action: "WEALTH_TRANSACTION_CREATE",
+            userId,
+            metadata: JSON.stringify({
+              transactionId: transaction.id,
+              accountId: account.id,
+              type: parsed.type,
+              amount: storedAmount,
+              source: "vaulty-agent",
+            }),
+          },
+        });
+
+        return { transaction, accountName: account.name, balanceAfter };
+      });
+
+      return {
+        transactionId: result.transaction.id,
+        accountName: result.accountName,
+        type: result.transaction.type,
+        amount: Number(result.transaction.amount),
+        newBalance: result.balanceAfter,
       };
     }
 
@@ -971,6 +1232,24 @@ export function describeWriteProposal(
       return {
         title: `Checklist Note: ${parsed.title}`,
         description: `Create pinned note with ${parsed.todos.length} action item(s).`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
+    case "create_note": {
+      const parsed = CreateNoteArgsSchema.parse(rawArgs);
+      return {
+        title: `Note: ${parsed.title}`,
+        description: `Create a Markdown note titled "${parsed.title}".`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
+    case "log_transaction": {
+      const parsed = LogTransactionArgsSchema.parse(rawArgs);
+      return {
+        title: `Log ${parsed.type} ${parsed.amount}`,
+        description: `Post a ${parsed.type.toLowerCase()} of ${parsed.amount} ("${parsed.description}") to wealth account ${parsed.accountId} and update its balance.`,
         args: parsed,
         risk: meta.risk,
       };

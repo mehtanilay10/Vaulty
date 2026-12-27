@@ -108,6 +108,7 @@ Never print or serialize into logs, error responses, or audit metadata:
 
 - **Zero-Knowledge Exclusion:** Never expose `PasswordVault`, `AppCredential`, `BankCredential`, or decrypted wealth `pin` values in `AGENT_FUNCTION_DECLARATIONS` (`src/lib/agent/tools.ts`) or any Gemini prompt context.
 - **Strict Tool Schemas & Human-in-the-Loop:** Validate every tool call's arguments with Zod schemas, enforce ownership / `checkDocumentAccess` / `checkFolderAccess` inside each executor, and stage state-changing mutations as `AgentAction` (`PENDING_APPROVAL`) unless `User.agentAutoApproveLowRisk` is enabled for `LOW`-risk tools only.
+- **Agent Tool Taxonomy:** Keep `submit_plan`, `remember_fact`, and `recall_memories` as agent-internal control tools (never added to `TOOL_REQUIRED_SCOPE` in `src/lib/mcp/server.ts`); every new write tool must be registered in `WRITE_TOOL_META` (`src/lib/agent/tools.ts`) with a risk level and mirrored into `TOOL_REQUIRED_SCOPE` (e.g. `create_note`, `log_transaction` -> `actions:propose`). `AgentMemory` writes must stay deduplicated, capped (300/user), and secret-free per the system-prompt rule.
 - **Non-Fatal Embedding Updates:** Post-OCR embedding indexing (`upsertDocumentEmbedding` in `src/lib/ai/worker.ts`) must catch and warn on errors without failing the primary `AiJob`.
 
 ---

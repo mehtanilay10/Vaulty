@@ -76,6 +76,8 @@ export async function POST(req: NextRequest) {
         runId: result.runId,
         steps: result.steps,
         actions: result.actions,
+        plan: result.plan ?? null,
+        metrics: result.metrics ?? null,
         status: result.status,
       });
     }

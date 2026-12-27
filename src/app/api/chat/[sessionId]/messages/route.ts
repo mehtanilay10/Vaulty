@@ -75,6 +75,8 @@ export async function GET(
         createdAt: m.createdAt,
         runId: m.agentRunId,
         steps: Array.isArray(run?.stepsJson) ? run.stepsJson : [],
+        plan: run?.planJson ?? null,
+        metrics: run?.metricsJson ?? null,
         actions: run
           ? run.actions.map((a) => ({
               id: a.id,

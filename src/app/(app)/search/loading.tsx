@@ -15,12 +15,13 @@ export default function SearchLoading() {
         </div>
       </div>
 
-      <div className="card space-y-3 p-4">
-        <div className="flex gap-2">
+      <div className="toolbar-surface space-y-3 p-3">
+        <div className="flex flex-col gap-2.5 sm:flex-row">
           <Skeleton className="h-10 flex-1 rounded-lg" />
           <Skeleton className="h-10 w-24 rounded-lg" />
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
+          <Skeleton className="h-3.5 w-14" />
           <Skeleton className="h-8 w-36 rounded-lg" />
           <Skeleton className="h-8 w-36 rounded-lg" />
           <Skeleton className="h-8 w-32 rounded-lg" />

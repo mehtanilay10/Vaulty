@@ -45,6 +45,8 @@ records). Areas of particular interest include:
 - CSRF and rate limiting (`src/lib/csrf.ts`, `src/lib/security-rate-limit.ts`).
 - OAuth token storage and refresh flows (`src/lib/gmail/`, `src/lib/outlook/`,
   `src/lib/google-drive/`).
+- AI agent tool boundaries, prompt injection handling, and long-term memory
+  (`src/lib/agent/`).
 
 Known limitations and AI Agent security boundaries are documented in
 [`.agents/SECURITY_AND_CRYPTO.md`](.agents/SECURITY_AND_CRYPTO.md)

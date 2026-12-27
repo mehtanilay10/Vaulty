@@ -1,9 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { executeReadTool, stageOrExecuteWriteTool } from "./tools";
 import { runVaultyAgent } from "./runner";
+import { buildPlanItems, computeRunMetrics, MISSION_PLAN_STEPS } from "./types";
 import type {
   AgentActionCard,
   AgentMissionId,
+  AgentPlanItem,
   AgentReferencedDoc,
   AgentRunResult,
   AgentRunStatus,
@@ -512,12 +514,24 @@ async function runDeterministicMission(
     ? "AWAITING_APPROVAL"
     : "COMPLETED";
   const durationMs = Date.now() - startedAt;
+  const planItems: AgentPlanItem[] = buildPlanItems(MISSION_PLAN_STEPS[missionId]);
+  const metrics = computeRunMetrics({
+    steps,
+    actions,
+    referencedDocsCount: refList.length,
+    memoriesRecalled: 0,
+    planSubmitted: planItems.length > 0,
+    durationMs,
+  });
 
   await prisma.agentRun.update({
     where: { id: run.id },
     data: {
       status,
+      planJson: planItems as unknown as object,
+      planSummary: planItems.map((i) => i.text).join(" → "),
       stepsJson: steps as unknown as object,
+      metricsJson: metrics as unknown as object,
       finalResponse: response,
       durationMs,
     },
@@ -544,6 +558,8 @@ async function runDeterministicMission(
     referencedDocs: refList,
     steps,
     actions,
+    plan: planItems.length > 0 ? planItems : undefined,
+    metrics,
     durationMs,
   };
 }

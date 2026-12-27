@@ -93,6 +93,7 @@ model User {
   agentAutoApproveLowRisk Boolean @default(false)
   agentRuns            AgentRun[]
   agentActions         AgentAction[]
+  agentMemories        AgentMemory[]
   documentEmbeddings   DocumentEmbedding[]
   mcpTokens            McpToken[]
   onboardingCompletedAt DateTime?
@@ -1200,7 +1201,9 @@ model AgentRun {
   goal          String         @db.Text
   status        AgentRunStatus @default(RUNNING)
   planSummary   String?        @db.Text
+  planJson      Json?
   stepsJson     Json?
+  metricsJson   Json?
   finalResponse String?        @db.Text
   durationMs    Int?
   createdAt     DateTime       @default(now())
@@ -1235,6 +1238,19 @@ model AgentAction {
 
   @@index([userId, status, createdAt])
   @@index([runId])
+}
+
+model AgentMemory {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String   @default("fact")
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model DocumentEmbedding {
