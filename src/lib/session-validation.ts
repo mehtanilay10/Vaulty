@@ -1,9 +1,9 @@
+import { SESSION_CACHE_TTL_MS } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 
 // Short per-instance cache (1s) to coalesce duplicate checks within a single request
 // without keeping revoked sessions valid across serverless instances for minutes.
 const sessionVersionCache = new Map<string, { version: number; expiresAt: number }>();
-const CACHE_TTL_MS = 1_000; // 1 second TTL
 
 /**
  * Get current session version for user with short-lived in-memory caching (1s TTL).
@@ -32,7 +32,7 @@ export async function getUserSessionVersion(userId: string): Promise<number | nu
 
     sessionVersionCache.set(userId, {
       version: user.sessionVersion,
-      expiresAt: now + CACHE_TTL_MS,
+      expiresAt: now + SESSION_CACHE_TTL_MS,
     });
     return user.sessionVersion;
   } catch (error) {

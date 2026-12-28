@@ -1,23 +1,23 @@
-import type { Content, Part } from "@google/genai";
-import { prisma } from "@/lib/prisma";
+import { Content, Part } from "@google/genai";
+
 import { checkDocumentAccess, checkFolderAccess } from "@/lib/authz";
+import { ARABIC_SCRIPT_PATTERN, GEMINI_FALLBACK_MODEL, GEMINI_MODEL } from "@/lib/constants";
 import {
-  GEMINI_FALLBACK_MODEL,
-  GEMINI_MODEL,
   getGeminiApiKeys,
   getRandomGeminiClient,
   isGeminiQuotaError,
   markGeminiKeyCooldown,
 } from "@/lib/gemini";
+import { prisma } from "@/lib/prisma";
+
 import {
   AGENT_FUNCTION_DECLARATIONS,
-  RememberFactArgsSchema,
-  SubmitPlanArgsSchema,
   executeReadTool,
   isWriteTool,
+  RememberFactArgsSchema,
   stageOrExecuteWriteTool,
+  SubmitPlanArgsSchema,
 } from "./tools";
-import { buildPlanItems, computeRunMetrics, MISSION_PLAN_STEPS } from "./types";
 import type {
   AgentActionCard,
   AgentMissionId,
@@ -28,6 +28,7 @@ import type {
   AgentStreamEvent,
   AgentToolStep,
 } from "./types";
+import { buildPlanItems, computeRunMetrics, MISSION_PLAN_STEPS } from "./types";
 
 const AGENT_SYSTEM_PROMPT = `
 You are Vaulty Agent, an autonomous, privacy-first personal and household Life-Ops AI Agent.
@@ -255,7 +256,7 @@ async function runDeterministicToolFallback(params: {
   return sections.join("\n\n");
 }
 
-const ARABIC_SCRIPT_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const ARABIC_SCRIPT_RE = ARABIC_SCRIPT_PATTERN;
 
 /**
  * Self-critique pass: asks the model to fact-check its own draft against the

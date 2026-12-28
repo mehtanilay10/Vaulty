@@ -1,5 +1,6 @@
-import { describe, expect, it, beforeEach, afterEach } from "vitest";
-import { encryptBrokerSecret, decryptBrokerSecret } from "./crypto";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { decryptBrokerSecret, encryptBrokerSecret } from "./crypto";
 
 describe("broker secret encryption", () => {
   const prevAuthSecret = process.env.AUTH_SECRET;

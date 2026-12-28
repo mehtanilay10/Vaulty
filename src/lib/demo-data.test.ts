@@ -1,14 +1,15 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+
 import {
   answerDemoQuestion,
   buildDashboardProps,
   buildDocumentsOverviewProps,
   buildWealthSummaryAndBreakdown,
   createInitialDemoStore,
-  encryptDemoStoreCredentials,
   DEMO_APP_CREDENTIALS,
   DEMO_DOCUMENTS,
   DEMO_FOLDERS,
+  encryptDemoStoreCredentials,
 } from "@/lib/demo-data";
 import { buildDemoDocumentPdf, createDemoFetchHandler } from "@/lib/demo-fetch";
 import { decryptEnvelopeWithKey, isEnvelopeEncryption } from "@/lib/envelope-crypto";
@@ -16,9 +17,9 @@ import {
   ALL_FOLDER_TEMPLATES,
   HOUSEHOLD_FOLDER_TEMPLATES,
   INDIA_LIFE_ADMIN_TEMPLATES,
-  UAE_LIFE_ADMIN_TEMPLATES,
   resolveFolderTemplatePack,
   resolveFolderTemplates,
+  UAE_LIFE_ADMIN_TEMPLATES,
 } from "@/lib/folder-templates";
 import { base32Decode } from "@/lib/totp";
 

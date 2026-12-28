@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+
 import { prisma } from "@/lib/prisma";
 
 /** Documents visible to a user through ownership, folder shares or family sharing. */

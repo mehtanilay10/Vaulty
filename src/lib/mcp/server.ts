@@ -1,12 +1,14 @@
-import { Type, type Schema } from "@google/genai";
-import { prisma } from "@/lib/prisma";
-import { createAuditLog } from "@/lib/audit-log";
+import { type Schema, Type } from "@google/genai";
+
 import {
   AGENT_FUNCTION_DECLARATIONS,
   executeReadTool,
   isWriteTool,
   stageOrExecuteWriteTool,
 } from "@/lib/agent/tools";
+import { createAuditLog } from "@/lib/audit-log";
+import { prisma } from "@/lib/prisma";
+
 import type { McpScope } from "./scopes";
 import type { AuthenticatedMcpToken } from "./tokens";
 

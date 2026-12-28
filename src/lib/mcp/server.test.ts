@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockMcpTokenFindUnique,
@@ -44,8 +44,8 @@ vi.mock("@/lib/agent/tools", async () => {
   };
 });
 
-import { authenticateMcpBearerToken, generateMcpToken, hashMcpToken } from "@/lib/mcp/tokens";
 import { handleMcpJsonRpcRequest, listScopedMcpTools } from "@/lib/mcp/server";
+import { authenticateMcpBearerToken, generateMcpToken, hashMcpToken } from "@/lib/mcp/tokens";
 
 describe("mcp/tokens & server", () => {
   beforeEach(() => {

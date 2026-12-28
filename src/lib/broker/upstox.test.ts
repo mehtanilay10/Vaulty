@@ -1,11 +1,12 @@
-import { describe, expect, it, vi, afterEach } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { BrokerAuthExpiredError } from "./types";
 import {
   fetchUpstoxEquityHoldings,
   fetchUpstoxHistoricalTrades,
   getNextUpstoxTokenExpiry,
   splitRangeIntoIndianFinancialYears,
 } from "./upstox";
-import { BrokerAuthExpiredError } from "./types";
 
 describe("upstox api v2 client", () => {
   afterEach(() => {

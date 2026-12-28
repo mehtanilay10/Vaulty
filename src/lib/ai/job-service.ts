@@ -1,5 +1,7 @@
-import { prisma } from "@/lib/prisma";
 import { AiJobStatus, AiProcessing, AiStatus, Prisma } from "@prisma/client";
+
+import { prisma } from "@/lib/prisma";
+
 import { AI_MAX_RETRIES } from "./config";
 import { calculateRetrySchedule, shouldRetry } from "./retry";
 
@@ -66,17 +68,6 @@ async function ensureAiProcessingInTransaction(
       modelUsed,
     },
   });
-}
-
-export async function ensureAiJob(documentId: string): Promise<AiJob> {
-  return prisma.$transaction((tx) => ensureAiJobInTransaction(tx, documentId));
-}
-
-export async function ensureAiProcessing(
-  documentId: string,
-  modelUsed: string,
-): Promise<AiProcessing> {
-  return prisma.$transaction((tx) => ensureAiProcessingInTransaction(tx, documentId, modelUsed));
 }
 
 /** Create/refresh the AI job and processing state atomically for one document. */

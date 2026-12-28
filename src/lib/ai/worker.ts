@@ -1,24 +1,26 @@
-import { prisma } from "@/lib/prisma";
 import { AiJobStatus } from "@prisma/client";
+
+import { upsertDocumentEmbedding } from "@/lib/agent/embeddings";
+import { getGeminiApiKeys } from "@/lib/gemini";
+import { prisma } from "@/lib/prisma";
+
 import {
+  AI_MIN_REQUEST_GAP_MS,
+  AI_PROCESSING_TIMEOUT_MS,
+  AI_WORKER_CONCURRENCY,
+  AI_WORKER_POLL_INTERVAL_MS,
+  getWorkerId,
+} from "./config";
+import {
+  type AiJob,
   claimNextAiJob,
   claimSpecificAiJob,
   heartbeatJob,
   markJobCompleted,
   markJobFailed,
-  type AiJob,
 } from "./job-service";
-import { getGeminiApiKeys } from "@/lib/gemini";
 import { runAiProcessingPipeline } from "./processor";
 import { recoverStaleAiJobs } from "./recovery";
-import { upsertDocumentEmbedding } from "@/lib/agent/embeddings";
-import {
-  AI_PROCESSING_TIMEOUT_MS,
-  AI_WORKER_CONCURRENCY,
-  AI_MIN_REQUEST_GAP_MS,
-  AI_WORKER_POLL_INTERVAL_MS,
-  getWorkerId,
-} from "./config";
 
 class StartupMutex {
   private locked = false;
@@ -44,14 +46,7 @@ let isRunning = false;
 let activeJobs = 0;
 let lastCompletedAt = 0;
 
-export function resetWorkerState(): void {
-  isRunning = false;
-  activeJobs = 0;
-  lastCompletedAt = 0;
-  workerStartupMutex.unlock();
-}
-
-export async function getActiveJobCount(workerId?: string): Promise<number> {
+async function getActiveJobCount(workerId?: string): Promise<number> {
   try {
     const count = await prisma.aiJob.count({
       where: {
@@ -171,7 +166,7 @@ export async function processSingleAiJobById(
   return { processed: true, jobId: job.id };
 }
 
-export async function processNextAiJob(
+async function processNextAiJob(
   skipGap: boolean = false,
 ): Promise<{ processed: boolean; jobId: string | null }> {
   const workerId = getWorkerId();

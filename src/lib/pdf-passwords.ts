@@ -1,8 +1,8 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
-import { prisma } from "@/lib/prisma";
-import { PDF_PERSONAL_FIELDS } from "@/lib/constants";
 
-export { PDF_PERSONAL_FIELDS, PDF_TEMPLATE_TOKENS } from "@/lib/constants";
+import { PDF_PERSONAL_FIELDS } from "@/lib/constants";
+import { prisma } from "@/lib/prisma";
+
 export type PdfPersonalField = (typeof PDF_PERSONAL_FIELDS)[number];
 export type PdfPasswordConfig = {
   values: Partial<Record<PdfPersonalField, string>> & Record<string, string>;

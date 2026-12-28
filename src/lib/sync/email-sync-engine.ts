@@ -1,31 +1,32 @@
-import { prisma } from "@/lib/prisma";
-import type { WealthAccountType, ReminderCategory } from "@prisma/client";
-import type { GmailEmailForClassification } from "@/lib/gmail/classify-transaction-emails";
-import {
-  classifyMultiInBatches,
-  rankMultiModuleEmails,
-  type MultiModuleClassificationResult,
-} from "@/lib/sync/classify-multi-module-emails";
+import type { ReminderCategory, WealthAccountType } from "@prisma/client";
+
+import { createAuditLog } from "@/lib/audit-log";
+import { processFinancialPdfAttachments } from "@/lib/email-statement-attachments";
 import {
   extractAccountLastFour,
   extractAccountNumberHint,
   matchFinancialAccount,
 } from "@/lib/gmail/account-matching";
+import type { GmailEmailForClassification } from "@/lib/gmail/classify-transaction-emails";
 import {
   removeDuplicateTransactions,
   type TransactionFingerprint,
 } from "@/lib/gmail/dedupe-transactions";
+import { createNotification, type NotificationType } from "@/lib/notifications";
+import { prisma } from "@/lib/prisma";
+import {
+  classifyMultiInBatches,
+  type MultiModuleClassificationResult,
+  rankMultiModuleEmails,
+} from "@/lib/sync/classify-multi-module-emails";
 import { areDuplicateDocuments, areDuplicateReminders } from "@/lib/sync/dedupe-email-items";
-import { processFinancialPdfAttachments } from "@/lib/email-statement-attachments";
 import {
   cleanAddress,
+  type EmailSyncProvider,
   gmailSyncProvider,
   outlookSyncProvider,
-  type EmailSyncProvider,
   type ProviderPage,
 } from "@/lib/sync/email-sync-provider";
-import { createAuditLog } from "@/lib/audit-log";
-import { createNotification, type NotificationType } from "@/lib/notifications";
 import { getBalanceDelta } from "@/lib/wealth";
 
 // Re-exported for existing consumers (scripts, tests, webhook handlers).

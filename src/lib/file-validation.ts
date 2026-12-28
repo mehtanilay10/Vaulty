@@ -1,6 +1,4 @@
-import { ALLOWED_MIME_TYPES, ALLOWED_EXTENSIONS } from "@/lib/constants";
-
-export { ALLOWED_MIME_TYPES, ALLOWED_EXTENSIONS } from "@/lib/constants";
+import { UPLOAD_ALLOWED_EXTENSIONS, UPLOAD_ALLOWED_MIME_TYPES } from "@/lib/constants";
 
 export function validateFileTypeAndExtension(
   filename: string,
@@ -9,14 +7,14 @@ export function validateFileTypeAndExtension(
   const dotIndex = filename.lastIndexOf(".");
   const ext = dotIndex >= 0 ? filename.slice(dotIndex).toLowerCase() : "";
 
-  if (!ext || !ALLOWED_EXTENSIONS.includes(ext)) {
+  if (!ext || !UPLOAD_ALLOWED_EXTENSIONS.includes(ext)) {
     return {
       valid: false,
       error: `Invalid or missing file extension (${ext || "none"}). Only PDF, JPEG, PNG, and WebP files are allowed.`,
     };
   }
 
-  if (!ALLOWED_MIME_TYPES.includes(mimeType)) {
+  if (!UPLOAD_ALLOWED_MIME_TYPES.includes(mimeType)) {
     return {
       valid: false,
       error: `Invalid file format (${mimeType}). Only PDF, JPEG, PNG, and WebP files are allowed.`,

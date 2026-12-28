@@ -5,6 +5,8 @@
 
 import { Resend } from "resend";
 
+import { EMAIL_PATTERN } from "@/lib/constants";
+
 let resendClient: Resend | null = null;
 
 function getResendClient(): Resend {
@@ -16,9 +18,6 @@ function getResendClient(): Resend {
   }
   return resendClient;
 }
-
-const EMAIL_PATTERN =
-  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
 
 export function isValidEmailAddress(email: string): boolean {
   if (!email || typeof email !== "string" || email.length > 320) return false;

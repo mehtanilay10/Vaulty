@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
-import { getAppBaseUrl } from "@/lib/url";
-import { createOAuthState } from "@/lib/oauth-state";
+
 import { getBrokerEndpointsConfig } from "@/lib/broker/config";
 import {
   BrokerApiError,
@@ -8,8 +7,9 @@ import {
   type NormalizedBrokerHolding,
   type NormalizedBrokerTrade,
 } from "@/lib/broker/types";
-
-export const ZERODHA_CALLBACK_PATH = "/api/integrations/brokers/zerodha/callback";
+import { ZERODHA_CALLBACK_PATH } from "@/lib/constants";
+import { createOAuthState } from "@/lib/oauth-state";
+import { getAppBaseUrl } from "@/lib/url";
 
 export function getZerodhaRedirectUri(): string {
   return `${getAppBaseUrl()}${ZERODHA_CALLBACK_PATH}`;

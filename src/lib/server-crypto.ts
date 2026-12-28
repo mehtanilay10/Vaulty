@@ -3,8 +3,10 @@
  * Used for master password hashing and verification on the server
  */
 
-import bcrypt from "bcryptjs";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+
+import bcrypt from "bcryptjs";
+
 import { BCRYPT_ROUNDS, FAILED_VERIFY_MIN_DURATION_MS } from "@/lib/constants";
 
 /**

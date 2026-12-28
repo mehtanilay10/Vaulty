@@ -1,6 +1,7 @@
-import { describe, it, expect } from "vitest";
-import { wrapCryptoKey, unwrapCryptoKey, hashPin, hashString } from "./key-wrap";
+import { describe, expect, it } from "vitest";
+
 import { deriveKEK } from "./envelope-crypto";
+import { hashPin, hashString, unwrapCryptoKey, wrapCryptoKey } from "./key-wrap";
 
 describe("key-wrap", () => {
   const masterPassword = "TestMasterPassword123!";

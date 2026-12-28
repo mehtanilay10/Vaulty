@@ -13,18 +13,6 @@ export const AiErrorCode = {
 
 export type AiErrorCode = (typeof AiErrorCode)[keyof typeof AiErrorCode];
 
-const RETRYABLE_CODES = new Set<AiErrorCode>([
-  AiErrorCode.RATE_LIMIT,
-  AiErrorCode.SERVER_ERROR,
-  AiErrorCode.TIMEOUT,
-  AiErrorCode.DOWNLOAD_ERROR,
-  AiErrorCode.UPLOAD_ERROR,
-]);
-
-export function isRetryableAiError(code: string): boolean {
-  return RETRYABLE_CODES.has(code as AiErrorCode);
-}
-
 export function classifyAiError(error: unknown): { code: AiErrorCode; message: string } {
   const message = error instanceof Error ? error.message : String(error);
 

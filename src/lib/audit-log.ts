@@ -1,3 +1,4 @@
+import { IP_ADDRESS_PATTERN, MAX_IP_ADDRESS_LENGTH, MAX_USER_AGENT_LENGTH } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -122,11 +123,6 @@ export async function createAuditLog(options: AuditLogOptions): Promise<void> {
     // Don't throw - audit log failure shouldn't break the main user operation
   }
 }
-
-const MAX_IP_ADDRESS_LENGTH = 45;
-const MAX_USER_AGENT_LENGTH = 512;
-// Permitted characters for IPv4/IPv6 literals, including zone identifiers.
-const IP_ADDRESS_PATTERN = /^[0-9A-Fa-f:.%[\]]+$/;
 
 /**
  * Sanitize a client-supplied IP address before persisting it in an audit log.

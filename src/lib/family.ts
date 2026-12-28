@@ -7,15 +7,13 @@
  */
 
 import { randomBytes } from "crypto";
-import {
-  FAMILY_MODULE_DESCRIPTIONS,
-  familyModulesFromFlags,
-  FAMILY_MODULE_LABELS,
-  type FamilyModuleFlags,
-} from "@/types/family";
 
-export const FAMILY_INVITATION_TTL_DAYS = 7;
-export const FAMILY_INVITATION_TTL_MS = FAMILY_INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000;
+import {
+  FAMILY_INVITATION_TTL_MS,
+  FAMILY_MODULE_DESCRIPTIONS,
+  FAMILY_MODULE_LABELS,
+} from "@/lib/constants";
+import { type FamilyModuleFlags, familyModulesFromFlags } from "@/types/family";
 
 export function createFamilyInvitationToken(): string {
   return randomBytes(32).toString("base64url");
@@ -38,7 +36,7 @@ import { escapeHtml } from "@/lib/utils";
 export { getAppBaseUrl };
 
 export function buildFamilyInviteUrl(token: string): string {
-  return `${getAppBaseUrl()}/family/accept?token=${encodeURIComponent(token)}`;
+  return `${getAppBaseUrl()}/planning-sharing/family/accept?token=${encodeURIComponent(token)}`;
 }
 
 function modulesTable(flags: FamilyModuleFlags): string {
@@ -124,7 +122,7 @@ export async function sendFamilyInvitationAcceptedEmail(options: {
       html: `
         <h2>Family invitation accepted</h2>
         <p>${member} accepted your family invitation. You can manage exactly which modules they can view from the Family page.</p>
-        <p><a href="${escapeHtml(`${getAppBaseUrl()}/family`)}">Open Family settings</a></p>
+        <p><a href="${escapeHtml(`${getAppBaseUrl()}/planning-sharing/family`)}">Open Family settings</a></p>
       `,
     });
     return true;

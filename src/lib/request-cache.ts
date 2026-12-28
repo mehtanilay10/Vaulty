@@ -1,8 +1,8 @@
+import { REQUEST_CACHE_MAX_ENTRIES, REQUEST_CACHE_TTL_MS } from "@/lib/constants";
+
 type FetchFn = (...args: unknown[]) => Promise<unknown>;
 
 const cache = new Map<string, { promise: Promise<unknown>; timestamp: number }>();
-const CACHE_TTL_MS = 30_000;
-const MAX_CACHE_ENTRIES = 500;
 
 /**
  * Safely serialize arguments to JSON handling circular references and BigInt
@@ -33,13 +33,13 @@ function safeSerializeArgs(args: unknown[]): string {
 function evictOldEntries(): void {
   const now = Date.now();
   for (const [key, entry] of cache.entries()) {
-    if (now - entry.timestamp >= CACHE_TTL_MS) {
+    if (now - entry.timestamp >= REQUEST_CACHE_TTL_MS) {
       cache.delete(key);
     }
   }
 
-  if (cache.size >= MAX_CACHE_ENTRIES) {
-    const overflow = cache.size - MAX_CACHE_ENTRIES + 1;
+  if (cache.size >= REQUEST_CACHE_MAX_ENTRIES) {
+    const overflow = cache.size - REQUEST_CACHE_MAX_ENTRIES + 1;
     let evicted = 0;
     for (const key of cache.keys()) {
       cache.delete(key);
@@ -60,7 +60,7 @@ export function createRequestCache(fetchFn: FetchFn, keyPrefix: string) {
     const key = `${keyPrefix}:${safeSerializeArgs(args)}`;
     const cached = cache.get(key);
 
-    if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+    if (cached && Date.now() - cached.timestamp < REQUEST_CACHE_TTL_MS) {
       return cached.promise;
     }
 

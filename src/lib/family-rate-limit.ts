@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
-import { consumeSecurityAttempt } from "@/lib/security-rate-limit";
 
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX_REQUESTS = 30;
+import { FAMILY_RATE_LIMIT_MAX_REQUESTS, FAMILY_RATE_LIMIT_WINDOW_MS } from "@/lib/constants";
+import { consumeSecurityAttempt } from "@/lib/security-rate-limit";
 
 /**
  * Shared across serverless instances via the SecurityRateLimit table.
@@ -16,8 +15,8 @@ export async function rateLimit(key: string): Promise<{
 }> {
   return consumeSecurityAttempt({
     key,
-    limit: RATE_LIMIT_MAX_REQUESTS,
-    windowMs: RATE_LIMIT_WINDOW_MS,
+    limit: FAMILY_RATE_LIMIT_MAX_REQUESTS,
+    windowMs: FAMILY_RATE_LIMIT_WINDOW_MS,
   });
 }
 

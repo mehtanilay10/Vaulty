@@ -1,12 +1,13 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+
 import {
-  computeProjectiveMatrix,
-  mapDestinationToSource,
   calculateOutputDimensions,
+  computeProjectiveMatrix,
   detectDefaultQuad,
   detectDocumentQuad,
-  sampleBilinear,
+  mapDestinationToSource,
   type QuadPoints,
+  sampleBilinear,
 } from "./perspective";
 
 describe("perspective scanner math", () => {

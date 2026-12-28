@@ -8,18 +8,14 @@
  */
 
 import {
-  CURRENT_PBKDF2_ITERATIONS,
   AES_GCM_ALGORITHM,
   APP_LOCK_PIN_HASH_KEY,
   APP_LOCK_WRAPPED_VAULT_KEY,
+  CURRENT_PBKDF2_ITERATIONS,
+  KEY_UNWRAP_USAGES,
+  KEY_WRAP_USAGES,
 } from "@/lib/constants";
 import { getWebCrypto } from "@/lib/web-crypto";
-
-const WRAP_ALG = AES_GCM_ALGORITHM;
-const WRAP_KEY_USAGES: KeyUsage[] = ["wrapKey", "unwrapKey"];
-// The unwrapped key must keep the usages of the original vault key so it can
-// actually decrypt credentials after a PIN/passkey unlock.
-const UNWRAP_KEY_USAGES: KeyUsage[] = ["encrypt", "decrypt"];
 
 function bufferToBase64(buffer: unknown): string {
   const bytes = new Uint8Array(buffer as ArrayBuffer);
@@ -60,9 +56,9 @@ async function deriveWrapKey(
       hash: "SHA-256",
     },
     material,
-    { name: WRAP_ALG, length: 256 },
+    { name: AES_GCM_ALGORITHM, length: 256 },
     false,
-    WRAP_KEY_USAGES,
+    KEY_WRAP_USAGES,
   );
 }
 
@@ -75,7 +71,10 @@ export async function wrapCryptoKey(secret: string, key: CryptoKey): Promise<str
   const salt = cryptoApi.getRandomValues(new Uint8Array(16));
   const iv = cryptoApi.getRandomValues(new Uint8Array(12));
   const wrapKey = await deriveWrapKey(secret, salt, CURRENT_PBKDF2_ITERATIONS);
-  const wrapped = await cryptoApi.subtle.wrapKey("jwk", key, wrapKey, { name: WRAP_ALG, iv });
+  const wrapped = await cryptoApi.subtle.wrapKey("jwk", key, wrapKey, {
+    name: AES_GCM_ALGORITHM,
+    iv,
+  });
   return `v2:${bufferToBase64(salt.buffer)}:${bufferToBase64(iv.buffer)}:${bufferToBase64(wrapped)}`;
 }
 
@@ -99,15 +98,12 @@ export async function unwrapCryptoKey(secret: string, wrapped: string): Promise<
     "jwk",
     wrappedData,
     wrapKey,
-    { name: WRAP_ALG, iv },
-    { name: WRAP_ALG, length: 256 },
+    { name: AES_GCM_ALGORITHM, iv },
+    { name: AES_GCM_ALGORITHM, length: 256 },
     true,
-    UNWRAP_KEY_USAGES,
+    KEY_UNWRAP_USAGES,
   );
 }
-
-const PIN_HASH_KEY = APP_LOCK_PIN_HASH_KEY;
-const WRAPPED_VAULT_KEY = APP_LOCK_WRAPPED_VAULT_KEY;
 
 /**
  * Hash a string with SHA-256 (hex).
@@ -129,20 +125,20 @@ export async function hashPin(pin: string): Promise<string> {
 
 export function getStoredPinHash(): string | null {
   if (typeof window === "undefined") return null;
-  return localStorage.getItem(PIN_HASH_KEY);
+  return localStorage.getItem(APP_LOCK_PIN_HASH_KEY);
 }
 
 export function getStoredWrappedVaultKey(): string | null {
   if (typeof window === "undefined") return null;
-  return localStorage.getItem(WRAPPED_VAULT_KEY);
+  return localStorage.getItem(APP_LOCK_WRAPPED_VAULT_KEY);
 }
 
 export function storeWrappedVaultKey(wrapped: string) {
   if (typeof window === "undefined") return;
-  localStorage.setItem(WRAPPED_VAULT_KEY, wrapped);
+  localStorage.setItem(APP_LOCK_WRAPPED_VAULT_KEY, wrapped);
 }
 
 export function clearWrappedVaultKey() {
   if (typeof window === "undefined") return;
-  localStorage.removeItem(WRAPPED_VAULT_KEY);
+  localStorage.removeItem(APP_LOCK_WRAPPED_VAULT_KEY);
 }

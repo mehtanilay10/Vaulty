@@ -1,11 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+
 import {
-  areDuplicateReminders,
   areDuplicateDocuments,
-  removeDuplicateReminders,
-  removeDuplicateDocuments,
-  clubReminders,
+  areDuplicateReminders,
   clubDocuments,
+  clubReminders,
+  removeDuplicateDocuments,
+  removeDuplicateReminders,
 } from "./dedupe-email-items";
 
 describe("dedupe-email-items", () => {

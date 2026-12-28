@@ -5,10 +5,10 @@
 
 import {
   CURRENT_PBKDF2_ITERATIONS,
-  MAX_PBKDF2_ITERATIONS,
   ENCRYPTION_VERSION,
-  SALT_LENGTH,
   IV_LENGTH,
+  MAX_PBKDF2_ITERATIONS,
+  SALT_LENGTH,
 } from "@/lib/constants";
 import { getWebCrypto } from "@/lib/web-crypto";
 

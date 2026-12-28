@@ -1,5 +1,6 @@
-import { prisma } from "@/lib/prisma";
+import { SAFE_IDENTIFIER_PATTERN } from "@/lib/constants";
 import { hasFamilyModuleAccess } from "@/lib/family-access";
+import { prisma } from "@/lib/prisma";
 
 export interface DocumentAccessResult {
   hasAccess: boolean;
@@ -14,10 +15,6 @@ export interface FolderAccessResult {
   isShared: boolean;
   permission: "OWNER" | "READ_ONLY" | "NONE";
 }
-
-// IDs are generated with cuid(), so a conservative identifier check is enough
-// to reject malformed values before they reach the raw query.
-const SAFE_IDENTIFIER_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 
 /**
  * Checks whether a given user has read or owner access to a specific folder.

@@ -1,5 +1,7 @@
-import { describe, it, expect } from "vitest";
 import { createHmac } from "node:crypto";
+
+import { describe, expect, it } from "vitest";
+
 import { verifyResendWebhookSignature } from "./resend-webhook-verifier";
 
 describe("verifyResendWebhookSignature", () => {

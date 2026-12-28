@@ -1,6 +1,5 @@
-import { z } from "zod";
-import { AiErrorCode, classifyAiError } from "./error-codes";
 import { AI_RETRY_BASE_DELAY_MS, AI_RETRY_MAX_DELAY_MS } from "./config";
+import { AiErrorCode, classifyAiError } from "./error-codes";
 
 export interface AiRetrySchedule {
   attempts: number;
@@ -26,39 +25,4 @@ export function shouldRetry(error: unknown, attempts: number, maxAttempts: numbe
     AiErrorCode.UPLOAD_ERROR,
   ]);
   return retryable.has(code);
-}
-
-export function prepareRetry(
-  error: unknown,
-  attempts: number,
-  maxAttempts: number,
-): { availableAt: Date; lastError: string; errorCode: string } | null {
-  if (!shouldRetry(error, attempts, maxAttempts)) return null;
-  const { code, message } = classifyAiError(error);
-  const schedule = calculateRetrySchedule(attempts);
-  return {
-    availableAt: schedule.availableAt,
-    lastError: message,
-    errorCode: code,
-  };
-}
-
-export const GeminiResponseSchema = z.object({
-  extractedText: z.string(),
-  summaryMarkdown: z.string(),
-  interpretationMarkdown: z.string(),
-});
-
-export type GeminiResponse = z.infer<typeof GeminiResponseSchema>;
-
-export function validateGeminiResponse(text: string): GeminiResponse {
-  if (!text || text.trim().length === 0) {
-    throw new Error("Empty response received from Gemini API.");
-  }
-  const parsed = GeminiResponseSchema.parse(JSON.parse(text));
-  return {
-    extractedText: parsed.extractedText || "",
-    summaryMarkdown: parsed.summaryMarkdown || "## Summary\n\nNo summary available.",
-    interpretationMarkdown: parsed.interpretationMarkdown || "No interpretation available.",
-  };
 }

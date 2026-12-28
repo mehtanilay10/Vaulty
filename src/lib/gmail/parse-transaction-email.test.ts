@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { parseTransactionEmail } from "./parse-transaction-email";
 
 describe("parseTransactionEmail", () => {

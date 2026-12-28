@@ -1,4 +1,5 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import { encryptBrokerSecret } from "./crypto";
 
 const mockPrisma = vi.hoisted(() => ({
@@ -74,8 +75,9 @@ vi.mock("./zerodha", () => ({
   fetchZerodhaMfOrders: vi.fn().mockResolvedValue([]),
 }));
 
-import { syncBrokerConnection } from "./sync-engine";
 import { createNotification } from "@/lib/notifications";
+
+import { syncBrokerConnection } from "./sync-engine";
 
 describe("broker sync engine", () => {
   beforeEach(() => {

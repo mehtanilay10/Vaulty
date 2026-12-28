@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
-import { prisma } from "@/lib/prisma";
+
 import { checkDocumentAccess } from "@/lib/authz";
+import { LOCAL_VECTOR_DIMENSIONS } from "@/lib/constants";
 import { generateTextEmbedding } from "@/lib/gemini";
+import { prisma } from "@/lib/prisma";
 
-const LOCAL_VECTOR_DIMENSIONS = 128;
-
-export function computeContentHash(text: string): string {
+function computeContentHash(text: string): string {
   return createHash("sha256").update(text).digest("hex");
 }
 
@@ -67,7 +67,7 @@ export function cosineSimilarity(a: number[], b: number[]): number {
   return dot / (Math.sqrt(normA) * Math.sqrt(normB));
 }
 
-export function buildDocumentEmbeddingText(params: {
+function buildDocumentEmbeddingText(params: {
   name: string;
   folderName?: string | null;
   tags?: string[];

@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+
 import { getBalanceDelta } from "@/lib/wealth";
 
 /**

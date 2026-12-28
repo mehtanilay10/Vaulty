@@ -1,3 +1,4 @@
+import { ONE_DAY_MS, WEALTH_SPENDING_EXCLUDED_TYPES } from "@/lib/constants";
 import {
   getBalanceDelta,
   isLiabilityType,
@@ -37,8 +38,6 @@ export interface CurrencyNetWorthSeries {
   currency: string;
   points: NetWorthPoint[];
 }
-
-const DAY_MS = 86_400_000;
 
 function toTime(value: Date | string): number {
   return value instanceof Date ? value.getTime() : new Date(value).getTime();
@@ -135,8 +134,6 @@ export function computeNetWorthSeries(
   }));
 }
 
-const SPENDING_EXCLUDED_TYPES = new Set(["TRANSFER_IN", "TRANSFER_OUT", "ADJUSTMENT"]);
-
 export interface SpendingCategory {
   category: string;
   amount: number;
@@ -155,7 +152,7 @@ export function computeSpendingByCategory(
   months = 6,
   now = new Date(),
 ): { categories: SpendingCategory[]; total: number } {
-  const cutoff = now.getTime() - months * 30.44 * DAY_MS;
+  const cutoff = now.getTime() - months * 30.44 * ONE_DAY_MS;
   const assetAccounts = new Map(
     accounts
       .filter(
@@ -175,7 +172,7 @@ export function computeSpendingByCategory(
     if (toTime(tx.date) < cutoff) continue;
     const accountType = assetAccounts.get(tx.accountId);
     if (!accountType) continue;
-    if (SPENDING_EXCLUDED_TYPES.has(tx.type)) continue;
+    if (WEALTH_SPENDING_EXCLUDED_TYPES.has(tx.type)) continue;
 
     const delta = getBalanceDelta(accountType, tx.type, tx.amount);
     if (delta >= 0) continue; // inflow, not spending
@@ -248,7 +245,7 @@ export function detectRecurringTransactions(
   const groups = new Map<string, { txs: AnalyticsTransaction[]; account: AnalyticsAccount }>();
 
   for (const tx of transactions) {
-    if (SPENDING_EXCLUDED_TYPES.has(tx.type)) continue;
+    if (WEALTH_SPENDING_EXCLUDED_TYPES.has(tx.type)) continue;
     const account = accountById.get(tx.accountId);
     if (!account || isLiabilityType(account.type) || isPhysicalAssetType(account.type)) continue;
     if (account.status !== "ACTIVE") continue;
@@ -266,7 +263,7 @@ export function detectRecurringTransactions(
     const sorted = [...group.txs].sort((a, b) => toTime(a.date) - toTime(b.date));
     const intervals = sorted
       .slice(1)
-      .map((tx, i) => (toTime(tx.date) - toTime(sorted[i].date)) / DAY_MS);
+      .map((tx, i) => (toTime(tx.date) - toTime(sorted[i].date)) / ONE_DAY_MS);
     const intervalDays = Math.round(median(intervals));
     const frequency = classifyFrequency(intervalDays);
     if (!frequency) continue;
@@ -279,7 +276,7 @@ export function detectRecurringTransactions(
 
     const amounts = sorted.map((t) => Math.abs(t.amount));
     const last = sorted[sorted.length - 1];
-    const nextDate = new Date(toTime(last.date) + intervalDays * DAY_MS);
+    const nextDate = new Date(toTime(last.date) + intervalDays * ONE_DAY_MS);
 
     results.push({
       key,
@@ -299,15 +296,6 @@ export function detectRecurringTransactions(
     .sort((a, b) => b.occurrences - a.occurrences || b.averageAmount - a.averageAmount)
     .slice(0, limit);
 }
-
-export const INVESTMENT_ACCOUNT_TYPES = [
-  "MUTUAL_FUND",
-  "STOCK_PORTFOLIO",
-  "FIXED_DEPOSIT",
-  "RECURRING_DEPOSIT",
-  "PPF",
-  "PF",
-] as const;
 
 /**
  * XIRR (extended internal rate of return) via bisection on the annualized
@@ -353,7 +341,7 @@ export function computeXirr(
   const t0 = Math.min(...flows.map((f) => f.time));
   const npv = (rate: number) =>
     flows.reduce((sum, f) => {
-      const years = (f.time - t0) / (365 * DAY_MS);
+      const years = (f.time - t0) / (365 * ONE_DAY_MS);
       return sum + f.amount / Math.pow(1 + rate, years);
     }, 0);
 

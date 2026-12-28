@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+
 import {
-  rankFinancialEmails,
   type GmailEmailForClassification,
+  rankFinancialEmails,
 } from "./classify-transaction-emails";
 
 function email(

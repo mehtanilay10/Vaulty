@@ -1,11 +1,11 @@
-import { prisma } from "@/lib/prisma";
+import { createAuditLog } from "@/lib/audit-log";
 import { processFinancialPdfAttachments } from "@/lib/email-statement-attachments";
+import { createNotification } from "@/lib/notifications";
+import { prisma } from "@/lib/prisma";
 import {
   classifyMultiModuleBatch,
   type MultiModuleClassificationResult,
 } from "@/lib/sync/classify-multi-module-emails";
-import { createAuditLog } from "@/lib/audit-log";
-import { createNotification } from "@/lib/notifications";
 import { cleanAddress } from "@/lib/sync/email-sync-engine";
 
 export interface InboundEmailAttachmentInput {

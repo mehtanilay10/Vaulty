@@ -1,5 +1,7 @@
 import { createHmac } from "node:crypto";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { createGoogleDriveAuthUrl, revokeGoogleTokens, verifyGoogleDriveOAuthState } from "./oauth";
 
 describe("Google Drive OAuth", () => {

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
+
 import {
+  type AnalyticsAccount,
+  type AnalyticsTransaction,
   balanceAtTime,
   computeNetWorthSeries,
   computeSpendingByCategory,
   computeXirr,
   detectRecurringTransactions,
-  type AnalyticsAccount,
-  type AnalyticsTransaction,
 } from "./wealth-analytics";
 
 const account = (overrides: Partial<AnalyticsAccount> = {}): AnalyticsAccount => ({

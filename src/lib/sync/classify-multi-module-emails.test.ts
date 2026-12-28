@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import {
-  scoreMultiModuleEmails,
-  rankMultiModuleEmails,
-  heuristicClassifyMultiModule,
-} from "./classify-multi-module-emails";
+
 import type { GmailEmailForClassification } from "@/lib/gmail/classify-transaction-emails";
+
+import {
+  heuristicClassifyMultiModule,
+  rankMultiModuleEmails,
+  scoreMultiModuleEmails,
+} from "./classify-multi-module-emails";
 
 describe("classify-multi-module-emails", () => {
   const sampleEmails: GmailEmailForClassification[] = [

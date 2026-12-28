@@ -1,21 +1,11 @@
 import { randomInt } from "node:crypto";
+
 import { GoogleGenAI, Type } from "@google/genai";
 import { z } from "zod";
-import {
-  DEFAULT_GEMINI_MODEL,
-  DEFAULT_GEMINI_FALLBACK_MODEL,
-  GEMINI_MODEL as CONFIG_GEMINI_MODEL,
-  GEMINI_FALLBACK_MODEL as CONFIG_GEMINI_FALLBACK_MODEL,
-} from "@/lib/constants";
 
-export const GEMINI_MODEL = CONFIG_GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
-export const GEMINI_FALLBACK_MODEL = CONFIG_GEMINI_FALLBACK_MODEL || DEFAULT_GEMINI_FALLBACK_MODEL;
+import { GEMINI_COOLDOWN_MS, GEMINI_FALLBACK_MODEL, GEMINI_MODEL } from "@/lib/constants";
+
 export const GEMINI_EMBEDDING_MODEL = process.env.GEMINI_EMBEDDING_MODEL || "text-embedding-004";
-
-/**
- * 30-second cooldown period for keys that encounter 429 / RESOURCE_EXHAUSTED.
- */
-export const GEMINI_COOLDOWN_MS = 30_000;
 
 // In-memory registry of apiKey -> cooldown expiry timestamp
 const keyCooldowns = new Map<string, number>();

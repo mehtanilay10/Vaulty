@@ -1,5 +1,6 @@
-import { describe, it, expect } from "vitest";
-import { base32Decode, parseOtpAuthUri, getTOTPRemainingSeconds, generateTOTP } from "./totp";
+import { describe, expect, it } from "vitest";
+
+import { base32Decode, generateTOTP, getTOTPRemainingSeconds, parseOtpAuthUri } from "./totp";
 
 describe("totp", () => {
   describe("base32Decode", () => {

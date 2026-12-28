@@ -1,5 +1,6 @@
-import { prisma } from "@/lib/prisma";
 import type { Notification } from "@prisma/client";
+
+import { prisma } from "@/lib/prisma";
 import { sendPushToUser } from "@/lib/web-push";
 
 export type NotificationType =

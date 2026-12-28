@@ -3,8 +3,8 @@
  * Tokens are HMAC-SHA256 signed and expire after one hour.
  */
 
-import { cookies } from "next/headers";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+
 import {
   CSRF_COOKIE_NAME,
   CSRF_HEADER_NAME,
@@ -82,31 +82,13 @@ export function verifyCSRFToken(token: string): boolean {
   }
 }
 
-/** Read or create the CSRF cookie for the current response. */
-export async function getCSRFToken(): Promise<string> {
-  const cookieStore = await cookies();
-  const existingToken = cookieStore.get(CSRF_COOKIE_NAME);
-
-  if (existingToken && verifyCSRFToken(existingToken.value)) return existingToken.value;
-
-  const newToken = generateCSRFToken();
-  cookieStore.set(CSRF_COOKIE_NAME, newToken, {
-    httpOnly: false,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 60 * 60,
-    path: "/",
-  });
-  return newToken;
-}
-
 /** Validate the signed request header and bind it to the CSRF cookie. */
 export function validateCSRFRequest(request: Request): boolean {
   const token = request.headers.get(CSRF_HEADER_NAME);
   if (!token || !verifyCSRFToken(token)) return false;
 
   const cookieHeader = request.headers.get("cookie") || "";
-  const cookieMatch = cookieHeader.match(/(?:^|;\s*)csrf-token=([^;]*)/);
+  const cookieMatch = cookieHeader.match(new RegExp(`(?:^|;\\s*)${CSRF_COOKIE_NAME}=([^;]*)`));
   if (!cookieMatch) return false;
 
   try {
@@ -121,25 +103,6 @@ export function validateCSRFRequest(request: Request): boolean {
     return false;
   }
 }
-
-/** Client-side helper retained for existing server-side imports. */
-export function readCSRFTokenFromCookie(): string | null {
-  if (typeof document === "undefined") return null;
-  const match = document.cookie.match(/(?:^|;\s*)csrf-token=([^;]*)/);
-  if (!match) return null;
-  try {
-    const rawValue = match[1];
-    if (/%(?![0-9a-fA-F]{2})/.test(rawValue)) {
-      return null;
-    }
-    const decoded = decodeURIComponent(rawValue);
-    return verifyCSRFToken(decoded) ? decoded : null;
-  } catch {
-    return null;
-  }
-}
-
-export { CSRF_HEADER_NAME, CSRF_COOKIE_NAME };
 
 /** Validate that the request comes from an allowed origin to prevent CSRF from external sites. */
 export function validateOrigin(request: Request): boolean {

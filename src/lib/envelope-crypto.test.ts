@@ -1,10 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+
 import {
+  decryptEnvelope,
+  decryptEnvelopeWithKey,
   deriveKEK,
   encryptEnvelope,
-  decryptEnvelope,
   encryptEnvelopeWithKey,
-  decryptEnvelopeWithKey,
   isEnvelopeEncryption,
 } from "./envelope-crypto";
 

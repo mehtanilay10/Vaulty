@@ -1,14 +1,17 @@
 import { Type } from "@google/genai";
+
+import {
+  DEFAULT_GEMINI_FALLBACK_MODEL,
+  GEMINI_COOLDOWN_MS,
+  GEMINI_FALLBACK_MODEL,
+  GEMINI_MODEL,
+} from "@/lib/constants";
 import {
   getRandomGeminiClient,
-  GEMINI_MODEL,
-  GEMINI_FALLBACK_MODEL,
   isGeminiQuotaError,
   isGeminiRetryableError,
   markGeminiKeyCooldown,
-  GEMINI_COOLDOWN_MS,
 } from "@/lib/gemini";
-import { DEFAULT_GEMINI_FALLBACK_MODEL } from "@/lib/constants";
 
 export type GmailTransactionType =
   | "DEPOSIT"

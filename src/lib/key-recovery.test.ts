@@ -1,17 +1,18 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+
+import { generateSalt } from "./crypto";
 import {
-  generateRecoveryKey,
-  unwrapRecoveryKEK,
-  hashRecoveryAnswer,
-  getRecoveryQuestions,
-} from "./key-recovery";
-import {
+  decryptEnvelope,
+  decryptEnvelopeWithKey,
   deriveKEK,
   encryptEnvelopeWithKey,
-  decryptEnvelopeWithKey,
-  decryptEnvelope,
 } from "./envelope-crypto";
-import { generateSalt } from "./crypto";
+import {
+  generateRecoveryKey,
+  getRecoveryQuestions,
+  hashRecoveryAnswer,
+  unwrapRecoveryKEK,
+} from "./key-recovery";
 
 describe("key-recovery", () => {
   it("provides available security questions", () => {

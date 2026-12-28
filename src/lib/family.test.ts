@@ -1,15 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { FAMILY_INVITATION_TTL_DAYS, FAMILY_INVITATION_TTL_MS } from "@/lib/constants";
 import {
-  FAMILY_INVITATION_TTL_DAYS,
-  FAMILY_INVITATION_TTL_MS,
   buildFamilyInviteUrl,
   createFamilyInvitationToken,
   getAppBaseUrl,
   getFamilyInvitationExpiry,
   isFamilyInvitationExpired,
 } from "@/lib/family";
-
 const ORIGINAL_NEXTAUTH_URL = process.env.NEXTAUTH_URL;
 
 describe("family invitation tokens", () => {
@@ -69,7 +67,7 @@ describe("family invite links", () => {
 
     expect(getAppBaseUrl()).toBe("https://vaulty.example");
     expect(buildFamilyInviteUrl("abc 123")).toBe(
-      "https://vaulty.example/family/accept?token=abc%20123",
+      "https://vaulty.example/planning-sharing/family/accept?token=abc%20123",
     );
   });
 });

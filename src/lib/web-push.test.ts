@@ -1,4 +1,5 @@
 import { createECDH, randomBytes } from "node:crypto";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { findManyMock, deleteManyMock, setVapidDetailsMock, sendNotificationMock } = vi.hoisted(
@@ -25,10 +26,10 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 import {
+  decryptPushSecret,
+  encryptPushSecret,
   isValidPushEndpoint,
   sendPushToUser,
-  encryptPushSecret,
-  decryptPushSecret,
 } from "@/lib/web-push";
 
 describe("Web Push adapter", () => {

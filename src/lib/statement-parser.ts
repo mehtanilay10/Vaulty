@@ -1,12 +1,7 @@
 import { Type } from "@google/genai";
-import {
-  getRandomGeminiClient,
-  GEMINI_MODEL,
-  GEMINI_FALLBACK_MODEL,
-  isGeminiQuotaError,
-  markGeminiKeyCooldown,
-} from "@/lib/gemini";
 
+import { GEMINI_FALLBACK_MODEL, GEMINI_MODEL } from "@/lib/constants";
+import { getRandomGeminiClient, isGeminiQuotaError, markGeminiKeyCooldown } from "@/lib/gemini";
 /**
  * Bank statement parser for importing transactions
  * Supports CSV and basic PDF text extraction

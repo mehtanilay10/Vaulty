@@ -6,16 +6,9 @@
  * access on the very next request, without relying on session invalidation.
  */
 
+import { FAMILY_MODULE_FIELD } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import type { FamilyModule } from "@/types/family";
-
-export const FAMILY_MODULE_FIELD = {
-  documents: "shareDocuments",
-  wealth: "shareWealth",
-  credentials: "shareCredentials",
-  reminders: "shareReminders",
-  notes: "shareNotes",
-} as const;
 
 export interface FamilyMembershipAccess {
   membershipId: string;

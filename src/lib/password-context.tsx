@@ -1,6 +1,8 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
+import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
+
+import { SESSION_UNLOCKED_KEY, SESSION_VAULT_KEY } from "@/lib/constants";
 
 interface PasswordVaultContextType {
   isUnlocked: boolean;
@@ -12,9 +14,6 @@ interface PasswordVaultContextType {
 }
 
 const PasswordVaultContext = createContext<PasswordVaultContextType | undefined>(undefined);
-
-const SESSION_VAULT_KEY = "vaulty_session_vault_key";
-const SESSION_UNLOCKED_KEY = "vaulty_app_lock_session_unlocked";
 
 // Store the key and master password in memory only (not persisted long-term for security)
 let memoryKey: CryptoKey | null = null;

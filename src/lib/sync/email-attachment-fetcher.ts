@@ -1,10 +1,9 @@
-import { prisma } from "@/lib/prisma";
-import { createAuthorizedGmail, decryptGmailRefreshToken } from "@/lib/gmail/oauth";
-import { refreshOutlookAccessToken, getOutlookPdfAttachments } from "@/lib/outlook/oauth";
-import { getProviderForUser } from "@/lib/storage/factory";
 import { ensureAiJobAndProcessing } from "@/lib/ai/job-service";
-import { GEMINI_MODEL } from "@/lib/gemini";
-
+import { GEMINI_MODEL } from "@/lib/constants";
+import { createAuthorizedGmail, decryptGmailRefreshToken } from "@/lib/gmail/oauth";
+import { getOutlookPdfAttachments, refreshOutlookAccessToken } from "@/lib/outlook/oauth";
+import { prisma } from "@/lib/prisma";
+import { getProviderForUser } from "@/lib/storage/factory";
 export interface EmailAttachmentData {
   filename: string;
   mimeType: string;

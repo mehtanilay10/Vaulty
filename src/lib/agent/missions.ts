@@ -1,7 +1,8 @@
+import { getGeminiApiKeys } from "@/lib/gemini";
 import { prisma } from "@/lib/prisma";
-import { executeReadTool, stageOrExecuteWriteTool } from "./tools";
+
 import { runVaultyAgent } from "./runner";
-import { buildPlanItems, computeRunMetrics, MISSION_PLAN_STEPS } from "./types";
+import { executeReadTool, stageOrExecuteWriteTool } from "./tools";
 import type {
   AgentActionCard,
   AgentMissionId,
@@ -11,7 +12,7 @@ import type {
   AgentRunStatus,
   AgentToolStep,
 } from "./types";
-import { getGeminiApiKeys } from "@/lib/gemini";
+import { buildPlanItems, computeRunMetrics, MISSION_PLAN_STEPS } from "./types";
 
 const MISSION_PROMPTS: Record<AgentMissionId, string> = {
   life_admin_audit:

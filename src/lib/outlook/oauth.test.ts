@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { normalizeOutlookBody, type OutlookMessage } from "./oauth";
 
 describe("normalizeOutlookBody", () => {

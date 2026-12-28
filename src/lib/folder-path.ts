@@ -1,6 +1,5 @@
+import { MAX_FOLDER_DEPTH } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
-
-const MAX_FOLDER_DEPTH = 50;
 
 export async function getFolderHierarchyPath(folderId: string): Promise<string[]> {
   const root = await prisma.folder.findUnique({

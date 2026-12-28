@@ -1,8 +1,10 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+
 import { google } from "googleapis";
-import { getAppBaseUrl } from "@/lib/url";
+
+import { GMAIL_CALLBACK_PATH, GMAIL_READONLY_SCOPE } from "@/lib/constants";
 import { createOAuthState, getStateSecret, verifyOAuthState } from "@/lib/oauth-state";
-import { GMAIL_READONLY_SCOPE, GMAIL_CALLBACK_PATH } from "@/lib/constants";
+import { getAppBaseUrl } from "@/lib/url";
 
 function getRedirectUri() {
   return `${getAppBaseUrl()}${GMAIL_CALLBACK_PATH}`;

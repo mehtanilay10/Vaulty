@@ -1,5 +1,3 @@
-import { getAppBaseUrl } from "@/lib/url";
-import { createOAuthState } from "@/lib/oauth-state";
 import { getBrokerEndpointsConfig } from "@/lib/broker/config";
 import {
   BrokerApiError,
@@ -7,8 +5,9 @@ import {
   type NormalizedBrokerHolding,
   type NormalizedBrokerTrade,
 } from "@/lib/broker/types";
-
-export const UPSTOX_CALLBACK_PATH = "/api/integrations/brokers/upstox/callback";
+import { IST_OFFSET_MS, UPSTOX_CALLBACK_PATH, UPSTOX_MAX_FINANCIAL_YEARS } from "@/lib/constants";
+import { createOAuthState } from "@/lib/oauth-state";
+import { getAppBaseUrl } from "@/lib/url";
 
 export function getUpstoxRedirectUri(): string {
   return `${getAppBaseUrl()}${UPSTOX_CALLBACK_PATH}`;
@@ -385,9 +384,6 @@ export async function fetchUpstoxMfHoldings(
       };
     });
 }
-
-const IST_OFFSET_MS = 330 * 60 * 1000;
-const UPSTOX_MAX_FINANCIAL_YEARS = 3;
 
 function toIstYmd(date: Date): string {
   return new Date(date.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);

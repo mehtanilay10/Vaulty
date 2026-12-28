@@ -1,5 +1,11 @@
 import { PrismaClient } from "@prisma/client";
 
+import {
+  DB_READ_MAX_RETRIES,
+  DB_RETRY_BASE_DELAY_MS,
+  TRANSIENT_DB_ERROR_CODES,
+} from "@/lib/constants";
+
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
@@ -13,10 +19,6 @@ function getDatasourceUrl(): string | undefined {
   }
   return url;
 }
-
-const RETRYABLE_DB_CODES = new Set(["P1001", "P1002", "P1008", "P1017", "P2024"]);
-const MAX_READ_RETRIES = 3;
-const RETRY_BASE_DELAY_MS = 300;
 
 /**
  * Only read-only operations are retried. Writes (create/update/delete/upsert/
@@ -35,7 +37,7 @@ function isReadOperation(operation: string): boolean {
 function isRetryableDbError(error: unknown): boolean {
   if (error && typeof error === "object" && "code" in error) {
     const code = (error as { code?: unknown }).code;
-    if (typeof code === "string" && RETRYABLE_DB_CODES.has(code)) return true;
+    if (typeof code === "string" && TRANSIENT_DB_ERROR_CODES.has(code)) return true;
   }
   // Initialization errors (e.g. Neon cold start / suspended compute) surface
   // without a P-code but are transient — worth retrying.
@@ -64,16 +66,16 @@ function createPrismaClient() {
           return query(args);
         }
         let lastError: unknown;
-        for (let attempt = 0; attempt < MAX_READ_RETRIES; attempt++) {
+        for (let attempt = 0; attempt < DB_READ_MAX_RETRIES; attempt++) {
           try {
             return await query(args);
           } catch (error) {
             lastError = error;
-            if (!isRetryableDbError(error) || attempt === MAX_READ_RETRIES - 1) {
+            if (!isRetryableDbError(error) || attempt === DB_READ_MAX_RETRIES - 1) {
               throw error;
             }
             const jitter = Math.random() * 200;
-            await sleep(RETRY_BASE_DELAY_MS * 3 ** attempt + jitter);
+            await sleep(DB_RETRY_BASE_DELAY_MS * 3 ** attempt + jitter);
           }
         }
         throw lastError;

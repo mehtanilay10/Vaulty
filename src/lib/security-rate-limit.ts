@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+
+import { SECURITY_KEY_PATTERN } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 
 export type RateLimitResult = { allowed: boolean; remaining: number; retryAfterSeconds?: number };
@@ -8,8 +10,6 @@ export type RateLimitResult = { allowed: boolean; remaining: number; retryAfterS
  * identifiers. Reject anything else before it reaches the raw SQL statement so
  * unexpected input can never be used to shape the query.
  */
-const SECURITY_KEY_PATTERN = /^[A-Za-z0-9:_-]{1,200}$/;
-
 function isValidSecurityKey(key: string): boolean {
   return typeof key === "string" && SECURITY_KEY_PATTERN.test(key);
 }

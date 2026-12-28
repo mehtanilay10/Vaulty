@@ -1,10 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { z } from "zod";
 
-const JsonObjectSchema = z.record(z.string(), z.any());
+import { BASE64_PATTERN } from "@/lib/constants";
 
-/** Standard base64 with optional padding, used for salts and IVs. */
-const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+const JsonObjectSchema = z.record(z.string(), z.any());
 
 export function isBase64(value: string): boolean {
   return BASE64_PATTERN.test(value);

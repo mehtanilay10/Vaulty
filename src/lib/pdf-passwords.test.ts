@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { generatePdfPasswordCandidates } from "@/lib/pdf-passwords";
 
 describe("generatePdfPasswordCandidates", () => {

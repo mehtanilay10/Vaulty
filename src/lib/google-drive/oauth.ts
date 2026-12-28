@@ -1,14 +1,12 @@
-import { google } from "googleapis";
-import { prisma } from "@/lib/prisma";
-import { StorageConnectionStatus } from "@prisma/client";
-import { getAppBaseUrl } from "@/lib/url";
-import { createOAuthState, getStateSecret, verifyOAuthState } from "@/lib/oauth-state";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
-const GOOGLE_DRIVE_SCOPES = [
-  "https://www.googleapis.com/auth/drive.file",
-  "https://www.googleapis.com/auth/drive.readonly",
-];
+import { StorageConnectionStatus } from "@prisma/client";
+import { google } from "googleapis";
+
+import { GOOGLE_DRIVE_SCOPES } from "@/lib/constants";
+import { createOAuthState, getStateSecret, verifyOAuthState } from "@/lib/oauth-state";
+import { prisma } from "@/lib/prisma";
+import { getAppBaseUrl } from "@/lib/url";
 
 function driveEncryptionKey(): Buffer {
   const secret = getStateSecret();

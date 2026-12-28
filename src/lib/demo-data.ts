@@ -1,17 +1,18 @@
 import type { AiStatus, DocumentStorageStatus, StorageProvider } from "@prisma/client";
+
 import type { DashboardOverviewProps } from "@/components/dashboard/DashboardOverviewClient";
 import type { CalendarEvent } from "@/components/planning-sharing/reminders/ReminderCalendarClient";
-import { HOUSEHOLD_FOLDER_TEMPLATES } from "@/lib/folder-templates";
+import type { AgentActionCard, AgentToolStep } from "@/lib/agent/types";
 import { encryptEnvelopeWithKey, isEnvelopeEncryption } from "@/lib/envelope-crypto";
+import { HOUSEHOLD_FOLDER_TEMPLATES } from "@/lib/folder-templates";
+import type { McpTokenRecord } from "@/lib/mcp/scopes";
+import { summarizeNoteForDashboard } from "@/lib/note-summary";
 import {
   calculateWealthSummary,
   isLiabilityType,
   isPhysicalAssetType,
   withoutPin,
 } from "@/lib/wealth";
-import { summarizeNoteForDashboard } from "@/lib/note-summary";
-import type { AgentActionCard, AgentToolStep } from "@/lib/agent/types";
-import type { McpTokenRecord } from "@/lib/mcp/scopes";
 import type {
   DocumentWithRelations,
   FolderWithCounts,

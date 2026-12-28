@@ -1,8 +1,10 @@
-import { setVapidDetails, sendNotification } from "web-push";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
-import { prisma } from "@/lib/prisma";
+
+import { sendNotification, setVapidDetails } from "web-push";
+
 import { MAX_PUSH_ENDPOINT_LENGTH } from "@/lib/constants";
+import { prisma } from "@/lib/prisma";
 
 function pushEncryptionKey() {
   const secret = process.env.AUTH_SECRET;

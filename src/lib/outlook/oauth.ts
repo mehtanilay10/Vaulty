@@ -1,12 +1,15 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
-import { getAppBaseUrl } from "@/lib/url";
-import { createOAuthState, verifyOAuthState } from "@/lib/oauth-state";
-import { htmlToPlainText } from "@/lib/utils";
+
 import {
+  MAX_OUTLOOK_ATTACHMENT_BYTES,
+  MAX_OUTLOOK_PDF_ATTACHMENTS,
+  OUTLOOK_CALLBACK_PATH as CALLBACK_PATH,
   OUTLOOK_GRAPH_BASE as GRAPH_BASE,
   OUTLOOK_TOKEN_SCOPES as TOKEN_SCOPES,
-  OUTLOOK_CALLBACK_PATH as CALLBACK_PATH,
 } from "@/lib/constants";
+import { createOAuthState, verifyOAuthState } from "@/lib/oauth-state";
+import { getAppBaseUrl } from "@/lib/url";
+import { htmlToPlainText } from "@/lib/utils";
 
 function config() {
   const clientId = process.env.MICROSOFT_CLIENT_ID;
@@ -214,9 +217,6 @@ export function normalizeOutlookBody(message: OutlookMessage): string {
     .trim()
     .slice(0, 8_000);
 }
-
-const MAX_OUTLOOK_ATTACHMENT_BYTES = 20 * 1024 * 1024;
-const MAX_OUTLOOK_PDF_ATTACHMENTS = 5;
 
 type OutlookAttachmentSummary = {
   id?: string;

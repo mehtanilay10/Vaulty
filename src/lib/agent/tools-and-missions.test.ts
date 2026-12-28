@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockAgentActionCreate,
@@ -75,6 +75,7 @@ vi.mock("@/lib/gemini", () => ({
   generateTextEmbedding: vi.fn().mockResolvedValue(null),
 }));
 
+import { executeAgentMission } from "@/lib/agent/missions";
 import {
   AGENT_FUNCTION_DECLARATIONS,
   executeAgentActionRecord,
@@ -82,7 +83,6 @@ import {
   stageOrExecuteWriteTool,
 } from "@/lib/agent/tools";
 import { AGENT_MISSIONS } from "@/lib/agent/types";
-import { executeAgentMission } from "@/lib/agent/missions";
 
 describe("agent/tools & missions", () => {
   beforeEach(() => {

@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
-import {
-  cleanAddress,
-  toOutlookClassificationEmail,
-  inferDiscoveredAccountType,
-  formatDiscoveredAccountName,
-} from "./email-sync-engine";
+
 import { areDuplicateTransactions } from "@/lib/gmail/dedupe-transactions";
 import type { OutlookMessage } from "@/lib/outlook/oauth";
+
+import {
+  cleanAddress,
+  formatDiscoveredAccountName,
+  inferDiscoveredAccountType,
+  toOutlookClassificationEmail,
+} from "./email-sync-engine";
 
 describe("email-sync-engine", () => {
   describe("inferDiscoveredAccountType and formatting", () => {

@@ -1,4 +1,4 @@
-const TRANSIENT_DB_CODES = new Set(["P1001", "P1002", "P1008", "P1017", "P2024"]);
+import { TRANSIENT_DB_ERROR_CODES } from "@/lib/constants";
 
 /**
  * Returns true when the error looks like a transient database connectivity
@@ -8,7 +8,7 @@ const TRANSIENT_DB_CODES = new Set(["P1001", "P1002", "P1008", "P1017", "P2024"]
 export function isDatabaseUnavailableError(error: unknown): boolean {
   if (error && typeof error === "object") {
     const code = (error as { code?: unknown }).code;
-    if (typeof code === "string" && TRANSIENT_DB_CODES.has(code)) return true;
+    if (typeof code === "string" && TRANSIENT_DB_ERROR_CODES.has(code)) return true;
     if ((error as { name?: unknown }).name === "PrismaClientInitializationError") {
       return true;
     }

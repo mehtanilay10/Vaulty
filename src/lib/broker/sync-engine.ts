@@ -1,5 +1,5 @@
-import { prisma } from "@/lib/prisma";
 import type { BrokerConnection, Prisma } from "@prisma/client";
+
 import { decryptBrokerSecret } from "@/lib/broker/crypto";
 import {
   BrokerAuthExpiredError,
@@ -8,19 +8,20 @@ import {
   type NormalizedBrokerTrade,
 } from "@/lib/broker/types";
 import {
-  fetchZerodhaDailyTrades,
-  fetchZerodhaEquityHoldings,
-  fetchZerodhaMfHoldings,
-  fetchZerodhaMfOrders,
-} from "@/lib/broker/zerodha";
-import {
   fetchUpstoxEquityHoldings,
   fetchUpstoxHistoricalTrades,
   fetchUpstoxMfHoldings,
   fetchUpstoxMfOrders,
 } from "@/lib/broker/upstox";
+import {
+  fetchZerodhaDailyTrades,
+  fetchZerodhaEquityHoldings,
+  fetchZerodhaMfHoldings,
+  fetchZerodhaMfOrders,
+} from "@/lib/broker/zerodha";
 import { removeDuplicateTransactions } from "@/lib/gmail/dedupe-transactions";
 import { createNotification } from "@/lib/notifications";
+import { prisma } from "@/lib/prisma";
 
 export interface SyncBrokerConnectionResult {
   connectionId: string;

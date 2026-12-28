@@ -1,5 +1,7 @@
-import { prisma } from "@/lib/prisma";
 import { AiJobStatus, AiStatus } from "@prisma/client";
+
+import { prisma } from "@/lib/prisma";
+
 import { AI_PROCESSING_TIMEOUT_MS } from "./config";
 
 export interface RecoveryResult {
@@ -84,15 +86,4 @@ export async function recoverStaleAiJobs(): Promise<RecoveryResult> {
   }
 
   return { recovered, requeued, failed };
-}
-
-export async function getStaleJobCount(): Promise<number> {
-  const cutoff = new Date(Date.now() - AI_PROCESSING_TIMEOUT_MS);
-
-  return prisma.aiJob.count({
-    where: {
-      status: AiJobStatus.PROCESSING,
-      lastHeartbeatAt: { lt: cutoff },
-    },
-  });
 }

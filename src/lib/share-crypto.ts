@@ -1,9 +1,10 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
-import { MIN_SHARE_PASSWORD_LENGTH, MAX_SHARE_PASSWORD_LENGTH } from "@/lib/constants";
 
-export { MIN_SHARE_PASSWORD_LENGTH, MAX_SHARE_PASSWORD_LENGTH } from "@/lib/constants";
-
-const PREFIX = "scrypt:";
+import {
+  MAX_SHARE_PASSWORD_LENGTH,
+  MIN_SHARE_PASSWORD_LENGTH,
+  SHARE_CRYPTO_PREFIX,
+} from "@/lib/constants";
 
 function getShareSecret(): string {
   const secret = process.env.AUTH_SECRET || process.env.CSRF_SECRET;
@@ -77,7 +78,7 @@ export function hashSharePassword(password: string): string {
   }
   const salt = randomBytes(16).toString("base64url");
   const hash = scryptSync(password, salt, 64, { maxmem: 128 * 1024 * 1024 }).toString("base64");
-  return `${PREFIX}${salt}:${hash}`;
+  return `${SHARE_CRYPTO_PREFIX}${salt}:${hash}`;
 }
 
 export function verifySharePassword(password: string, stored: string | null): boolean {

@@ -1,17 +1,18 @@
-import { Type, type FunctionDeclaration } from "@google/genai";
+import { type FunctionDeclaration, Type } from "@google/genai";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
+
 import { checkDocumentAccess } from "@/lib/authz";
+import { WEALTH_TRANSACTION_TYPES } from "@/lib/constants";
+import { prisma } from "@/lib/prisma";
 import {
   calculateWealthSummary,
   getBalanceDelta,
   getStoredTransactionAmount,
   isPhysicalAssetType,
-  WEALTH_TRANSACTION_TYPES,
 } from "@/lib/wealth";
+
 import { hybridSearchDocuments } from "./embeddings";
 import type { AgentActionCard, AgentActionRisk, AgentReferencedDoc } from "./types";
-
 /**
  * Gemini function declarations exposed to the autonomous Vaulty Agent.
  * Zero-knowledge credential tables (PasswordVault, AppCredential, BankCredential)

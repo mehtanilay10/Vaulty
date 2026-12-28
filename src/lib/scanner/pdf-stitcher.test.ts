@@ -1,9 +1,10 @@
-import { describe, it, expect } from "vitest";
 import { PDFDocument } from "pdf-lib";
+import { describe, expect, it } from "vitest";
+
 import {
-  createPdfFromImages,
   appendPagesToPdf,
   convertImageToPdf,
+  createPdfFromImages,
   stitchBlobsToPdf,
 } from "./pdf-stitcher";
 

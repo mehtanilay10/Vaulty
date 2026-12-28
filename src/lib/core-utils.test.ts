@@ -1,19 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
-import { getWebCrypto } from "@/lib/web-crypto";
-import { createRequestCache, clearRequestCache } from "@/lib/request-cache";
+
 import { parseJsonRecord, readJsonRecord } from "@/lib/api-validation";
 import { isValidEmailAddress } from "@/lib/email";
-import { validateSharePassword, hashSharePassword, verifySharePassword } from "@/lib/share-crypto";
-import { normalizeOptionalString, normalizeStringArray } from "@/lib/wealth";
-import { createProvider } from "@/lib/storage/factory";
-import type { StorageProviderType, StorageProviderContext } from "@/lib/storage/provider";
+import { clearRequestCache, createRequestCache } from "@/lib/request-cache";
 import {
-  sha256Hex,
-  hashResetToken,
-  encryptWealthPin,
   decryptWealthPin,
+  encryptWealthPin,
+  hashResetToken,
+  sha256Hex,
   withDecryptedPin,
 } from "@/lib/server-crypto";
+import { hashSharePassword, validateSharePassword, verifySharePassword } from "@/lib/share-crypto";
+import { createProvider } from "@/lib/storage/factory";
+import type { StorageProviderContext, StorageProviderType } from "@/lib/storage/provider";
+import { normalizeOptionalString, normalizeStringArray } from "@/lib/wealth";
+import { getWebCrypto } from "@/lib/web-crypto";
 
 describe("Web Crypto SSR Guards", () => {
   it("provides crypto instance across environments without throwing", () => {

@@ -1,82 +1,18 @@
-export const WEALTH_ACCOUNT_TYPES = [
-  "SAVINGS_ACCOUNT",
-  "CURRENT_ACCOUNT",
-  "CREDIT_CARD",
-  "MUTUAL_FUND",
-  "STOCK_PORTFOLIO",
-  "LOAN",
-  "PPF",
-  "PF",
-  "GIFT_CARD",
-  "VOUCHER",
-  "FIXED_DEPOSIT",
-  "RECURRING_DEPOSIT",
-  "CASH",
-  "REAL_ESTATE",
-  "GOLD",
-  "SILVER",
-  "JEWELLERY",
-  "VEHICLE",
-  "COLLECTIBLE",
-  "OTHER",
-] as const;
-
-export const PHYSICAL_ASSET_TYPES = [
-  "REAL_ESTATE",
-  "GOLD",
-  "SILVER",
-  "JEWELLERY",
-  "VEHICLE",
-  "COLLECTIBLE",
-] as const;
-
-export const WEALTH_ACCOUNT_STATUSES = ["ACTIVE", "INACTIVE", "CLOSED", "FROZEN"] as const;
-
-export const WEALTH_TRANSACTION_TYPES = [
-  "DEPOSIT",
-  "WITHDRAWAL",
-  "PURCHASE",
-  "SALE",
-  "INTEREST",
-  "DIVIDEND",
-  "FEE",
-  "PAYMENT",
-  "REFUND",
-  "TRANSFER_IN",
-  "TRANSFER_OUT",
-  "ADJUSTMENT",
-] as const;
+import {
+  LIABILITY_ACCOUNT_TYPES,
+  MATURITY_END_DATE_TYPES,
+  PAYMENT_DUE_ACCOUNT_TYPES,
+  PHYSICAL_ASSET_TYPES,
+  WEALTH_ACCOUNT_TYPES,
+  WEALTH_ASSET_INCREASE_TYPES,
+  WEALTH_LIABILITY_INCREASE_TYPES,
+  WEALTH_MAX_ARRAY_ITEMS,
+  WEALTH_MAX_STRING_LENGTH,
+  WEALTH_TRANSACTION_TYPES,
+} from "@/lib/constants";
 
 export type WealthAccountType = (typeof WEALTH_ACCOUNT_TYPES)[number];
 export type WealthTransactionType = (typeof WEALTH_TRANSACTION_TYPES)[number];
-
-export const CURRENCY_OPTIONS = [
-  { code: "INR", label: "INR — Indian Rupee" },
-  { code: "USD", label: "USD — US Dollar" },
-  { code: "EUR", label: "EUR — Euro" },
-  { code: "GBP", label: "GBP — British Pound" },
-  { code: "AED", label: "AED — UAE Dirham" },
-  { code: "SGD", label: "SGD — Singapore Dollar" },
-  { code: "AUD", label: "AUD — Australian Dollar" },
-  { code: "CAD", label: "CAD — Canadian Dollar" },
-  { code: "CHF", label: "CHF — Swiss Franc" },
-  { code: "JPY", label: "JPY — Japanese Yen" },
-  { code: "CNY", label: "CNY — Chinese Yuan" },
-  { code: "SAR", label: "SAR — Saudi Riyal" },
-  { code: "QAR", label: "QAR — Qatari Riyal" },
-  { code: "KWD", label: "KWD — Kuwaiti Dinar" },
-  { code: "NZD", label: "NZD — New Zealand Dollar" },
-  { code: "HKD", label: "HKD — Hong Kong Dollar" },
-] as const;
-
-export const LIABILITY_ACCOUNT_TYPES: readonly string[] = ["CREDIT_CARD", "LOAN"];
-export const PAYMENT_DUE_ACCOUNT_TYPES: readonly string[] = ["CREDIT_CARD", "LOAN"];
-export const MATURITY_END_DATE_TYPES: readonly string[] = [
-  "FIXED_DEPOSIT",
-  "RECURRING_DEPOSIT",
-  "PPF",
-];
-export const GIFT_CARD_ACCOUNT_TYPES: readonly string[] = ["GIFT_CARD", "VOUCHER"];
 
 export function normalizeWealthAccountType(type: string): string {
   return type === "VOUCHER" ? "GIFT_CARD" : type;
@@ -108,23 +44,6 @@ export function getEffectiveAccountExpiryDate(account: {
   return account.expiryDate ?? null;
 }
 
-const ASSET_INCREASE_TYPES: readonly string[] = [
-  "DEPOSIT",
-  "SALE",
-  "INTEREST",
-  "DIVIDEND",
-  "REFUND",
-  "TRANSFER_IN",
-];
-
-const LIABILITY_INCREASE_TYPES: readonly string[] = [
-  "PURCHASE",
-  "WITHDRAWAL",
-  "INTEREST",
-  "FEE",
-  "TRANSFER_OUT",
-];
-
 export function isLiabilityType(type: string): boolean {
   return LIABILITY_ACCOUNT_TYPES.includes(type);
 }
@@ -147,10 +66,12 @@ export function getBalanceDelta(
   const absoluteAmount = Math.abs(amount);
 
   if (isLiabilityType(accountType)) {
-    return LIABILITY_INCREASE_TYPES.includes(transactionType) ? absoluteAmount : -absoluteAmount;
+    return WEALTH_LIABILITY_INCREASE_TYPES.includes(transactionType)
+      ? absoluteAmount
+      : -absoluteAmount;
   }
 
-  return ASSET_INCREASE_TYPES.includes(transactionType) ? absoluteAmount : -absoluteAmount;
+  return WEALTH_ASSET_INCREASE_TYPES.includes(transactionType) ? absoluteAmount : -absoluteAmount;
 }
 
 export function getStoredTransactionAmount(transactionType: string, amount: number): number {
@@ -351,12 +272,9 @@ export function getUpcomingReminders(accounts: WealthReminderAccount[], today = 
   return reminders;
 }
 
-const MAX_STRING_LENGTH = 1000;
-const MAX_ARRAY_ITEMS = 100;
-
 export function normalizeOptionalString(
   value: unknown,
-  maxLength = MAX_STRING_LENGTH,
+  maxLength = WEALTH_MAX_STRING_LENGTH,
 ): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
@@ -366,8 +284,8 @@ export function normalizeOptionalString(
 
 export function normalizeStringArray(
   value: unknown,
-  maxItemLength = MAX_STRING_LENGTH,
-  maxItems = MAX_ARRAY_ITEMS,
+  maxItemLength = WEALTH_MAX_STRING_LENGTH,
+  maxItems = WEALTH_MAX_ARRAY_ITEMS,
 ): string[] {
   if (Array.isArray(value)) {
     return value
@@ -485,9 +403,6 @@ export function validateDueDate(
   }
   return { valid: true };
 }
-
-export const DEFAULT_PAYMENT_NOTIFY_DAYS: readonly number[] = [7, 3, 1, 0];
-export const DEFAULT_EXPIRY_NOTIFY_DAYS: readonly number[] = [7, 0];
 
 export function isValidPin(pin: string): boolean {
   return /^\d{4,6}$/.test(pin.trim());
@@ -636,29 +551,6 @@ export type WealthAccountGroupId =
   | "PROPERTY"
   | "PRECIOUS_METALS"
   | "VALUABLES";
-
-export const WEALTH_GROUP_LABELS: Record<WealthAccountGroupId, string> = {
-  BANKING: "Banking & Cash",
-  INVESTMENTS: "Investments & Deposits",
-  CREDIT_LOANS: "Credit & Loans",
-  VOUCHERS_OTHER: "Gift Cards & Other",
-  PROPERTY: "Real Estate",
-  PRECIOUS_METALS: "Gold, Silver & Jewellery",
-  VALUABLES: "Vehicles & Collectibles",
-};
-
-export const FINANCIAL_GROUP_ORDER: readonly WealthAccountGroupId[] = [
-  "BANKING",
-  "INVESTMENTS",
-  "CREDIT_LOANS",
-  "VOUCHERS_OTHER",
-];
-
-export const PHYSICAL_GROUP_ORDER: readonly WealthAccountGroupId[] = [
-  "PROPERTY",
-  "PRECIOUS_METALS",
-  "VALUABLES",
-];
 
 export function getWealthAccountGroup(type: string): WealthAccountGroupId {
   switch (type) {

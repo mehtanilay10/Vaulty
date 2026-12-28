@@ -1,11 +1,12 @@
-import { prisma } from "@/lib/prisma";
 import { StorageConnectionStatus, User } from "@prisma/client";
+
+import { GEMINI_MODEL } from "@/lib/constants";
+import { processDocumentWithGemini } from "@/lib/gemini";
+import { decryptDriveRefreshToken } from "@/lib/google-drive/oauth";
+import { prisma } from "@/lib/prisma";
 import { GoogleDriveStorageProvider } from "@/lib/storage/drive-provider";
 import { getProviderForDocument, getProviderForUser } from "@/lib/storage/factory";
 import { StorageFile, StorageFolder } from "@/lib/storage/provider";
-import { processDocumentWithGemini, GEMINI_MODEL } from "@/lib/gemini";
-import { decryptDriveRefreshToken } from "@/lib/google-drive/oauth";
-
 // Verbose per-file sync tracing. Enabled in development, or in production by
 // setting VAULTY_SYNC_DEBUG=true — keeps error-level logs clean by default.
 const SYNC_DEBUG_ENABLED =

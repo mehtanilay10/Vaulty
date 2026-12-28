@@ -1,5 +1,3 @@
-import { AI_WORKER_BATCH_INTERVAL_MS as DEFAULT_BATCH_INTERVAL_MS } from "@/lib/constants";
-
 function parsePositiveIntEnv(name: string, defaultValue: number): number {
   const val = process.env[name];
   if (val === undefined || val.trim() === "") {
@@ -22,11 +20,6 @@ export const AI_PROCESSING_TIMEOUT_MS = parsePositiveIntEnv(
   30 * 60 * 1000,
 );
 export const AI_WORKER_POLL_INTERVAL_MS = parsePositiveIntEnv("AI_WORKER_POLL_INTERVAL_MS", 5000);
-export const AI_WORKER_BATCH_SIZE = parsePositiveIntEnv("AI_WORKER_BATCH_SIZE", 2);
-export const AI_WORKER_BATCH_INTERVAL_MS = parsePositiveIntEnv(
-  "AI_WORKER_BATCH_INTERVAL_MS",
-  DEFAULT_BATCH_INTERVAL_MS,
-);
 
 export function getWorkerId(): string {
   return (

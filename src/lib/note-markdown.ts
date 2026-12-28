@@ -1,9 +1,9 @@
-import StarterKit from "@tiptap/starter-kit";
 import { Highlight } from "@tiptap/extension-highlight";
 import { Image } from "@tiptap/extension-image";
-import TaskList from "@tiptap/extension-task-list";
+import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import TaskItem from "@tiptap/extension-task-item";
-import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
+import TaskList from "@tiptap/extension-task-list";
+import StarterKit from "@tiptap/starter-kit";
 
 export const NOTE_CONTENT_EXTENSIONS = [
   StarterKit.configure({

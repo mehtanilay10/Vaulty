@@ -4,7 +4,7 @@
  * Uses recovery questions and an offline recovery key
  */
 
-import { CURRENT_PBKDF2_ITERATIONS } from "@/lib/kdf-config";
+import { CURRENT_PBKDF2_ITERATIONS, RECOVERY_QUESTIONS } from "@/lib/constants";
 import { getWebCrypto } from "@/lib/web-crypto";
 
 export interface RecoveryKey {
@@ -21,17 +21,6 @@ export interface RecoveryQuestion {
   question: string;
   answerHash: string;
 }
-
-const RECOVERY_QUESTIONS = [
-  "What was the name of your first pet?",
-  "What city were you born in?",
-  "What is your mother's maiden name?",
-  "What was the name of your first school?",
-  "What is your favorite book?",
-  "What year did you graduate high school?",
-  "What is the make and model of your first car?",
-  "What is the name of your childhood best friend?",
-];
 
 /**
  * Generate a recovery key for offline storage

@@ -8,19 +8,8 @@
  * server never sees a usable key or any plaintext credential.
  */
 
+import { FAMILY_RSA_ALGORITHM, FAMILY_RSA_IMPORT } from "@/lib/constants";
 import { getWebCrypto } from "@/lib/web-crypto";
-
-const RSA_ALGORITHM: RsaHashedKeyGenParams = {
-  name: "RSA-OAEP",
-  modulusLength: 2048,
-  publicExponent: new Uint8Array([1, 0, 1]),
-  hash: "SHA-256",
-};
-
-const RSA_IMPORT: RsaHashedImportParams = {
-  name: "RSA-OAEP",
-  hash: "SHA-256",
-};
 
 function bufferToBase64(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
@@ -41,7 +30,7 @@ function base64ToBuffer(base64: string): ArrayBuffer {
 }
 
 export async function generateFamilyKeyPair(): Promise<CryptoKeyPair> {
-  return getWebCrypto().subtle.generateKey(RSA_ALGORITHM, true, ["encrypt", "decrypt"]);
+  return getWebCrypto().subtle.generateKey(FAMILY_RSA_ALGORITHM, true, ["encrypt", "decrypt"]);
 }
 
 export async function exportFamilyPublicKey(publicKey: CryptoKey): Promise<string> {
@@ -53,7 +42,7 @@ export async function importFamilyPublicKey(publicKeyBase64: string): Promise<Cr
   return getWebCrypto().subtle.importKey(
     "spki",
     base64ToBuffer(publicKeyBase64),
-    RSA_IMPORT,
+    FAMILY_RSA_IMPORT,
     true,
     ["encrypt"],
   );
@@ -85,7 +74,7 @@ export async function decryptFamilyPrivateKey(
     base64ToBuffer(encryptedPrivateKey),
   );
 
-  return getWebCrypto().subtle.importKey("pkcs8", pkcs8, RSA_IMPORT, false, ["decrypt"]);
+  return getWebCrypto().subtle.importKey("pkcs8", pkcs8, FAMILY_RSA_IMPORT, false, ["decrypt"]);
 }
 
 /**

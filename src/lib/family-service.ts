@@ -5,8 +5,8 @@
  * shared read-only data. Route handlers stay thin and only deal with HTTP.
  */
 
-import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
+
 import {
   buildFamilyInviteUrl,
   createFamilyInvitationToken,
@@ -16,14 +16,15 @@ import {
   sendFamilyInvitationEmail,
 } from "@/lib/family";
 import { createNotification } from "@/lib/notifications";
+import { prisma } from "@/lib/prisma";
 import {
-  familyModulesFromFlags,
-  normalizeFamilyEmail,
   type FamilyInvitationSummary,
   type FamilyMembershipSummary,
   type FamilyModuleFlags,
+  familyModulesFromFlags,
   type FamilyOverview,
   type FamilyUserSummary,
+  normalizeFamilyEmail,
 } from "@/types/family";
 
 export class FamilyServiceError extends Error {

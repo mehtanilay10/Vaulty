@@ -3,16 +3,16 @@
  * Returns the caller's access level to a password vault.
  */
 
+import { VAULT_SHARE_PERMISSIONS } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 
 export type VaultPermission = "OWNER" | "READ_ONLY" | "FULL_ACCESS" | "NONE";
 
 /** Permissions that may be stored on a share. OWNER/NONE are derived states. */
-const SHARE_PERMISSIONS = ["READ_ONLY", "FULL_ACCESS"] as const;
-type SharePermission = (typeof SHARE_PERMISSIONS)[number];
+type SharePermission = (typeof VAULT_SHARE_PERMISSIONS)[number];
 
 function isSharePermission(val: unknown): val is SharePermission {
-  return typeof val === "string" && (SHARE_PERMISSIONS as readonly string[]).includes(val);
+  return typeof val === "string" && (VAULT_SHARE_PERMISSIONS as readonly string[]).includes(val);
 }
 
 function normalizeSharePermission(permission: unknown): VaultPermission {

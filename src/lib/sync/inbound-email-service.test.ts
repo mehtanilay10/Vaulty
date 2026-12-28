@@ -1,6 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { resolveUserForInboundEmail, processInboundEmail } from "./inbound-email-service";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import { prisma } from "@/lib/prisma";
+
+import { processInboundEmail, resolveUserForInboundEmail } from "./inbound-email-service";
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {

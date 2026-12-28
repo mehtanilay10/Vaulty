@@ -1,8 +1,9 @@
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
+
 import {
   answerDemoQuestion,
-  DEMO_VAULT_ID,
   buildFoldersWithCounts,
+  DEMO_VAULT_ID,
   type DemoFolderRecord,
   type DemoReminderCategory,
   type DemoReminderRecord,
@@ -10,9 +11,9 @@ import {
   type DemoStore,
 } from "@/lib/demo-data";
 import {
+  type FolderTemplatePack,
   resolveFolderTemplatePack,
   resolveFolderTemplates,
-  type FolderTemplatePack,
 } from "@/lib/folder-templates";
 import type { McpScope, McpTokenRecord } from "@/lib/mcp/scopes";
 import { getBalanceDelta } from "@/lib/wealth";

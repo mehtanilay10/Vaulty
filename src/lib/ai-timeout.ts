@@ -1,6 +1,7 @@
-import { prisma } from "@/lib/prisma";
-import { AI_PROCESSING_TIMEOUT_MS } from "@/lib/ai/config";
 import { AiJobStatus } from "@prisma/client";
+
+import { AI_PROCESSING_TIMEOUT_MS } from "@/lib/ai/config";
+import { prisma } from "@/lib/prisma";
 
 export async function timeoutStaleAiProcessing(userId: string) {
   const cutoff = new Date(Date.now() - AI_PROCESSING_TIMEOUT_MS);

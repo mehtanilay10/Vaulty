@@ -1,6 +1,7 @@
-import { getProviderForUser, getProviderForDocument } from "@/lib/storage/factory";
-import { processDocumentWithGemini } from "@/lib/gemini";
 import { getFolderHierarchyPath } from "@/lib/folder-path";
+import { processDocumentWithGemini } from "@/lib/gemini";
+import { getProviderForDocument, getProviderForUser } from "@/lib/storage/factory";
+
 import { AiErrorCode, classifyAiError } from "./error-codes";
 
 export interface AiProcessingResult {

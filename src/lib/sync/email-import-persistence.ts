@@ -1,24 +1,26 @@
-import { prisma } from "@/lib/prisma";
 import { Prisma, type ReminderCategory } from "@prisma/client";
+
+import { STATEMENT_EMAIL_PATTERN } from "@/lib/constants";
+import { processFinancialPdfAttachments } from "@/lib/email-statement-attachments";
+import {
+  extractAccountLastFour,
+  extractAccountNumberHint,
+  type FinancialAccountMatchCandidate,
+  matchFinancialAccount,
+} from "@/lib/gmail/account-matching";
 import type {
-  GmailEmailForClassification,
   ClassifiedGmailTransaction,
+  GmailEmailForClassification,
 } from "@/lib/gmail/classify-transaction-emails";
-import type { MultiModuleClassificationResult } from "@/lib/sync/classify-multi-module-emails";
 import {
   removeDuplicateTransactions,
   type TransactionFingerprint,
 } from "@/lib/gmail/dedupe-transactions";
+import { prisma } from "@/lib/prisma";
+import type { MultiModuleClassificationResult } from "@/lib/sync/classify-multi-module-emails";
 import { areDuplicateDocuments, areDuplicateReminders } from "@/lib/sync/dedupe-email-items";
-import {
-  extractAccountLastFour,
-  extractAccountNumberHint,
-  matchFinancialAccount,
-  type FinancialAccountMatchCandidate,
-} from "@/lib/gmail/account-matching";
-import { cleanAddress, type EmailProviderName } from "@/lib/sync/email-sync-provider";
-import { processFinancialPdfAttachments } from "@/lib/email-statement-attachments";
 import type { StatementAttachment } from "@/lib/sync/email-sync-provider";
+import { cleanAddress, type EmailProviderName } from "@/lib/sync/email-sync-provider";
 
 /** Active wealth accounts used for transaction-to-account matching. */
 export async function loadSyncFinancialAccounts(ownerId: string) {
@@ -389,9 +391,6 @@ export interface StatementAttachmentStats {
   duplicates: number;
   failed: number;
 }
-
-const STATEMENT_EMAIL_PATTERN =
-  /(statement|e-statement|account summary|transaction summary|monthly report)/i;
 
 /**
  * Download statement-like PDF attachments for ranked emails and run local

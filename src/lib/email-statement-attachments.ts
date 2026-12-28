@@ -1,12 +1,13 @@
-import { prisma } from "@/lib/prisma";
-import { getPdfPasswordConfig, generatePdfPasswordCandidates } from "@/lib/pdf-passwords";
-import { parseTextStatementWithAiFallback } from "@/lib/statement-parser";
+import { MAX_EXTRACTED_TEXT_LENGTH } from "@/lib/constants";
 import {
   extractAccountLastFour,
   extractAccountNumberHint,
   matchFinancialAccount,
 } from "@/lib/gmail/account-matching";
 import { removeDuplicateTransactions } from "@/lib/gmail/dedupe-transactions";
+import { generatePdfPasswordCandidates, getPdfPasswordConfig } from "@/lib/pdf-passwords";
+import { prisma } from "@/lib/prisma";
+import { parseTextStatementWithAiFallback } from "@/lib/statement-parser";
 
 export interface FinancialMailAttachment {
   id: string;
@@ -24,8 +25,6 @@ export interface FinancialMailContext {
   body: string;
   receivedAt: Date;
 }
-
-const MAX_EXTRACTED_TEXT_LENGTH = 2 * 1024 * 1024; // 2MB limit on extracted text
 
 export async function extractPdfText(data: Buffer, password?: string): Promise<string> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");

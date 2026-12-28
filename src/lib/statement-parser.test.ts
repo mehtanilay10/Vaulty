@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseCSVStatement, parseCsvRows, parseTextStatement } from "@/lib/statement-parser";
+
+import { parseCsvRows, parseCSVStatement, parseTextStatement } from "@/lib/statement-parser";
 
 describe("statement parser date formats", () => {
   it("interprets slash-separated statement dates as day-first and normalizes to UTC midnight", () => {

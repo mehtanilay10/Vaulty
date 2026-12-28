@@ -1,4 +1,6 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { BrokerAuthExpiredError } from "./types";
 import {
   createZerodhaConnectUrl,
   fetchZerodhaDailyTrades,
@@ -6,7 +8,6 @@ import {
   fetchZerodhaMfHoldings,
   getNextZerodhaTokenExpiry,
 } from "./zerodha";
-import { BrokerAuthExpiredError } from "./types";
 
 describe("zerodha kite client", () => {
   const prevSecret = process.env.AUTH_SECRET;

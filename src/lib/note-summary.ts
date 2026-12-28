@@ -1,3 +1,4 @@
+import { NOTE_TASK_LINE_PATTERN } from "@/lib/constants";
 import type { NoteTodo } from "@/types/notes";
 
 export interface DashboardNotePreview {
@@ -10,8 +11,6 @@ export interface DashboardNotePreview {
   checklistCompleted: number;
   updatedAt: string;
 }
-
-const TASK_LINE_RE = /^\s*(?:[-*+]|\d+\.)\s+\[([ xX])\]\s+(.*)$/gm;
 
 function stripMarkdownSnippet(raw: string): string {
   return raw
@@ -40,7 +39,7 @@ export function summarizeNoteForDashboard(note: {
 
   const content = note.content || "";
   if (content) {
-    for (const match of content.matchAll(TASK_LINE_RE)) {
+    for (const match of content.matchAll(NOTE_TASK_LINE_PATTERN)) {
       checklistTotal += 1;
       if (match[1].toLowerCase() === "x") {
         checklistCompleted += 1;

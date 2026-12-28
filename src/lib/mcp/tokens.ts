@@ -1,8 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
-import { prisma } from "@/lib/prisma";
-import { MCP_SCOPE_VALUES, type McpScope } from "./scopes";
 
-const TOKEN_PREFIX = "vlt_mcp_";
+import { MCP_SCOPE_VALUES, MCP_TOKEN_PREFIX } from "@/lib/constants";
+import { prisma } from "@/lib/prisma";
+
+import type { McpScope } from "./scopes";
+
 const VALID_SCOPE_SET = new Set<string>(MCP_SCOPE_VALUES);
 
 export function hashMcpToken(rawToken: string): string {
@@ -15,7 +17,7 @@ export function generateMcpToken(): {
   tokenHash: string;
 } {
   const secret = randomBytes(32).toString("base64url");
-  const plaintextToken = `${TOKEN_PREFIX}${secret}`;
+  const plaintextToken = `${MCP_TOKEN_PREFIX}${secret}`;
   return {
     plaintextToken,
     tokenPrefix: plaintextToken.slice(0, 14),
@@ -43,7 +45,7 @@ export async function authenticateMcpBearerToken(
   }
 
   const rawToken = authorizationHeader.slice(7).trim();
-  if (!rawToken.startsWith(TOKEN_PREFIX) || rawToken.length < 24 || rawToken.length > 200) {
+  if (!rawToken.startsWith(MCP_TOKEN_PREFIX) || rawToken.length < 24 || rawToken.length > 200) {
     return null;
   }
 

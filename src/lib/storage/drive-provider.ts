@@ -1,14 +1,16 @@
-import { google } from "googleapis";
 import type { drive_v3 } from "googleapis";
+import { google } from "googleapis";
 import { Readable } from "stream";
+
 import { decryptDriveRefreshToken } from "@/lib/google-drive/oauth";
+
 import {
+  StorageFile,
+  StorageFolder,
   StorageProvider,
   StorageProviderContext,
   UploadOptions,
   UploadResult,
-  StorageFile,
-  StorageFolder,
 } from "./provider";
 
 // Lock map to prevent duplicate concurrent refresh requests for the same connection

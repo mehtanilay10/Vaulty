@@ -5,14 +5,11 @@
 
 import {
   CURRENT_PBKDF2_ITERATIONS,
+  KEY_LENGTH,
   MAX_PBKDF2_ITERATIONS,
   SALT_LENGTH,
-  IV_LENGTH,
-  KEY_LENGTH,
 } from "@/lib/constants";
 import { getWebCrypto } from "@/lib/web-crypto";
-
-export { CURRENT_PBKDF2_ITERATIONS, PBKDF2_ITERATIONS } from "@/lib/constants";
 
 /**
  * Convert string to ArrayBuffer
@@ -20,14 +17,6 @@ export { CURRENT_PBKDF2_ITERATIONS, PBKDF2_ITERATIONS } from "@/lib/constants";
 function stringToArrayBuffer(str: string): ArrayBuffer {
   const encoder = new TextEncoder();
   return encoder.encode(str).buffer;
-}
-
-/**
- * Convert ArrayBuffer to string
- */
-function arrayBufferToString(buffer: ArrayBuffer): string {
-  const decoder = new TextDecoder();
-  return decoder.decode(buffer);
 }
 
 /**
@@ -91,95 +80,6 @@ export async function deriveKey(
     true,
     ["encrypt", "decrypt"],
   );
-}
-
-/**
- * Encrypt data using AES-GCM with random padding
- * Returns object with encrypted data (base64), IV (base64), and padding length
- */
-export async function encrypt(
-  data: string,
-  key: CryptoKey,
-): Promise<{ encrypted: string; iv: string; padding: number }> {
-  const cryptoApi = getWebCrypto();
-  const iv = cryptoApi.getRandomValues(new Uint8Array(IV_LENGTH));
-
-  // Add random padding to hide actual data length
-  const minPadding = 16;
-  const maxPadding = 64;
-  const paddingLength = Math.floor(Math.random() * (maxPadding - minPadding + 1)) + minPadding;
-  const padding = cryptoApi.getRandomValues(new Uint8Array(paddingLength));
-
-  const dataBuffer = stringToArrayBuffer(data);
-  const combinedBuffer = new Uint8Array(dataBuffer.byteLength + paddingLength);
-  combinedBuffer.set(new Uint8Array(dataBuffer), 0);
-  combinedBuffer.set(padding, dataBuffer.byteLength);
-
-  const encryptedBuffer = await cryptoApi.subtle.encrypt(
-    {
-      name: "AES-GCM",
-      iv: iv,
-    },
-    key,
-    combinedBuffer.buffer,
-  );
-
-  return {
-    encrypted: arrayBufferToBase64(encryptedBuffer),
-    iv: arrayBufferToBase64(iv.buffer),
-    padding: paddingLength,
-  };
-}
-
-/**
- * Decrypt data using AES-GCM and remove padding
- */
-export async function decrypt(
-  encryptedData: string,
-  iv: string,
-  key: CryptoKey,
-  paddingLength?: number,
-): Promise<string> {
-  const cryptoApi = getWebCrypto();
-  const encryptedBuffer = base64ToArrayBuffer(encryptedData);
-  const ivBuffer = base64ToArrayBuffer(iv);
-
-  const decryptedBuffer = await cryptoApi.subtle.decrypt(
-    {
-      name: "AES-GCM",
-      iv: ivBuffer,
-    },
-    key,
-    encryptedBuffer,
-  );
-
-  // Remove padding if specified
-  if (paddingLength && paddingLength > 0) {
-    const dataArray = new Uint8Array(decryptedBuffer);
-    const dataLength = Math.max(0, dataArray.length - paddingLength);
-    const trimmedBuffer = dataArray.slice(0, dataLength);
-    return arrayBufferToString(trimmedBuffer.buffer);
-  }
-
-  return arrayBufferToString(decryptedBuffer);
-}
-
-/**
- * Hash master password for client-side verification before sending to server
- * This is a quick check, actual verification happens on server with bcrypt
- */
-export async function hashMasterPasswordClient(password: string): Promise<string> {
-  const cryptoApi = getWebCrypto();
-  const passwordBuffer = stringToArrayBuffer(password);
-  const hashBuffer = await cryptoApi.subtle.digest("SHA-256", passwordBuffer);
-  return arrayBufferToBase64(hashBuffer);
-}
-
-/**
- * Export the SHA-256 hash function for server-side compatibility
- */
-export async function hashMasterPassword(password: string): Promise<string> {
-  return hashMasterPasswordClient(password);
 }
 
 /**

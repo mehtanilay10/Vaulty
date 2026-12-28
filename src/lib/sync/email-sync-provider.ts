@@ -1,15 +1,16 @@
-import { prisma } from "@/lib/prisma";
+import { GMAIL_MULTI_MODULE_FILTER } from "@/lib/constants";
+import type { GmailEmailForClassification } from "@/lib/gmail/classify-transaction-emails";
 import { createAuthorizedGmail, decryptGmailRefreshToken } from "@/lib/gmail/oauth";
 import { extractGmailMessageText } from "@/lib/gmail/parse-transaction-email";
-import type { GmailEmailForClassification } from "@/lib/gmail/classify-transaction-emails";
 import {
+  encryptOutlookRefreshToken,
   getOutlookMessages,
   getOutlookPdfAttachments,
   normalizeOutlookBody,
-  refreshOutlookAccessToken,
-  encryptOutlookRefreshToken,
   type OutlookMessage,
+  refreshOutlookAccessToken,
 } from "@/lib/outlook/oauth";
+import { prisma } from "@/lib/prisma";
 
 export type EmailProviderName = "GMAIL" | "OUTLOOK";
 
@@ -96,9 +97,6 @@ type GmailClient = ReturnType<typeof createAuthorizedGmail>["gmail"];
 interface GmailSession {
   gmail: GmailClient;
 }
-
-const GMAIL_MULTI_MODULE_FILTER =
-  '(bank OR debited OR credited OR transaction OR statement OR card OR alert OR UPI OR NEFT OR IMPS OR payment OR spent OR withdrawn OR deposited OR transfer OR invoice OR receipt OR policy OR contract OR certificate OR tax OR warranty OR due OR renewal OR "due date" OR "expiry date" OR "bill generated")';
 
 function headerValue(
   headers: Array<{ name?: string | null; value?: string | null }> | null | undefined,

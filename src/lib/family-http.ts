@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { FamilyServiceError } from "@/lib/family-service";
 import { z } from "zod";
+
+import { FamilyServiceError } from "@/lib/family-service";
 
 export function familyErrorResponse(error: unknown) {
   if (error instanceof FamilyServiceError) {

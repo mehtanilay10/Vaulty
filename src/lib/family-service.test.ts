@@ -46,11 +46,11 @@ vi.mock("@/lib/wealth", () => ({
 }));
 
 import {
-  FamilyServiceError,
   acceptFamilyInvitation,
   cancelFamilyInvitation,
   createFamilyInvitation,
   deleteWrappedFamilyCredentialKey,
+  FamilyServiceError,
   getFamilySharedCredentials,
   getFamilySharedDocuments,
   getFamilySharedWealth,
