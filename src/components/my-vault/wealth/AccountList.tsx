@@ -1,10 +1,11 @@
 "use client";
 
 import { Wallet } from "lucide-react";
-import { FINANCIAL_GROUP_ORDER } from "@/lib/wealth";
-import { WealthCollection } from "./WealthCollection";
+
+import { FINANCIAL_GROUP_ORDER } from "@/lib/constants";
 import type { WealthAccountDTO } from "@/types";
 
+import { WealthCollection } from "./WealthCollection";
 interface AccountListProps {
   accounts: WealthAccountDTO[];
   onAdd?: () => void;

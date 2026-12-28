@@ -1,9 +1,10 @@
 "use client";
 
+import { Gem, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { formatCurrency } from "@/lib/wealth";
-import { Gem, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 
 interface WealthSummaryCardProps {
   totalAssets: number;

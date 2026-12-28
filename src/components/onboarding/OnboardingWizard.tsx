@@ -1,16 +1,5 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Label } from "@/components/ui/Label";
-import { Alert } from "@/components/ui/Alert";
-import { useAppLock } from "@/components/app-lock/AppLockProvider";
-import { csrfHeaders } from "@/lib/csrf-client";
-import { deriveKey, generateSalt, validateMasterPassword } from "@/lib/crypto";
-import { getStoredPinHash, storeWrappedVaultKey, wrapCryptoKey } from "@/lib/key-wrap";
-import { cn } from "@/lib/utils";
 import {
   CheckCircle2,
   ChevronRight,
@@ -27,6 +16,18 @@ import {
   Sparkles,
   Wallet,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+
+import { useAppLock } from "@/components/app-lock/AppLockProvider";
+import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
+import { deriveKey, generateSalt, validateMasterPassword } from "@/lib/crypto";
+import { csrfHeaders } from "@/lib/csrf-client";
+import { getStoredPinHash, storeWrappedVaultKey, wrapCryptoKey } from "@/lib/key-wrap";
+import { cn } from "@/lib/utils";
 
 interface OnboardingWizardProps {
   userName?: string | null;

@@ -1,29 +1,30 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { useSearchParams } from "next/navigation";
 import {
-  StickyNote,
-  Plus,
-  Search,
-  Pin,
-  Trash2,
-  Palette,
   ArrowLeft,
-  Users,
-  Loader2,
   Calendar,
   Check,
+  Loader2,
+  Palette,
   PanelLeftClose,
   PanelLeftOpen,
+  Pin,
+  Plus,
+  Search,
+  StickyNote,
+  Trash2,
+  Users,
 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { NoteEditor } from "@/components/my-vault/notes/NoteEditor";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Button } from "@/components/ui/Button";
+import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { cn } from "@/lib/utils";
-import { NoteEditor } from "@/components/my-vault/notes/NoteEditor";
 import type { NotePageItem } from "@/types/notes";
 
 const NOTE_COLORS = [

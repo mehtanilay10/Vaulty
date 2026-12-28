@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
 import jsQR from "jsqr";
-import { Camera, Upload, KeyRound, AlertCircle, RefreshCw, CheckCircle2, Scan } from "lucide-react";
-import { Modal } from "@/components/ui/Modal";
+import { AlertCircle, Camera, CheckCircle2, KeyRound, RefreshCw, Scan, Upload } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { parseOtpAuthUri, generateTOTP, getTOTPRemainingSeconds } from "@/lib/totp";
+import { Modal } from "@/components/ui/Modal";
+import { generateTOTP, getTOTPRemainingSeconds, parseOtpAuthUri } from "@/lib/totp";
 
 export interface Scanned2FAAccount {
   issuer: string;

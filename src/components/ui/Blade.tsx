@@ -1,8 +1,9 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+
 import { cn } from "@/lib/utils";
 
 const subscribe = () => () => {};

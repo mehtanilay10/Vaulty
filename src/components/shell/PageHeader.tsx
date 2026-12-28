@@ -1,9 +1,10 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+
 import { useDemo } from "@/components/demo/DemoContext";
-import { cn } from "@/lib/utils";
 import { Breadcrumbs, type Crumb } from "@/components/ui/Breadcrumbs";
+import { cn } from "@/lib/utils";
 
 const STATIC_CRUMBS: Record<string, Crumb[]> = {
   "/ai-assistant/agent": [{ label: "Dashboard", href: "/dashboard" }, { label: "AI Agent" }],

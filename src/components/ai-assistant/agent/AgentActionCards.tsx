@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   CheckCircle2,
   ChevronDown,
@@ -12,16 +11,18 @@ import {
   Sparkles,
   XCircle,
 } from "lucide-react";
+import { useState } from "react";
+
+import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { csrfHeaders } from "@/lib/csrf-client";
-import { useFeedback } from "@/components/providers/FeedbackProvider";
 import type {
   AgentActionCard,
   AgentPlanItem,
   AgentRunMetrics,
   AgentToolStep,
 } from "@/lib/agent/types";
+import { csrfHeaders } from "@/lib/csrf-client";
 import { cn } from "@/lib/utils";
 
 export function AgentStepsTrace({

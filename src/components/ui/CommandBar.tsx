@@ -1,9 +1,10 @@
 "use client";
 
-import React from "react";
 import { MoreVertical } from "lucide-react";
-import { cn } from "@/lib/utils";
+import React from "react";
+
 import { Dropdown, DropdownItem } from "@/components/ui/Dropdown";
+import { cn } from "@/lib/utils";
 
 export interface CommandBarItem {
   key: string;

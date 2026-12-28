@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { AlertTriangle, Bell, CheckCheck, CheckCircle } from "lucide-react";
 import Link from "next/link";
-import { Bell, CheckCircle, AlertTriangle, CheckCheck } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Alert } from "@/components/ui/Alert";
+import { useState } from "react";
+
 import { PushNotificationSetup } from "@/components/notifications/PushNotificationSetup";
+import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
 import { csrfHeaders } from "@/lib/csrf-client";
 
 export interface NotificationDTO {

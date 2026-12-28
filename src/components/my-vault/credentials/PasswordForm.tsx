@@ -1,31 +1,32 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import {
+  Building2,
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  Globe,
+  Lock,
+  ShieldCheck,
+  Star,
+  User,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { Alert } from "@/components/ui/Alert";
 import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { Alert } from "@/components/ui/Alert";
+import { csrfHeaders } from "@/lib/csrf-client";
 import {
-  Lock,
-  Eye,
-  EyeOff,
-  Copy,
-  Check,
-  Star,
-  ShieldCheck,
-  Globe,
-  Building2,
-  User,
-} from "lucide-react";
-import {
-  encryptEnvelopeWithKey,
   decryptEnvelopeWithKey,
+  encryptEnvelopeWithKey,
   isEnvelopeEncryption,
 } from "@/lib/envelope-crypto";
-import { csrfHeaders } from "@/lib/csrf-client";
-import { Credential } from "@/types/credentials";
 import { parseOtpAuthUri } from "@/lib/totp";
+import { Credential } from "@/types/credentials";
 
 type CredentialType = "APP" | "BANK";
 

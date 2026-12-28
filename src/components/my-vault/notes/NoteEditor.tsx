@@ -1,35 +1,36 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { ChangeEvent, KeyboardEvent } from "react";
-import { useEditor, EditorContent } from "@tiptap/react";
-import { Markdown } from "@tiptap/markdown";
 import Placeholder from "@tiptap/extension-placeholder";
+import { Markdown } from "@tiptap/markdown";
 import type { Slice } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
+import { EditorContent, useEditor } from "@tiptap/react";
 import {
   Bold,
-  Italic,
-  Underline,
-  Strikethrough,
-  Highlighter,
   Code,
+  Eye,
+  FileCode2,
+  Highlighter,
+  Image as ImageIcon,
+  Italic,
+  Link2,
   List,
   ListOrdered,
   ListTodo,
-  Quote,
-  Link2,
-  Image as ImageIcon,
-  Table,
   Minus,
-  Undo2,
-  Redo2,
   PenLine,
-  FileCode2,
-  Eye,
+  Quote,
+  Redo2,
+  Strikethrough,
+  Table,
+  Underline,
+  Undo2,
 } from "lucide-react";
-import { NOTE_CONTENT_EXTENSIONS } from "@/lib/note-markdown";
+import type { ChangeEvent, KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
 import { NoteMarkdown } from "@/components/my-vault/notes/NoteMarkdown";
+import { NOTE_CONTENT_EXTENSIONS } from "@/lib/note-markdown";
 import { cn } from "@/lib/utils";
 
 type NoteEditorMode = "rich" | "markdown" | "preview";

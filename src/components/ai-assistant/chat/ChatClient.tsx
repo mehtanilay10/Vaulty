@@ -1,35 +1,40 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { csrfHeaders } from "@/lib/csrf-client";
-import Link from "next/link";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
-import { Alert } from "@/components/ui/Alert";
-import { Switch } from "@/components/ui/Switch";
-import dynamic from "next/dynamic";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import { cn } from "@/lib/utils";
 import {
-  Send,
-  Sparkles,
+  AlertTriangle,
+  Bot,
   FileText,
-  Plus,
-  PanelLeftClose,
-  PanelLeftOpen,
+  History,
   Mic,
   MicOff,
-  AlertTriangle,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Send,
+  Sparkles,
   X,
-  History,
-  Bot,
 } from "lucide-react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+
+import {
+  AgentActionList,
+  AgentPlanCard,
+  AgentRunMetricsBar,
+  AgentStepsTrace,
+} from "@/components/ai-assistant/agent/AgentActionCards";
+import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { useRouter } from "next/navigation";
-import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { Switch } from "@/components/ui/Switch";
 import {
   type AgentActionCard,
   type AgentPlanItem,
@@ -38,12 +43,8 @@ import {
   type AgentStreamEvent,
   type AgentToolStep,
 } from "@/lib/agent/types";
-import {
-  AgentActionList,
-  AgentPlanCard,
-  AgentRunMetricsBar,
-  AgentStepsTrace,
-} from "@/components/ai-assistant/agent/AgentActionCards";
+import { csrfHeaders } from "@/lib/csrf-client";
+import { cn } from "@/lib/utils";
 
 const MermaidChart = dynamic(
   () => import("@/components/ui/MermaidChart").then((m) => m.MermaidChart),

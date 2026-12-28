@@ -1,22 +1,23 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useDemo } from "@/components/demo/DemoContext";
-import { cn } from "@/lib/utils";
 import {
-  LayoutDashboard,
+  BellRing,
+  Bot,
   FileText,
+  LayoutDashboard,
+  Lock,
+  Mail,
+  Plug,
   Sparkles,
+  StickyNote,
   Users,
   Wallet,
-  Mail,
-  BellRing,
-  Lock,
-  StickyNote,
-  Bot,
-  Plug,
 } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { useDemo } from "@/components/demo/DemoContext";
+import { cn } from "@/lib/utils";
 
 interface SidebarItem {
   name: string;

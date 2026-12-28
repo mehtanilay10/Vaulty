@@ -1,12 +1,13 @@
 "use client";
 
+import { ChevronRight, Folder, Lock, ShieldCheck, Users } from "lucide-react";
 import Link from "next/link";
+
 import { PageHeader } from "@/components/shell/PageHeader";
-import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { Users, Folder, ChevronRight, Lock, ShieldCheck } from "lucide-react";
 import type { FolderWithCounts } from "@/types";
 
 export function SharedClient({ sharedFolders }: { sharedFolders: FolderWithCounts[] }) {

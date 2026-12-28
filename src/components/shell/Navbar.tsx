@@ -1,35 +1,37 @@
 "use client";
 
-import { useState } from "react";
-import { useSession, signOut } from "next-auth/react";
-import Link from "next/link";
 import {
-  LogOut,
-  User,
-  Upload,
+  Bell,
+  Building2,
+  Camera,
   ChevronDown,
-  Search,
+  Gem,
+  Globe,
+  Keyboard,
+  LogOut,
   PanelLeftClose,
   PanelLeftOpen,
-  Building2,
-  Globe,
-  Wallet,
-  Bell,
-  Keyboard,
-  Camera,
+  Search,
   ShieldCheck,
   StickyNote,
-  Gem,
+  Upload,
+  User,
+  Wallet,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { signOut, useSession } from "next-auth/react";
+import { useState } from "react";
+
 import { useDemo } from "@/components/demo/DemoContext";
-import { ThemeToggle } from "./ThemeToggle";
 import { VaultLogo } from "@/components/icons/VaultLogo";
+import { KeyboardShortcutsModal } from "@/components/shell/KeyboardShortcutsModal";
 import { NotificationsBell } from "@/components/shell/NotificationsBell";
 import { Dropdown, DropdownItem } from "@/components/ui/Dropdown";
 import { PWAInstallButton } from "@/components/ui/PWAInstallButton";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { KeyboardShortcutsModal } from "@/components/shell/KeyboardShortcutsModal";
+
+import { ThemeToggle } from "./ThemeToggle";
 
 export function Navbar({
   onOpenUpload,

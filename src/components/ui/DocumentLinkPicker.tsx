@@ -1,7 +1,8 @@
 "use client";
 
+import { FileText, Loader2, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { FileText, Search, X, Loader2 } from "lucide-react";
+
 import { Input } from "@/components/ui/Input";
 import type { LinkedDocumentDTO } from "@/types";
 

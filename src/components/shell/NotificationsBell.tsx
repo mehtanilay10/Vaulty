@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, CheckCircle, AlertTriangle } from "lucide-react";
+import { AlertTriangle, Bell, CheckCircle } from "lucide-react";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { useCallback, useEffect, useRef, useState } from "react";
+
 import { csrfHeaders } from "@/lib/csrf-client";
+import { cn } from "@/lib/utils";
 
 const TYPE_ICONS: Record<string, React.ElementType> = {
   DOCUMENT_EXPIRY: AlertTriangle,

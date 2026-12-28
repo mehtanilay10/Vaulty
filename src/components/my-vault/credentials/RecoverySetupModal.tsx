@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Modal } from "@/components/ui/Modal";
+import { Check, Copy, Eye, EyeOff, HelpCircle, ShieldCheck } from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { Alert } from "@/components/ui/Alert";
-import { Eye, EyeOff, Check, Copy, HelpCircle, ShieldCheck } from "lucide-react";
-import { generateRecoveryKey, getRecoveryQuestions, hashRecoveryAnswer } from "@/lib/key-recovery";
+import { Modal } from "@/components/ui/Modal";
 import { csrfHeaders } from "@/lib/csrf-client";
+import { generateRecoveryKey, getRecoveryQuestions, hashRecoveryAnswer } from "@/lib/key-recovery";
 
 interface RecoverySetupModalProps {
   isOpen: boolean;

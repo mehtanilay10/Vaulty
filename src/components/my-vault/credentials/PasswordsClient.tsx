@@ -1,19 +1,20 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { PasswordCard } from "@/components/my-vault/credentials/PasswordCard";
 import { PageHeader } from "@/components/shell/PageHeader";
-import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { Tabs, Tab } from "@/components/ui/Tabs";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { Card } from "@/components/ui/Card";
+import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { Alert } from "@/components/ui/Alert";
 import { Select } from "@/components/ui/Select";
-import dynamic from "next/dynamic";
-import { PasswordCard } from "@/components/my-vault/credentials/PasswordCard";
+import { Tab, Tabs } from "@/components/ui/Tabs";
 
 const VaultSetupModal = dynamic(
   () =>
@@ -31,41 +32,42 @@ const RecoverySetupModal = dynamic(
     ),
   { ssr: false },
 );
+import {
+  Camera,
+  Eye,
+  EyeOff,
+  Globe,
+  Key,
+  Lock,
+  Plus,
+  Search,
+  ShieldCheck,
+  Star,
+} from "lucide-react";
+
+import { useAppLock } from "@/components/app-lock/AppLockProvider";
+import { useDemo } from "@/components/demo/DemoContext";
 import { AuthenticatorCard } from "@/components/my-vault/credentials/AuthenticatorCard";
 import {
   QRScannerModal,
   type Scanned2FAAccount,
 } from "@/components/my-vault/credentials/QRScannerModal";
-import { encryptEnvelopeWithKey } from "@/lib/envelope-crypto";
-import {
-  Lock,
-  Plus,
-  Globe,
-  Star,
-  Search,
-  Key,
-  ShieldCheck,
-  Eye,
-  EyeOff,
-  Camera,
-} from "lucide-react";
-import { usePasswordVault } from "@/lib/password-context";
-import { useAppLock } from "@/components/app-lock/AppLockProvider";
-import { useDemo } from "@/components/demo/DemoContext";
-import { deriveKey } from "@/lib/crypto";
-import { decryptEnvelopeWithKey, isEnvelopeEncryption } from "@/lib/envelope-crypto";
-import { cn } from "@/lib/utils";
-import { csrfHeaders } from "@/lib/csrf-client";
-import { Credential } from "@/types/credentials";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { deriveKey } from "@/lib/crypto";
+import { csrfHeaders } from "@/lib/csrf-client";
+import { encryptEnvelopeWithKey } from "@/lib/envelope-crypto";
+import { decryptEnvelopeWithKey, isEnvelopeEncryption } from "@/lib/envelope-crypto";
 import {
   getStoredPinHash,
-  wrapCryptoKey,
-  unwrapCryptoKey,
   getStoredWrappedVaultKey,
-  storeWrappedVaultKey,
   hashPin,
+  storeWrappedVaultKey,
+  unwrapCryptoKey,
+  wrapCryptoKey,
 } from "@/lib/key-wrap";
+import { usePasswordVault } from "@/lib/password-context";
+import { cn } from "@/lib/utils";
+import { Credential } from "@/types/credentials";
 
 interface PasswordsClientProps {
   hasVault: boolean;

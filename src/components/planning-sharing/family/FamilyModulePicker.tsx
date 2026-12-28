@@ -1,18 +1,16 @@
 "use client";
 
+import { BellRing, FileText, Lock, StickyNote, Wallet } from "lucide-react";
+
+import { Checkbox } from "@/components/ui/Checkbox";
 import {
-  emptyFamilyModuleFlags,
-  FAMILY_MODULES,
   FAMILY_MODULE_DESCRIPTIONS,
   FAMILY_MODULE_FIELD,
   FAMILY_MODULE_LABELS,
-  type FamilyModule,
-  type FamilyModuleFlags,
-} from "@/types/family";
-import { Checkbox } from "@/components/ui/Checkbox";
-import { BellRing, FileText, Lock, StickyNote, Wallet } from "lucide-react";
+  FAMILY_MODULES,
+} from "@/lib/constants";
 import { cn } from "@/lib/utils";
-
+import { emptyFamilyModuleFlags, type FamilyModule, type FamilyModuleFlags } from "@/types/family";
 const DEFAULT_MODULE_CONFIG = {
   icon: FileText,
   iconTile: "bg-surface-muted text-text-muted border-border-subtle",

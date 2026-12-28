@@ -1,13 +1,14 @@
 "use client";
 
+import { AlertCircle, FolderPlus, X } from "lucide-react";
 import { useState } from "react";
-import { csrfHeaders } from "@/lib/csrf-client";
-import { FolderPlus, X, AlertCircle } from "lucide-react";
+
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Modal } from "@/components/ui/Modal";
-import { Alert } from "@/components/ui/Alert";
+import { csrfHeaders } from "@/lib/csrf-client";
 
 export function CreateFolderModal({
   isOpen,

@@ -1,32 +1,33 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import {
+  Bell,
+  BellRing,
+  Bot,
+  Camera,
+  ChevronRight,
+  FileText,
+  FolderOpen,
+  LayoutDashboard,
+  Lock,
+  Mail,
+  Menu,
+  Plug,
+  Settings,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  StickyNote,
+  Upload,
+  Users,
+  Wallet,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
 import { useDemo } from "@/components/demo/DemoContext";
-import {
-  LayoutDashboard,
-  FileText,
-  Wallet,
-  Lock,
-  Users,
-  Sparkles,
-  Mail,
-  Settings,
-  Menu,
-  X,
-  ShieldCheck,
-  BellRing,
-  Upload,
-  ChevronRight,
-  Bell,
-  Camera,
-  StickyNote,
-  FolderOpen,
-  Share2,
-  Bot,
-  Plug,
-} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function MobileNav({

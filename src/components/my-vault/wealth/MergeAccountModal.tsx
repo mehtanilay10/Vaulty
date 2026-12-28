@@ -1,17 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { AlertTriangle, ArrowRight, GitMerge, Loader2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { csrfHeaders } from "@/lib/csrf-client";
+import { useState } from "react";
+
 import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { Alert } from "@/components/ui/Alert";
 import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
-import { Select } from "@/components/ui/Select";
 import { Label } from "@/components/ui/Label";
-import { Alert } from "@/components/ui/Alert";
+import { Select } from "@/components/ui/Select";
+import { csrfHeaders } from "@/lib/csrf-client";
 import { formatCurrency } from "@/lib/wealth";
 import type { WealthAccountDTO } from "@/types";
-import { GitMerge, X, AlertTriangle, ArrowRight, Loader2 } from "lucide-react";
 
 interface MergeAccountModalProps {
   isOpen: boolean;

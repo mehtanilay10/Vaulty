@@ -1,12 +1,13 @@
 "use client";
 
+import { Mail, ShieldCheck } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { useState } from "react";
+
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { Mail, ShieldCheck } from "lucide-react";
 
 export function SignInButtons({
   callbackUrl = "/dashboard",

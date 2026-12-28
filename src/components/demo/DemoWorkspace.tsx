@@ -1,37 +1,37 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Lock, Mail, RotateCcw, Settings } from "lucide-react";
 import Link from "next/link";
-import { ArrowRight, Lock, RotateCcw, Settings, Mail, ArrowLeft } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { EmailSyncClient } from "@/app/(app)/connections/email-sync/EmailSyncClient";
+import { AccountDetailClient } from "@/app/(app)/my-vault/wealth/accounts/[accountId]/AccountDetailClient";
+import { AccountsClient } from "@/app/(app)/my-vault/wealth/accounts/AccountsClient";
+import { AssetsClient } from "@/app/(app)/my-vault/wealth/assets/AssetsClient";
+import { WealthClient } from "@/app/(app)/my-vault/wealth/WealthClient";
+import { UploadProvider } from "@/app/contexts/UploadContext";
+import { AgentClient } from "@/components/ai-assistant/agent/AgentClient";
+import { McpAccessClient } from "@/components/ai-assistant/agent/McpAccessClient";
+import { ChatClient } from "@/components/ai-assistant/chat/ChatClient";
 import { AppLockProvider } from "@/components/app-lock/AppLockProvider";
-import { DemoProvider } from "@/components/demo/DemoContext";
 import { DashboardOverviewClient } from "@/components/dashboard/DashboardOverviewClient";
+import { DemoProvider } from "@/components/demo/DemoContext";
+import { PasswordsClient } from "@/components/my-vault/credentials/PasswordsClient";
 import { DocumentDetailClient } from "@/components/my-vault/documents/DocumentDetailClient";
 import { DocumentsClient } from "@/components/my-vault/documents/DocumentsClient";
 import { DocumentsOverviewClient } from "@/components/my-vault/documents/DocumentsOverviewClient";
 import { FolderDetailClient } from "@/components/my-vault/folders/FolderDetailClient";
 import { FoldersClient } from "@/components/my-vault/folders/FoldersClient";
-import { FamilyClient } from "@/components/planning-sharing/family/FamilyClient";
 import { NotesClient } from "@/components/my-vault/notes/NotesClient";
-import { PasswordsClient } from "@/components/my-vault/credentials/PasswordsClient";
-import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { FamilyClient } from "@/components/planning-sharing/family/FamilyClient";
 import { ReminderCalendarClient } from "@/components/planning-sharing/reminders/ReminderCalendarClient";
 import { RemindersClient } from "@/components/planning-sharing/reminders/RemindersClient";
-import { ChatClient } from "@/components/ai-assistant/chat/ChatClient";
-import { AgentClient } from "@/components/ai-assistant/agent/AgentClient";
-import { McpAccessClient } from "@/components/ai-assistant/agent/McpAccessClient";
+import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { AppShell } from "@/components/shell/AppShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { WealthClient } from "@/app/(app)/my-vault/wealth/WealthClient";
-import { AccountsClient } from "@/app/(app)/my-vault/wealth/accounts/AccountsClient";
-import { AssetsClient } from "@/app/(app)/my-vault/wealth/assets/AssetsClient";
-import { AccountDetailClient } from "@/app/(app)/my-vault/wealth/accounts/[accountId]/AccountDetailClient";
-import { EmailSyncClient } from "@/app/(app)/connections/email-sync/EmailSyncClient";
-import { isPhysicalAssetType } from "@/lib/wealth";
-import { UploadProvider } from "@/app/contexts/UploadContext";
 import { invalidateGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
 import {
   buildCalendarEvents,
@@ -40,11 +40,12 @@ import {
   buildFoldersWithCounts,
   buildWealthSummaryAndBreakdown,
   createInitialDemoStore,
-  encryptDemoStoreCredentials,
   type DemoStore,
+  encryptDemoStoreCredentials,
 } from "@/lib/demo-data";
 import { createDemoFetchHandler } from "@/lib/demo-fetch";
 import { PasswordVaultProvider, usePasswordVault } from "@/lib/password-context";
+import { isPhysicalAssetType } from "@/lib/wealth";
 
 function DemoSandboxShell({
   store,
@@ -453,10 +454,7 @@ export function DemoWorkspace() {
       return <FamilyClient overview={store.family} />;
     }
 
-    if (
-      pathnamePart === "/connections/email-sync" ||
-      pathnamePart === "/my-vault/wealth/email-sync"
-    ) {
+    if (pathnamePart === "/connections/email-sync") {
       const syncAccounts = store.accounts
         .filter((a) => a.status === "ACTIVE" && !isPhysicalAssetType(a.type))
         .map((a) => ({

@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Building2, Globe, KeyRound, Lock, ShieldCheck, User } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+
+import { PasswordCard } from "@/components/my-vault/credentials/PasswordCard";
 import { PageHeader } from "@/components/shell/PageHeader";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
 import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { PasswordCard } from "@/components/my-vault/credentials/PasswordCard";
-import { usePasswordVault } from "@/lib/password-context";
-import { useVaultAutoUnlock } from "@/lib/use-vault-auto-unlock";
 import { csrfHeaders } from "@/lib/csrf-client";
 import {
   decryptFamilyPrivateKey,
@@ -18,8 +18,9 @@ import {
   rotateFamilyKeyPair,
   unwrapVaultKeyWithPrivateKey,
 } from "@/lib/family-crypto";
+import { usePasswordVault } from "@/lib/password-context";
+import { useVaultAutoUnlock } from "@/lib/use-vault-auto-unlock";
 import type { Credential } from "@/types/credentials";
-import { Building2, Globe, KeyRound, Lock, ShieldCheck, User } from "lucide-react";
 
 interface SharedCredentialData {
   id: string;

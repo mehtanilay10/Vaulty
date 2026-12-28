@@ -1,9 +1,10 @@
 "use client";
 
+import { BellOff, BellRing } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { BellRing, BellOff } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+
 import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
 import { csrfHeaders } from "@/lib/csrf-client";
 
 function decodeVapidKey(value: string) {

@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
-import { Copy, Check, Trash2, Edit, ShieldCheck, Eye, EyeOff } from "lucide-react";
-import { Card } from "@/components/ui/Card";
-import { generateTOTP, getTOTPRemainingSeconds } from "@/lib/totp";
-import { decryptEnvelopeWithKey, isEnvelopeEncryption } from "@/lib/envelope-crypto";
-import { Credential } from "@/types/credentials";
+import { Check, Copy, Edit, Eye, EyeOff, ShieldCheck, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
 import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { Card } from "@/components/ui/Card";
+import { decryptEnvelopeWithKey, isEnvelopeEncryption } from "@/lib/envelope-crypto";
+import { generateTOTP, getTOTPRemainingSeconds } from "@/lib/totp";
+import { Credential } from "@/types/credentials";
 
 interface AuthenticatorCardProps {
   credential: Credential;

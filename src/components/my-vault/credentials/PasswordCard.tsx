@@ -1,34 +1,35 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
-import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
 import {
+  Building2,
+  Check,
+  ChevronRight,
+  Copy,
+  Edit,
+  ExternalLink,
   Eye,
   EyeOff,
-  Copy,
-  Check,
-  Edit,
-  Trash2,
   Globe,
-  Building2,
-  Star,
-  ChevronRight,
-  ShieldCheck,
   Lock,
+  ShieldCheck,
+  Star,
+  Trash2,
   User,
-  ExternalLink,
 } from "lucide-react";
-import { csrfHeaders } from "@/lib/csrf-client";
+import { useCallback, useEffect, useRef, useState } from "react";
+
 import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { csrfHeaders } from "@/lib/csrf-client";
 import {
   decryptEnvelopeWithKey,
-  isEnvelopeEncryption,
   type EncryptionEnvelope,
+  isEnvelopeEncryption,
 } from "@/lib/envelope-crypto";
-import { Credential } from "@/types/credentials";
 import { generateTOTP, getTOTPRemainingSeconds } from "@/lib/totp";
+import { Credential } from "@/types/credentials";
 
 interface PasswordCardProps {
   credential: Credential;

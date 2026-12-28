@@ -1,34 +1,5 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { CommandBar, CommandBarButton } from "@/components/ui/CommandBar";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { Alert } from "@/components/ui/Alert";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { Input } from "@/components/ui/Input";
-import { Label } from "@/components/ui/Label";
-import { Blade } from "@/components/ui/Blade";
-import { SectionHeader } from "@/components/ui/SectionHeader";
-import { StatCard } from "@/components/ui/StatCard";
-import { FamilyModuleBadges } from "@/components/planning-sharing/family/FamilyModuleBadges";
-import { FamilyModulePicker } from "@/components/planning-sharing/family/FamilyModulePicker";
-import { usePasswordVault } from "@/lib/password-context";
-import { useFeedback } from "@/components/providers/FeedbackProvider";
-import { useVaultAutoUnlock } from "@/lib/use-vault-auto-unlock";
-import { csrfHeaders } from "@/lib/csrf-client";
-import { ensureFamilyKeyPair, syncOwnedFamilyCredentialKeys } from "@/lib/family-crypto";
-import {
-  emptyFamilyModuleFlags,
-  type FamilyInvitationSummary,
-  type FamilyMembershipSummary,
-  type FamilyModuleFlags,
-  type FamilyOverview,
-} from "@/types/family";
 import {
   ArrowRight,
   Bell,
@@ -49,7 +20,37 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+
+import { FamilyModuleBadges } from "@/components/planning-sharing/family/FamilyModuleBadges";
+import { FamilyModulePicker } from "@/components/planning-sharing/family/FamilyModulePicker";
+import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
+import { Blade } from "@/components/ui/Blade";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { CommandBar, CommandBarButton } from "@/components/ui/CommandBar";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { StatCard } from "@/components/ui/StatCard";
+import { csrfHeaders } from "@/lib/csrf-client";
+import { ensureFamilyKeyPair, syncOwnedFamilyCredentialKeys } from "@/lib/family-crypto";
+import { usePasswordVault } from "@/lib/password-context";
+import { useVaultAutoUnlock } from "@/lib/use-vault-auto-unlock";
 import { cn } from "@/lib/utils";
+import {
+  emptyFamilyModuleFlags,
+  type FamilyInvitationSummary,
+  type FamilyMembershipSummary,
+  type FamilyModuleFlags,
+  type FamilyOverview,
+} from "@/types/family";
 
 type SharingTarget =
   | { kind: "invite" }

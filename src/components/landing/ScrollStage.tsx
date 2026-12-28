@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import {
   Bell,
   BellRing,
@@ -32,6 +31,8 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
 import { cn } from "@/lib/utils";
 
 type ModuleId = "documents" | "wealth" | "credentials" | "reminders" | "notes";

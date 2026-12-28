@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { csrfHeaders } from "@/lib/csrf-client";
-import { Blade } from "@/components/ui/Blade";
-import { X, Folder, Trash2, Users, Search, UserPlus, AlertTriangle, Check } from "lucide-react";
+import { AlertTriangle, Check, Folder, Search, Trash2, UserPlus, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
 import { useDemo } from "@/components/demo/DemoContext";
+import { Blade } from "@/components/ui/Blade";
 import { UserAvatar } from "@/components/ui/UserAvatar";
+import { csrfHeaders } from "@/lib/csrf-client";
 import type { FolderWithCounts, User } from "@/types";
 
 export function FolderPropertiesModal({

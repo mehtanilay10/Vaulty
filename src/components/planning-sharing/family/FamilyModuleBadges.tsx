@@ -1,14 +1,9 @@
-import { Badge } from "@/components/ui/Badge";
-import {
-  FAMILY_MODULES,
-  FAMILY_MODULE_LABELS,
-  isFamilyModuleShared,
-  type FamilyModule,
-  type FamilyModuleFlags,
-} from "@/types/family";
 import { BellRing, FileText, Lock, StickyNote, Wallet } from "lucide-react";
-import { cn } from "@/lib/utils";
 
+import { Badge } from "@/components/ui/Badge";
+import { FAMILY_MODULE_LABELS, FAMILY_MODULES } from "@/lib/constants";
+import { cn } from "@/lib/utils";
+import { type FamilyModule, type FamilyModuleFlags, isFamilyModuleShared } from "@/types/family";
 const ICONS = {
   documents: FileText,
   wealth: Wallet,

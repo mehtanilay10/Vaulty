@@ -1,45 +1,46 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { csrfHeaders } from "@/lib/csrf-client";
-import Link from "next/link";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
-import { cn } from "@/lib/utils";
-import { UploadModal } from "@/components/my-vault/documents/UploadModal";
-import { useUpload } from "@/app/contexts/UploadContext";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
-import { Card } from "@/components/ui/Card";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { AiStatusBadge } from "@/components/ui/AiStatusBadge";
-import { FolderTreeSelect } from "@/components/ui/FolderTreeSelect";
-import { Modal } from "@/components/ui/Modal";
-import { useFeedback } from "@/components/providers/FeedbackProvider";
 import {
-  FileText,
-  Search,
-  Upload,
-  X,
   ArrowLeft,
-  LayoutGrid,
-  List,
-  Sparkles,
-  FileImage,
-  File as FileIcon,
+  Camera,
   Cloud,
   Download,
   Eye,
-  Camera,
+  File as FileIcon,
+  FileImage,
+  FileText,
   FolderInput,
+  LayoutGrid,
+  List,
+  Search,
+  Sparkles,
   Trash2,
+  Upload,
+  X,
 } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+
+import { useUpload } from "@/app/contexts/UploadContext";
 import { useDemo } from "@/components/demo/DemoContext";
+import { UploadModal } from "@/components/my-vault/documents/UploadModal";
+import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { AiStatusBadge } from "@/components/ui/AiStatusBadge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { FolderTreeSelect } from "@/components/ui/FolderTreeSelect";
+import { Input } from "@/components/ui/Input";
+import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
+import { csrfHeaders } from "@/lib/csrf-client";
+import { cn } from "@/lib/utils";
 import type { DocumentWithRelations } from "@/types";
 
 export function DocumentsClient({

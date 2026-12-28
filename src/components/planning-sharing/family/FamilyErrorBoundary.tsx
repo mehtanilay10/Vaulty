@@ -1,9 +1,10 @@
 "use client";
 
+import { RefreshCw } from "lucide-react";
 import { Component, ReactNode } from "react";
+
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { RefreshCw } from "lucide-react";
 
 interface ErrorBoundaryState {
   hasError: boolean;

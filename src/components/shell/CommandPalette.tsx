@@ -1,28 +1,29 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import { useDemo } from "@/components/demo/DemoContext";
 import {
-  Search,
+  ArrowLeftRight,
+  ArrowRight,
+  BellRing,
+  Bot,
   FileText,
   Folder,
-  Wallet,
-  Lock,
-  BellRing,
-  ArrowRight,
-  X,
   LayoutDashboard,
   Loader2,
-  StickyNote,
-  Sparkles,
+  Lock,
   Mail,
-  Users,
-  Settings,
-  ArrowLeftRight,
-  Bot,
   Plug,
+  Search,
+  Settings,
+  Sparkles,
+  StickyNote,
+  Users,
+  Wallet,
+  X,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { useDemo } from "@/components/demo/DemoContext";
 import { cn } from "@/lib/utils";
 
 interface SearchItem {

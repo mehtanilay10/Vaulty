@@ -1,18 +1,19 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Trash2, AlertTriangle, Check, Sparkles, RefreshCw, X } from "lucide-react";
+import { AlertTriangle, Check, RefreshCw, Sparkles, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
 import { useDemo } from "@/components/demo/DemoContext";
+import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
 import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { FolderTreeSelect } from "@/components/ui/FolderTreeSelect";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { Alert } from "@/components/ui/Alert";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { MultiSelectPills, type MultiSelectOption } from "@/components/ui/MultiSelectPills";
-import { FolderTreeSelect } from "@/components/ui/FolderTreeSelect";
+import { type MultiSelectOption, MultiSelectPills } from "@/components/ui/MultiSelectPills";
 import { csrfHeaders } from "@/lib/csrf-client";
 import type { DocumentWithRelations } from "@/types";
 

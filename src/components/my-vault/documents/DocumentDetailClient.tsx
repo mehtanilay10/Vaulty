@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { csrfHeaders } from "@/lib/csrf-client";
-import { Tabs, Tab } from "@/components/ui/Tabs";
-import { Select } from "@/components/ui/Select";
+import { useEffect, useState } from "react";
+
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { Select } from "@/components/ui/Select";
+import { Tab, Tabs } from "@/components/ui/Tabs";
+import { csrfHeaders } from "@/lib/csrf-client";
 
 const DocumentPropertiesModal = dynamic(
   () =>
@@ -30,40 +31,41 @@ const CameraScanModal = dynamic(
     import("@/components/my-vault/documents/CameraScanModal").then((mod) => mod.CameraScanModal),
   { ssr: false },
 );
-import { PageHeader } from "@/components/shell/PageHeader";
-import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { Alert } from "@/components/ui/Alert";
-import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
-import { useFeedback } from "@/components/providers/FeedbackProvider";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import {
-  FileText,
+  AlertTriangle,
+  ArrowLeftRight,
+  BellRing,
+  CloudOff,
   Download,
-  Sparkles,
+  Edit3,
+  ExternalLink,
   Eye,
   FileCode,
-  AlertTriangle,
-  Lock,
-  RefreshCw,
-  ExternalLink,
-  Share2,
-  Plus,
-  CloudOff,
-  Trash2,
-  Edit3,
+  FileText,
   Link2,
-  Wallet,
-  BellRing,
-  ArrowLeftRight,
+  Lock,
+  Plus,
+  RefreshCw,
+  Share2,
   SlidersHorizontal,
+  Sparkles,
+  Trash2,
+  Wallet,
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+
 import { useDemo } from "@/components/demo/DemoContext";
+import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import type { DocumentWithRelations } from "@/types";
 
 // react-pdf/pdf.js reference browser-only APIs (for example DOMMatrix) at module

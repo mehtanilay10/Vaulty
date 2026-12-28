@@ -1,17 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { ArrowLeft, Check, Clock, Mail, ShieldCheck, UserPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
-import { Alert } from "@/components/ui/Alert";
+import { useState } from "react";
+
 import { FamilyModuleBadges } from "@/components/planning-sharing/family/FamilyModuleBadges";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { csrfHeaders } from "@/lib/csrf-client";
 import type { FamilyInvitationSummary } from "@/types/family";
-import { ArrowLeft, Check, Clock, Mail, ShieldCheck, UserPlus, X } from "lucide-react";
 
 export function FamilyAcceptClient({
   token,

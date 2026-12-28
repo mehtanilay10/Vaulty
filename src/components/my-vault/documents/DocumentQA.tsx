@@ -1,25 +1,26 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import { csrfHeaders } from "@/lib/csrf-client";
-import { Blade } from "@/components/ui/Blade";
-import { Button } from "@/components/ui/Button";
 import {
+  Check,
+  Copy,
+  Folder,
+  Loader2,
+  Maximize2,
+  MessageSquare,
+  Minimize2,
+  RotateCcw,
   Send,
   Sparkles,
-  Copy,
-  Check,
-  RotateCcw,
-  MessageSquare,
-  Loader2,
-  Folder,
-  Maximize2,
-  Minimize2,
 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
 import { AgentActionList, AgentStepsTrace } from "@/components/ai-assistant/agent/AgentActionCards";
+import { Blade } from "@/components/ui/Blade";
+import { Button } from "@/components/ui/Button";
 import type { AgentActionCard, AgentToolStep } from "@/lib/agent/types";
+import { csrfHeaders } from "@/lib/csrf-client";
 
 interface Message {
   id: string;

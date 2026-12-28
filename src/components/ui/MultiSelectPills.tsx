@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useRef, useEffect, useId, type KeyboardEvent } from "react";
-import { X, Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+
 import { cn } from "@/lib/utils";
 
 export interface MultiSelectOption {

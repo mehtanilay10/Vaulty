@@ -1,23 +1,25 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
-import { Document, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
+
 import {
-  ZoomIn,
-  ZoomOut,
-  Maximize2,
-  Minimize2,
   ChevronLeft,
   ChevronRight,
-  RotateCcw,
+  CloudOff,
   Expand,
   FileText,
-  CloudOff,
+  Maximize2,
+  Minimize2,
   RefreshCw,
+  RotateCcw,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Document, Page, pdfjs } from "react-pdf";
+
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 
 pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.mjs`;

@@ -1,12 +1,13 @@
 "use client";
 
+import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
-import { Modal } from "@/components/ui/Modal";
+
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { Alert } from "@/components/ui/Alert";
-import { Eye, EyeOff } from "lucide-react";
+import { Modal } from "@/components/ui/Modal";
 import { generateSalt, validateMasterPassword } from "@/lib/crypto";
 import { csrfHeaders } from "@/lib/csrf-client";
 

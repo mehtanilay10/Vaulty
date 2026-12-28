@@ -1,15 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { AlertTriangle, Loader2, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { csrfHeaders } from "@/lib/csrf-client";
+import { useState } from "react";
+
 import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { Alert } from "@/components/ui/Alert";
 import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
-import { Alert } from "@/components/ui/Alert";
+import { csrfHeaders } from "@/lib/csrf-client";
 import { formatCurrency } from "@/lib/wealth";
 import type { WealthAccountDTO } from "@/types";
-import { Trash2, X, AlertTriangle, Loader2 } from "lucide-react";
 
 interface BulkDeleteAccountModalProps {
   isOpen: boolean;

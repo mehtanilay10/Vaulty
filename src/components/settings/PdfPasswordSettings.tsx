@@ -1,12 +1,13 @@
 "use client";
 
+import { Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { Alert } from "@/components/ui/Alert";
 import { csrfHeaders } from "@/lib/csrf-client";
-import { Plus, Trash2, ShieldCheck } from "lucide-react";
 
 const fields = [
   ["firstName", "First name"],

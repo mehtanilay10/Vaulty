@@ -1,20 +1,21 @@
 "use client";
 
-import { useState } from "react";
-import { AccountCard, AccountRow } from "./AccountCard";
-import { Badge } from "@/components/ui/Badge";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { Button } from "@/components/ui/Button";
 import { ChevronRight, Plus } from "lucide-react";
+import { useState } from "react";
+
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { WEALTH_GROUP_LABELS } from "@/lib/constants";
 import {
   formatCurrency,
   getWealthAccountGroup,
   isLiabilityType,
-  WEALTH_GROUP_LABELS,
   type WealthAccountGroupId,
 } from "@/lib/wealth";
 import type { WealthAccountDTO } from "@/types";
 
+import { AccountCard, AccountRow } from "./AccountCard";
 export interface WealthCollectionProps {
   accounts: WealthAccountDTO[];
   onAdd?: () => void;

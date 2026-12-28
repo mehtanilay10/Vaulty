@@ -1,28 +1,26 @@
 "use client";
 
-import { useState } from "react";
-import { csrfHeaders } from "@/lib/csrf-client";
 import { AlertCircle, Check, Eye, EyeOff, Info, Tags, Wallet, X } from "lucide-react";
+import { useState } from "react";
+
+import { Alert } from "@/components/ui/Alert";
 import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
 import { Label } from "@/components/ui/Label";
+import { type MultiSelectOption, MultiSelectPills } from "@/components/ui/MultiSelectPills";
+import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
-import { Alert } from "@/components/ui/Alert";
-import { MultiSelectPills, type MultiSelectOption } from "@/components/ui/MultiSelectPills";
 import {
   CURRENCY_OPTIONS,
   DEFAULT_EXPIRY_NOTIFY_DAYS,
   DEFAULT_PAYMENT_NOTIFY_DAYS,
   GIFT_CARD_ACCOUNT_TYPES,
   MATURITY_END_DATE_TYPES,
-  getCurrencySymbol,
-  isValidVoucherPin,
-  normalizeWealthAccountType,
-} from "@/lib/wealth";
+} from "@/lib/constants";
+import { csrfHeaders } from "@/lib/csrf-client";
+import { getCurrencySymbol, isValidVoucherPin, normalizeWealthAccountType } from "@/lib/wealth";
 import type { WealthAccountDTO } from "@/types";
-
 const PAYMENT_REMINDER_OPTIONS: MultiSelectOption[] = [
   { value: 0, label: "On due date", hint: "Day 0 (Due date itself)" },
   { value: 1, label: "1 day before", hint: "24 hours before" },

@@ -1,7 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { WifiOff } from "lucide-react";
+import { useSyncExternalStore } from "react";
 
 function subscribeOnline(callback: () => void) {
   window.addEventListener("online", callback);

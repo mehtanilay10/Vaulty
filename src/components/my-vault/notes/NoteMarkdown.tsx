@@ -1,5 +1,6 @@
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
+
 import { cn } from "@/lib/utils";
 
 interface NoteMarkdownProps {

@@ -1,17 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { Badge } from "@/components/ui/Badge";
-import { LifeAdminChecklist } from "@/components/dashboard/LifeAdminChecklist";
-import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
-import { cn } from "@/lib/utils";
-import { formatCurrency, isLiabilityType } from "@/lib/wealth";
-import type { DashboardNotePreview } from "@/lib/note-summary";
-import type { User } from "@/types";
 import {
-  BellRing,
   ArrowRight,
+  BellRing,
   CalendarClock,
   CheckSquare,
   ChevronRight,
@@ -27,6 +18,16 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import Link from "next/link";
+
+import { LifeAdminChecklist } from "@/components/dashboard/LifeAdminChecklist";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Badge } from "@/components/ui/Badge";
+import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
+import type { DashboardNotePreview } from "@/lib/note-summary";
+import { cn } from "@/lib/utils";
+import { formatCurrency, isLiabilityType } from "@/lib/wealth";
+import type { User } from "@/types";
 
 interface WealthPreviewAccount {
   id: string;

@@ -1,25 +1,21 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
 import { Check, Copy, KeyRound, Plug, Plus, ShieldCheck, Trash2 } from "lucide-react";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
-import { Badge } from "@/components/ui/Badge";
-import { Alert } from "@/components/ui/Alert";
-import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { useFeedback } from "@/components/providers/FeedbackProvider";
-import { csrfHeaders } from "@/lib/csrf-client";
-import {
-  DEFAULT_MCP_SCOPES,
-  MCP_SCOPE_DEFINITIONS,
-  type McpScope,
-  type McpTokenRecord,
-} from "@/lib/mcp/scopes";
-import { cn } from "@/lib/utils";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
+import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { Select } from "@/components/ui/Select";
+import { DEFAULT_MCP_SCOPES, MCP_SCOPE_DEFINITIONS } from "@/lib/constants";
+import { csrfHeaders } from "@/lib/csrf-client";
+import { type McpScope, type McpTokenRecord } from "@/lib/mcp/scopes";
+import { cn } from "@/lib/utils";
 const noopSubscribe = () => () => {};
 const getOriginSnapshot = () => window.location.origin;
 const getOriginServerSnapshot = () => "https://vaulty.mnilay.com";
@@ -158,11 +154,7 @@ export function McpAccessClient() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="MCP Access"
-        subtitle="Generate scoped Bearer tokens so external AI agents (Claude, Cursor, Antigravity) can query your Vaulty data over Streamable HTTP MCP"
-        icon={<Plug className="h-5 w-5" strokeWidth={1.5} />}
-      />
+      <PageHeader title="MCP Access" icon={<Plug className="h-5 w-5" strokeWidth={1.5} />} />
 
       {error && (
         <Alert variant="danger" onDismiss={() => setError(null)}>

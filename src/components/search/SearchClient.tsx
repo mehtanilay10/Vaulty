@@ -1,18 +1,19 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useState, useEffect } from "react";
+import { Clock, FileSearch, FileText, Search, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+
 import { PageHeader } from "@/components/shell/PageHeader";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { Input } from "@/components/ui/Input";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Select } from "@/components/ui/Select";
-import { Search, FileText, X, Clock, SlidersHorizontal, FileSearch } from "lucide-react";
+import { Skeleton } from "@/components/ui/Skeleton";
 import type { DocumentWithRelations } from "@/types";
 
 const RECENT_SEARCHES_KEY = "vaulty-recent-searches";

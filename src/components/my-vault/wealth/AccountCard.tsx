@@ -1,7 +1,26 @@
 "use client";
 
+import {
+  Briefcase,
+  Building2,
+  Car,
+  Check,
+  ChevronRight,
+  Coins,
+  CreditCard,
+  Gem,
+  Gift,
+  Home,
+  Landmark,
+  type LucideIcon,
+  Package,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
 import Link from "next/link";
+
 import { Badge } from "@/components/ui/Badge";
+import { MATURITY_END_DATE_TYPES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import {
   formatCompactCurrency,
@@ -11,27 +30,8 @@ import {
   getEffectiveAccountExpiryDate,
   isLiabilityType,
   isPhysicalAssetType,
-  MATURITY_END_DATE_TYPES,
 } from "@/lib/wealth";
 import type { WealthAccountDTO } from "@/types";
-import {
-  Wallet,
-  CreditCard,
-  TrendingUp,
-  Home,
-  Briefcase,
-  Gift,
-  Landmark,
-  Building2,
-  Coins,
-  Gem,
-  Car,
-  Package,
-  ChevronRight,
-  Check,
-  type LucideIcon,
-} from "lucide-react";
-
 interface AccountCardProps {
   account: WealthAccountDTO;
   selectable?: boolean;

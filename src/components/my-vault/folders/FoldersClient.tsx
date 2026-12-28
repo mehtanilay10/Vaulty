@@ -1,36 +1,37 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import Link from "next/link";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { CommandBar, CommandBarButton } from "@/components/ui/CommandBar";
-import { CreateFolderModal } from "@/components/my-vault/folders/CreateFolderModal";
-import { UploadModal } from "@/components/my-vault/documents/UploadModal";
-import { useUpload } from "@/app/contexts/UploadContext";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { SectionHeader } from "@/components/ui/SectionHeader";
 import {
+  Check,
+  ChevronRight,
+  FileText,
   Folder,
   FolderPlus,
-  ChevronRight,
-  Users,
-  FileText,
   Layers,
-  Check,
   Sparkles,
+  Users,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
+import { useEffect, useState } from "react";
+
+import { useUpload } from "@/app/contexts/UploadContext";
+import { UploadModal } from "@/components/my-vault/documents/UploadModal";
+import { CreateFolderModal } from "@/components/my-vault/folders/CreateFolderModal";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { CommandBar, CommandBarButton } from "@/components/ui/CommandBar";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
 import { csrfHeaders } from "@/lib/csrf-client";
 import {
   FOLDER_PACK_OPTIONS,
+  type FolderTemplatePack,
   HOUSEHOLD_FOLDER_TEMPLATES,
   resolveFolderTemplatePack,
-  type FolderTemplatePack,
 } from "@/lib/folder-templates";
 import { cn } from "@/lib/utils";
 import type { FolderWithCounts } from "@/types";

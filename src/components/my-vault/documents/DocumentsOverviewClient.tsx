@@ -1,35 +1,36 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
-import dynamic from "next/dynamic";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
-import { useUpload } from "@/app/contexts/UploadContext";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { AiStatusBadge } from "@/components/ui/AiStatusBadge";
-import { SectionHeader } from "@/components/ui/SectionHeader";
-import { StatCard } from "@/components/ui/StatCard";
 import {
-  Folder,
-  FileText,
-  Users,
-  Upload,
-  FolderPlus,
-  Sparkles,
-  ChevronRight,
-  Clock,
   AlertTriangle,
-  ShieldCheck,
-  Cloud,
   Camera,
   CheckCircle2,
+  ChevronRight,
+  Clock,
+  Cloud,
+  FileText,
+  Folder,
+  FolderPlus,
+  ShieldCheck,
+  Sparkles,
+  Upload,
+  Users,
 } from "lucide-react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+
+import { useUpload } from "@/app/contexts/UploadContext";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { AiStatusBadge } from "@/components/ui/AiStatusBadge";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { StatCard } from "@/components/ui/StatCard";
 import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
 import type { DocumentWithRelations, FolderWithCounts } from "@/types";
 

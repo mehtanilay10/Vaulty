@@ -1,8 +1,5 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import Link from "next/link";
 import {
   Bell,
   BellRing,
@@ -24,30 +21,34 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+import {
+  type CalendarEvent,
+  ReminderCalendarClient,
+} from "@/components/planning-sharing/reminders/ReminderCalendarClient";
+import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { PageHeader } from "@/components/shell/PageHeader";
-import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
+import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
+import { DocumentLinkPicker } from "@/components/ui/DocumentLinkPicker";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { type MultiSelectOption, MultiSelectPills } from "@/components/ui/MultiSelectPills";
 import { Select } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
 import { Switch } from "@/components/ui/Switch";
 import { Textarea } from "@/components/ui/Textarea";
-import { Blade } from "@/components/ui/Blade";
-import { DocumentLinkPicker } from "@/components/ui/DocumentLinkPicker";
-import { MultiSelectPills, type MultiSelectOption } from "@/components/ui/MultiSelectPills";
-import type { LinkedDocumentDTO } from "@/types";
-import {
-  ReminderCalendarClient,
-  type CalendarEvent,
-} from "@/components/planning-sharing/reminders/ReminderCalendarClient";
-import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { cn } from "@/lib/utils";
+import type { LinkedDocumentDTO } from "@/types";
 
 type Category = "DOCUMENT" | "PAYMENT" | "INSURANCE" | "SUBSCRIPTION" | "PERSONAL";
 type Recurrence = "NONE" | "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";

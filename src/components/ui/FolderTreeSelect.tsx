@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, useEffect } from "react";
-import { Folder, FolderOpen, ChevronRight, ChevronDown, Check, Search, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, Search, X } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+
 import { cn } from "@/lib/utils";
 
 export interface FolderItem {

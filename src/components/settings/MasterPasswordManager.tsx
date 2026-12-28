@@ -1,33 +1,34 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Eye, EyeOff, HelpCircle, KeyRound, Mail, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { Blade } from "@/components/ui/Blade";
-import { Modal } from "@/components/ui/Modal";
-import { Button } from "@/components/ui/Button";
+import { useEffect, useState } from "react";
+
+import { RecoverySetupModal } from "@/components/my-vault/credentials/RecoverySetupModal";
+import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
+import { Blade } from "@/components/ui/Blade";
+import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { Alert } from "@/components/ui/Alert";
-import { Eye, EyeOff, KeyRound, Mail, ShieldCheck, HelpCircle } from "lucide-react";
-import { deriveKey, generateSalt, validateMasterPassword } from "@/lib/crypto";
+import { Modal } from "@/components/ui/Modal";
 import { CURRENT_PBKDF2_ITERATIONS } from "@/lib/constants";
-import {
-  encryptEnvelopeWithKey,
-  decryptEnvelopeWithKey,
-  isEnvelopeEncryption,
-  type EncryptionEnvelope,
-} from "@/lib/envelope-crypto";
+import { deriveKey, generateSalt, validateMasterPassword } from "@/lib/crypto";
 import { csrfHeaders } from "@/lib/csrf-client";
-import { useFeedback } from "@/components/providers/FeedbackProvider";
-import { usePasswordVault } from "@/lib/password-context";
 import {
-  getStoredPinHash,
-  wrapCryptoKey,
-  storeWrappedVaultKey,
+  decryptEnvelopeWithKey,
+  encryptEnvelopeWithKey,
+  type EncryptionEnvelope,
+  isEnvelopeEncryption,
+} from "@/lib/envelope-crypto";
+import {
   clearWrappedVaultKey,
+  getStoredPinHash,
+  storeWrappedVaultKey,
+  wrapCryptoKey,
 } from "@/lib/key-wrap";
-import { RecoverySetupModal } from "@/components/my-vault/credentials/RecoverySetupModal";
+import { usePasswordVault } from "@/lib/password-context";
 import type { Credential } from "@/types/credentials";
 
 const APP_FIELDS = ["name", "url", "username", "password"] as const;

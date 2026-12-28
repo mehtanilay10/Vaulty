@@ -1,26 +1,27 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
-import { Fingerprint, Lock, ShieldCheck, Key, Eye, EyeOff, Delete } from "lucide-react";
+import { Delete, Eye, EyeOff, Fingerprint, Key, Lock, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { Alert } from "@/components/ui/Alert";
-import { VaultLogo } from "@/components/icons/VaultLogo";
-import { useAppLock } from "./AppLockProvider";
-import { usePasswordVault } from "@/lib/password-context";
-import { deriveKey } from "@/lib/crypto";
 import { CURRENT_PBKDF2_ITERATIONS } from "@/lib/constants";
+import { deriveKey } from "@/lib/crypto";
 import { csrfHeaders } from "@/lib/csrf-client";
 import {
-  hashPin,
+  clearWrappedVaultKey,
   getStoredPinHash,
   getStoredWrappedVaultKey,
+  hashPin,
   storeWrappedVaultKey,
-  clearWrappedVaultKey,
-  wrapCryptoKey,
   unwrapCryptoKey,
+  wrapCryptoKey,
 } from "@/lib/key-wrap";
+import { usePasswordVault } from "@/lib/password-context";
+
+import { useAppLock } from "./AppLockProvider";
 
 type Mode = "select" | "pin" | "confirm-pin" | "master";
 
@@ -313,10 +314,6 @@ export function AppLockScreen() {
           <div className="border-b border-border-subtle bg-surface-muted/50 px-6 pb-5 pt-6 text-center">
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-brand/20 bg-brand text-white shadow-fluent-4">
               <Lock className="h-5 w-5" />
-            </div>
-            <div className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-brand">
-              <VaultLogo size={14} className="text-brand" />
-              Vaulty security gate
             </div>
             <h1 className="mt-1.5 text-[1.25rem] font-semibold tracking-tight text-text-primary">
               {isFirstSetup ? "Setup App Lock" : "Vaulty Locked"}

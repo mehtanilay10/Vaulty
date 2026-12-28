@@ -1,8 +1,5 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import dynamic from "next/dynamic";
 import {
   Bot,
   Clock,
@@ -13,19 +10,27 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
+import {
+  AgentActionList,
+  AgentPlanCard,
+  AgentRunMetricsBar,
+  AgentStepsTrace,
+} from "@/components/ai-assistant/agent/AgentActionCards";
+import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { PageHeader } from "@/components/shell/PageHeader";
-import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
-import { Switch } from "@/components/ui/Switch";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { useFeedback } from "@/components/providers/FeedbackProvider";
-import { csrfHeaders } from "@/lib/csrf-client";
-import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/Switch";
 import {
   AGENT_MISSIONS,
   type AgentActionCard,
@@ -36,12 +41,8 @@ import {
   type AgentRunResult,
   type AgentToolStep,
 } from "@/lib/agent/types";
-import {
-  AgentActionList,
-  AgentPlanCard,
-  AgentRunMetricsBar,
-  AgentStepsTrace,
-} from "@/components/ai-assistant/agent/AgentActionCards";
+import { csrfHeaders } from "@/lib/csrf-client";
+import { cn } from "@/lib/utils";
 
 const MermaidChart = dynamic(
   () => import("@/components/ui/MermaidChart").then((m) => m.MermaidChart),

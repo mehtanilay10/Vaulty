@@ -1,45 +1,46 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
 import {
-  Camera,
-  RotateCw,
-  Check,
   AlertCircle,
-  Upload,
   ArrowLeft,
-  X,
-  FileCheck,
-  ScanText,
-  Sparkles,
-  Plus,
-  Trash2,
+  Camera,
+  Check,
   ChevronLeft,
   ChevronRight,
+  FileCheck,
   Layers,
+  Plus,
+  RotateCw,
+  ScanText,
+  Sparkles,
+  Trash2,
+  Upload,
+  X,
 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Label } from "@/components/ui/Label";
-import { Checkbox } from "@/components/ui/Checkbox";
+import { useEffect, useMemo, useRef, useState } from "react";
+
 import { Alert } from "@/components/ui/Alert";
 import { Blade } from "@/components/ui/Blade";
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { FolderTreeSelect } from "@/components/ui/FolderTreeSelect";
-import { MultiSelectPills, type MultiSelectOption } from "@/components/ui/MultiSelectPills";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
+import { type MultiSelectOption, MultiSelectPills } from "@/components/ui/MultiSelectPills";
 import { csrfHeaders } from "@/lib/csrf-client";
+import { stitchBlobsToPdf } from "@/lib/scanner/pdf-stitcher";
 import {
-  type QuadPoints,
-  type ScanFilter,
   calculateOutputDimensions,
+  compressCanvasToBlob,
   detectDefaultQuad,
   detectDocumentQuad,
-  warpImageData,
-  rotateCanvas,
-  compressCanvasToBlob,
   generateThumbnailDataUrl,
+  type QuadPoints,
+  rotateCanvas,
+  type ScanFilter,
+  warpImageData,
 } from "@/lib/scanner/perspective";
-import { stitchBlobsToPdf } from "@/lib/scanner/pdf-stitcher";
 
 interface FolderOption {
   id: string;

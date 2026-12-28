@@ -1,15 +1,16 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
-import { Navbar } from "@/components/shell/Navbar";
-import { Sidebar } from "@/components/shell/Sidebar";
-import { MobileNav } from "@/components/shell/MobileNav";
-import { CommandPalette } from "@/components/shell/CommandPalette";
-import { OfflineBanner } from "@/components/shell/OfflineBanner";
-import { AppFooter } from "@/components/shell/AppFooter";
-import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
+import { useSyncExternalStore } from "react";
+
 import { useUpload } from "@/app/contexts/UploadContext";
+import { AppFooter } from "@/components/shell/AppFooter";
+import { CommandPalette } from "@/components/shell/CommandPalette";
+import { MobileNav } from "@/components/shell/MobileNav";
+import { Navbar } from "@/components/shell/Navbar";
+import { OfflineBanner } from "@/components/shell/OfflineBanner";
+import { Sidebar } from "@/components/shell/Sidebar";
+import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
 
 const CameraScanModal = dynamic(
   () =>

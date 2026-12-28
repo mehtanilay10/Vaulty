@@ -1,8 +1,9 @@
-import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+
 import { VaultLogo } from "@/components/icons/VaultLogo";
-import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { AppFooter } from "@/components/shell/AppFooter";
+import { ThemeToggle } from "@/components/shell/ThemeToggle";
 
 interface AuthShellProps {
   icon: React.ReactNode;

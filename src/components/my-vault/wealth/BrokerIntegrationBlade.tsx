@@ -1,8 +1,9 @@
 "use client";
 
-import { Blade } from "@/components/ui/Blade";
-import { BrokerIntegrationPanel } from "@/components/my-vault/wealth/BrokerIntegrationPanel";
 import { TrendingUp } from "lucide-react";
+
+import { BrokerIntegrationPanel } from "@/components/my-vault/wealth/BrokerIntegrationPanel";
+import { Blade } from "@/components/ui/Blade";
 
 interface BrokerIntegrationBladeProps {
   open: boolean;

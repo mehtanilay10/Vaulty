@@ -1,33 +1,34 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useState, useEffect } from "react";
-import dynamic from "next/dynamic";
-import { csrfHeaders } from "@/lib/csrf-client";
 import {
-  FileText,
-  Sparkles,
   AlertCircle,
   Camera,
+  FileText,
   FolderPlus,
+  Sparkles,
   Upload as UploadIcon,
   X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
+
+import { csrfHeaders } from "@/lib/csrf-client";
 
 const CameraScanModal = dynamic(
   () =>
     import("@/components/my-vault/documents/CameraScanModal").then((mod) => mod.CameraScanModal),
   { ssr: false },
 );
+import { Alert } from "@/components/ui/Alert";
+import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { FolderTreeSelect } from "@/components/ui/FolderTreeSelect";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { Checkbox } from "@/components/ui/Checkbox";
-import { Blade } from "@/components/ui/Blade";
-import { Alert } from "@/components/ui/Alert";
-import { Card } from "@/components/ui/Card";
-import { MultiSelectPills, type MultiSelectOption } from "@/components/ui/MultiSelectPills";
-import { FolderTreeSelect } from "@/components/ui/FolderTreeSelect";
+import { type MultiSelectOption, MultiSelectPills } from "@/components/ui/MultiSelectPills";
 
 interface FolderOption {
   id: string;

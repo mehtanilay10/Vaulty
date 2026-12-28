@@ -1,7 +1,8 @@
 "use client";
 
+import { CheckCircle2, Clock, Loader2, XCircle } from "lucide-react";
+
 import { Badge } from "@/components/ui/Badge";
-import { Loader2, XCircle, CheckCircle2, Clock } from "lucide-react";
 
 interface AiStatusBadgeProps {
   status?: string;

@@ -1,12 +1,13 @@
 "use client";
 
+import { CalendarClock, LineChart, Percent, PieChart, Repeat } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { Tabs, Tab } from "@/components/ui/Tabs";
+import { Tab, Tabs } from "@/components/ui/Tabs";
 import { formatCurrency, formatWealthAccountType } from "@/lib/wealth";
-import { CalendarClock, LineChart, PieChart, Percent, Repeat } from "lucide-react";
 
 interface NetWorthPoint {
   month: string;

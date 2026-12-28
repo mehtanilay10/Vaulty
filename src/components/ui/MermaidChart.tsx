@@ -1,5 +1,5 @@
-import { useRef, useEffect } from "react";
 import mermaid from "mermaid";
+import { useEffect, useRef } from "react";
 
 mermaid.initialize({ startOnLoad: false, theme: "default" });
 

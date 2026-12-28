@@ -1,68 +1,69 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import {
+  Activity,
+  AlertCircle,
+  AlertOctagon,
+  AlertTriangle,
+  Bell,
+  CheckCircle2,
+  Clock,
+  Cloud,
+  Download,
+  Edit3,
+  ExternalLink,
+  FileText,
+  Folder,
+  HardDrive,
+  Import,
+  KeyRound,
+  Mail,
+  Monitor,
+  Moon,
+  RefreshCw,
+  Shield,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Sun,
+  Trash2,
+  Unplug,
+  User,
+  X,
+} from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useTheme } from "next-themes";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
-import { Alert } from "@/components/ui/Alert";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { Tabs, Tab } from "@/components/ui/Tabs";
-import { invalidateGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
-import {
-  User,
-  Shield,
-  Cloud,
-  CheckCircle2,
-  RefreshCw,
-  ExternalLink,
-  Unplug,
-  AlertTriangle,
-  Sparkles,
-  FileText,
-  AlertCircle,
-  HardDrive,
-  Clock,
-  ShieldCheck,
-  Download,
-  Edit3,
-  Folder,
-  Trash2,
-  Import,
-  AlertOctagon,
-  X,
-  Activity,
-  Sun,
-  Moon,
-  Monitor,
-  KeyRound,
-  Bell,
-  Mail,
-  Smartphone,
-} from "lucide-react";
-import Link from "next/link";
-import { Switch } from "@/components/ui/Switch";
-import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { Blade } from "@/components/ui/Blade";
-import { Input } from "@/components/ui/Input";
-import { UserAvatar } from "@/components/ui/UserAvatar";
-import { Label } from "@/components/ui/Label";
+import { useEffect, useState } from "react";
+
 import { useAppLock } from "@/components/app-lock/AppLockProvider";
-import { usePasswordVault } from "@/lib/password-context";
-import { hashPin, wrapCryptoKey, storeWrappedVaultKey, clearWrappedVaultKey } from "@/lib/key-wrap";
+import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { MasterPasswordManager } from "@/components/settings/MasterPasswordManager";
 import { PdfPasswordSettings } from "@/components/settings/PdfPasswordSettings";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
+import { Blade } from "@/components/ui/Blade";
+import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { Switch } from "@/components/ui/Switch";
+import { Tab, Tabs } from "@/components/ui/Tabs";
+import { UserAvatar } from "@/components/ui/UserAvatar";
+import { invalidateGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
+import { csrfHeaders } from "@/lib/csrf-client";
+import { clearWrappedVaultKey, hashPin, storeWrappedVaultKey, wrapCryptoKey } from "@/lib/key-wrap";
+import { usePasswordVault } from "@/lib/password-context";
 import { createRequestCache } from "@/lib/request-cache";
 import { cn } from "@/lib/utils";
-import { csrfHeaders } from "@/lib/csrf-client";
-import { useFeedback } from "@/components/providers/FeedbackProvider";
 import type {
-  User as UserType,
-  SyncEventWithDocument,
   AiProcessingWithDocument,
   StorageConnection,
+  SyncEventWithDocument,
+  User as UserType,
 } from "@/types";
 
 interface SyncConflictItem {

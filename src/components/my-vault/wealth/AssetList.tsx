@@ -1,10 +1,11 @@
 "use client";
 
 import { Gem } from "lucide-react";
-import { PHYSICAL_GROUP_ORDER } from "@/lib/wealth";
-import { WealthCollection } from "./WealthCollection";
+
+import { PHYSICAL_GROUP_ORDER } from "@/lib/constants";
 import type { WealthAccountDTO } from "@/types";
 
+import { WealthCollection } from "./WealthCollection";
 interface AssetListProps {
   assets: WealthAccountDTO[];
   onAdd?: () => void;

@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 import { useSession } from "next-auth/react";
+import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
+
 import { csrfHeaders } from "@/lib/csrf-client";
 
 type AppLockStatus = "idle" | "locked" | "unlocked";

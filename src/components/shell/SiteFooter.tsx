@@ -1,7 +1,7 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { Heart } from "lucide-react";
+import { usePathname } from "next/navigation";
 
 export function SiteFooter() {
   const pathname = usePathname();

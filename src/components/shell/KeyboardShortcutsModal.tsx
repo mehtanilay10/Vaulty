@@ -1,7 +1,8 @@
 "use client";
 
+import { FileText, Search, Terminal } from "lucide-react";
+
 import { Modal } from "@/components/ui/Modal";
-import { Search, FileText, Terminal } from "lucide-react";
 
 interface ShortcutItem {
   keys: string[];

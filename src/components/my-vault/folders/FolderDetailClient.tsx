@@ -1,12 +1,13 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
 import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useState } from "react";
+
+import { useUpload } from "@/app/contexts/UploadContext";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
-import { useUpload } from "@/app/contexts/UploadContext";
 
 const CreateFolderModal = dynamic(
   () =>
@@ -28,24 +29,25 @@ const DocumentQA = dynamic(
   () => import("@/components/my-vault/documents/DocumentQA").then((mod) => mod.DocumentQA),
   { ssr: false },
 );
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { AiStatusBadge } from "@/components/ui/AiStatusBadge";
-import { SectionHeader } from "@/components/ui/SectionHeader";
 import {
-  Folder,
-  FileText,
   ChevronRight,
+  FileText,
+  Folder,
   FolderPlus,
-  Upload,
-  Settings,
-  Lock,
   Layers,
+  Lock,
+  Settings,
   Sparkles,
+  Upload,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+
+import { AiStatusBadge } from "@/components/ui/AiStatusBadge";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
 import type { FolderWithCounts } from "@/types";
 
