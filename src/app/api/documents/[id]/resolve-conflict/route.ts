@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+
+import { getCurrentUser } from "@/auth";
 import { readJsonRecord } from "@/lib/api-validation";
 import { validateCSRFRequest } from "@/lib/csrf";
-import { getCurrentUser } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getProviderForDocument } from "@/lib/storage/factory";
 

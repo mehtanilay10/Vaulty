@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+
 import { getCurrentUser } from "@/auth";
+import { executeAgentActionRecord, rejectAgentActionRecord } from "@/lib/agent/tools";
 import { readJsonRecord } from "@/lib/api-validation";
 import { validateCSRFRequest } from "@/lib/csrf";
-import { userRateLimitResponse } from "@/lib/security-rate-limit";
 import { RATE_LIMITS } from "@/lib/rate-limits";
-import { executeAgentActionRecord, rejectAgentActionRecord } from "@/lib/agent/tools";
+import { userRateLimitResponse } from "@/lib/security-rate-limit";
 
 const ActionDecisionSchema = z
   .object({

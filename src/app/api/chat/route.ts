@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+
 import { getCurrentUser } from "@/auth";
+import { detectPromptInjection, runVaultyAgent } from "@/lib/agent/runner";
 import { readJsonRecord } from "@/lib/api-validation";
 import { validateCSRFRequest } from "@/lib/csrf";
-import { userRateLimitResponse } from "@/lib/security-rate-limit";
 import { RATE_LIMITS } from "@/lib/rate-limits";
-import { detectPromptInjection, runVaultyAgent } from "@/lib/agent/runner";
+import { userRateLimitResponse } from "@/lib/security-rate-limit";
 
 const ChatBodySchema = z
   .object({

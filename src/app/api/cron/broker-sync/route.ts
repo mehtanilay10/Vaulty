@@ -1,5 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
+
+import { NextRequest, NextResponse } from "next/server";
+
 import { syncAllBrokerConnections } from "@/lib/broker/sync-engine";
 
 function isAuthorized(req: NextRequest): boolean {

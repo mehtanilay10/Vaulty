@@ -1,9 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
-import { POST } from "./route";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import * as authModule from "@/auth";
 import * as csrfModule from "@/lib/csrf";
 import * as sessionValidation from "@/lib/session-validation";
+
+import { POST } from "./route";
 
 vi.mock("@/auth", () => ({
   getCurrentUser: vi.fn(),

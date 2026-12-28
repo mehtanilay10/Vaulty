@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readJsonRecord } from "@/lib/api-validation";
+import { z } from "zod";
+
 import { auth } from "@/auth";
+import { readJsonRecord } from "@/lib/api-validation";
+import { validateCSRFRequest } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
 import { getVaultAccess } from "@/lib/vault-access";
-import { validateCSRFRequest } from "@/lib/csrf";
-import { z } from "zod";
 
 const updateAppCredentialSchema = z.object({
   name: z.string().min(1).max(200).optional(),

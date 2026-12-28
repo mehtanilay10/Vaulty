@@ -1,16 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readJsonRecord } from "@/lib/api-validation";
+
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { verifyMasterPassword } from "@/lib/server-crypto";
-import { validateCSRFRequest } from "@/lib/csrf";
+import { readJsonRecord } from "@/lib/api-validation";
 import {
   CURRENT_PBKDF2_ITERATIONS,
-  MAX_FAILED_ATTEMPTS,
   LOCK_DURATION_MINUTES,
+  MAX_FAILED_ATTEMPTS,
 } from "@/lib/constants";
-import { userRateLimitResponse } from "@/lib/security-rate-limit";
+import { validateCSRFRequest } from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS } from "@/lib/rate-limits";
+import { userRateLimitResponse } from "@/lib/security-rate-limit";
+import { verifyMasterPassword } from "@/lib/server-crypto";
 
 export async function POST(req: NextRequest) {
   try {

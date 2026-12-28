@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+
 import { getCurrentUser } from "@/auth";
 import { isConfiguredAdmin } from "@/lib/admin-auth";
-import { z } from "zod";
+import { recoverStaleAiJobs } from "@/lib/ai/recovery";
+import { getWorkerStats, processAiBatch, stopAiWorker } from "@/lib/ai/worker";
 import { validateCSRFRequest } from "@/lib/csrf";
-import { stopAiWorker, getWorkerStats, recoverStaleAiJobs, processAiBatch } from "@/lib/ai";
 
 export async function POST(req: NextRequest) {
   try {

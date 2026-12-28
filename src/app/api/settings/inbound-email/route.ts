@@ -1,10 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { validateCSRFRequest } from "@/lib/csrf";
-import { createAuditLog } from "@/lib/audit-log";
-import { z } from "zod";
 import { randomBytes } from "node:crypto";
+
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+
+import { getCurrentUser } from "@/auth";
+import { createAuditLog } from "@/lib/audit-log";
+import { validateCSRFRequest } from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
 
 const updateSchema = z.object({
   enabled: z.boolean().optional(),

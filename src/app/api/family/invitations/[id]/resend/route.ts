@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
-import { validateCSRFRequest } from "@/lib/csrf";
 import { createAuditLog } from "@/lib/audit-log";
-import { resendFamilyInvitation } from "@/lib/family-service";
+import { validateCSRFRequest } from "@/lib/csrf";
 import { familyErrorResponse } from "@/lib/family-http";
-import { rateLimit, createRateLimitResponse } from "@/lib/family-rate-limit";
+import { createRateLimitResponse, rateLimit } from "@/lib/family-rate-limit";
+import { resendFamilyInvitation } from "@/lib/family-service";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {

@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { validateCSRFRequest } from "@/lib/csrf";
-import { userRateLimitResponse } from "@/lib/security-rate-limit";
-import { RATE_LIMITS } from "@/lib/rate-limits";
 import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
+import { validateCSRFRequest } from "@/lib/csrf";
 import { resolveFolderTemplatePack, resolveFolderTemplates } from "@/lib/folder-templates";
+import { prisma } from "@/lib/prisma";
+import { RATE_LIMITS } from "@/lib/rate-limits";
+import { userRateLimitResponse } from "@/lib/security-rate-limit";
 
 const TemplatesBodySchema = z
   .object({

@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+
+import { getCurrentUser } from "@/auth";
 import { readJsonRecord } from "@/lib/api-validation";
 import { validateCSRFRequest } from "@/lib/csrf";
-import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
 import { createNotification, type NotificationType } from "@/lib/notifications";
+import { prisma } from "@/lib/prisma";
 
 export async function POST(req: NextRequest) {
   try {

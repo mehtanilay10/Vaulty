@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+
+import { getCurrentUser } from "@/auth";
 import { validateCSRFRequest } from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
 
 const bodySchema = z.object({ completed: z.boolean() }).strict();
 

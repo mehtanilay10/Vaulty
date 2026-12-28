@@ -1,5 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
+
+import { NextRequest, NextResponse } from "next/server";
+
 import { processReminderNotifications } from "@/lib/reminder-worker";
 
 function isAuthorized(req: NextRequest) {

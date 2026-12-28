@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { validateCSRFRequest } from "@/lib/csrf";
-import { userRateLimitResponse } from "@/lib/security-rate-limit";
-import { RATE_LIMITS } from "@/lib/rate-limits";
 import { sanitizeBrokerConnection } from "@/lib/broker/crypto";
 import { syncBrokerConnection } from "@/lib/broker/sync-engine";
+import { validateCSRFRequest } from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
+import { RATE_LIMITS } from "@/lib/rate-limits";
+import { userRateLimitResponse } from "@/lib/security-rate-limit";
 
 export async function POST(
   req: NextRequest,

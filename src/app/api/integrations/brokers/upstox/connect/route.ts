@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
 import { decryptBrokerSecret } from "@/lib/broker/crypto";
 import { createUpstoxConnectUrl } from "@/lib/broker/upstox";
+import { prisma } from "@/lib/prisma";
 
 export async function GET(req: NextRequest) {
   try {

@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
 import { validateCSRFRequest } from "@/lib/csrf";
-import { getVapidPublicKey, isValidPushEndpoint, encryptPushSecret } from "@/lib/web-push";
+import { prisma } from "@/lib/prisma";
+import { encryptPushSecret, getVapidPublicKey, isValidPushEndpoint } from "@/lib/web-push";
 
 const subscriptionSchema = z
   .object({

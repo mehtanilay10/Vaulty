@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { validateCSRFRequest } from "@/lib/csrf";
 import { readJsonRecord } from "@/lib/api-validation";
-import { userRateLimitResponse } from "@/lib/security-rate-limit";
-import { RATE_LIMITS } from "@/lib/rate-limits";
 import { encryptBrokerSecret, sanitizeBrokerConnection } from "@/lib/broker/crypto";
-import { validateUpstoxAnalyticsToken } from "@/lib/broker/upstox";
 import { syncBrokerConnection } from "@/lib/broker/sync-engine";
-import { normalizeOptionalString } from "@/lib/wealth";
 import { BrokerApiError, BrokerAuthExpiredError } from "@/lib/broker/types";
+import { validateUpstoxAnalyticsToken } from "@/lib/broker/upstox";
+import { validateCSRFRequest } from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
+import { RATE_LIMITS } from "@/lib/rate-limits";
+import { userRateLimitResponse } from "@/lib/security-rate-limit";
+import { normalizeOptionalString } from "@/lib/wealth";
 
 export async function GET() {
   try {

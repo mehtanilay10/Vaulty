@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readJsonRecord } from "@/lib/api-validation";
+
 import { getCurrentUser } from "@/auth";
-import { parseCSVStatement, parseTextStatementWithAiFallback } from "@/lib/statement-parser";
+import { readJsonRecord } from "@/lib/api-validation";
 import { validateCSRFRequest } from "@/lib/csrf";
-import { userRateLimitResponse } from "@/lib/security-rate-limit";
 import { RATE_LIMITS } from "@/lib/rate-limits";
+import { userRateLimitResponse } from "@/lib/security-rate-limit";
+import { parseCSVStatement, parseTextStatementWithAiFallback } from "@/lib/statement-parser";
 
 export async function POST(req: NextRequest) {
   try {

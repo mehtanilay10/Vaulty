@@ -1,10 +1,11 @@
+import type { Prisma } from "@prisma/client";
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import type { Prisma } from "@prisma/client";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { getVisibleDocumentWhere } from "@/lib/document-visibility";
 import { apiError, apiSuccess } from "@/lib/api-response";
+import { getVisibleDocumentWhere } from "@/lib/document-visibility";
+import { prisma } from "@/lib/prisma";
 
 const QuerySchema = z
   .object({

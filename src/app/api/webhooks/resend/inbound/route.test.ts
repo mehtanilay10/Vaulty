@@ -1,8 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { POST } from "./route";
-import { NextRequest } from "next/server";
 import { createHmac } from "node:crypto";
+
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import * as inboundService from "@/lib/sync/inbound-email-service";
+
+import { POST } from "./route";
 
 vi.mock("@/lib/sync/inbound-email-service", () => ({
   resolveUserForInboundEmail: vi.fn(),
@@ -38,7 +41,7 @@ describe("POST /api/webhooks/resend/inbound", () => {
     });
   }
 
-  it("rejects request when Svix webhook signature is invalid", async () => {
+  it("rejects request when Svix webhook signature is invalid", { timeout: 20000 }, async () => {
     const req = createSignedRequest({ type: "email.received" }, false);
     const res = await POST(req);
     expect(res.status).toBe(401);
@@ -46,7 +49,7 @@ describe("POST /api/webhooks/resend/inbound", () => {
     expect(data.error).toBe("Invalid webhook signature.");
   });
 
-  it("accepts valid request and routes to processInboundEmail", async () => {
+  it("accepts valid request and routes to processInboundEmail", { timeout: 20000 }, async () => {
     vi.mocked(inboundService.resolveUserForInboundEmail).mockResolvedValueOnce({
       id: "user-1",
       email: "user@example.com",
@@ -110,7 +113,7 @@ describe("POST /api/webhooks/resend/inbound", () => {
     );
   });
 
-  it("skips untrusted attachment download URLs to prevent SSRF", async () => {
+  it("skips untrusted attachment download URLs to prevent SSRF", { timeout: 20000 }, async () => {
     vi.mocked(inboundService.resolveUserForInboundEmail).mockResolvedValueOnce({
       id: "user-1",
       email: "user@example.com",

@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { verifyOAuthStatePayload } from "@/lib/oauth-state";
+
 import { decryptBrokerSecret, encryptBrokerSecret } from "@/lib/broker/crypto";
-import { exchangeZerodhaRequestToken } from "@/lib/broker/zerodha";
 import { syncBrokerConnection } from "@/lib/broker/sync-engine";
+import { exchangeZerodhaRequestToken } from "@/lib/broker/zerodha";
+import { verifyOAuthStatePayload } from "@/lib/oauth-state";
+import { prisma } from "@/lib/prisma";
 
 export async function GET(req: NextRequest) {
   const redirectUrl = new URL("/my-vault/wealth/brokers", req.url);

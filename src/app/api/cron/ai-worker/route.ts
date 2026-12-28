@@ -1,7 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
-import { processAiBatch, getWorkerStats } from "@/lib/ai/worker";
+
+import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+
+import { getWorkerStats, processAiBatch } from "@/lib/ai/worker";
 
 function isAuthorized(req: NextRequest): boolean {
   const expected = process.env.CRON_SECRET;

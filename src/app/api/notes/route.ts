@@ -1,9 +1,10 @@
+import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { Prisma } from "@prisma/client";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
 import { validateCSRFRequest } from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
 
 const todoItemSchema = z.object({
   id: z.string(),

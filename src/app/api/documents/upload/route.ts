@@ -1,19 +1,20 @@
 import { after, NextRequest, NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { checkFolderAccess } from "@/lib/authz";
-import { validateFileTypeAndExtension, getMaxUploadSize } from "@/lib/file-validation";
-import { getProviderForUser } from "@/lib/storage/factory";
 import { ensureAiJobAndProcessing } from "@/lib/ai/job-service";
 import { processSingleAiJobById } from "@/lib/ai/worker";
-import { GEMINI_MODEL, getGeminiApiKeys } from "@/lib/gemini";
-import type { StorageProviderType } from "@/lib/storage/provider";
 import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
+import { checkFolderAccess } from "@/lib/authz";
+import { GEMINI_MODEL } from "@/lib/constants";
 import { validateCSRFRequest } from "@/lib/csrf";
+import { getMaxUploadSize, validateFileTypeAndExtension } from "@/lib/file-validation";
 import { getFolderHierarchyPath } from "@/lib/folder-path";
-import { userRateLimitResponse } from "@/lib/security-rate-limit";
+import { getGeminiApiKeys } from "@/lib/gemini";
+import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS } from "@/lib/rate-limits";
-
+import { userRateLimitResponse } from "@/lib/security-rate-limit";
+import { getProviderForUser } from "@/lib/storage/factory";
+import type { StorageProviderType } from "@/lib/storage/provider";
 const MAX_FOLDER_DEPTH = 20;
 // Multipart framing adds a small amount of overhead on top of the file bytes.
 const MULTIPART_OVERHEAD_ALLOWANCE_BYTES = 1024 * 1024;

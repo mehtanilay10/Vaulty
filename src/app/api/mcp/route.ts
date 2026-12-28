@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { extractIpAddress } from "@/lib/audit-log";
+import { handleMcpJsonRpcRequest, type JsonRpcRequest } from "@/lib/mcp/server";
+import { authenticateMcpBearerToken } from "@/lib/mcp/tokens";
 import { RATE_LIMITS } from "@/lib/rate-limits";
 import { consumeSecurityAttempt } from "@/lib/security-rate-limit";
-import { authenticateMcpBearerToken } from "@/lib/mcp/tokens";
-import { handleMcpJsonRpcRequest, type JsonRpcRequest } from "@/lib/mcp/server";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 

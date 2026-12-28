@@ -1,14 +1,16 @@
-import { NextRequest, NextResponse } from "next/server";
 import { isIP } from "node:net";
-import { verifyResendWebhookSignature } from "@/lib/sync/resend-webhook-verifier";
+
+import { NextRequest, NextResponse } from "next/server";
+
 import { consumeSecurityAttempt } from "@/lib/security-rate-limit";
 import { sha256Hex } from "@/lib/server-crypto";
-import {
-  resolveUserForInboundEmail,
-  processInboundEmail,
-  type InboundEmailAttachmentInput,
-} from "@/lib/sync/inbound-email-service";
 import { cleanAddress } from "@/lib/sync/email-sync-engine";
+import {
+  type InboundEmailAttachmentInput,
+  processInboundEmail,
+  resolveUserForInboundEmail,
+} from "@/lib/sync/inbound-email-service";
+import { verifyResendWebhookSignature } from "@/lib/sync/resend-webhook-verifier";
 
 const MAX_INBOUND_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 const ALLOWED_ATTACHMENT_HOST_SUFFIXES = [

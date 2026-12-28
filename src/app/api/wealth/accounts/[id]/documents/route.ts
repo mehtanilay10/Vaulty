@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { validateCSRFRequest } from "@/lib/csrf";
 import { readJsonRecord } from "@/lib/api-validation";
 import { validateLinkedDocumentId } from "@/lib/cross-module-links";
+import { validateCSRFRequest } from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
 
 const LinkDocumentSchema = z
   .object({

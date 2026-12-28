@@ -1,10 +1,11 @@
+import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { Prisma } from "@prisma/client";
 import { checkDocumentAccess } from "@/lib/authz";
 import { validateCSRFRequest } from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
 
 const dateSchema = z
   .object({

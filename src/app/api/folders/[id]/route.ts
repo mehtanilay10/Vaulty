@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readJsonRecord } from "@/lib/api-validation";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
+import { readJsonRecord } from "@/lib/api-validation";
 import { checkFolderAccess } from "@/lib/authz";
-import { getProviderForUser, getProviderForDocument } from "@/lib/storage/factory";
 import { validateCSRFRequest } from "@/lib/csrf";
 import { getFolderHierarchyPath } from "@/lib/folder-path";
+import { prisma } from "@/lib/prisma";
+import { getProviderForDocument, getProviderForUser } from "@/lib/storage/factory";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {

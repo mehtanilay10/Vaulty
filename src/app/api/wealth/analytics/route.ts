@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
+import { INVESTMENT_ACCOUNT_TYPES } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import { normalizeCurrency } from "@/lib/wealth";
 import {
+  type AnalyticsAccount,
+  type AnalyticsTransaction,
   computeNetWorthSeries,
   computeSpendingByCategory,
   computeXirr,
   detectRecurringTransactions,
-  INVESTMENT_ACCOUNT_TYPES,
-  type AnalyticsAccount,
-  type AnalyticsTransaction,
 } from "@/lib/wealth-analytics";
-
 const HISTORY_MONTHS = 13;
 
 export async function GET(req: NextRequest) {

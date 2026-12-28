@@ -1,12 +1,14 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
-import { POST } from "./route";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import * as authModule from "@/auth";
-import * as csrfModule from "@/lib/csrf";
-import * as rateLimitModule from "@/lib/security-rate-limit";
 import * as auditLogModule from "@/lib/audit-log";
-import { prisma } from "@/lib/prisma";
+import * as csrfModule from "@/lib/csrf";
 import { HOUSEHOLD_FOLDER_TEMPLATES } from "@/lib/folder-templates";
+import { prisma } from "@/lib/prisma";
+import * as rateLimitModule from "@/lib/security-rate-limit";
+
+import { POST } from "./route";
 
 vi.mock("@/auth", () => ({
   getCurrentUser: vi.fn(),

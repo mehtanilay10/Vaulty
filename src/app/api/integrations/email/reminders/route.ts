@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { validateCSRFRequest } from "@/lib/csrf";
-import { clubReminders } from "@/lib/sync/dedupe-email-items";
 import { z } from "zod";
+
+import { getCurrentUser } from "@/auth";
+import { validateCSRFRequest } from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
+import { clubReminders } from "@/lib/sync/dedupe-email-items";
 
 const getRemindersQuerySchema = z.object({
   status: z.enum(["PENDING", "IMPORTED", "DISMISSED"]).default("PENDING"),

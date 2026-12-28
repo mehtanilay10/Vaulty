@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
-import { getFamilyOverview } from "@/lib/family-service";
 import { familyErrorResponse } from "@/lib/family-http";
-import { rateLimit, createRateLimitResponse } from "@/lib/family-rate-limit";
+import { createRateLimitResponse, rateLimit } from "@/lib/family-rate-limit";
+import { getFamilyOverview } from "@/lib/family-service";
 
 export async function GET() {
   try {

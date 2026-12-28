@@ -1,14 +1,16 @@
+import { randomBytes } from "node:crypto";
+
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { hashMasterPassword, verifyMasterPassword, hashResetToken } from "@/lib/server-crypto";
+import { CURRENT_PBKDF2_ITERATIONS } from "@/lib/constants";
 import { validateMasterPassword } from "@/lib/crypto";
 import { validateCSRFRequest } from "@/lib/csrf";
-import { CURRENT_PBKDF2_ITERATIONS } from "@/lib/kdf-config";
-import { z } from "zod";
-import { randomBytes } from "node:crypto";
-import { userRateLimitResponse } from "@/lib/security-rate-limit";
+import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS } from "@/lib/rate-limits";
+import { userRateLimitResponse } from "@/lib/security-rate-limit";
+import { hashMasterPassword, hashResetToken, verifyMasterPassword } from "@/lib/server-crypto";
 
 export async function POST(req: NextRequest) {
   try {

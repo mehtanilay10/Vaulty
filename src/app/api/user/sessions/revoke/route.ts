@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
+
 import { getCurrentUser } from "@/auth";
-import { validateCSRFRequest } from "@/lib/csrf";
 import { apiError, apiSuccess } from "@/lib/api-response";
+import { validateCSRFRequest } from "@/lib/csrf";
 import { invalidateUserSessions } from "@/lib/session-validation";
 
 export async function POST(req: NextRequest) {

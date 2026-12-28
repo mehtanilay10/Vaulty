@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readJsonRecord } from "@/lib/api-validation";
+
 import { auth } from "@/auth";
+import { readJsonRecord } from "@/lib/api-validation";
+import { validateCSRFRequest } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
 import { getVaultAccess } from "@/lib/vault-access";
-import { validateCSRFRequest } from "@/lib/csrf";
 
 // PUT - Update bank credential
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

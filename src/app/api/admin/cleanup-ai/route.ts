@@ -1,10 +1,11 @@
+import { AiJobStatus } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+
 import { getCurrentUser } from "@/auth";
 import { isConfiguredAdmin } from "@/lib/admin-auth";
-import { prisma } from "@/lib/prisma";
-import { AiJobStatus } from "@prisma/client";
-import { z } from "zod";
 import { validateCSRFRequest } from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
 
 export async function POST(req: NextRequest) {
   try {

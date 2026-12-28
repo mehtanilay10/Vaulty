@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+
 import { getCurrentUser } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { z } from "zod";
-import { userRateLimitResponse } from "@/lib/security-rate-limit";
 import { RATE_LIMITS } from "@/lib/rate-limits";
+import { userRateLimitResponse } from "@/lib/security-rate-limit";
 
 const MODE = "insensitive" as const;
 

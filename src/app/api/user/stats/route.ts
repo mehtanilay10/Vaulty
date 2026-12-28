@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { timeoutStaleAiProcessing } from "@/lib/ai-timeout";
 import { getWorkerStats } from "@/lib/ai/worker";
+import { timeoutStaleAiProcessing } from "@/lib/ai-timeout";
+import { prisma } from "@/lib/prisma";
 
 export async function GET() {
   try {

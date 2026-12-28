@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readJsonRecord } from "@/lib/api-validation";
+
 import { getCurrentUser } from "@/auth";
+import { readJsonRecord } from "@/lib/api-validation";
+import { WEALTH_ACCOUNT_TYPES, WEALTH_TRANSACTION_TYPES } from "@/lib/constants";
+import { validateLinkedDocumentId } from "@/lib/cross-module-links";
 import { validateCSRFRequest } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
-import { validateLinkedDocumentId } from "@/lib/cross-module-links";
 import {
-  WEALTH_ACCOUNT_TYPES,
-  WEALTH_TRANSACTION_TYPES,
   getBalanceDelta,
   getStoredTransactionAmount,
   normalizeOptionalString,
@@ -14,7 +14,6 @@ import {
   parseOptionalDate,
   parseOptionalNumber,
 } from "@/lib/wealth";
-
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await getCurrentUser();

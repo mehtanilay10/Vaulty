@@ -1,21 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { validateCSRFRequest } from "@/lib/csrf";
-import { consumeSecurityAttempt } from "@/lib/security-rate-limit";
 import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
+import { validateCSRFRequest } from "@/lib/csrf";
 import {
   encryptOutlookRefreshToken,
   getOutlookMessages,
   getOutlookPdfAttachments,
-  refreshOutlookAccessToken,
   type OutlookMessage,
+  refreshOutlookAccessToken,
 } from "@/lib/outlook/oauth";
-import { toOutlookClassificationEmail } from "@/lib/sync/email-sync-provider";
+import { prisma } from "@/lib/prisma";
+import { consumeSecurityAttempt } from "@/lib/security-rate-limit";
 import {
   classifyMultiInBatches,
-  rankMultiModuleEmails,
   type MultiModuleClassificationResult,
+  rankMultiModuleEmails,
 } from "@/lib/sync/classify-multi-module-emails";
 import {
   buildTransactionCandidates,
@@ -28,7 +29,7 @@ import {
   persistDiscoveredEmailImports,
   reconcileLegacyPendingImports,
 } from "@/lib/sync/email-import-persistence";
-import { z } from "zod";
+import { toOutlookClassificationEmail } from "@/lib/sync/email-sync-provider";
 
 const outlookSyncSchema = z.object({
   lookbackDays: z.coerce

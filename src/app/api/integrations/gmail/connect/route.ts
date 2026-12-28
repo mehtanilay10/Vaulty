@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
-import { createGmailConnectUrl } from "@/lib/gmail/oauth";
 import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
-import { consumeSecurityAttempt } from "@/lib/security-rate-limit";
 import { validateOrigin } from "@/lib/csrf";
+import { createGmailConnectUrl } from "@/lib/gmail/oauth";
+import { consumeSecurityAttempt } from "@/lib/security-rate-limit";
 
 export async function GET(req: NextRequest) {
   try {

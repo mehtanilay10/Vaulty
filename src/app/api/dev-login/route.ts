@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { encode } from "next-auth/jwt";
+
 import { prisma } from "@/lib/prisma";
 
 export async function GET(req: Request) {

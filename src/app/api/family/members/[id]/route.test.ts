@@ -1,10 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
-import { PATCH } from "./route";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import * as authModule from "@/auth";
 import * as csrfModule from "@/lib/csrf";
 import * as familyRateLimit from "@/lib/family-rate-limit";
 import * as familyService from "@/lib/family-service";
+
+import { PATCH } from "./route";
 
 vi.mock("@/auth", () => ({
   getCurrentUser: vi.fn(),

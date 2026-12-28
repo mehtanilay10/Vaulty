@@ -1,11 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
-import { POST } from "./route";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import * as authModule from "@/auth";
 import * as csrfModule from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
 import * as rateLimitModule from "@/lib/security-rate-limit";
 import { sha256Hex } from "@/lib/server-crypto";
-import { prisma } from "@/lib/prisma";
+
+import { POST } from "./route";
 
 vi.mock("@/auth", () => ({
   auth: vi.fn(),

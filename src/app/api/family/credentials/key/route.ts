@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentUser } from "@/auth";
-import { validateCSRFRequest } from "@/lib/csrf";
-import { createAuditLog } from "@/lib/audit-log";
-import { getFamilyCredentialKeyStatus, registerFamilyCredentialKey } from "@/lib/family-service";
-import { familyErrorResponse } from "@/lib/family-http";
 import { z } from "zod";
-import { rateLimit, createRateLimitResponse } from "@/lib/family-rate-limit";
+
+import { getCurrentUser } from "@/auth";
+import { createAuditLog } from "@/lib/audit-log";
+import { validateCSRFRequest } from "@/lib/csrf";
+import { familyErrorResponse } from "@/lib/family-http";
+import { createRateLimitResponse, rateLimit } from "@/lib/family-rate-limit";
+import { getFamilyCredentialKeyStatus, registerFamilyCredentialKey } from "@/lib/family-service";
 
 const registerKeySchema = z.object({
   publicKey: z.string().min(1).max(20000),

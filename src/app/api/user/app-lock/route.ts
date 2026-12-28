@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { validateCSRFRequest } from "@/lib/csrf";
 import { readJsonRecord } from "@/lib/api-validation";
+import { validateCSRFRequest } from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
 import { sha256Hex } from "@/lib/server-crypto";
 
 export async function GET() {

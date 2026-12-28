@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readJsonRecord } from "@/lib/api-validation";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
+import { readJsonRecord } from "@/lib/api-validation";
 import { checkFolderAccess } from "@/lib/authz";
-import { invalidateUserSessions } from "@/lib/session-validation";
 import { validateCSRFRequest } from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
+import { invalidateUserSessions } from "@/lib/session-validation";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {

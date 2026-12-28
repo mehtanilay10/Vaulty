@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { readJsonRecord } from "@/lib/api-validation";
-import { validateCSRFRequest } from "@/lib/csrf";
-import { userRateLimitResponse } from "@/lib/security-rate-limit";
-import { RATE_LIMITS } from "@/lib/rate-limits";
-import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
-import { MCP_SCOPE_VALUES } from "@/lib/mcp/scopes";
-import { normalizeMcpScopes, generateMcpToken } from "@/lib/mcp/tokens";
 
+import { getCurrentUser } from "@/auth";
+import { readJsonRecord } from "@/lib/api-validation";
+import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
+import { MCP_SCOPE_VALUES } from "@/lib/constants";
+import { validateCSRFRequest } from "@/lib/csrf";
+import { generateMcpToken, normalizeMcpScopes } from "@/lib/mcp/tokens";
+import { prisma } from "@/lib/prisma";
+import { RATE_LIMITS } from "@/lib/rate-limits";
+import { userRateLimitResponse } from "@/lib/security-rate-limit";
 const CreateTokenSchema = z
   .object({
     name: z.string().trim().min(1, "Token name is required.").max(80),

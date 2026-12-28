@@ -1,14 +1,15 @@
+import { StorageConnectionStatus } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
 import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
 import { validateCSRFRequest } from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
 import {
   fetchEmailDocumentAttachment,
   uploadEmailDocumentToDrive,
 } from "@/lib/sync/email-attachment-fetcher";
-import { StorageConnectionStatus } from "@prisma/client";
-import { z } from "zod";
 
 const importSchema = z.object({
   id: z.string().optional(),

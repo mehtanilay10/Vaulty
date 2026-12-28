@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
 import { validateCSRFRequest } from "@/lib/csrf";
+import { extractPdfText } from "@/lib/email-statement-attachments";
 import { processDocumentWithGemini } from "@/lib/gemini";
 import { generatePdfPasswordCandidates, getPdfPasswordConfig } from "@/lib/pdf-passwords";
-import { extractPdfText } from "@/lib/email-statement-attachments";
-import { userRateLimitResponse } from "@/lib/security-rate-limit";
 import { RATE_LIMITS } from "@/lib/rate-limits";
+import { userRateLimitResponse } from "@/lib/security-rate-limit";
 
 const ALLOWED_MIME_TYPES = [
   "text/plain",

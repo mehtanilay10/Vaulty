@@ -1,9 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { unzipSync, strFromU8 } from "fflate";
-import { GET } from "./route";
+import { strFromU8, unzipSync } from "fflate";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import * as authModule from "@/auth";
-import * as rateLimitModule from "@/lib/security-rate-limit";
 import { prisma } from "@/lib/prisma";
+import * as rateLimitModule from "@/lib/security-rate-limit";
+
+import { GET } from "./route";
 
 vi.mock("@/auth", () => ({
   getCurrentUser: vi.fn(),

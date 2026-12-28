@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
+import { executeAgentMission } from "@/lib/agent/missions";
 import { readJsonRecord } from "@/lib/api-validation";
 import { validateCSRFRequest } from "@/lib/csrf";
-import { userRateLimitResponse } from "@/lib/security-rate-limit";
+import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS } from "@/lib/rate-limits";
-import { executeAgentMission } from "@/lib/agent/missions";
+import { userRateLimitResponse } from "@/lib/security-rate-limit";
 
 const TriggerMissionSchema = z
   .object({

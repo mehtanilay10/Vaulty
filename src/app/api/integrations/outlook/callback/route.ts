@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+
 import {
   decryptOutlookRefreshToken,
   encryptOutlookRefreshToken,
@@ -7,6 +7,7 @@ import {
   getOutlookProfile,
   verifyOutlookOAuthState,
 } from "@/lib/outlook/oauth";
+import { prisma } from "@/lib/prisma";
 
 export async function GET(req: NextRequest) {
   const callbackUrl = new URL("/connections/email-sync", req.url);

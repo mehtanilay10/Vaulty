@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
-import { getFamilySharedDocuments } from "@/lib/family-service";
-import { familyErrorResponse } from "@/lib/family-http";
 import { hasFamilyModuleAccess } from "@/lib/family-access";
-import { rateLimit, createRateLimitResponse } from "@/lib/family-rate-limit";
+import { familyErrorResponse } from "@/lib/family-http";
+import { createRateLimitResponse, rateLimit } from "@/lib/family-rate-limit";
+import { getFamilySharedDocuments } from "@/lib/family-service";
 
 export async function GET(req: NextRequest) {
   try {

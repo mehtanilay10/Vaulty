@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
-import { syncGoogleDriveForUser } from "@/lib/sync/sync-engine";
 import { validateCSRFRequest } from "@/lib/csrf";
+import { syncGoogleDriveForUser } from "@/lib/sync/sync-engine";
 
 export async function POST(req: NextRequest) {
   try {

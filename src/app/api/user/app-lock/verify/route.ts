@@ -1,14 +1,16 @@
-import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
+
+import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { validateCSRFRequest } from "@/lib/csrf";
 import { readJsonRecord } from "@/lib/api-validation";
-import { sha256Hex } from "@/lib/server-crypto";
-import { userRateLimitResponse } from "@/lib/security-rate-limit";
-import { RATE_LIMITS } from "@/lib/rate-limits";
 import { FAILED_VERIFY_MIN_DURATION_MS } from "@/lib/constants";
+import { validateCSRFRequest } from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
+import { RATE_LIMITS } from "@/lib/rate-limits";
+import { userRateLimitResponse } from "@/lib/security-rate-limit";
+import { sha256Hex } from "@/lib/server-crypto";
 
 const VerifyPinSchema = z
   .object({

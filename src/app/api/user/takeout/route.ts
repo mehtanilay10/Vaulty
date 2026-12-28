@@ -1,10 +1,11 @@
+import { strToU8, zipSync } from "fflate";
 import { NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { getProviderForDocument } from "@/lib/storage/factory";
-import { zipSync, strToU8 } from "fflate";
-import { userRateLimitResponse } from "@/lib/security-rate-limit";
 import { RATE_LIMITS } from "@/lib/rate-limits";
+import { userRateLimitResponse } from "@/lib/security-rate-limit";
+import { getProviderForDocument } from "@/lib/storage/factory";
 
 export const maxDuration = 60;
 

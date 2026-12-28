@@ -1,15 +1,16 @@
 import { after, NextRequest, NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { checkDocumentAccess } from "@/lib/authz";
 import { ensureAiJobAndProcessing } from "@/lib/ai/job-service";
 import { processSingleAiJobById } from "@/lib/ai/worker";
-import { GEMINI_MODEL, getGeminiApiKeys } from "@/lib/gemini";
 import { timeoutStaleAiProcessing } from "@/lib/ai-timeout";
+import { checkDocumentAccess } from "@/lib/authz";
+import { GEMINI_MODEL } from "@/lib/constants";
 import { validateCSRFRequest } from "@/lib/csrf";
-import { userRateLimitResponse } from "@/lib/security-rate-limit";
+import { getGeminiApiKeys } from "@/lib/gemini";
+import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS } from "@/lib/rate-limits";
-
+import { userRateLimitResponse } from "@/lib/security-rate-limit";
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await getCurrentUser();

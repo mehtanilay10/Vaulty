@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readJsonRecord } from "@/lib/api-validation";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
+import { readJsonRecord } from "@/lib/api-validation";
 import { validateCSRFRequest } from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
 import { invalidateUserSessions } from "@/lib/session-validation";
 
 type Permission = "READ_ONLY" | "FULL_ACCESS";

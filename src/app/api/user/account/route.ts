@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
 import { validateCSRFRequest } from "@/lib/csrf";
-import { getProviderForUser } from "@/lib/storage/factory";
 import { revokeGoogleTokens } from "@/lib/google-drive/oauth";
+import { prisma } from "@/lib/prisma";
+import { getProviderForUser } from "@/lib/storage/factory";
 
 export async function DELETE(req: NextRequest) {
   try {

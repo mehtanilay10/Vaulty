@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+
 import { getCurrentUser } from "@/auth";
+import { PDF_PERSONAL_FIELDS } from "@/lib/constants";
 import { validateCSRFRequest } from "@/lib/csrf";
 import {
   getPdfPasswordConfig,
-  savePdfPasswordConfig,
   maskPdfPersonalValues,
-  PDF_PERSONAL_FIELDS,
+  savePdfPasswordConfig,
 } from "@/lib/pdf-passwords";
-
 const schema = z
   .object({
     values: z.record(z.string(), z.string().max(128)).optional(),

@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { hashMasterPassword } from "@/lib/server-crypto";
-import { validateCSRFRequest } from "@/lib/csrf";
-import { isBase64 } from "@/lib/api-validation";
 import { z } from "zod";
-import { CURRENT_PBKDF2_ITERATIONS } from "@/lib/kdf-config";
-import { userRateLimitResponse } from "@/lib/security-rate-limit";
+
+import { auth } from "@/auth";
+import { isBase64 } from "@/lib/api-validation";
+import { CURRENT_PBKDF2_ITERATIONS } from "@/lib/constants";
+import { validateCSRFRequest } from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS } from "@/lib/rate-limits";
+import { userRateLimitResponse } from "@/lib/security-rate-limit";
+import { hashMasterPassword } from "@/lib/server-crypto";
 
 class VaultAlreadyConfiguredError extends Error {
   constructor() {

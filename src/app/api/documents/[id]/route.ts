@@ -1,11 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
-import { readJsonRecord } from "@/lib/api-validation";
+import { NextRequest, NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
-import { prisma } from "@/lib/prisma";
+import { readJsonRecord } from "@/lib/api-validation";
 import { checkDocumentAccess } from "@/lib/authz";
-import { deleteDocumentWithStorage } from "@/lib/document-delete";
 import { validateCSRFRequest } from "@/lib/csrf";
+import { deleteDocumentWithStorage } from "@/lib/document-delete";
+import { prisma } from "@/lib/prisma";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {

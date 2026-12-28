@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
 import { checkDocumentAccess } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";

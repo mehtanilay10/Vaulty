@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+
 import { getCurrentUser } from "@/auth";
+import { validateCSRFRequest } from "@/lib/csrf";
 import {
   getUnreadNotifications,
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from "@/lib/notifications";
-import { z } from "zod";
-import { validateCSRFRequest } from "@/lib/csrf";
 
 export async function GET(req: NextRequest) {
   try {

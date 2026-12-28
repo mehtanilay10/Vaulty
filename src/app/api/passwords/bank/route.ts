@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readJsonRecord } from "@/lib/api-validation";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { validateCSRFRequest } from "@/lib/csrf";
 import { z } from "zod";
+
+import { auth } from "@/auth";
+import { readJsonRecord } from "@/lib/api-validation";
+import { validateCSRFRequest } from "@/lib/csrf";
+import { prisma } from "@/lib/prisma";
 
 const encryptedField = z.string().max(100000).nullish();
 const createBankCredentialSchema = z.object({

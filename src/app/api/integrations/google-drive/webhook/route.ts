@@ -1,7 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { StorageConnectionStatus } from "@prisma/client";
 import { createHmac, timingSafeEqual } from "node:crypto";
+
+import { StorageConnectionStatus } from "@prisma/client";
+import { NextRequest, NextResponse } from "next/server";
+
+import { prisma } from "@/lib/prisma";
 
 function getWebhookSecret(): string {
   const secret = process.env.GOOGLE_DRIVE_WEBHOOK_SECRET;

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { getCurrentUser } from "@/auth";
+import { validateCSRFRequest } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
 import { getProviderForUser } from "@/lib/storage/factory";
-import { validateCSRFRequest } from "@/lib/csrf";
 
 export async function DELETE(req: NextRequest) {
   try {
