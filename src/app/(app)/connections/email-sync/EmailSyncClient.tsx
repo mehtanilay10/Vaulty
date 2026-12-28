@@ -1,7 +1,5 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -17,19 +15,22 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+
+import { useDemo } from "@/components/demo/DemoContext";
+import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FolderTreeSelect } from "@/components/ui/FolderTreeSelect";
 import { Select } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
-import { Checkbox } from "@/components/ui/Checkbox";
-import { useFeedback } from "@/components/providers/FeedbackProvider";
-import { useDemo } from "@/components/demo/DemoContext";
-import { formatCurrency } from "@/lib/wealth";
 import { csrfHeaders } from "@/lib/csrf-client";
-import { FolderTreeSelect } from "@/components/ui/FolderTreeSelect";
+import { formatCurrency } from "@/lib/wealth";
 
 type EmailConnection = {
   emailAddress: string;

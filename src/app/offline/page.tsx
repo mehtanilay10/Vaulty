@@ -1,7 +1,8 @@
 "use client";
 
+import { ArrowLeft, RefreshCw, WifiOff } from "lucide-react";
 import Link from "next/link";
-import { WifiOff, RefreshCw, ArrowLeft } from "lucide-react";
+
 import { Button } from "@/components/ui/Button";
 
 export default function OfflinePage() {

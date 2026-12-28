@@ -1,7 +1,7 @@
 import { auth } from "@/auth";
-import { getFamilyOverview } from "@/lib/family-service";
 import { FamilyClient } from "@/components/planning-sharing/family/FamilyClient";
 import { FamilyErrorBoundary } from "@/components/planning-sharing/family/FamilyErrorBoundary";
+import { getFamilyOverview } from "@/lib/family-service";
 
 export default async function FamilyPage() {
   const session = await auth();

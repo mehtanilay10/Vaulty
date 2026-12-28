@@ -14,10 +14,7 @@ export default function McpAccessLoading() {
         </div>
         <div className="flex items-center gap-3">
           <Skeleton className="h-9 w-9 rounded-lg" />
-          <div className="space-y-1.5">
-            <Skeleton className="h-7 w-32" />
-            <Skeleton className="h-3 w-80 max-w-full" />
-          </div>
+          <Skeleton className="h-7 w-32" />
         </div>
       </div>
 

@@ -1,10 +1,12 @@
-import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Newsreader, JetBrains_Mono } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
+
+import { Analytics } from "@vercel/analytics/next";
+import type { Metadata, Viewport } from "next";
+import { JetBrains_Mono, Newsreader, Plus_Jakarta_Sans } from "next/font/google";
+
+import { FeedbackProvider } from "@/components/providers/FeedbackProvider";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
-import { FeedbackProvider } from "@/components/providers/FeedbackProvider";
 import { SiteFooter } from "@/components/shell/SiteFooter";
 
 const plusJakarta = Plus_Jakarta_Sans({

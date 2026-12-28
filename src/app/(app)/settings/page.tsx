@@ -1,7 +1,7 @@
 import { auth } from "@/auth";
+import { SettingsClient } from "@/components/settings/SettingsClient";
 import { prisma } from "@/lib/prisma";
 import type { User } from "@/types";
-import { SettingsClient } from "@/components/settings/SettingsClient";
 
 export default async function SettingsPage() {
   const session = await auth();

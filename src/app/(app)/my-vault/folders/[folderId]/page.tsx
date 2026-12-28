@@ -1,8 +1,9 @@
-import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { checkFolderAccess } from "@/lib/authz";
 import { notFound } from "next/navigation";
+
+import { auth } from "@/auth";
 import { FolderDetailClient } from "@/components/my-vault/folders/FolderDetailClient";
+import { checkFolderAccess } from "@/lib/authz";
+import { prisma } from "@/lib/prisma";
 
 export default async function FolderDetailPage({
   params,

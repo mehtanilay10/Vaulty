@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
 import { SharedClient } from "@/components/planning-sharing/shared/SharedClient";
+import { prisma } from "@/lib/prisma";
 
 export default async function SharedPage() {
   const session = await auth();

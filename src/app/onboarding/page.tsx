@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
+
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
 import { AppLockProvider } from "@/components/app-lock/AppLockProvider";
 import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 

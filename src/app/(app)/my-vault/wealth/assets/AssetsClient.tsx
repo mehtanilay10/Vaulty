@@ -1,26 +1,5 @@
 "use client";
 
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
-import dynamic from "next/dynamic";
-import { useRouter, useSearchParams } from "next/navigation";
-import { AssetList } from "@/components/my-vault/wealth/AssetList";
-import { WealthSubNav } from "@/components/my-vault/wealth/WealthSubNav";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { Input } from "@/components/ui/Input";
-import { SectionHeader } from "@/components/ui/SectionHeader";
-import { cn } from "@/lib/utils";
-import {
-  calculateWealthSummary,
-  formatCurrency,
-  formatWealthAccountType,
-  normalizeWealthAccountType,
-} from "@/lib/wealth";
-import type { WealthAccountDTO } from "@/types";
 import {
   ArrowRightLeft,
   CheckSquare,
@@ -34,6 +13,28 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+
+import { AssetList } from "@/components/my-vault/wealth/AssetList";
+import { WealthSubNav } from "@/components/my-vault/wealth/WealthSubNav";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Input } from "@/components/ui/Input";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { cn } from "@/lib/utils";
+import {
+  calculateWealthSummary,
+  formatCurrency,
+  formatWealthAccountType,
+  normalizeWealthAccountType,
+} from "@/lib/wealth";
+import type { WealthAccountDTO } from "@/types";
 
 const AssetFormModal = dynamic(
   () => import("@/components/my-vault/wealth/AssetFormModal").then((mod) => mod.AssetFormModal),

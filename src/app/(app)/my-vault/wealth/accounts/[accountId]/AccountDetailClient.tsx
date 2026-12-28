@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import { useDemo } from "@/components/demo/DemoContext";
-import Link from "next/link";
 import dynamic from "next/dynamic";
-import { csrfHeaders } from "@/lib/csrf-client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useState } from "react";
+
+import { useDemo } from "@/components/demo/DemoContext";
 import { TransactionList } from "@/components/my-vault/wealth/TransactionList";
 import { DocumentLinkPicker } from "@/components/ui/DocumentLinkPicker";
+import { csrfHeaders } from "@/lib/csrf-client";
 
 const AccountFormModal = dynamic(
   () => import("@/components/my-vault/wealth/AccountFormModal").then((mod) => mod.AccountFormModal),
@@ -36,19 +37,55 @@ const StatementImportClient = dynamic(
     ),
   { ssr: false },
 );
-import { PageHeader } from "@/components/shell/PageHeader";
-import { CommandBar, CommandBarButton } from "@/components/ui/CommandBar";
+import {
+  AlertTriangle,
+  BellRing,
+  Briefcase,
+  Building2,
+  Car,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Coins,
+  Copy,
+  CreditCard,
+  Edit,
+  Eye,
+  EyeOff,
+  FileSpreadsheet,
+  FileText,
+  Gem,
+  Gift,
+  GitMerge,
+  Home,
+  Landmark,
+  Link2,
+  Loader2,
+  type LucideIcon,
+  Mail,
+  Package,
+  Plus,
+  RefreshCw,
+  Trash2,
+  TrendingUp,
+  Upload,
+  Wallet,
+  X,
+} from "lucide-react";
+
 import { useFeedback } from "@/components/providers/FeedbackProvider";
-import { SectionHeader } from "@/components/ui/SectionHeader";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
+import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { Alert } from "@/components/ui/Alert";
-import { Blade } from "@/components/ui/Blade";
+import { CommandBar, CommandBarButton } from "@/components/ui/CommandBar";
 import { Modal } from "@/components/ui/Modal";
-import { Tabs, Tab } from "@/components/ui/Tabs";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { Tab, Tabs } from "@/components/ui/Tabs";
+import { GIFT_CARD_ACCOUNT_TYPES } from "@/lib/constants";
 import {
-  GIFT_CARD_ACCOUNT_TYPES,
   calculateAccountInterestAmount,
   formatAccountDuration,
   formatCurrency,
@@ -58,42 +95,6 @@ import {
   type WealthAccountType,
 } from "@/lib/wealth";
 import type { BrokerConnectionDTO, WealthAccountDTO, WealthTransactionDTO } from "@/types";
-import {
-  Plus,
-  Edit,
-  Trash2,
-  AlertTriangle,
-  Wallet,
-  CreditCard,
-  TrendingUp,
-  Home,
-  Briefcase,
-  Gift,
-  Landmark,
-  Building2,
-  X,
-  Copy,
-  Check,
-  Eye,
-  EyeOff,
-  GitMerge,
-  Mail,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-  RefreshCw,
-  Link2,
-  Upload,
-  FileSpreadsheet,
-  FileText,
-  BellRing,
-  Coins,
-  Gem,
-  Car,
-  Package,
-  type LucideIcon,
-} from "lucide-react";
-
 const accountIcons: Record<WealthAccountType, LucideIcon> = {
   SAVINGS_ACCOUNT: Wallet,
   CURRENT_ACCOUNT: Wallet,

@@ -96,26 +96,6 @@ export default function WealthLoading() {
           <Skeleton className="h-36 w-full rounded-lg" />
         </div>
       </div>
-
-      {/* Accounts Snapshot */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="card space-y-3 p-4">
-            <div className="flex justify-between">
-              <Skeleton className="h-9 w-9 rounded-lg" />
-              <Skeleton className="h-4 w-16 rounded-full" />
-            </div>
-            <div className="space-y-1">
-              <Skeleton className="h-3 w-20" />
-              <Skeleton className="h-4 w-32" />
-            </div>
-            <div className="space-y-1.5 border-t border-border-subtle pt-3">
-              <Skeleton className="h-6 w-28" />
-              <Skeleton className="h-3 w-24" />
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

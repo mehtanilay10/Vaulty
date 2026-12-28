@@ -1,5 +1,6 @@
-import Link from "next/link";
 import { Mail } from "lucide-react";
+import Link from "next/link";
+
 import { AuthShell } from "@/components/auth/AuthShell";
 
 export default async function VerifyRequestPage({

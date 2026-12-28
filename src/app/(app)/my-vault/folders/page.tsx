@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
 import { FoldersClient } from "@/components/my-vault/folders/FoldersClient";
+import { prisma } from "@/lib/prisma";
 
 export default async function FoldersPage() {
   const session = await auth();

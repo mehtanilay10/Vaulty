@@ -1,5 +1,6 @@
+import { FileQuestion, FileText, Home, Wallet } from "lucide-react";
 import Link from "next/link";
-import { FileQuestion, Home, FileText, Wallet } from "lucide-react";
+
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 

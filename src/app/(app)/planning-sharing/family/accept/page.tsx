@@ -1,7 +1,8 @@
-import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { getFamilyInvitationByToken, FamilyServiceError } from "@/lib/family-service";
+
+import { auth } from "@/auth";
 import { FamilyAcceptClient } from "@/components/planning-sharing/family/FamilyAcceptClient";
+import { FamilyServiceError, getFamilyInvitationByToken } from "@/lib/family-service";
 
 function InvalidInvitation({ title, message }: { title: string; message: string }) {
   return (

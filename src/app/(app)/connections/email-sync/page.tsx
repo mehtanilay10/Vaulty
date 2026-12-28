@@ -1,9 +1,12 @@
-import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { Mail } from "lucide-react";
-import { EmailSyncClient } from "./EmailSyncClient";
 import { randomBytes } from "node:crypto";
+
+import { Mail } from "lucide-react";
+
+import { auth } from "@/auth";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { prisma } from "@/lib/prisma";
+
+import { EmailSyncClient } from "./EmailSyncClient";
 
 export default async function EmailSyncPage({
   searchParams,

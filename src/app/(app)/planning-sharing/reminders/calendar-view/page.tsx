@@ -1,9 +1,9 @@
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
 import {
-  ReminderCalendarClient,
   type CalendarEvent,
+  ReminderCalendarClient,
 } from "@/components/planning-sharing/reminders/ReminderCalendarClient";
+import { prisma } from "@/lib/prisma";
 
 export const metadata = {
   title: "Calendar View | Vaulty",

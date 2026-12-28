@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
 import { ChatClient } from "@/components/ai-assistant/chat/ChatClient";
+import { prisma } from "@/lib/prisma";
 
 export default async function ChatPage() {
   const session = await auth();

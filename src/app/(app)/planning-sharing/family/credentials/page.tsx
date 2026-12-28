@@ -1,9 +1,10 @@
-import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { getFamilySharedCredentials } from "@/lib/family-service";
-import { FamilyCredentialsClient } from "@/components/planning-sharing/family/FamilyCredentialsClient";
 import { notFound } from "next/navigation";
+
+import { auth } from "@/auth";
+import { FamilyCredentialsClient } from "@/components/planning-sharing/family/FamilyCredentialsClient";
 import { hasFamilyModuleAccess } from "@/lib/family-access";
+import { getFamilySharedCredentials } from "@/lib/family-service";
+import { prisma } from "@/lib/prisma";
 
 export default async function FamilyCredentialsPage({
   searchParams,

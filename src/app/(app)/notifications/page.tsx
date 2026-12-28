@@ -1,11 +1,12 @@
-import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { PageHeader } from "@/components/shell/PageHeader";
 import { Bell } from "lucide-react";
+
+import { auth } from "@/auth";
 import {
-  NotificationsClient,
   type NotificationDTO,
+  NotificationsClient,
 } from "@/components/notifications/NotificationsClient";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { prisma } from "@/lib/prisma";
 
 export const metadata = {
   title: "Notifications | Vaulty",

@@ -1,8 +1,5 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useSession } from "next-auth/react";
-import Link from "next/link";
 import {
   ArrowDownRight,
   ArrowRight,
@@ -24,10 +21,14 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import { VaultLogo } from "@/components/icons/VaultLogo";
+import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { useEffect, useRef, useState } from "react";
+
 import { SignInButton } from "@/components/auth/SignInButton";
-import { ThemeToggle } from "@/components/shell/ThemeToggle";
+import { VaultLogo } from "@/components/icons/VaultLogo";
 import { ScrollStage } from "@/components/landing/ScrollStage";
+import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { cn } from "@/lib/utils";
 
 type PreviewTab =

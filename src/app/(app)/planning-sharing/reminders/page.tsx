@@ -1,7 +1,8 @@
 import { Suspense } from "react";
+
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
 import { RemindersClient } from "@/components/planning-sharing/reminders/RemindersClient";
+import { prisma } from "@/lib/prisma";
 
 export default async function RemindersPage() {
   const session = await auth();

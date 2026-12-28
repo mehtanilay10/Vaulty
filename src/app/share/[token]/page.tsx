@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+
 import { ShareClient } from "@/components/planning-sharing/share/ShareClient";
 
 interface SharePageProps {

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
 import { AlertTriangle, Database, RefreshCw } from "lucide-react";
+import { useEffect } from "react";
+
 import { Button } from "@/components/ui/Button";
 import { isDatabaseUnavailableError } from "@/lib/db-error";
 

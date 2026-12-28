@@ -1,8 +1,9 @@
+import { notFound } from "next/navigation";
+
+import { AccountDetailClient } from "@/app/(app)/my-vault/wealth/accounts/[accountId]/AccountDetailClient";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { withoutPin } from "@/lib/wealth";
-import { notFound } from "next/navigation";
-import { AccountDetailClient } from "@/app/(app)/my-vault/wealth/accounts/[accountId]/AccountDetailClient";
 
 export default async function FamilyWealthAccountDetailPage({
   params,

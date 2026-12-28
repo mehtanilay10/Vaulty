@@ -1,10 +1,11 @@
 import { Suspense } from "react";
+
 import { auth } from "@/auth";
+import { DashboardOverviewClient } from "@/components/dashboard/DashboardOverviewClient";
+import { summarizeNoteForDashboard } from "@/lib/note-summary";
 import { prisma } from "@/lib/prisma";
 import { calculateWealthSummary, getUpcomingReminders, isPhysicalAssetType } from "@/lib/wealth";
-import { summarizeNoteForDashboard } from "@/lib/note-summary";
 import type { User } from "@/types";
-import { DashboardOverviewClient } from "@/components/dashboard/DashboardOverviewClient";
 
 export default async function DashboardPage() {
   const session = await auth();

@@ -1,13 +1,14 @@
-import { auth } from "@/auth";
+import { ChevronRight, FileText, Folder, Lock, User } from "lucide-react";
 import Link from "next/link";
-import { getFamilySharedDocuments } from "@/lib/family-service";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { notFound } from "next/navigation";
+
+import { auth } from "@/auth";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { hasFamilyModuleAccess } from "@/lib/family-access";
-import { Folder, FileText, Lock, User, ChevronRight } from "lucide-react";
+import { getFamilySharedDocuments } from "@/lib/family-service";
 
 export default async function FamilyDocumentsPage({
   searchParams,

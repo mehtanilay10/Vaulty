@@ -1,7 +1,10 @@
+import { Suspense } from "react";
+
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { calculateWealthSummary, withoutPin } from "@/lib/wealth";
-import { WealthClient } from "./WealthClient";
+
+import { WealthHubClient } from "./WealthHubClient";
 
 export default async function WealthPage() {
   const session = await auth();
@@ -19,12 +22,12 @@ export default async function WealthPage() {
   const { summary, breakdown, currency } = calculateWealthSummary(activeAccounts);
 
   return (
-    <>
-      <WealthClient
+    <Suspense fallback={null}>
+      <WealthHubClient
         summary={{ ...summary, currency }}
         breakdown={breakdown}
         accounts={JSON.parse(JSON.stringify(accounts.map(withoutPin)))}
       />
-    </>
+    </Suspense>
   );
 }

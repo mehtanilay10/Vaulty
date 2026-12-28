@@ -1,14 +1,15 @@
-import { auth } from "@/auth";
+import { Building2, CreditCard, Lock, User, Wallet } from "lucide-react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { auth } from "@/auth";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { hasFamilyModuleAccess } from "@/lib/family-access";
 import { getFamilySharedWealth } from "@/lib/family-service";
 import { calculateWealthSummary, formatCurrency, isLiabilityType } from "@/lib/wealth";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { notFound } from "next/navigation";
-import { hasFamilyModuleAccess } from "@/lib/family-access";
-import { Building2, CreditCard, Lock, User, Wallet } from "lucide-react";
 
 export default async function FamilyWealthPage({
   searchParams,

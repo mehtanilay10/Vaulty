@@ -1,7 +1,8 @@
 import { Suspense } from "react";
+
 import { auth } from "@/auth";
-import { getUserVaultData } from "@/lib/credentials-data";
 import { PasswordsClient } from "@/components/my-vault/credentials/PasswordsClient";
+import { getUserVaultData } from "@/lib/credentials-data";
 
 export const metadata = {
   title: "Bank Credentials | Vaulty",

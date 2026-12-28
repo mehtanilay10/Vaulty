@@ -1,15 +1,16 @@
-import { auth } from "@/auth";
+import { CheckSquare, Image as ImageIcon, Pin, StickyNote, User } from "lucide-react";
 import Link from "next/link";
-import { getFamilySharedNotes } from "@/lib/family-service";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { notFound } from "next/navigation";
-import { hasFamilyModuleAccess } from "@/lib/family-access";
+
+import { auth } from "@/auth";
 import { NoteMarkdown } from "@/components/my-vault/notes/NoteMarkdown";
-import { StickyNote, User, Pin, CheckSquare, Image as ImageIcon } from "lucide-react";
-import type { NoteTodo, NoteImage } from "@/types/notes";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { hasFamilyModuleAccess } from "@/lib/family-access";
+import { getFamilySharedNotes } from "@/lib/family-service";
+import type { NoteImage, NoteTodo } from "@/types/notes";
 
 export default async function FamilyOwnerNotesPage({
   params,

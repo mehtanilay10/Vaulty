@@ -1,12 +1,13 @@
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { AppShell } from "@/components/shell/AppShell";
+
 import { UploadProvider } from "@/app/contexts/UploadContext";
-import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import { auth } from "@/auth";
 import { AppLockProvider } from "@/components/app-lock/AppLockProvider";
 import { AppLockScreen } from "@/components/app-lock/AppLockScreen";
+import { AppShell } from "@/components/shell/AppShell";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { PasswordVaultProvider } from "@/lib/password-context";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 

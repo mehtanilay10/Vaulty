@@ -1,15 +1,16 @@
 "use client";
 
+import { AlertTriangle, ArrowLeft, CheckCircle2, TrendingUp } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { CommandBar, CommandBarButton } from "@/components/ui/CommandBar";
-import { Alert } from "@/components/ui/Alert";
+
 import {
   BrokerIntegrationPanel,
   type InvestmentAccountOption,
 } from "@/components/my-vault/wealth/BrokerIntegrationPanel";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Alert } from "@/components/ui/Alert";
+import { CommandBar, CommandBarButton } from "@/components/ui/CommandBar";
 import type { BrokerConnectionDTO } from "@/types";
-import { ArrowLeft, CheckCircle2, AlertTriangle, TrendingUp } from "lucide-react";
 
 interface BrokersClientProps {
   initialConnections: BrokerConnectionDTO[];

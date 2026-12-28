@@ -1,9 +1,10 @@
+import { notFound } from "next/navigation";
+
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
+import { DocumentDetailClient } from "@/components/my-vault/documents/DocumentDetailClient";
 import { checkDocumentAccess } from "@/lib/authz";
 import { hasFamilyModuleAccess } from "@/lib/family-access";
-import { notFound } from "next/navigation";
-import { DocumentDetailClient } from "@/components/my-vault/documents/DocumentDetailClient";
+import { prisma } from "@/lib/prisma";
 
 export default async function FamilyDocumentDetailPage({
   params,

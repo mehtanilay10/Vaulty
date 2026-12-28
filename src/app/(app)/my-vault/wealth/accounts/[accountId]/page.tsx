@@ -1,8 +1,10 @@
+import { notFound } from "next/navigation";
+
 import { auth } from "@/auth";
+import { sanitizeBrokerConnection } from "@/lib/broker/crypto";
 import { prisma } from "@/lib/prisma";
 import { withDecryptedPin } from "@/lib/server-crypto";
-import { sanitizeBrokerConnection } from "@/lib/broker/crypto";
-import { notFound } from "next/navigation";
+
 import { AccountDetailClient } from "./AccountDetailClient";
 
 export default async function AccountDetailPage({

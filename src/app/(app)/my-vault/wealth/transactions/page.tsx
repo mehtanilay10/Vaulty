@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+
 import { TransactionsClient } from "./TransactionsClient";
 
 export default async function WealthTransactionsPage() {

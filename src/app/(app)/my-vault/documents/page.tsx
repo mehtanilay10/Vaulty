@@ -1,7 +1,8 @@
 import { Suspense } from "react";
+
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
 import { DocumentsOverviewClient } from "@/components/my-vault/documents/DocumentsOverviewClient";
+import { prisma } from "@/lib/prisma";
 
 export default async function DocumentsPage() {
   const session = await auth();

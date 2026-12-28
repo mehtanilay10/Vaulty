@@ -1,7 +1,9 @@
 import { Suspense } from "react";
+
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
 import { sanitizeBrokerConnection } from "@/lib/broker/crypto";
+import { prisma } from "@/lib/prisma";
+
 import { BrokersClient } from "./BrokersClient";
 
 export default async function BrokersPage() {

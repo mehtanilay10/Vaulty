@@ -1,15 +1,16 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
-import { TransactionList } from "@/components/my-vault/wealth/TransactionList";
-import { SectionHeader } from "@/components/ui/SectionHeader";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { ArrowLeft, Receipt, Search, X } from "lucide-react";
+import { useDeferredValue, useMemo, useState } from "react";
+
+import { TransactionList } from "@/components/my-vault/wealth/TransactionList";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Button } from "@/components/ui/Button";
+import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Input } from "@/components/ui/Input";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { Select } from "@/components/ui/Select";
 import type { WealthTransactionDTO } from "@/types";
 
 interface TransactionsClientProps {

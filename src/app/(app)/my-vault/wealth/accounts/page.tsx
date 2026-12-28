@@ -1,26 +1,20 @@
-import { Suspense } from "react";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { withoutPin } from "@/lib/wealth";
-import { AccountsClient } from "./AccountsClient";
+import { redirect } from "next/navigation";
 
-export default async function AccountsPage() {
-  const session = await auth();
-  if (!session?.user?.id) return null;
-
-  const accounts = await prisma.wealthAccount.findMany({
-    where: { ownerId: session.user.id },
-    include: {
-      _count: { select: { transactions: true } },
-    },
-    orderBy: { updatedAt: "desc" },
-  });
-
-  return (
-    <>
-      <Suspense fallback={null}>
-        <AccountsClient accounts={JSON.parse(JSON.stringify(accounts.map(withoutPin)))} />
-      </Suspense>
-    </>
-  );
+export default async function AccountsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const params = await searchParams;
+  const query = new URLSearchParams();
+  query.set("view", "accounts");
+  for (const [key, value] of Object.entries(params)) {
+    if (key === "view") continue;
+    if (Array.isArray(value)) {
+      for (const item of value) query.append(key, item);
+    } else if (value !== undefined) {
+      query.append(key, value);
+    }
+  }
+  redirect(`/my-vault/wealth?${query.toString()}`);
 }

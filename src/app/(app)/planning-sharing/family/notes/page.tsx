@@ -1,14 +1,15 @@
-import { auth } from "@/auth";
+import { ChevronRight, Pin, StickyNote, User } from "lucide-react";
 import Link from "next/link";
-import { getFamilySharedNotes } from "@/lib/family-service";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { notFound } from "next/navigation";
-import { hasFamilyModuleAccess } from "@/lib/family-access";
+
+import { auth } from "@/auth";
 import { NoteMarkdown } from "@/components/my-vault/notes/NoteMarkdown";
-import { StickyNote, User, Pin, ChevronRight } from "lucide-react";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { hasFamilyModuleAccess } from "@/lib/family-access";
+import { getFamilySharedNotes } from "@/lib/family-service";
 
 export const metadata = {
   title: "Family Notes | Vaulty",

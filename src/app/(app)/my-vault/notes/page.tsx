@@ -1,7 +1,8 @@
 import { Suspense } from "react";
+
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
 import { NotesClient } from "@/components/my-vault/notes/NotesClient";
+import { prisma } from "@/lib/prisma";
 
 export default async function NotesPage() {
   const session = await auth();

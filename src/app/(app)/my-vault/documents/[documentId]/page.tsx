@@ -1,8 +1,9 @@
-import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { checkDocumentAccess } from "@/lib/authz";
 import { notFound } from "next/navigation";
+
+import { auth } from "@/auth";
 import { DocumentDetailClient } from "@/components/my-vault/documents/DocumentDetailClient";
+import { checkDocumentAccess } from "@/lib/authz";
+import { prisma } from "@/lib/prisma";
 
 export default async function DocumentDetailPage({
   params,

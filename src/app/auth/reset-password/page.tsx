@@ -1,33 +1,34 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 export const dynamic = "force-dynamic";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  HelpCircle,
+  KeyRound,
+  Loader2,
+  Lock,
+  ShieldCheck,
+} from "lucide-react";
+
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { Alert } from "@/components/ui/Alert";
+import { generateSalt, validateMasterPassword } from "@/lib/crypto";
+import { csrfHeaders } from "@/lib/csrf-client";
 import {
-  Lock,
-  Eye,
-  EyeOff,
-  KeyRound,
-  ShieldCheck,
-  AlertTriangle,
-  CheckCircle2,
-  HelpCircle,
-  Loader2,
-} from "lucide-react";
-import { validateMasterPassword, generateSalt } from "@/lib/crypto";
-import {
-  deriveKEK,
   decryptEnvelopeWithKey,
+  deriveKEK,
   encryptEnvelopeWithKey,
   EncryptionEnvelope,
 } from "@/lib/envelope-crypto";
-import { unwrapRecoveryKEK, generateRecoveryKey, hashRecoveryAnswer } from "@/lib/key-recovery";
-import { csrfHeaders } from "@/lib/csrf-client";
+import { generateRecoveryKey, hashRecoveryAnswer, unwrapRecoveryKEK } from "@/lib/key-recovery";
 
 interface RecoveryStatus {
   isConfigured: boolean;

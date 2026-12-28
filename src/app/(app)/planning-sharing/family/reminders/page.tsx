@@ -1,13 +1,14 @@
-import { auth } from "@/auth";
-import Link from "next/link";
-import { getFamilySharedReminders } from "@/lib/family-service";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { notFound } from "next/navigation";
-import { hasFamilyModuleAccess } from "@/lib/family-access";
 import { Bell, Clock3, Lock, User } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { auth } from "@/auth";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { hasFamilyModuleAccess } from "@/lib/family-access";
+import { getFamilySharedReminders } from "@/lib/family-service";
 
 export default async function FamilyRemindersPage({
   searchParams,
