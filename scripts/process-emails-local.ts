@@ -1,31 +1,36 @@
 import "dotenv/config";
+
 import fs from "node:fs";
 import path from "node:path";
+
 import * as XLSX from "xlsx";
-import { prisma } from "@/lib/prisma";
-import { GEMINI_MODEL, getRandomGeminiClient } from "@/lib/gemini";
-import { parseTextStatement } from "@/lib/statement-parser";
+
+import { GEMINI_MODEL } from "@/lib/constants";
+import { getRandomGeminiClient } from "@/lib/gemini";
+import {
+  extractAccountLastFour,
+  extractAccountNumberHint,
+  matchFinancialAccount,
+} from "@/lib/gmail/account-matching";
+import {
+  type ClassifiedGmailTransaction,
+  classifyGmailTransactionBatch,
+  type GmailEmailForClassification,
+  scoreFinancialEmails,
+} from "@/lib/gmail/classify-transaction-emails";
 import {
   areDuplicateTransactions,
   type TransactionFingerprint,
 } from "@/lib/gmail/dedupe-transactions";
+import { prisma } from "@/lib/prisma";
+import { parseTextStatement } from "@/lib/statement-parser";
 import {
-  classifyGmailTransactionBatch,
-  scoreFinancialEmails,
-  type GmailEmailForClassification,
-  type ClassifiedGmailTransaction,
-} from "@/lib/gmail/classify-transaction-emails";
-import {
-  inferDiscoveredAccountType,
   formatDiscoveredAccountName,
+  inferDiscoveredAccountType,
 } from "@/lib/sync/email-sync-engine";
-import {
-  matchFinancialAccount,
-  extractAccountLastFour,
-  extractAccountNumberHint,
-} from "@/lib/gmail/account-matching";
-import type { BankSenderClassification } from "./identify-bank-senders";
+
 import type { LocalAttachmentInfo } from "./download-emails";
+import type { BankSenderClassification } from "./identify-bank-senders";
 
 const DOWNLOAD_DIR = process.env.LOCAL_EMAILS_DIR || "D:\\TempHub\\Emails";
 const SENDER_REGISTRY_PATH = path.join(DOWNLOAD_DIR, "_bank_senders.json");

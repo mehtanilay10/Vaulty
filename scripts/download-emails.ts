@@ -1,19 +1,21 @@
 import "dotenv/config";
+
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { createHash } from "node:crypto";
-import { prisma } from "@/lib/prisma";
-import { decryptGmailRefreshToken, createAuthorizedGmail } from "@/lib/gmail/oauth";
-import {
-  refreshOutlookAccessToken,
-  getOutlookMessages,
-  getOutlookPdfAttachments,
-} from "@/lib/outlook/oauth";
+
+import { createAuthorizedGmail, decryptGmailRefreshToken } from "@/lib/gmail/oauth";
 import { extractGmailMessageText } from "@/lib/gmail/parse-transaction-email";
 import {
+  getOutlookMessages,
+  getOutlookPdfAttachments,
+  refreshOutlookAccessToken,
+} from "@/lib/outlook/oauth";
+import { prisma } from "@/lib/prisma";
+import {
   cleanAddress,
-  toOutlookClassificationEmail,
   loadGmailPdfAttachments,
+  toOutlookClassificationEmail,
 } from "@/lib/sync/email-sync-engine";
 
 const DOWNLOAD_DIR = process.env.LOCAL_EMAILS_DIR || "D:\\TempHub\\Emails";

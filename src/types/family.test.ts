@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
+
 import {
   emptyFamilyModuleFlags,
   familyModuleLabels,
   familyModulesFromFlags,
+  hasAnyFamilyModule,
   isFamilyModuleShared,
   isValidFamilyEmail,
   normalizeFamilyEmail,
   parseFamilyModuleFlags,
-  hasAnyFamilyModule,
 } from "@/types/family";
 
 describe("family module helpers", () => {

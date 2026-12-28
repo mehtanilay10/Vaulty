@@ -1,9 +1,12 @@
 import "dotenv/config";
+
 import fs from "node:fs";
 import path from "node:path";
-import * as XLSX from "xlsx";
+
 import { Type } from "@google/genai";
-import { GEMINI_MODEL } from "@/lib/gemini";
+import * as XLSX from "xlsx";
+
+import { GEMINI_MODEL } from "@/lib/constants";
 
 const DOWNLOAD_DIR = process.env.LOCAL_EMAILS_DIR || "D:\\TempHub\\Emails";
 

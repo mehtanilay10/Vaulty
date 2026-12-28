@@ -17,37 +17,7 @@ export interface FamilyModuleFlags {
 
 export type FamilyInvitationStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "REVOKED" | "EXPIRED";
 
-export const FAMILY_MODULES: FamilyModule[] = [
-  "documents",
-  "wealth",
-  "credentials",
-  "reminders",
-  "notes",
-];
-
-export const FAMILY_MODULE_LABELS: Record<FamilyModule, string> = {
-  documents: "Documents",
-  wealth: "Wealth",
-  credentials: "Credentials",
-  reminders: "Reminders",
-  notes: "Notes",
-};
-
-export const FAMILY_MODULE_DESCRIPTIONS: Record<FamilyModule, string> = {
-  documents: "Browse the owner's document folders and download files (read-only).",
-  wealth: "View the owner's wealth accounts, balances and transactions (read-only).",
-  credentials: "View the owner's app and bank credentials (read-only, end-to-end encrypted).",
-  reminders: "View upcoming bill payment due dates, renewals and task reminders (read-only).",
-  notes: "View the owner's personal note pages, to-dos and image attachments (read-only).",
-};
-
-export const FAMILY_MODULE_FIELD: Record<FamilyModule, keyof FamilyModuleFlags> = {
-  documents: "shareDocuments",
-  wealth: "shareWealth",
-  credentials: "shareCredentials",
-  reminders: "shareReminders",
-  notes: "shareNotes",
-};
+import { FAMILY_MODULE_FIELD, FAMILY_MODULE_LABELS, FAMILY_MODULES } from "@/lib/constants";
 
 export function emptyFamilyModuleFlags(): FamilyModuleFlags {
   return {

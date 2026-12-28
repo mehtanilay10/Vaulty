@@ -1,14 +1,14 @@
 import type {
-  User,
+  AiJob,
+  AiProcessing,
+  ChatSession,
   Document,
   Folder,
-  AiProcessing,
-  AiJob,
-  Tag,
+  ShareLink,
   StorageConnection,
   SyncEvent,
-  ChatSession,
-  ShareLink,
+  Tag,
+  User,
 } from "@prisma/client";
 
 export type {

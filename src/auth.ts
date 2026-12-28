@@ -1,10 +1,11 @@
-import { cache } from "react";
+import { PrismaAdapter } from "@auth/prisma-adapter";
 import NextAuth from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import ResendProvider from "next-auth/providers/resend";
-import { PrismaAdapter } from "@auth/prisma-adapter";
-import { prisma } from "@/lib/prisma";
+import { cache } from "react";
+
 import { setupGoogleDriveConnection } from "@/lib/google-drive/oauth";
+import { prisma } from "@/lib/prisma";
 import { getUserSessionVersion } from "@/lib/session-validation";
 
 const isLocalhost =
