@@ -12,7 +12,7 @@
 
 ## 2. Environment Variables (`.env` / `.env.local`)
 
-Validated in [`src/env.ts`](../src/env.ts) and enumerated in [`.env.example`](../.env.example) + service modules:
+Enumerated in [`.env.example`](../.env.example) and consumed by service modules:
 
 ### Core Auth, Database & Security
 
@@ -47,17 +47,19 @@ Validated in [`src/env.ts`](../src/env.ts) and enumerated in [`.env.example`](..
 
 ### Gemini AI & Broker Tuning
 
-| Variable                                                              | Default                                                      | Notes                                                                                            |
-| :-------------------------------------------------------------------- | :----------------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
-| `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`            | >= 1 required in prod                                        | Rotates automatically with 30s cooldown on HTTP 429                                              |
-| `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`                               | `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`             | Primary and fallback models                                                                      |
-| `GEMINI_EMBEDDING_MODEL`                                              | `text-embedding-004`                                         | Gemini embedding model for hybrid document search (falls back to local lexical vectors offline)  |
-| `AI_WORKER_BATCH_SIZE`, `AI_WORKER_BATCH_INTERVAL_MS`, `AI_WORKER_ID` | `2`, `180000`, `worker-1`                                    | AI worker tuning (`src/lib/ai/config.ts`)                                                        |
-| `EMAIL_WORKER_POLL_INTERVAL_MS`                                       | `300000` (5 min)                                             | Email worker loop sleep interval                                                                 |
-| `MAX_UPLOAD_SIZE`                                                     | `52428800` (50 MB)                                           | Document upload cap                                                                              |
-| `ZERODHA_API_BASE_URL`, `ZERODHA_LOGIN_URL`                           | `https://api.kite.trade`, `https://kite.trade/connect/login` | SSRF-guarded server-only broker URLs                                                             |
-| `UPSTOX_API_BASE_URL`, `UPSTOX_LOGIN_URL`                             | `https://api.upstox.com`, Upstox v2 dialog URL               | SSRF-guarded Upstox URLs                                                                         |
-| `BROKER_HTTP_PROXY_URL`                                               | Empty                                                        | Optional HTTP/HTTPS proxy (e.g., static IP proxy for Upstox Analytics Token on serverless hosts) |
+| Variable                                                                                                                                                                                                                                               | Default                                                                                | Notes                                                                                            |
+| :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
+| `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`                                                                                                                                                                                             | >= 1 required in prod                                                                  | Rotates automatically with 30s cooldown on HTTP 429                                              |
+| `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`                                                                                                                                                                                                                | `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`                                       | Primary and fallback models                                                                      |
+| `GEMINI_EMBEDDING_MODEL`                                                                                                                                                                                                                               | `text-embedding-004`                                                                   | Gemini embedding model for hybrid document search (falls back to local lexical vectors offline)  |
+| `AI_WORKER_BATCH_SIZE`, `AI_WORKER_BATCH_INTERVAL_MS`, `AI_WORKER_POLL_INTERVAL_MS`, `AI_WORKER_CONCURRENCY`, `AI_MIN_REQUEST_GAP_MS`, `AI_PROCESSING_TIMEOUT_MS`, `AI_MAX_RETRIES`, `AI_RETRY_BASE_DELAY_MS`, `AI_RETRY_MAX_DELAY_MS`, `AI_WORKER_ID` | `2`, `180000`, `5000`, `2`, `60000`, `1800000` (30m), `5`, `3000`, `60000`, `worker-1` | AI worker tuning (`src/lib/ai/config.ts` & `src/lib/ai/worker.ts`)                               |
+| `EMAIL_WORKER_POLL_INTERVAL_MS`                                                                                                                                                                                                                        | `300000` (5 min)                                                                       | Email worker loop sleep interval                                                                 |
+| `VAULTY_SYNC_DEBUG`                                                                                                                                                                                                                                    | Empty                                                                                  | Verbose Google Drive sync tracing (`"true"` to enable)                                           |
+| `LOCAL_USER_FIRST_NAME`, `LOCAL_USER_LAST_NAME`, `LOCAL_USER_PAN`, `LOCAL_USER_MOBILE`, `LOCAL_USER_DOB`                                                                                                                                               | Empty                                                                                  | Local-only PDF password candidates for `yarn emails:process` (never commit real values)          |
+| `MAX_UPLOAD_SIZE`                                                                                                                                                                                                                                      | `52428800` (50 MB)                                                                     | Document upload cap                                                                              |
+| `ZERODHA_API_BASE_URL`, `ZERODHA_LOGIN_URL`                                                                                                                                                                                                            | `https://api.kite.trade`, `https://kite.trade/connect/login`                           | SSRF-guarded server-only broker URLs                                                             |
+| `UPSTOX_API_BASE_URL`, `UPSTOX_LOGIN_URL`                                                                                                                                                                                                              | `https://api.upstox.com`, Upstox v2 dialog URL                                         | SSRF-guarded Upstox URLs                                                                         |
+| `BROKER_HTTP_PROXY_URL`                                                                                                                                                                                                                                | Empty                                                                                  | Optional HTTP/HTTPS proxy (e.g., static IP proxy for Upstox Analytics Token on serverless hosts) |
 
 ### Dynamic Per-Scope Rate Limit Overrides
 
@@ -70,7 +72,7 @@ Every preset in [`src/lib/rate-limits.ts`](../src/lib/rate-limits.ts) supports:
 ### Build Options
 
 - `ANALYZE=true`: Enables `@next/bundle-analyzer` when installed (`next.config.ts`).
-- `FAST_BUILD=true`: Used by `yarn build:fast`.
+- `FAST_BUILD=true`: Set by `yarn build:fast` (`package.json`).
 
 ---
 

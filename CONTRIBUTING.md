@@ -16,7 +16,7 @@ Thanks for your interest in contributing! Vaulty is licensed under the
 
 ## Development setup
 
-See [README.md](README.md#getting-started) and
+See [README.md](README.md#quick-start) and
 [`.agents/DEVELOPMENT.md`](.agents/DEVELOPMENT.md) for prerequisites,
 environment variables, and scripts. The short version:
 

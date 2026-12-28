@@ -34,8 +34,9 @@ It pairs a **multi-tool Gemini AI agent with SSE streaming, proactive Life-Ops m
 
 ### 4. Multi-Currency Wealth Ledger, Physical Assets, Brokers & Statement Import
 
-- **Financial Accounts vs. Fixed/Physical Assets:**
+- **3-Tab Wealth Hub (`/my-vault/wealth`, `Overview`, `Accounts`, `Assets`):**
   - Tracks **14 financial/liability types** (`SAVINGS_ACCOUNT`, `CURRENT_ACCOUNT`, `CREDIT_CARD`, `MUTUAL_FUND`, `STOCK_PORTFOLIO`, `LOAN`, `PPF`, `PF`, `FIXED_DEPOSIT`, `RECURRING_DEPOSIT`, `GIFT_CARD`, `VOUCHER`, `CASH`, `OTHER`) separately from **6 estimated physical asset types** (`REAL_ESTATE`, `GOLD`, `SILVER`, `JEWELLERY`, `VEHICLE`, `COLLECTIBLE`) so approximate property valuations never distort exact net worth or cash/investment donuts.
+  - **Overview (`?view=overview`), Accounts (`?view=accounts`), Assets (`?view=assets`):** Instant tab switching on `/my-vault/wealth` (with `/my-vault/wealth/accounts` and `/my-vault/wealth/assets` redirecting cleanly), plus dedicated `/my-vault/wealth/transactions`, `/my-vault/wealth/brokers`, and `/my-vault/wealth/statements/import` pages.
   - **Active-First Listings:** Active accounts/assets appear immediately at the top; `INACTIVE`, `CLOSED`, and `FROZEN` items stay tucked inside an expandable accordion.
 - **Strict ISO Currency Separation:** Multi-currency balances (`INR`, `USD`, `EUR`, `GBP`, `AED`, `SGD`, etc.) are always aggregated per currency and never blindly summed.
 - **Zerodha & Upstox Portfolio Sync:** Connect brokers via OAuth or Upstox Analytics Token (`BROKER_HTTP_PROXY_URL` proxy supported), sync equity & mutual fund holdings (`BrokerHolding`), pull daily/historical trades (auto-chunked by Indian Financial Year for Upstox), or backfill Console CSVs.
@@ -47,7 +48,7 @@ It pairs a **multi-tool Gemini AI agent with SSE streaming, proactive Life-Ops m
 
 ### 6. Multi-Source Email Auto-Sync & Inbound Forwarding
 
-- Connect **Gmail**, **Outlook (Microsoft Graph)**, or forward bills/statements directly to your private `@inbound.example.com` alias (verified with Svix webhooks + sender allowlists).
+- Connect **Gmail**, **Outlook (Microsoft Graph)**, or forward bills/statements directly to your private `INBOUND_EMAIL_DOMAIN` alias (default `inbound.example.com`, verified with Svix webhooks + sender allowlists).
 - AI discovers transactions, PDF documents/policies/invoices, and upcoming payment reminders, auto-importing high-confidence matches and queuing ambiguous items for review.
 
 ### 7. Reminders, Multi-Channel Notifications & Family Sharing
@@ -66,7 +67,7 @@ It pairs a **multi-tool Gemini AI agent with SSE streaming, proactive Life-Ops m
 
 | Layer                   | Technology                                                                                                    |
 | :---------------------- | :------------------------------------------------------------------------------------------------------------ |
-| **Framework & UI**      | Next.js `16.4.6` (App Router, Turbopack), React `19.3.1`, TypeScript `5.9`, Tailwind CSS `v4`, `lucide-react` |
+| **Framework & UI**      | Next.js `16.5.3` (App Router, Turbopack), React `19.3.1`, TypeScript `5.9`, Tailwind CSS `v4`, `lucide-react` |
 | **Database & ORM**      | PostgreSQL + Prisma `6.3` (**47 models**, **25 enums**, atomic DB rate limiter)                               |
 | **Authentication**      | Auth.js v5 (`next-auth@5.0.0-beta.32`, `@auth/prisma-adapter`) with Google OAuth & Resend Magic Links         |
 | **AI & Document Tools** | `@google/genai`, `pdf-lib`, `pdfjs-dist`, `react-pdf`, `jsqr`, `xlsx`, `fflate`, `mermaid`, `@tiptap/*`       |

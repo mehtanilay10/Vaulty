@@ -48,10 +48,11 @@ Vaulty implements a dual-theme **"Obsidian Atelier" (Dark Default) / "Warm Alaba
 - Credentials: `purple-600` / `purple-400`
 - Reminders: `amber-600` / `amber-400`
 - Notes: `teal-600` / `teal-400`
-- Vaulty Agent (`/ai-assistant/agent`): `brand` (cobalt)
+- AI Agent (`/ai-assistant/agent`): `brand` (cobalt)
 - AI Chat (`/ai-assistant/chat`): `cyan-600` / `cyan-400`
-- Email Sync: `indigo-600` / `indigo-400`
-- Family: `rose-600` / `rose-400`
+- Email Sync (`/connections/email-sync`): `indigo-600` / `indigo-400`
+- MCP Access (`/connections/mcp`): `sky-600` / `sky-400`
+- Family (`/planning-sharing/family`): `rose-600` / `rose-400`
 
 ---
 
@@ -69,7 +70,8 @@ Always reuse these primitives (30 primitives in `src/components/ui/`) instead of
 - **Navigation, Command Bars & AI Iconography:**
   - `PageHeader.tsx` + `Breadcrumbs.tsx`: Consistent top header across all `(app)` routes, resolving `STATIC_CRUMBS` and dynamic `/planning-sharing/family/[ownerId]/[module]` breadcrumbs automatically.
   - `CommandBar.tsx`: Standardized functional hierarchy across modules — (1) single primary solid CTA (`primary`), (2) secondary create/edit/workflow actions, (3) divider + AI actions or cross-page navigation links, and (4) `farItems` on the right for view/grouping/currency toggles or isolated `danger` **Delete** actions.
-  - **AI & Agent Iconography:** AI-assisted triggers, badges, and settings use `Sparkles` from `lucide-react`, while the Autonomous Agent Command Center and briefing header pair `Bot` with `ShieldCheck` (`AgentActionCards.tsx`, `AgentBriefingCard.tsx`) and `ScanText` stays scoped to optical document boundary/crop scanning in `CameraScanModal`.
+  - **AI & Agent Iconography:** AI-assisted triggers, badges, and settings use `Sparkles` from `lucide-react`, while the Autonomous Agent Command Center pairs `Bot` with `ShieldCheck` (`AgentClient.tsx`, `AgentActionCards.tsx`) and `ScanText` stays scoped to optical document boundary/crop scanning in `CameraScanModal`.
+  - **Wealth Hub Navigation (`WealthSubNav.tsx`, `WealthHubClient.tsx`):** `WealthTabsContext` switches between Overview, Accounts (`?view=accounts`), and Assets (`?view=assets`) client-side on `/my-vault/wealth` via `window.history.pushState` while falling back to `<Link>` navigation on nested pages.
   - `SectionHeader.tsx`, `Tabs.tsx`, `Dropdown.tsx`.
 - **Feedback, Loading & Empty States:**
   - `Skeleton.tsx`: Route-level `loading.tsx` skeletons matching each module's grid/table cadence.
@@ -86,7 +88,7 @@ Always reuse these primitives (30 primitives in `src/components/ui/`) instead of
 - **Fixed Top Bar (`h-14` / `56px`, `Navbar.tsx`):** Sidebar collapse toggle, `VaultLogo` home link, centered global search trigger (`Ctrl K`), theme toggle, Upload / Camera Scan split CTA, Notifications bell popover, Keyboard Shortcuts modal (`?`), and User profile dropdown (with App Lock trigger & Sign Out).
 - **Fixed Collapsible Sidebar (`w-60` expanded / `w-[72px]` collapsed, `Sidebar.tsx`):** Synced across tabs via `useSyncExternalStore` + `localStorage("vaulty-sidebar-collapsed")`.
 - **Content Area:** Max width `1440px`, responsive padding (`px-4 py-5 sm:px-6 lg:px-8`), `animate-fade-up`, and `AppFooter`.
-- **Mobile Navigation (`MobileNav.tsx`):** Fixed 5-slot bottom navigation bar (`Home`, `Documents`, `Wealth`, `Credentials`, `More`) + accessible full tools & quick-actions bottom sheet.
+- **Mobile Navigation (`MobileNav.tsx`):** Fixed 4-slot bottom navigation bar (`Home`, `Documents`, `AI`, `More`) + accessible full tools & quick-actions bottom sheet.
 
 ---
 

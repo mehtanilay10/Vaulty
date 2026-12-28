@@ -22,20 +22,20 @@ Vaulty is a private **personal and family information space** combining:
 
 ## Documentation Index
 
-| Document                                                               | Scope                                                                                                                 |
-| :--------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
-| [**`.agents/AGENTS.md`**](.agents/AGENTS.md)                           | Entry point, non-negotiable engineering rules, repository map, and safe change workflow                               |
-| [**`.agents/PRODUCT.md`**](.agents/PRODUCT.md)                         | App surfaces, navigation, feature modules, business rules, and end-to-end user workflows                              |
-| [**`.agents/ARCHITECTURE.md`**](.agents/ARCHITECTURE.md)               | Next.js 16 runtime topology, `src/proxy.ts`, Auth.js, Storage, AI workers, Email sync, Brokers, Push & PWA            |
-| [**`.agents/SECURITY_AND_CRYPTO.md`**](.agents/SECURITY_AND_CRYPTO.md) | Client-side envelope encryption, App Lock, Recovery, RSA-OAEP family keys, Server AES-256-GCM, CSRF, Rate limits      |
-| [**`.agents/DATA_MODEL.md`**](.agents/DATA_MODEL.md)                   | PostgreSQL & Prisma schema (`prisma/schema.prisma`): 47 models, 25 enums, compound indexes, 13 migrations             |
-| [**`.agents/API.md`**](.agents/API.md)                                 | Verified catalog of all 130 API route handlers (`src/app/api/`) with auth, CSRF, rate limits & validation             |
-| [**`.agents/DEVELOPMENT.md`**](.agents/DEVELOPMENT.md)                 | Environment setup, `.env` keys, Yarn 4.5.3 scripts, standalone workers, Vitest/Playwright, troubleshooting            |
-| [**`.agents/CODING_CONVENTIONS.md`**](.agents/CODING_CONVENTIONS.md)   | Server/client boundaries, transaction safety (`UNNEST`), error sanitization, Zod validation, `pdf-lib` & Buffer rules |
-| [**`.agents/UI_DESIGN_SYSTEM.md`**](.agents/UI_DESIGN_SYSTEM.md)       | Obsidian Atelier / Warm Alabaster tokens, typography, UI primitives, `<dialog>`/`Blade`, breadcrumbs & 3D showcase    |
-| [**`README.md`**](README.md)                                           | Root user/developer overview, setup guide, stack summary, and quick reference                                         |
+| Document                                                         | Scope                                                                                                                 |
+| :--------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| [**`.agents/AGENTS.md`**](./AGENTS.md)                           | Entry point, non-negotiable engineering rules, repository map, and safe change workflow                               |
+| [**`.agents/PRODUCT.md`**](./PRODUCT.md)                         | App surfaces, navigation, feature modules, business rules, and end-to-end user workflows                              |
+| [**`.agents/ARCHITECTURE.md`**](./ARCHITECTURE.md)               | Next.js 16 runtime topology, `src/proxy.ts`, Auth.js, Storage, AI workers, Email sync, Brokers, Push & PWA            |
+| [**`.agents/SECURITY_AND_CRYPTO.md`**](./SECURITY_AND_CRYPTO.md) | Client-side envelope encryption, App Lock, Recovery, RSA-OAEP family keys, Server AES-256-GCM, CSRF, Rate limits      |
+| [**`.agents/DATA_MODEL.md`**](./DATA_MODEL.md)                   | PostgreSQL & Prisma schema (`prisma/schema.prisma`): 47 models, 25 enums, compound indexes, 13 migrations             |
+| [**`.agents/API.md`**](./API.md)                                 | Verified catalog of all 130 API route handlers (`src/app/api/`) with auth, CSRF, rate limits & validation             |
+| [**`.agents/DEVELOPMENT.md`**](./DEVELOPMENT.md)                 | Environment setup, `.env` keys, Yarn 4.5.3 scripts, standalone workers, Vitest/Playwright, troubleshooting            |
+| [**`.agents/CODING_CONVENTIONS.md`**](./CODING_CONVENTIONS.md)   | Server/client boundaries, transaction safety (`UNNEST`), error sanitization, Zod validation, `pdf-lib` & Buffer rules |
+| [**`.agents/UI_DESIGN_SYSTEM.md`**](./UI_DESIGN_SYSTEM.md)       | Obsidian Atelier / Warm Alabaster tokens, typography, UI primitives, `<dialog>`/`Blade`, breadcrumbs & 3D showcase    |
+| [**`README.md`**](../README.md)                                  | Root user/developer overview, setup guide, stack summary, and quick reference                                         |
 
-> Note: The root [`AGENTS.md`](AGENTS.md) file contains the Next.js 16 auto-generated framework block (`<!-- BEGIN:nextjs-agent-rules -->`). Do not remove that block; `next dev` regenerates it automatically.
+> Note: The root [`AGENTS.md`](../AGENTS.md) file contains the Next.js 16 auto-generated framework block (`<!-- BEGIN:nextjs-agent-rules -->`). Do not remove that block; `next dev` regenerates it automatically.
 
 ---
 
@@ -64,7 +64,7 @@ Vaulty is a private **personal and family information space** combining:
 8. **Enforce Strict Resource Bounds & Exact Uint8Array Slices:**
    - Respect `MAX_UPLOAD_SIZE` (default 50 MB), takeout ZIP ceilings (50 files max, 50 MB/file, 200 MB cumulative original bytes), and `MAX_PBKDF2_ITERATIONS` (`2_000_000`).
    - Slice pooled Node `Buffer`s cleanly before passing to `pdf-lib` (`toExactUint8Array` in `src/lib/scanner/pdf-stitcher.ts`).
-9. **Separate Financial Accounts vs. Estimated Physical Assets:** Keep `isPhysicalAssetType()` (`REAL_ESTATE`, `GOLD`, `SILVER`, `JEWELLERY`, `VEHICLE`, `COLLECTIBLE`) out of exact financial net worth/account totals (`calculateWealthSummary` in `src/lib/wealth.ts`) and keep active accounts separated above a collapsed non-active accordion (`AccountList.tsx`); the `/my-vault/wealth` dashboard snapshots show ACTIVE accounts only.
+9. **Separate Financial Accounts vs. Estimated Physical Assets:** Keep `isPhysicalAssetType()` (`REAL_ESTATE`, `GOLD`, `SILVER`, `JEWELLERY`, `VEHICLE`, `COLLECTIBLE`) out of exact financial net worth/account totals (`calculateWealthSummary` in `src/lib/wealth.ts`) and keep active accounts/assets separated above a collapsed non-active accordion (`AccountList.tsx`, `AssetList.tsx`); `/my-vault/wealth` (`WealthHubClient.tsx` / `WealthClient.tsx`) computes Overview net worth and breakdowns over ACTIVE accounts only, while the Accounts (`?view=accounts`) and Assets (`?view=assets`) tabs manage all statuses.
 10. **Preserve UI Discipline & Shell Standards:**
     - Use primitives from `src/components/ui/`, native `<dialog>` in `Modal.tsx` with `closedby="any"`, focus-trapped `Blade.tsx`, semantic CSS variables from `src/app/globals.css`, and at most one primary solid CTA per visual section.
     - Every route under `src/app/(app)/` must have breadcrumb mapping in `src/components/shell/PageHeader.tsx` and a sibling `loading.tsx` skeleton.
@@ -91,7 +91,6 @@ scripts/
   reset-stale-ai.mjs            # Stale AI job cleanup helper
 
 src/
-  env.ts                        # Zod env validator (`validateEnv`)
   auth.ts                       # Auth.js v5 (Google OAuth + Resend magic link, resilientAdapter, JWT sessionVersion check)
   proxy.ts                      # Next.js 16 request gate: auth checks, sessionVersion check, CSRF cookie issuance
   hooks/
@@ -106,52 +105,58 @@ src/
     layout.tsx                  # Root fonts (Plus Jakarta Sans, Newsreader, JetBrains Mono), dark-first theme init, Analytics
     page.tsx                    # Public landing page with interactive 3D showcase, capability explorer, and /demo CTAs
     demo/                       # Public browser-only /demo interactive sandbox using real AppShell & module clients
+    onboarding/                 # First-run setup wizard (master password vault, App Lock PIN/Passkey, Google Drive connect)
     offline/page.tsx            # PWA offline fallback route
     share/[token]/page.tsx      # Public shared document viewer (optional password + expiry + maxViews)
     auth/                       # Sign-in, Sign-out, Verify Request, Vault Master Password Reset
     contexts/UploadContext.tsx  # Shared modal/folder state for UploadModal & CameraScanModal
-    (app)/                      # Authenticated workspace routes + loading.tsx skeletons + error boundaries
+    (app)/                      # Authenticated workspace routes (ai-assistant/, connections/, dashboard/, my-vault/, planning-sharing/, notifications/, search/, settings/) + loading.tsx skeletons + error boundaries
     api/                        # 130 REST API, MCP, cron, webhook, OAuth callback, and admin route handlers
   components/
     ai-assistant/
       agent/                    # AgentClient, McpAccessClient, AgentActionCards (AgentStepsTrace, AgentPlanCard, AgentRunMetricsBar, AgentActionList)
       chat/                     # ChatClient (AI Chat with SSE streaming, Missions/History tabs, plan & metrics cards)
     app-lock/                   # AppLockProvider (PIN + WebAuthn Passkey wrapping) & full-screen AppLockScreen
-    auth/                       # AuthShell, SignInButton(s)
+    auth/                       # AuthShell, SignInButtons
     dashboard/                  # DashboardOverviewClient, LifeAdminChecklist (5-step household readiness card)
     demo/                       # DemoContext, DemoWorkspace (real AppShell + module client sandbox runner)
-    documents/                  # UploadModal, CameraScanModal, DocumentsClient, DocumentDetailClient, DocumentQA, ShareModal, Properties
-    family/                     # FamilyClient, FamilyCredentialsClient, FamilyAcceptClient, FamilyModulePicker/Badges, ErrorBoundary
-    folders/                    # FoldersClient, FolderDetailClient, CreateFolderModal, FolderPropertiesModal
     icons/                      # VaultLogo
     landing/                    # ScrollStage (5-module 3D tour, mounted)
-    notes/                      # NotesClient, NoteEditor (TipTap rich/markdown/preview), NoteMarkdown
+    my-vault/
+      credentials/              # PasswordsClient, PasswordCard, AuthenticatorCard, PasswordForm, QRScannerModal, Recovery/Vault Setup
+      documents/                # UploadModal, CameraScanModal, DocumentsOverviewClient, DocumentsClient, DocumentDetailClient, DocumentQA, ShareModal, Properties
+      folders/                  # FoldersClient, FolderDetailClient, CreateFolderModal, FolderPropertiesModal
+      notes/                    # NotesClient, NoteEditor (TipTap rich/markdown/preview), NoteMarkdown
+      wealth/                   # WealthSubNav, WealthSummaryCard, WealthBreakdownChart, WealthInsights, AccountList/AssetList/WealthCollection/AccountCard, AccountFormModal, AssetFormModal, BrokerIntegrationBlade/Panel, Merge/BulkDelete/Tx
     notifications/              # NotificationsClient, PushNotificationSetup
-    passwords/                  # PasswordsClient, PasswordCard, AuthenticatorCard, PasswordForm, QRScannerModal, Recovery/Vault Setup
+    onboarding/                 # OnboardingWizard (first-run setup wizard)
+    planning-sharing/
+      family/                   # FamilyClient, FamilyCredentialsClient, FamilyAcceptClient, FamilyModulePicker/Badges, FamilyErrorBoundary
+      reminders/                # RemindersClient, ReminderCalendarClient
+      share/                    # ShareClient (public share link viewer UI)
+      shared/                   # SharedClient (folders/documents shared with user)
     providers/                  # ThemeProvider (defaultTheme="dark"), SessionProvider, FeedbackProvider (toast & confirm)
-    reminders/                  # RemindersClient, ReminderCalendarClient
     search/                     # SearchClient
     settings/                   # SettingsClient, MasterPasswordManager, PdfPasswordSettings
-    shared/                     # SharedClient (folders/documents shared with user)
-    shell/                      # AppShell, Navbar, Sidebar, MobileNav, PageHeader, CommandPalette, NotificationsBell, Footers
-    ui/                         # 30 reusable primitives (Modal, Blade, Button, Card, CommandBar, DocumentViewer, Skeleton, etc.)
-    wealth/                     # AccountList/AssetList/WealthCollection/AccountCard, AccountFormModal, AssetFormModal, BrokerIntegrationBlade/Panel, Merge/BulkDelete/Tx/Charts
+    shell/                      # AppShell, Navbar, Sidebar, MobileNav, PageHeader, CommandPalette, NotificationsBell, KeyboardShortcutsModal, OfflineBanner, AppFooter, SiteFooter
+    ui/                         # 30 reusable primitives (Modal, Blade, Button, Card, CommandBar, DocumentViewer, DocumentLinkPicker, FolderTreeSelect, Skeleton, etc.)
   lib/
     agent/                      # Multi-tool Agent runner (plan -> act -> critique), 8 proactive Life-Ops missions, AgentMemory, hybrid embeddings
     mcp/                        # Streamable HTTP MCP JSON-RPC 2.0 server, scopes & SHA-256 token auth
-    ai/                         # Gemini job queue, claim/heartbeat worker, processor, retry, recovery, error codes
+    ai/                         # Gemini job queue, claim/heartbeat worker, processor, retry, recovery, error codes (+ ai-timeout.ts)
     broker/                     # Zerodha & Upstox clients, AES-256-GCM credential crypto, FY trade chunking, sync engine, CSV import
     gmail/ & outlook/           # Gmail & Outlook OAuth + transaction classification, deduping, account matching
-    google-drive/               # Google Drive OAuth, encrypted refresh tokens, storage factory
+    google-drive/               # Google Drive OAuth, encrypted refresh tokens
     scanner/                    # 4-corner Heckbert projective transform (`perspective.ts`), `pdf-stitcher.ts`
-    storage/                    # `StorageProvider` interface & `GoogleDriveStorageProvider`
-    sync/                       # Unified `email-sync-engine.ts`, Resend inbound service & Svix verifier, multi-module AI classifier
-    authz.ts, vault-access.ts, family-access.ts, family-service.ts, family-crypto.ts, family-rate-limit.ts
-    envelope-crypto.ts, key-wrap.ts, key-recovery.ts, key-recovery-verify.ts, server-crypto.ts, share-crypto.ts, web-crypto.ts
+    storage/                    # `StorageProvider` interface, `GoogleDriveStorageProvider` & storage factory
+    sync/                       # Unified `email-sync-engine.ts`, Resend inbound service & Svix verifier, multi-module AI classifier, Drive sync engine
+    authz.ts, vault-access.ts, family-access.ts, family-service.ts, family-crypto.ts, family-http.ts, family-rate-limit.ts
+    envelope-crypto.ts, key-wrap.ts, key-recovery.ts, key-recovery-verify.ts, server-crypto.ts, share-crypto.ts, web-crypto.ts, crypto.ts
     csrf.ts, csrf-client.ts, oauth-state.ts, security-rate-limit.ts, rate-limits.ts, admin-auth.ts, session-validation.ts
-    wealth.ts, wealth-balance.ts, statement-parser.ts, email-statement-attachments.ts, pdf-passwords.ts
-    totp.ts, note-markdown.ts, note-summary.ts, notifications.ts, email.ts, web-push.ts, reminders.ts, reminder-worker.ts, gemini.ts
-    demo-data.ts, demo-fetch.ts, folder-templates.ts
+    api-response.ts, api-validation.ts, audit-log.ts, constants.ts, credentials-data.ts, cross-module-links.ts, db-error.ts
+    wealth.ts, wealth-analytics.ts, wealth-balance.ts, statement-parser.ts, email-statement-attachments.ts, pdf-passwords.ts
+    totp.ts, note-markdown.ts, note-summary.ts, notifications.ts, email.ts, web-push.ts, reminder-worker.ts, gemini.ts
+    demo-data.ts, demo-fetch.ts, folder-templates.ts, folder-path.ts, file-validation.ts, document-delete.ts, document-visibility.ts, prisma.ts, request-cache.ts, url.ts, use-vault-auto-unlock.ts, utils.ts, view-transition.ts
 
 e2e/ & *.test.ts                # Playwright E2E specs + 59 Vitest test suites (369 unit tests)
 ```

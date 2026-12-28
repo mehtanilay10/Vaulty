@@ -1,6 +1,6 @@
 # Vaulty — System & Runtime Architecture
 
-Vaulty is a **Next.js `16.4.6` (App Router, Turbopack) + React `19.3.1` + PostgreSQL (`Prisma 6.3`)** monolith deployed to Vercel with optional standalone Node/TSX workers for continuous background processing.
+Vaulty is a **Next.js `16.5.3` (App Router, Turbopack) + React `19.3.1` + PostgreSQL (`Prisma 6.3`)** monolith deployed to Vercel with optional standalone Node/TSX workers for continuous background processing.
 
 ---
 
@@ -11,7 +11,7 @@ Browser / PWA Client (React 19.3.1, Web Crypto AES-256-GCM, WebAuthn, Camera Sca
    │  HTTPS + Auth.js JWT cookie + HMAC `csrf-token` cookie & `x-csrf-token` header
    ▼
 src/proxy.ts (Next.js 16 Middleware Gate)
-   ├─ Public routes: /, /demo, /auth/*, /share/*, /offline, /sw.js, /api/auth/*, /api/cron/*, /api/webhooks/*, /api/share/*, /api/passwords/recovery/{verify,rekey}, dev-only /api/dev-login
+   ├─ Public routes: /, /demo/*, /auth/*, /share/*, /offline, /sw.js, /api/auth/*, /api/cron/*, /api/webhooks/*, /api/mcp (Bearer token), /api/integrations/google-drive/webhook, /api/share/*, /api/passwords/recovery/{verify,rekey}, dev-only /api/dev-login
    ├─ Validates sessionVersion against User.sessionVersion (cached 1s per instance in session-validation.ts)
    └─ Issues / refreshes HMAC-SHA256 `csrf-token` cookie (1h TTL)
    │
@@ -77,7 +77,7 @@ Next.js App Router (src/app/(app)/* & src/app/api/*)
 2. **Durable PostgreSQL Job Queue (`AiJob` + `AiProcessing`):**
    - Uploads or batch AI triggers enqueue `AiJob` records (`QUEUED`, `maxAttempts: 5`).
    - `claimNextAiJob(workerId)` atomically locks the next available job (`status = PROCESSING`, `lockedBy`, `lockedAt`).
-   - Periodic heartbeats update `lastHeartbeatAt` every `AI_PROCESSING_TIMEOUT_MS / 4` (`180_000 / 4 = 45s`). Stale/crashed jobs are recovered via `recoverStaleAiJobs()`.
+   - Periodic heartbeats update `lastHeartbeatAt` every `AI_PROCESSING_TIMEOUT_MS / 4` (`1_800_000 / 4 = 450s` / 7.5 min by default). Stale/crashed jobs are recovered via `recoverStaleAiJobs()`.
 3. **Processing Execution (`src/lib/ai/processor.ts` & `src/lib/gemini.ts`):**
    - Downloads file from Google Drive -> runs bilingual **English + Arabic** Gemini extraction (supporting global documents as well as Emirates ID, UAE Visa, Ejari, DEWA, and RTA Mulkiya) producing:
      - `extractedText` (capped by `MAX_EXTRACTED_TEXT_LENGTH = 2MB`)
@@ -90,7 +90,7 @@ Next.js App Router (src/app/(app)/* & src/app/api/*)
 4. **Execution Modes:**
    - **Interactive Single-Doc Fast-Lane:** Single-document uploads (`POST /api/documents/upload`) and AI triggers (`POST /api/documents/[id]/ai`) schedule `processSingleAiJobById(job.id)` via Next.js `after()` when Gemini API keys are configured so extraction completes immediately without waiting on the 3-minute cron.
    - **Serverless Cron:** GitHub Actions `.github/workflows/ai-worker-cron.yml` triggers `GET /api/cron/ai-worker` every 3 minutes with Bearer `CRON_SECRET`.
-   - **Standalone Daemon:** `yarn ai:worker` (`src/workers/ai-worker.ts`) polls continuously (`AI_WORKER_CONCURRENCY = 2`, `AI_MIN_REQUEST_GAP_MS = 60_000`, `AI_WORKER_BATCH_SIZE`) with graceful `SIGINT`/`SIGTERM` shutdown.
+   - **Standalone Daemon:** `yarn ai:worker` (`src/workers/ai-worker.ts`) polls continuously (`AI_WORKER_CONCURRENCY = 2`, `AI_MIN_REQUEST_GAP_MS = 60_000`, `AI_WORKER_POLL_INTERVAL_MS = 5_000`, `AI_WORKER_BATCH_SIZE = 2`, `AI_WORKER_BATCH_INTERVAL_MS = 180_000`) with graceful `SIGINT`/`SIGTERM` shutdown.
 
 ### 5.1 Autonomous Life-Ops AI Agent (`src/lib/agent/`, `/api/chat`, `/api/agent/*`)
 
@@ -137,7 +137,7 @@ Three ingestion channels converge into a unified multi-module AI classification 
 
 ---
 
-## 8. Reminders, Notifications & Web Push (`src/lib/reminders.ts`, `src/lib/reminder-worker.ts`, `src/lib/web-push.ts`, `public/sw.js`)
+## 8. Reminders, Notifications & Web Push (`src/lib/reminder-worker.ts`, `src/lib/web-push.ts`, `public/sw.js`)
 
 - **`/api/cron/reminders`** runs daily (`vercel.json`: `"30 3 * * *"` = 03:30 UTC / 09:00 IST).
 - Evaluates:
@@ -152,6 +152,7 @@ Three ingestion channels converge into a unified multi-module AI classification 
 ## 9. PWA & Analytics
 
 - **Manifest & Service Worker (`public/manifest.json`, `public/sw.js`):** Standalone installable PWA; Network-First HTML navigation falling back to `/offline`; Stale-While-Revalidate caching for icons/fonts/manifest; bypasses `/api/*`, HMR, and cross-origin URLs.
+- **Analytics:** `<Analytics />` (`@vercel/analytics/next` v2.0.1) mounted in `src/app/layout.tsx`.
 
 ---
 
@@ -159,4 +160,3 @@ Three ingestion channels converge into a unified multi-module AI classification 
 
 - **`DemoWorkspace` (`src/components/demo/DemoWorkspace.tsx`) & `DemoContext` (`src/components/demo/DemoContext.tsx`):** Public workspace rendering Vaulty's real `AppShell` (`Navbar`, `Sidebar`, `MobileNav`, `PageHeader`, `CommandPalette`) and module client components without authentication or backend writes.
 - **Scoped API Interception (`src/lib/demo-fetch.ts`) & Seed Store (`src/lib/demo-data.ts`):** Wraps `window.fetch` while `/demo` is mounted to serve in-memory CRUD responses (search omnibox, global + UAE starter folder templates, reminders, notes, wealth accounts/analytics, streaming `/api/chat` & `/api/agent/missions`, `/api/agent/actions/[id]` execution, family sharing, and on-demand `pdf-lib` PDF synthesis for `/api/documents/[id]/file`), plus ephemeral Web Crypto AES-256-GCM encryption (`encryptDemoStoreCredentials`) so `PasswordCard` and `AuthenticatorCard` run real decryption flows locally.
-- **Analytics:** `<Analytics />` (`@vercel/analytics/next` v2.0.1) mounted in `src/app/layout.tsx`.

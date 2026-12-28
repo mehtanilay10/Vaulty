@@ -58,7 +58,7 @@ Every cookie-authenticated REST handler under `src/app/api/` should follow this 
    ```
 4. **Parse & Validate Input:** Use `readJsonRecord(req)` (`src/lib/api-validation.ts`, which also checks `application/json` content-type) and `.strict()` Zod schemas or explicit bounds checks. Validate URLs against SSRF rules before making outbound calls (never allow user-supplied broker base URLs; resolve via `src/lib/broker/config.ts`).
 5. **Enforce Resource Authorization:** Verify `ownerId === user.id`, `checkFolderAccess`/`checkDocumentAccess`, `getVaultAccess`, or `checkFamilyModuleAccess` as appropriate.
-6. **Sanitized Responses & Cache Control:** Use explicit `select` projections on sensitive models (`PasswordVault`, `BrokerConnection`, `StorageConnection`), return sanitized DTOs (e.g. `sanitizeBrokerConnection`, `withDecryptedPin`, `maskPdfPersonalValues`), set `Cache-Control: private, no-store` (`apiSuccess` / `apiError` in `src/lib/api-response.ts`), and never return raw stack traces, storage IDs, or OAuth errors containing tokens to clients.
+6. **Sanitized Responses & Cache Control:** Use explicit `select` projections on sensitive models (`PasswordVault`, `BrokerConnection`, `StorageConnection`), return sanitized DTOs (e.g. `sanitizeBrokerConnection`, `withoutPin` / `withDecryptedPin`, `maskPdfPersonalValues`), use `apiSuccess` (`Cache-Control: private, no-store`) / `apiError` (`Cache-Control: no-store`) in `src/lib/api-response.ts`, and never return raw stack traces, storage IDs, or OAuth errors containing tokens to clients.
 
 ---
 
@@ -73,8 +73,9 @@ Every cookie-authenticated REST handler under `src/app/api/` should follow this 
 
 ---
 
-## 5. Binary Data & `pdf-lib` Buffer Safety
+## 5. Binary Data, Upload Bounds & `pdf-lib` Buffer Safety
 
+- **Upload & Folder Hierarchy Bounds:** Enforce `MAX_UPLOAD_SIZE` (default 50 MB) and `UPLOAD_ALLOWED_MIME_TYPES` (`src/lib/file-validation.ts`). `POST /api/documents/upload` enforces `MAX_FOLDER_DEPTH = 20`, while `getFolderHierarchyPath()` (`src/lib/folder-path.ts`) guards traversal up to `MAX_FOLDER_DEPTH = 50` (`src/lib/constants.ts`) against circular folder references.
 - Node's `Buffer.from(...)` frequently shares an underlying pooled `ArrayBuffer` (`byteOffset > 0`). Passing `buffer.buffer` directly to `pdf-lib` or Web APIs can read adjacent memory. Always slice to exact bounds (`toExactUint8Array` in `src/lib/scanner/pdf-stitcher.ts`):
   ```ts
   function toExactUint8Array(data: Uint8Array): Uint8Array {

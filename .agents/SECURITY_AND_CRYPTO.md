@@ -11,7 +11,7 @@ The server never receives a user's plaintext master password encryption key or p
 ### 1.1 Envelope Encryption (`src/lib/envelope-crypto.ts`, `src/lib/constants.ts`)
 
 - **KEK (Key Encryption Key):** Derived in the browser via Web Crypto `PBKDF2-HMAC-SHA256` from the master password + per-user random `16`-byte salt (`SALT_LENGTH = 16`).
-- **Iteration Bounds (`src/lib/kdf-config.ts`):**
+- **Iteration Bounds (`src/lib/constants.ts`):**
   - `CURRENT_PBKDF2_ITERATIONS = 600_000` (enforced floor on derivation in `deriveKEK`).
   - `MAX_PBKDF2_ITERATIONS = 2_000_000` (upper DoS cap accepted from vault metadata).
 - **DEK (Data Encryption Key):** Each encrypted payload gets a fresh random `256`-bit `AES-GCM` DEK with a fresh `12`-byte IV (`IV_LENGTH = 12`). The DEK itself is wrapped with the user's KEK (`wrapDEK`).
@@ -35,7 +35,7 @@ The server never receives a user's plaintext master password encryption key or p
 
 - Master passwords are hashed server-side using `bcryptjs` with `BCRYPT_ROUNDS = 12` (`hashMasterPassword`).
 - Failed password verifications pad response duration to at least `FAILED_VERIFY_MIN_DURATION_MS = 300ms` to dampen timing oracles.
-- Length constraints: `MIN_MASTER_PASSWORD_LENGTH = 8`, `MAX_MASTER_PASSWORD_LENGTH = 256`.
+- Length & complexity constraints: `/api/passwords/setup` enforces `z.string().min(8).max(256)` on `masterPassword`, while `validateMasterPassword()` (`src/lib/crypto.ts`) requires >= 8 chars with uppercase, lowercase, digit, and special character.
 - Lockout protection: `MAX_FAILED_ATTEMPTS = 5` consecutive failures trigger `lockedUntil` (`LOCK_DURATION_MINUTES = 15`) **plus** PostgreSQL rate limiting (`RATE_LIMITS.passwordsUnlock` = 15 attempts/min per user).
 
 ### 1.3 Live 2FA Authenticator (`src/lib/totp.ts`)
@@ -49,11 +49,11 @@ The server never receives a user's plaintext master password encryption key or p
 
 Implemented in `src/components/app-lock/AppLockProvider.tsx`, `src/components/app-lock/AppLockScreen.tsx`, `src/lib/key-wrap.ts`, and `/api/user/app-lock`.
 
-- **Inactivity Auto-Lock:** `APP_LOCK_INACTIVITY_TIMEOUT_MS = 5 * 60 * 1000` (5 minutes) across mouse/keyboard/visibility events.
+- **Inactivity Auto-Lock:** `INACTIVITY_TIMEOUT_MS = 5 * 60 * 1000` (5 minutes) in `src/components/app-lock/AppLockProvider.tsx` across mouse/keyboard/visibility events.
 - **4-Digit PIN & WebAuthn Passkeys:**
   - Server persists `PasswordVault.appLockPinHash` (bcrypt/PBKDF2 verified state via `/api/user/app-lock`) and `appLockWrappedKey` (`v2:<saltB64>:<ivB64>:<wrappedJwkB64>` AES-GCM key wrapped with a `600,000`-iteration PBKDF2 key derived from the secret) so switching devices restores convenience unlock without storing the master password.
-  - Passkeys use standard browser `navigator.credentials.create` / `get` (`ES256` alg `-7` / `RS256` alg `-257`) with local WebAuthn credential ID state (`APP_LOCK_PASSKEY_STORAGE_KEY`).
-  - Unwrapped keys retain `["encrypt", "decrypt"]` Web Crypto usages (`UNWRAP_KEY_USAGES`) so users can unlock and immediately decrypt credentials.
+  - Passkeys use standard browser `navigator.credentials.create` / `get` (`ES256` alg `-7` / `RS256` alg `-257`) with local WebAuthn credential ID state (`PASSKEY_STORAGE_KEY = "vaulty_app_lock_passkey_id"`).
+  - Unwrapped keys retain `["encrypt", "decrypt"]` Web Crypto usages (`KEY_UNWRAP_USAGES` in `src/lib/constants.ts`) so users can unlock and immediately decrypt credentials.
 
 ---
 
@@ -140,7 +140,7 @@ Additionally, **local password-protected PDF statement unlocking** runs strictly
 - **Folder & Document Access (`src/lib/authz.ts`):** `checkFolderAccess(userId, folderId)` checks ownership -> direct `FolderShare` -> single recursive SQL CTE query across ancestors (`WITH RECURSIVE ancestors AS ...`) -> `hasFamilyModuleAccess(userId, ownerId, "documents")`. Returns `OWNER`, `READ_ONLY`, or `NONE`.
 - **Vault Share Access (`src/lib/vault-access.ts`):** Checks owner vs `VaultShare` (`READ_ONLY` or `FULL_ACCESS`, defaulting unknown values to `READ_ONLY`).
 - **Family Module Access (`src/lib/family-access.ts`):** Queries `FamilyMembership` directly in PostgreSQL so membership removal or module toggle revocation takes effect immediately on the next request.
-- **Public Share Links (`ShareLink`):** Bcrypt password check (with `MIN_SHARE_PASSWORD_LENGTH = 8`), `isActive`, `expiresAt`, and `maxViews` enforcement (`increment` atomically).
+- **Public Share Links (`ShareLink`):** Scrypt password check (`hashSharePassword` / `verifySharePassword` in `src/lib/share-crypto.ts`, with `MIN_SHARE_PASSWORD_LENGTH = 8`, `MAX_SHARE_PASSWORD_LENGTH = 128`, plus letter+digit requirement in `/api/documents/[id]/share`), `isActive`, `expiresAt`, and `maxViews` enforcement (`increment` atomically).
 
 ### 7.2 PostgreSQL Atomic Rate Limiting (`src/lib/security-rate-limit.ts`, `src/lib/rate-limits.ts`)
 
