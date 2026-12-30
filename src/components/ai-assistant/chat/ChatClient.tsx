@@ -17,7 +17,7 @@ import {
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -193,12 +193,49 @@ export function ChatClient({
       .catch(() => {});
   }, []);
 
+  const loadMessages = useCallback(
+    async (sid: string) => {
+      messagesAbortRef.current?.abort();
+      const controller = new AbortController();
+      messagesAbortRef.current = controller;
+      const seq = ++loadSeqRef.current;
+
+      try {
+        const res = await fetch(`/api/chat/${sid}/messages`, { signal: controller.signal });
+        if (controller.signal.aborted || !mountedRef.current || loadSeqRef.current !== seq) return;
+        if (res.ok) {
+          const data = await res.json();
+          if (controller.signal.aborted || !mountedRef.current || loadSeqRef.current !== seq)
+            return;
+          setMessages(data.messages || []);
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          if (controller.signal.aborted || !mountedRef.current || loadSeqRef.current !== seq)
+            return;
+          setError(errData.error || t(K.agent.chat.failedLoad));
+        }
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        if (!mountedRef.current || loadSeqRef.current !== seq) return;
+        console.error("Failed to load messages:", err);
+        setError(t(K.agent.chat.failedLoadRetry));
+      } finally {
+        if (mountedRef.current && loadSeqRef.current === seq) {
+          setLoadingMessages(false);
+        }
+      }
+    },
+    [t],
+  );
+
   useEffect(() => {
     if (sessions.length > 0 && !initialLoadedRef.current) {
       initialLoadedRef.current = true;
       void loadMessages(sessions[0].id);
     }
-  }, [sessions]);
+  }, [sessions, loadMessages]);
 
   useEffect(() => {
     if (messages.length === 0 && !liveStreamText) return;
@@ -219,38 +256,6 @@ export function ChatClient({
       }
     };
   }, []);
-
-  async function loadMessages(sid: string) {
-    messagesAbortRef.current?.abort();
-    const controller = new AbortController();
-    messagesAbortRef.current = controller;
-    const seq = ++loadSeqRef.current;
-
-    try {
-      const res = await fetch(`/api/chat/${sid}/messages`, { signal: controller.signal });
-      if (controller.signal.aborted || !mountedRef.current || loadSeqRef.current !== seq) return;
-      if (res.ok) {
-        const data = await res.json();
-        if (controller.signal.aborted || !mountedRef.current || loadSeqRef.current !== seq) return;
-        setMessages(data.messages || []);
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        if (controller.signal.aborted || !mountedRef.current || loadSeqRef.current !== seq) return;
-        setError(errData.error || t(K.agent.chat.failedLoad));
-      }
-    } catch (err: unknown) {
-      if (err instanceof DOMException && err.name === "AbortError") {
-        return;
-      }
-      if (!mountedRef.current || loadSeqRef.current !== seq) return;
-      console.error("Failed to load messages:", err);
-      setError(t(K.agent.chat.failedLoadRetry));
-    } finally {
-      if (mountedRef.current && loadSeqRef.current === seq) {
-        setLoadingMessages(false);
-      }
-    }
-  }
 
   const autoResize = () => {
     const el = textareaRef.current;

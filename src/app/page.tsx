@@ -11,9 +11,12 @@ import {
   Cpu,
   Download,
   FileText,
+  Heart,
   Lock,
   LockKeyhole,
   Mail,
+  MessageSquare,
+  Plug,
   Search,
   ShieldCheck,
   Sparkles,
@@ -36,15 +39,16 @@ type PreviewTab =
   "agent" | "dashboard" | "documents" | "wealth" | "credentials" | "reminders" | "notes";
 
 const CAPABILITY_ITEMS = [
-  { number: "01", icon: Bot, key: "agent" },
-  { number: "02", icon: FileText, key: "documents" },
+  { number: "01", icon: FileText, key: "documents" },
+  { number: "02", icon: Lock, key: "credentials" },
   { number: "03", icon: Wallet, key: "wealth" },
-  { number: "04", icon: Lock, key: "credentials" },
+  { number: "04", icon: StickyNote, key: "notes" },
   { number: "05", icon: BellRing, key: "reminders" },
-  { number: "06", icon: StickyNote, key: "notes" },
-  { number: "07", icon: Mail, key: "emailSync" },
-  { number: "08", icon: Users, key: "family" },
-  { number: "09", icon: Search, key: "search" },
+  { number: "06", icon: Bot, key: "agent" },
+  { number: "07", icon: MessageSquare, key: "aiChatMcp" },
+  { number: "08", icon: Mail, key: "emailSync" },
+  { number: "09", icon: Users, key: "family" },
+  { number: "10", icon: Search, key: "search" },
 ] as const;
 
 const PRINCIPLE_KEYS = ["p1", "p2", "p3", "p4"] as const;
@@ -160,6 +164,9 @@ export default function LandingPage() {
             <a href="#your-space" className="transition-colors hover:text-text-primary">
               {t(K.landing.navWorkspace)}
             </a>
+            <a href="#ai-agent" className="transition-colors hover:text-text-primary">
+              {t(K.landing.navAi)}
+            </a>
             <a href="#ecosystem" className="transition-colors hover:text-text-primary">
               {t(K.landing.navModules)}
             </a>
@@ -203,12 +210,7 @@ export default function LandingPage() {
         <section className="border-b border-border-subtle">
           <div className="vaulty-hero-handoff mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1fr_1fr]">
             <div className="max-w-xl">
-              <p className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-subtle px-3 py-1 text-xs font-semibold text-brand">
-                <Sparkles className="h-3.5 w-3.5" />
-                {t(K.landing.badge)}
-              </p>
-
-              <h1 className="text-[2.5rem] font-medium leading-[1.06] tracking-[-0.03em] text-text-primary sm:text-[3.35rem] lg:text-[3.75rem]">
+              <h1 className="text-[2.5rem] font-medium leading-[1.06] tracking-[-0.03em] text-text-primary sm:text-[2.75rem]">
                 {t(K.landing.heroTitleA)}{" "}
                 <span className="font-editorial font-normal text-brand">
                   {t(K.landing.heroTitleB)}
@@ -663,6 +665,79 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* AI, Autonomous Agent & MCP Spotlight */}
+        <section
+          id="ai-agent"
+          className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6 md:py-20"
+        >
+          <div className="flex flex-col justify-between gap-4 border-b border-border-subtle pb-8 md:flex-row md:items-end">
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-brand">
+                <Sparkles className="h-3.5 w-3.5" />
+                {t(K.landing.aiShowcase.eyebrow)}
+              </p>
+              <h2 className="mt-2 text-[1.9rem] font-medium leading-[1.12] tracking-tight text-text-primary sm:text-[2.4rem]">
+                {t(K.landing.aiShowcase.titleA)}{" "}
+                <span className="font-editorial font-normal text-brand">
+                  {t(K.landing.aiShowcase.titleB)}
+                </span>
+              </h2>
+            </div>
+            <p className="max-w-md text-sm leading-relaxed text-text-secondary">
+              {t(K.landing.aiShowcase.subtitle)}
+            </p>
+          </div>
+
+          <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
+            {[
+              {
+                icon: Bot,
+                title: t(K.landing.aiShowcase.cards.agentTitle),
+                body: t(K.landing.aiShowcase.cards.agentBody),
+                meta: t(K.landing.aiShowcase.cards.agentMeta),
+              },
+              {
+                icon: Cpu,
+                title: t(K.landing.aiShowcase.cards.missionsTitle),
+                body: t(K.landing.aiShowcase.cards.missionsBody),
+                meta: t(K.landing.aiShowcase.cards.missionsMeta),
+              },
+              {
+                icon: Plug,
+                title: t(K.landing.aiShowcase.cards.mcpTitle),
+                body: t(K.landing.aiShowcase.cards.mcpBody),
+                meta: t(K.landing.aiShowcase.cards.mcpMeta),
+              },
+              {
+                icon: Search,
+                title: t(K.landing.aiShowcase.cards.ocrTitle),
+                body: t(K.landing.aiShowcase.cards.ocrBody),
+                meta: t(K.landing.aiShowcase.cards.ocrMeta),
+              },
+            ].map(({ icon: CardIcon, title, body, meta }) => (
+              <div
+                key={title}
+                className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-6 transition-colors hover:border-brand/40"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-brand/25 bg-brand-subtle text-brand">
+                      <CardIcon className="h-4 w-4" strokeWidth={1.6} />
+                    </span>
+                    <span className="font-mono text-[11px] text-text-muted">{meta}</span>
+                  </div>
+                  <h3 className="mt-4 text-base font-medium tracking-tight text-text-primary">
+                    {title}
+                  </h3>
+                  <p className="mt-2 text-xs leading-relaxed text-text-secondary sm:text-[13px]">
+                    {body}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* Scroll-Driven 3D 5-Module Product Tour */}
         <ScrollStage
           motionPaused={motionPaused}
@@ -886,6 +961,12 @@ export default function LandingPage() {
                   </dd>
                 </div>
                 <div className="flex items-center justify-between px-5 py-3">
+                  <dt className="text-text-muted">{t(K.landing.security.aiMcpBoundary)}</dt>
+                  <dd className="font-mono font-medium text-text-primary">
+                    {t(K.landing.security.aiMcpBoundaryValue)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between px-5 py-3">
                   <dt className="text-text-muted">{t(K.landing.security.fullExport)}</dt>
                   <dd className="flex items-center gap-1.5 font-mono font-medium text-text-primary">
                     <Download strokeWidth={1.5} className="h-4 w-4 text-brand" />
@@ -932,7 +1013,9 @@ export default function LandingPage() {
             <p>{t(K.shell.footer.rights, { year: new Date().getFullYear() })}</p>
           </div>
           <p>
-            {t(K.shell.footer.builtBy)}{" "}
+            {t(K.shell.footer.madeWith)}{" "}
+            <Heart className="mx-0.5 inline-block h-3.5 w-3.5 fill-rose-500 text-rose-500 align-text-bottom" />{" "}
+            {t(K.shell.footer.by)}{" "}
             <a
               href="https://mnilay.com/"
               target="_blank"

@@ -253,25 +253,26 @@ export const en = {
     },
   },
   landing: {
-    badge: "Zero-Knowledge Autonomous Life-Ops AI Agent",
-    heroTitleA: "Your personal life admin,",
-    heroTitleB: "orchestrated safely",
+    badge: "Zero-Knowledge Autonomous Life-Ops AI Agent & MCP",
+    heroTitleA: "Every document, account, and due date —",
+    heroTitleB: "quietly handled",
     heroSubtitle:
-      "Vaulty Agent connects your Drive documents, multi-currency wealth, reminders, notes, and email sync to prevent missed renewals and cashflow surprises—while passwords stay encrypted client-side and off-limits to AI.",
+      "Vaulty pairs a 20-tool Gemini AI agent, 8 proactive Life-Ops missions, multi-language OCR, and an external MCP server with Drive documents, multi-currency wealth (Zerodha & Upstox), reminders, notes, and email sync—while passwords stay encrypted client-side and off-limits to AI.",
     openVault: "Open your vault",
     openVaultShort: "Open vault",
     navLiveDemo: "Live demo",
     navDemo: "Demo",
+    navAi: "AI & MCP",
     navModules: "Modules",
     navWorkspace: "Workspace",
     navArchitecture: "Architecture",
     tryInteractiveDemo: "Try interactive demo",
     exploreModules: "Explore modules",
     principles: {
-      p1: "Multi-tool autonomous AI reasoning",
+      p1: "20-tool AI agent & 8 proactive missions",
       p2: "Human-in-the-loop Confirm-to-Execute",
-      p3: "Zero-knowledge credential boundary",
-      p4: "Bilingual Arabic & English document OCR",
+      p3: "External MCP server with scoped tokens",
+      p4: "Zero-knowledge vault (strictly AI-isolated)",
     },
     preview: {
       workspaceTitle: "Vaulty Workspace",
@@ -287,12 +288,12 @@ export const en = {
       agent: {
         mission: "Mission: 30-Day Life-Admin Audit",
         toolsMeta: "3 tools · 68ms",
-        step1: '1. search_documents("Ejari OR Passport") → 2 expiring',
+        step1: '1. search_documents("Passport OR Insurance") → 2 expiring',
         step2: "2. get_wealth_summary() → Liquid cash covers dues (12.6x)",
         step3: "3. create_reminder() → Staged for human approval",
-        confirmTitle: "Confirm-to-Execute: Renew Dubai Ejari & DEWA",
+        confirmTitle: "Confirm-to-Execute: Renew Health Insurance & Passport",
         needsApproval: "Needs approval",
-        confirmBody: "UAE_Ejari_Dubai_Marina.pdf expires in 24 days · AED 92,000/yr",
+        confirmBody: "Health_Policy_2026.pdf expires in 24 days · ₹28,500/yr",
         boundaryTitle: "Zero-Knowledge Boundary Active",
         boundaryHint: "Credentials unreachable",
       },
@@ -350,7 +351,7 @@ export const en = {
     capabilities: {
       eyebrow: "Capabilities",
       titleA: "Five core modules.",
-      titleB: "Four supporting tools",
+      titleB: "Five supporting tools",
       subtitle:
         "Built for households and individuals who want structured records without handing over plaintext secrets or vendor lock-in.",
       ariaLabel: "Vaulty capabilities",
@@ -366,21 +367,29 @@ export const en = {
       tryInDemo: "Try in live demo",
       items: {
         agent: {
-          title: "Vaulty Agent",
+          title: "AI Agent",
           description:
-            "Multi-step autonomous Life-Ops AI agent that reasons across your Documents, Wealth, Reminders, Notes, and Email Sync—with transparent tool traces and Confirm-to-Execute approvals.",
-          details: ["Tool calling · SSE streaming · Confirm-to-execute · Zero-knowledge boundary"],
+            "Plan-first autonomous Life-Ops agent with 20 tools, 8 proactive missions, durable AgentMemory, self-critique verification, and Confirm-to-Execute approvals.",
+          details: ["20 AI tools · 8 Life-Ops missions · Durable AgentMemory · Confirm-to-Execute"],
+        },
+        aiChatMcp: {
+          title: "AI Chat & MCP",
+          description:
+            "SSE streaming Gemini chat grounded in your vault alongside an external /api/mcp server for Claude Desktop, Cursor, or Antigravity using scoped, expiring Bearer tokens.",
+          details: [
+            "SSE streaming chat · Document citations · External MCP (/api/mcp) · Scoped tokens",
+          ],
         },
         documents: {
-          title: "Bilingual Documents & Scan",
+          title: "Multi-Language Documents & Scan",
           description:
-            "Analyze English and Arabic PDFs (Passports, Emirates IDs, Ejari, DEWA, Policies) with hybrid semantic search, 4-corner perspective cropping, and bidirectional Google Drive sync.",
-          details: ["Arabic + English OCR · Hybrid search · Camera scan · Share links"],
+            "Analyze multi-language PDFs and images (Passports, PAN/Aadhaar, Tax Returns, Policies) with hybrid semantic search, 4-corner perspective cropping, and bidirectional Google Drive sync.",
+          details: ["Multi-language OCR · Hybrid search · Camera scan · Share links"],
         },
         wealth: {
           title: "Multi-Currency Wealth",
           description:
-            "Track liquid accounts separately from liabilities and physical assets across AED, INR, USD, and 13+ currencies—guarded by the Cashflow Guardian agent.",
+            "Track liquid accounts separately from liabilities and physical assets across INR, USD, EUR, and 13+ currencies—guarded by the Cashflow Guardian agent.",
           details: ["Multi-currency · Cashflow Guardian · Zerodha & Upstox · Statement import"],
         },
         credentials: {
@@ -392,7 +401,7 @@ export const en = {
         reminders: {
           title: "Proactive Reminders",
           description:
-            "Turn extracted passport, visa, Ejari, and credit-card deadlines into staggered reminders with List and Calendar views, email digests, and Web Push alerts.",
+            "Turn extracted passport, policy, tax, and credit-card deadlines into staggered reminders with List and Calendar views, email digests, and Web Push alerts.",
           details: ["Agent-scheduled dues · List & calendar · Web Push alerts"],
         },
         notes: {
@@ -414,10 +423,12 @@ export const en = {
           details: ["Per-module access · Read-only portal · Instant revocation"],
         },
         search: {
-          title: "Search & Takeout",
+          title: "Hybrid Search & Takeout",
           description:
-            "Jump to any record across all modules with Ctrl + K, or export a complete client-streamed .zip archive of your files, ledgers, and metadata anytime.",
-          details: ["Ctrl + K omnibox · Full vault search · Offline .zip export"],
+            "Jump to any record across all modules with Ctrl + K omnibox and vector+keyword DocumentEmbedding search, or export a complete client-streamed .zip archive anytime.",
+          details: [
+            "Ctrl + K omnibox · Hybrid vector search · Full vault search · Offline .zip export",
+          ],
         },
       },
     },
@@ -441,10 +452,37 @@ export const en = {
       keyDerivation: "Key derivation",
       deviceLock: "Device lock",
       fullExport: "Full export",
+      aiMcpBoundary: "AI & MCP boundary",
+      aiMcpBoundaryValue: "Scoped tokens · No vault access",
       deviceLockValue: "PIN and Passkey",
       offlineZip: "Offline .zip",
       specNote:
-        "Document AI processing is user-triggered and scoped strictly to your authorized vault.",
+        "Document AI processing and external MCP access are user-authorized, rate-limited, and strictly isolated from PasswordVault credentials.",
+    },
+    aiShowcase: {
+      eyebrow: "AI, Autonomous Agent & MCP",
+      titleA: "Built for real life-ops,",
+      titleB: "never a black box",
+      subtitle:
+        "Every AI run publishes its plan, cites tool outputs, respects Confirm-to-Execute approvals, and keeps your zero-knowledge credential vault completely unreachable.",
+      cards: {
+        agentTitle: "20-Tool Autonomous Agent",
+        agentBody:
+          "Plans steps with submit_plan, streams live tool traces over SSE, recalls preferences via AgentMemory, and self-critiques drafts before answering—with low-risk auto-run or explicit Confirm-to-Execute cards.",
+        agentMeta: "SSE streaming · AgentMemory · Self-critique",
+        missionsTitle: "8 Proactive Life-Ops Missions",
+        missionsBody:
+          "One-click and daily scheduled briefings: 30-Day Life-Admin Audit, Bill & Cashflow Guardian, Document Renewal, Spend Detective, Visa & Compliance, Tax Readiness, Family Emergency, and Broker Pulse.",
+        missionsMeta: "On-demand · Scheduled daily briefings",
+        mcpTitle: "External MCP Server (/api/mcp)",
+        mcpBody:
+          "Connect Claude Desktop, Cursor, or Antigravity over Streamable HTTP JSON-RPC 2.0 using SHA-256 hashed, expiring, least-privilege Bearer tokens (documents:read, wealth:read, actions:propose) with full audit logs.",
+        mcpMeta: "JSON-RPC 2.0 · Scoped Bearer tokens",
+        ocrTitle: "Multi-Language OCR & Hybrid Search",
+        ocrBody:
+          "Durable AiJob workers with 3-key Gemini rotation extract multi-language records (Passports, PAN/Aadhaar, Tax Filings, Policies) and index DocumentEmbeddings for cosine vector + keyword retrieval.",
+        ocrMeta: "Multi-language OCR · Vector + keyword",
+      },
     },
     cta: {
       eyebrow: "Get started",
