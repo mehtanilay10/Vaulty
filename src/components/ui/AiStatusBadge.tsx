@@ -3,6 +3,7 @@
 import { CheckCircle2, Clock, Loader2, XCircle } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
+import { useTranslationSafe } from "@/i18n";
 
 interface AiStatusBadgeProps {
   status?: string;
@@ -13,6 +14,7 @@ interface AiStatusBadgeProps {
 }
 
 export function AiStatusBadge({ status, createdAt, showQueueTime = false }: AiStatusBadgeProps) {
+  const { formatDateTime } = useTranslationSafe();
   if (!status) return null;
 
   switch (status) {
@@ -46,8 +48,7 @@ export function AiStatusBadge({ status, createdAt, showQueueTime = false }: AiSt
           </Badge>
           {showQueueTime && createdAt && (
             <span className="text-[9px] text-text-muted">
-              Queued at{" "}
-              {new Date(createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              Queued at {formatDateTime(createdAt, { hour: "2-digit", minute: "2-digit" })}
             </span>
           )}
         </div>

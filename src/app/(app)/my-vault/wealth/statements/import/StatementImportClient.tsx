@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { WealthAccountDTO } from "@/types";
 
@@ -43,6 +44,7 @@ export function StatementImportClient({
   defaultAccountId,
   onImported,
 }: StatementImportClientProps) {
+  const { t, formatNumber } = useTranslation();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
   const [extractedContent, setExtractedContent] = useState("");
@@ -75,7 +77,7 @@ export function StatementImportClient({
   // Unified Submit & Parse workflow
   const handleSubmitAndParse = useCallback(async () => {
     if (!selectedFile) {
-      setErrors(["Please select a statement file first."]);
+      setErrors([t(K.wealth.statementImport.selectFileFirst)]);
       return;
     }
 
@@ -99,7 +101,7 @@ export function StatementImportClient({
 
       const uploadData = await uploadRes.json();
       if (!uploadRes.ok) {
-        throw new Error(uploadData.error || "Failed to upload and extract statement content.");
+        throw new Error(uploadData.error || t(K.wealth.statementImport.uploadFailed));
       }
 
       const content = uploadData.content || "";
@@ -117,7 +119,7 @@ export function StatementImportClient({
 
       const parseData = await parseRes.json();
       if (!parseRes.ok) {
-        throw new Error(parseData.error || "Failed to parse statement transactions.");
+        throw new Error(parseData.error || t(K.wealth.statementImport.parseFailed));
       }
 
       const rawTransactions = parseData.transactions || [];
@@ -143,19 +145,19 @@ export function StatementImportClient({
         setErrors(parseData.errors);
       }
     } catch (err) {
-      setErrors([err instanceof Error ? err.message : "Failed to process statement."]);
+      setErrors([err instanceof Error ? err.message : t(K.wealth.statementImport.processFailed)]);
     } finally {
       setIsProcessing(false);
     }
-  }, [selectedFile, password]);
+  }, [selectedFile, password, t]);
 
   const handleImport = useCallback(async () => {
     if (!accountId) {
-      setErrors(["Please select an account to import transactions into."]);
+      setErrors([t(K.wealth.statementImport.selectAccountToImport)]);
       return;
     }
     if (parsed.length === 0) {
-      setErrors(["No transactions to import."]);
+      setErrors([t(K.wealth.statementImport.noTransactions)]);
       return;
     }
     setIsImporting(true);
@@ -168,25 +170,26 @@ export function StatementImportClient({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to import transactions.");
+        throw new Error(data.error || t(K.wealth.statementImport.importFailed));
       }
       const data = await res.json();
       const importedCount = data.count ?? parsed.length;
       setImportResult({
         success: true,
-        message: `Successfully imported ${importedCount} transactions into account!`,
+        message: t(K.wealth.statementImport.importSuccess, { count: importedCount }),
       });
       setParsed([]);
       onImported?.(importedCount);
     } catch (err) {
       setImportResult({
         success: false,
-        message: err instanceof Error ? err.message : "Import failed. Please try again.",
+        message:
+          err instanceof Error ? err.message : t(K.wealth.statementImport.importGenericFailed),
       });
     } finally {
       setIsImporting(false);
     }
-  }, [accountId, parsed, onImported]);
+  }, [accountId, parsed, onImported, t]);
 
   const handleRowChange = (index: number, field: keyof StatementTransaction, value: string) => {
     setParsed((prev) => {
@@ -233,19 +236,17 @@ export function StatementImportClient({
         </div>
         <div className="space-y-1.5 min-w-0 flex-1">
           <h3 className="text-sm font-semibold text-text-primary">
-            Automated PDF Statement Decryption
+            {t(K.wealth.statementImport.decryptTitle)}
           </h3>
           <p className="text-xs text-text-secondary leading-relaxed">
-            Vaulty automatically tests passwords generated from your saved profile details (First
-            Name, Last Name, Date of Birth, PAN, and Mobile) using templates configured in{" "}
+            {t(K.wealth.statementImport.decryptDescPrefix)}{" "}
             <Link
               href="/settings"
               className="font-medium text-brand hover:underline inline-flex items-center gap-0.5"
             >
-              Settings → Security → Financial PDF password templates
+              {t(K.wealth.statementImport.settingsLink)}
             </Link>
-            . If your statement is encrypted with standard bank formats, you don&apos;t need to
-            manually enter a password.
+            {t(K.wealth.statementImport.decryptDescSuffix)}
           </p>
         </div>
       </div>
@@ -253,10 +254,11 @@ export function StatementImportClient({
       {/* Main Upload & Configuration Card */}
       <Card className="p-5 sm:p-6 space-y-6">
         <div>
-          <h2 className="text-base font-semibold text-text-primary">Select Statement File</h2>
+          <h2 className="text-base font-semibold text-text-primary">
+            {t(K.wealth.statementImport.selectFileTitle)}
+          </h2>
           <p className="text-xs text-text-muted mt-0.5">
-            Supported formats: PDF bank statements, CSV, Excel spreadsheets (.xlsx, .xls), and plain
-            text.
+            {t(K.wealth.statementImport.selectFileDesc)}
           </p>
         </div>
 
@@ -275,7 +277,7 @@ export function StatementImportClient({
             accept=".txt,.csv,.xls,.xlsx,.pdf"
             onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])}
             className="hidden"
-            aria-label="Select bank statement file"
+            aria-label={t(K.wealth.statementImport.fileInputAria)}
           />
 
           <div className="flex flex-col items-center justify-center gap-2.5">
@@ -301,17 +303,18 @@ export function StatementImportClient({
                   {uploadedFilename}
                 </p>
                 <p className="text-xs text-text-muted">
-                  {((selectedFile?.size || 0) / 1024).toFixed(1)} KB • Click to choose a different
-                  file
+                  {t(K.wealth.statementImport.fileSizeHint, {
+                    size: ((selectedFile?.size || 0) / 1024).toFixed(1),
+                  })}
                 </p>
               </div>
             ) : (
               <div className="space-y-1">
                 <p className="text-sm font-medium text-text-primary">
-                  Click or drag and drop your bank statement here
+                  {t(K.wealth.statementImport.dropzoneTitle)}
                 </p>
                 <p className="text-xs text-text-muted">
-                  PDF, CSV, Excel, or Text statements up to 25 MB
+                  {t(K.wealth.statementImport.dropzoneDesc)}
                 </p>
               </div>
             )}
@@ -323,9 +326,9 @@ export function StatementImportClient({
           {/* Target Wealth Account */}
           <div className="space-y-1.5">
             <Label htmlFor="account-select">
-              Destination Account{" "}
+              {t(K.wealth.statementImport.destinationAccount)}{" "}
               <span className="text-text-muted font-normal">
-                (optional now, required to import)
+                {t(K.wealth.statementImport.destinationAccountHint)}
               </span>
             </Label>
             <select
@@ -334,7 +337,7 @@ export function StatementImportClient({
               onChange={(e) => setAccountId(e.target.value)}
               className="input h-10 w-full text-xs sm:text-sm bg-surface border border-border-subtle rounded-xl px-3"
             >
-              <option value="">Select target account...</option>
+              <option value="">{t(K.wealth.statementImport.selectTargetAccount)}</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name} ({a.type} • {a.currency})
@@ -346,8 +349,10 @@ export function StatementImportClient({
           {/* Optional Password */}
           <div className="space-y-1.5">
             <Label htmlFor="password-input">
-              Custom Statement Password{" "}
-              <span className="text-text-muted font-normal">(optional)</span>
+              {t(K.wealth.statementImport.customPassword)}{" "}
+              <span className="text-text-muted font-normal">
+                ({t(K.common.optional).toLowerCase()})
+              </span>
             </Label>
             <div className="relative">
               <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" />
@@ -356,13 +361,12 @@ export function StatementImportClient({
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Leave blank for automatic decryption"
+                placeholder={t(K.wealth.statementImport.passwordPlaceholder)}
                 className="pl-9 h-10 text-xs sm:text-sm rounded-xl"
               />
             </div>
             <p className="text-[11px] text-text-muted">
-              Only required if your PDF uses a non-standard password not covered by your profile
-              templates.
+              {t(K.wealth.statementImport.passwordHint)}
             </p>
           </div>
         </div>
@@ -379,7 +383,7 @@ export function StatementImportClient({
                 className="text-xs text-text-muted hover:text-text-primary"
               >
                 <X className="h-3.5 w-3.5 mr-1" />
-                Clear Selection
+                {t(K.wealth.statementImport.clearSelection)}
               </Button>
             )}
           </div>
@@ -393,12 +397,12 @@ export function StatementImportClient({
             {isProcessing ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Decrypting & Parsing Statement...</span>
+                <span>{t(K.wealth.statementImport.processing)}</span>
               </>
             ) : (
               <>
                 <FileText className="h-4 w-4" />
-                <span>Submit & Parse Statement</span>
+                <span>{t(K.wealth.statementImport.submitParse)}</span>
                 <ArrowRight className="h-4 w-4 ml-0.5" />
               </>
             )}
@@ -412,7 +416,7 @@ export function StatementImportClient({
           <div className="flex items-start gap-2">
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <p className="font-semibold text-xs">Statement Processing Notice</p>
+              <p className="font-semibold text-xs">{t(K.wealth.statementImport.noticeTitle)}</p>
               <ul className="list-disc list-inside space-y-0.5 text-xs">
                 {errors.map((e, idx) => (
                   <li key={idx}>{e}</li>
@@ -439,7 +443,7 @@ export function StatementImportClient({
                     href={`/my-vault/wealth/accounts/${encodeURIComponent(selectedAccount.id)}`}
                   >
                     <Button size="sm" variant="secondary" className="text-xs h-7">
-                      View Account
+                      {t(K.wealth.statementImport.viewAccount)}
                     </Button>
                   </Link>
                 ) : null;
@@ -454,23 +458,33 @@ export function StatementImportClient({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border-subtle">
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-semibold text-text-primary">Parsed Transactions</h3>
+                <h3 className="text-base font-semibold text-text-primary">
+                  {t(K.wealth.statementImport.parsedTitle)}
+                </h3>
                 <Badge variant="default" className="font-mono text-xs">
-                  {parsed.length} rows
+                  {t(K.wealth.statementImport.rowsCount, { count: parsed.length })}
                 </Badge>
               </div>
               <p className="text-xs text-text-muted mt-0.5">
-                Review dates, descriptions, and amounts before importing into your wealth ledger.
+                {t(K.wealth.statementImport.parsedDesc)}
               </p>
             </div>
 
             {/* Inflow / Outflow Summary */}
             <div className="flex items-center gap-3 text-xs">
               <div className="px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium">
-                Inflows: +{totalInflow.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                {t(K.wealth.statementImport.inflows, {
+                  amount: formatNumber(totalInflow, {
+                    minimumFractionDigits: 2,
+                  }),
+                })}
               </div>
               <div className="px-3 py-1.5 rounded-lg bg-surface-muted text-text-secondary font-medium">
-                Outflows: -{totalOutflow.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                {t(K.wealth.statementImport.outflows, {
+                  amount: formatNumber(totalOutflow, {
+                    minimumFractionDigits: 2,
+                  }),
+                })}
               </div>
             </div>
           </div>
@@ -478,15 +492,13 @@ export function StatementImportClient({
           {/* Account Selection Banner if not yet selected */}
           {!accountId && (
             <div className="p-3.5 rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs flex items-center justify-between gap-3">
-              <span>
-                Please select the target Wealth Account to import these transactions into:
-              </span>
+              <span>{t(K.wealth.statementImport.selectTargetBanner)}</span>
               <select
                 value={accountId}
                 onChange={(e) => setAccountId(e.target.value)}
                 className="input h-8 text-xs bg-surface border border-amber-500/30 rounded-lg px-2"
               >
-                <option value="">Choose account...</option>
+                <option value="">{t(K.wealth.statementImport.chooseAccount)}</option>
                 {accounts.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name} ({a.type})
@@ -501,32 +513,38 @@ export function StatementImportClient({
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="bg-surface-muted/60 border-b border-border-subtle">
-                  <th className="px-3.5 py-2.5 text-text-muted font-semibold w-28">Date</th>
+                  <th className="px-3.5 py-2.5 text-text-muted font-semibold w-28">
+                    {t(K.wealth.statementImport.dateCol)}
+                  </th>
                   <th className="px-3.5 py-2.5 text-text-muted font-semibold min-w-[200px]">
-                    Description
+                    {t(K.wealth.statementImport.descriptionCol)}
                   </th>
                   <th className="px-3.5 py-2.5 text-text-muted font-semibold text-right w-32">
-                    Amount
+                    {t(K.wealth.statementImport.amountCol)}
                   </th>
-                  <th className="px-3.5 py-2.5 text-text-muted font-semibold w-32">Type</th>
-                  <th className="px-3.5 py-2.5 text-text-muted font-semibold w-28">Ref No.</th>
+                  <th className="px-3.5 py-2.5 text-text-muted font-semibold w-32">
+                    {t(K.wealth.statementImport.typeCol)}
+                  </th>
+                  <th className="px-3.5 py-2.5 text-text-muted font-semibold w-28">
+                    {t(K.wealth.statementImport.refCol)}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle">
-                {parsed.map((t, i) => {
-                  const isInflow = t.type === "DEPOSIT" || t.type === "TRANSFER_IN";
+                {parsed.map((txn, i) => {
+                  const isInflow = txn.type === "DEPOSIT" || txn.type === "TRANSFER_IN";
                   return (
                     <tr key={i} className="hover:bg-surface-muted/30 transition-colors">
                       <td className="px-3.5 py-2">
                         <Input
-                          value={t.date}
+                          value={txn.date}
                           onChange={(e) => handleRowChange(i, "date", e.target.value)}
                           className="h-7 bg-transparent border-0 p-1 text-xs focus:bg-surface focus:border-border-subtle"
                         />
                       </td>
                       <td className="px-3.5 py-2">
                         <Input
-                          value={t.description}
+                          value={txn.description}
                           onChange={(e) => handleRowChange(i, "description", e.target.value)}
                           className="h-7 bg-transparent border-0 p-1 text-xs focus:bg-surface focus:border-border-subtle"
                         />
@@ -535,7 +553,7 @@ export function StatementImportClient({
                         <Input
                           type="number"
                           step="0.01"
-                          value={String(t.amount)}
+                          value={String(txn.amount)}
                           onChange={(e) => handleRowChange(i, "amount", e.target.value)}
                           className={`h-7 bg-transparent border-0 p-1 text-xs text-right font-medium focus:bg-surface focus:border-border-subtle ${
                             isInflow
@@ -546,20 +564,30 @@ export function StatementImportClient({
                       </td>
                       <td className="px-3.5 py-2">
                         <select
-                          value={t.type}
+                          value={txn.type}
                           onChange={(e) => handleRowChange(i, "type", e.target.value)}
                           className="h-7 bg-transparent border border-transparent rounded px-1 text-xs text-text-primary focus:bg-surface focus:border-border-subtle"
                         >
-                          <option value="DEPOSIT">Deposit</option>
-                          <option value="WITHDRAWAL">Withdrawal</option>
-                          <option value="PAYMENT">Payment</option>
-                          <option value="TRANSFER_IN">Transfer In</option>
-                          <option value="TRANSFER_OUT">Transfer Out</option>
+                          <option value="DEPOSIT">
+                            {t(K.wealth.modals.transactionForm.types.DEPOSIT)}
+                          </option>
+                          <option value="WITHDRAWAL">
+                            {t(K.wealth.modals.transactionForm.types.WITHDRAWAL)}
+                          </option>
+                          <option value="PAYMENT">
+                            {t(K.wealth.modals.transactionForm.types.PAYMENT)}
+                          </option>
+                          <option value="TRANSFER_IN">
+                            {t(K.wealth.modals.transactionForm.types.TRANSFER_IN)}
+                          </option>
+                          <option value="TRANSFER_OUT">
+                            {t(K.wealth.modals.transactionForm.types.TRANSFER_OUT)}
+                          </option>
                         </select>
                       </td>
                       <td className="px-3.5 py-2">
                         <Input
-                          value={t.referenceNumber || ""}
+                          value={txn.referenceNumber || ""}
                           onChange={(e) => handleRowChange(i, "referenceNumber", e.target.value)}
                           placeholder="—"
                           className="h-7 bg-transparent border-0 p-1 text-xs text-text-muted focus:bg-surface focus:border-border-subtle"
@@ -580,7 +608,7 @@ export function StatementImportClient({
               onClick={() => setParsed([])}
               className="text-xs text-text-muted"
             >
-              Discard Parsed Data
+              {t(K.wealth.statementImport.discardParsed)}
             </Button>
 
             <Button
@@ -592,14 +620,16 @@ export function StatementImportClient({
               {isImporting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Importing Transactions...</span>
+                  <span>{t(K.wealth.statementImport.importingTransactions)}</span>
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="h-4 w-4" />
                   <span>
-                    Import {parsed.length} Transactions
-                    {selectedAccount ? ` into ${selectedAccount.name}` : ""}
+                    {t(K.wealth.statementImport.importTransactions, { count: parsed.length })}
+                    {selectedAccount
+                      ? t(K.wealth.statementImport.importInto, { name: selectedAccount.name })
+                      : ""}
                   </span>
                 </>
               )}
@@ -617,22 +647,29 @@ export function StatementImportClient({
             className="text-xs font-medium text-text-muted hover:text-text-primary transition-colors inline-flex items-center gap-1.5"
           >
             <span>
-              {showRawPreview ? "Hide" : "Show"} raw extracted statement text (
-              {format.toUpperCase()})
+              {showRawPreview
+                ? t(K.wealth.statementImport.rawToggleHide, { format: format.toUpperCase() })
+                : t(K.wealth.statementImport.rawToggleShow, { format: format.toUpperCase() })}
             </span>
           </button>
 
           {showRawPreview && (
             <Card className="mt-3 p-4 bg-surface-muted/30">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold text-text-primary">Raw Extracted Text</span>
+                <span className="text-xs font-semibold text-text-primary">
+                  {t(K.wealth.statementImport.rawTitle)}
+                </span>
                 <span className="text-[11px] text-text-muted">
-                  {extractedContent.length} characters
+                  {t(K.wealth.statementImport.charCount, {
+                    count: extractedContent.length,
+                  })}
                 </span>
               </div>
               <pre className="bg-surface border border-border-subtle rounded-xl p-3 max-h-60 overflow-auto font-mono text-[11px] text-text-secondary leading-relaxed whitespace-pre-wrap">
                 {extractedContent.substring(0, 10000)}
-                {extractedContent.length > 10000 ? "\n... (truncated preview)" : ""}
+                {extractedContent.length > 10000
+                  ? `\n${t(K.wealth.statementImport.truncated)}`
+                  : ""}
               </pre>
             </Card>
           )}

@@ -8,6 +8,7 @@ import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { Alert } from "@/components/ui/Alert";
 import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
+import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { formatCurrency } from "@/lib/wealth";
 import type { WealthAccountDTO } from "@/types";
@@ -26,6 +27,7 @@ export function BulkDeleteAccountModal({
   accounts,
   onDeleted,
 }: BulkDeleteAccountModalProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const { toast } = useFeedback();
 
@@ -47,11 +49,14 @@ export function BulkDeleteAccountModal({
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || "Failed to delete accounts.");
+        throw new Error(data.error || t(K.wealth.modals.bulkDelete.deleteFailed));
       }
 
       toast(
-        `Successfully deleted ${accounts.length} account(s) and ${totalTransactions} transaction(s).`,
+        t(K.wealth.modals.bulkDelete.deletedToast, {
+          accounts: accounts.length,
+          transactions: totalTransactions,
+        }),
         "success",
       );
       onClose();
@@ -61,7 +66,7 @@ export function BulkDeleteAccountModal({
         router.refresh();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete accounts.");
+      setError(err instanceof Error ? err.message : t(K.wealth.modals.bulkDelete.deleteFailed));
     } finally {
       setLoading(false);
     }
@@ -71,26 +76,26 @@ export function BulkDeleteAccountModal({
     <Blade
       open={isOpen}
       onClose={onClose}
-      title="Delete Wealth Accounts"
-      description={`Permanently delete ${accounts.length} account(s) and all their transactions.`}
+      title={t(K.wealth.modals.bulkDelete.title)}
+      description={t(K.wealth.modals.bulkDelete.description, { count: accounts.length })}
       icon={<Trash2 className="h-4 w-4" />}
       size="md"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={loading}>
             <X className="w-4 h-4" />
-            Cancel
+            {t(K.common.cancel)}
           </Button>
           <Button variant="danger" onClick={handleDelete} disabled={loading}>
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Deleting…
+                {t(K.wealth.modals.bulkDelete.deleting)}
               </>
             ) : (
               <>
                 <Trash2 className="w-4 h-4" />
-                Delete {accounts.length} Account(s)
+                {t(K.wealth.modals.bulkDelete.confirm, { count: accounts.length })}
               </>
             )}
           </Button>
@@ -102,7 +107,9 @@ export function BulkDeleteAccountModal({
 
         {/* Accounts to be deleted */}
         <div className="space-y-1.5">
-          <p className="text-xs font-medium text-text-muted">Accounts to be deleted</p>
+          <p className="text-xs font-medium text-text-muted">
+            {t(K.wealth.modals.bulkDelete.accountsToDelete)}
+          </p>
           <div className="rounded-lg border border-danger/30 bg-danger-subtle divide-y divide-danger/20">
             {accounts.map((acc) => (
               <div key={acc.id} className="flex items-center justify-between gap-3 px-3 py-2">
@@ -110,7 +117,7 @@ export function BulkDeleteAccountModal({
                   <p className="truncate text-[13px] font-medium text-text-primary">{acc.name}</p>
                   <p className="text-[11px] text-text-muted">
                     {formatCurrency(acc.currentBalance, acc.currency)} ·{" "}
-                    {acc._count?.transactions ?? 0} txns
+                    {t(K.wealth.card.txnsShort, { count: acc._count?.transactions ?? 0 })}
                   </p>
                 </div>
                 <Trash2 className="h-4 w-4 shrink-0 text-danger" />
@@ -122,27 +129,35 @@ export function BulkDeleteAccountModal({
         {/* Warning */}
         <div className="rounded-lg border border-warning/30 bg-warning-subtle p-4 text-center">
           <AlertTriangle className="mx-auto mb-2 h-6 w-6 text-warning" />
-          <p className="text-[13px] font-medium text-text-primary">This action cannot be undone</p>
+          <p className="text-[13px] font-medium text-text-primary">
+            {t(K.wealth.modals.bulkDelete.cannotUndo)}
+          </p>
           <p className="mt-1 text-[12px] text-text-muted">
-            All <strong className="text-text-primary">{totalTransactions}</strong> transaction(s)
-            associated with these accounts will be permanently deleted.
+            All <strong className="text-text-primary">{totalTransactions}</strong>{" "}
+            {t(K.wealth.modals.bulkDelete.warnTransactions)}
           </p>
         </div>
 
         {/* What will happen */}
         <div className="space-y-2 rounded-lg border border-border-subtle bg-surface-subtle p-3.5 text-[12px] text-text-muted">
-          <p className="font-semibold text-text-primary">What will happen:</p>
+          <p className="font-semibold text-text-primary">
+            {t(K.wealth.modals.bulkDelete.whatHappens)}
+          </p>
           <ul className="list-disc space-y-1 pl-4">
             <li>
-              The <strong className="text-text-primary">{accounts.length}</strong> selected
-              account(s) will be <strong className="text-danger">permanently deleted</strong>.
+              The <strong className="text-text-primary">{accounts.length}</strong>{" "}
+              {t(K.wealth.modals.bulkDelete.selectedAccountsWillBe)}{" "}
+              <strong className="text-danger">
+                {t(K.wealth.modals.bulkDelete.permanentlyDeleted)}
+              </strong>
+              .
             </li>
             <li>
-              All <strong className="text-text-primary">{totalTransactions}</strong> transaction(s)
-              linked to these accounts will be deleted.
+              All <strong className="text-text-primary">{totalTransactions}</strong>{" "}
+              {t(K.wealth.modals.bulkDelete.linkedTransactionsWillBeDeleted)}
             </li>
-            <li>Email/statement imports linked to these accounts will be deleted.</li>
-            <li>This action cannot be undone.</li>
+            <li>{t(K.wealth.modals.bulkDelete.importsDeleted)}</li>
+            <li>{t(K.wealth.modals.bulkDelete.cannotUndo)}.</li>
           </ul>
         </div>
       </div>

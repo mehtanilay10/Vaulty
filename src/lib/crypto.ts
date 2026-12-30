@@ -82,6 +82,32 @@ export async function deriveKey(
   );
 }
 
+const PASSWORD_RULE_MESSAGES: Record<string, string> = {
+  tooShort: "Password must be at least 8 characters long",
+  noUpper: "Password must contain at least one uppercase letter",
+  noLower: "Password must contain at least one lowercase letter",
+  noNumber: "Password must contain at least one number",
+  noSpecial: "Password must contain at least one special character",
+};
+
+/**
+ * Returns translation-key suffixes (under `common.passwordRules`) for each
+ * failed master-password rule. Client components translate these via `t()`.
+ */
+export type PasswordRuleKey = "tooShort" | "noUpper" | "noLower" | "noNumber" | "noSpecial";
+
+export function masterPasswordRuleKeys(password: string): PasswordRuleKey[] {
+  const keys: PasswordRuleKey[] = [];
+
+  if (password.length < 8) keys.push("tooShort");
+  if (!/[A-Z]/.test(password)) keys.push("noUpper");
+  if (!/[a-z]/.test(password)) keys.push("noLower");
+  if (!/[0-9]/.test(password)) keys.push("noNumber");
+  if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) keys.push("noSpecial");
+
+  return keys;
+}
+
 /**
  * Validate master password strength
  */
@@ -89,27 +115,7 @@ export function validateMasterPassword(password: string): {
   isValid: boolean;
   errors: string[];
 } {
-  const errors: string[] = [];
-
-  if (password.length < 8) {
-    errors.push("Password must be at least 8 characters long");
-  }
-
-  if (!/[A-Z]/.test(password)) {
-    errors.push("Password must contain at least one uppercase letter");
-  }
-
-  if (!/[a-z]/.test(password)) {
-    errors.push("Password must contain at least one lowercase letter");
-  }
-
-  if (!/[0-9]/.test(password)) {
-    errors.push("Password must contain at least one number");
-  }
-
-  if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
-    errors.push("Password must contain at least one special character");
-  }
+  const errors = masterPasswordRuleKeys(password).map((key) => PASSWORD_RULE_MESSAGES[key]);
 
   return {
     isValid: errors.length === 0,

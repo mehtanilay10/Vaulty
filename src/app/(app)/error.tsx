@@ -4,6 +4,7 @@ import { AlertTriangle, Database, RefreshCw } from "lucide-react";
 import { useEffect } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { K, useTranslationSafe } from "@/i18n";
 import { isDatabaseUnavailableError } from "@/lib/db-error";
 
 export default function AppError({
@@ -14,6 +15,7 @@ export default function AppError({
   reset: () => void;
 }) {
   const dbDown = isDatabaseUnavailableError(error);
+  const { t } = useTranslationSafe();
 
   useEffect(() => {
     console.error("App route error:", error);
@@ -26,12 +28,10 @@ export default function AppError({
           {dbDown ? <Database className="h-7 w-7" /> : <AlertTriangle className="h-7 w-7" />}
         </div>
         <h1 className="text-xl font-bold tracking-tight text-text-primary">
-          {dbDown ? "Database is waking up" : "Something went wrong"}
+          {dbDown ? t(K.system.error.dbTitle) : t(K.system.error.genericTitle)}
         </h1>
         <p className="mt-2 text-sm text-text-muted leading-relaxed">
-          {dbDown
-            ? "We couldn't reach the database right now. It may be resuming from sleep — please wait a few seconds and try again."
-            : "An unexpected error occurred while loading this section."}
+          {dbDown ? t(K.system.error.dbBody) : t(K.system.error.genericBodySection)}
         </p>
         {error.digest && (
           <p className="mt-3 text-xs text-text-muted font-mono">Ref: {error.digest}</p>
@@ -39,7 +39,7 @@ export default function AppError({
         <div className="mt-6 flex justify-center">
           <Button onClick={reset} variant="primary">
             <RefreshCw className="mr-1.5 h-4 w-4" />
-            Try again
+            {t(K.system.error.tryAgain)}
           </Button>
         </div>
       </div>

@@ -1,12 +1,16 @@
-import { ChevronRight, FileText, Folder, Lock, User } from "lucide-react";
+import { ChevronRight, FileText, Folder, Lock } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { auth } from "@/auth";
+import { T } from "@/components/i18n/T";
+import { SharedOwnerBadge } from "@/components/planning-sharing/SharedOwnerBadge";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { formatDateValue, K } from "@/i18n";
+import { getRequestLocale } from "@/i18n/server";
 import { hasFamilyModuleAccess } from "@/lib/family-access";
 import { getFamilySharedDocuments } from "@/lib/family-service";
 
@@ -16,6 +20,7 @@ export default async function FamilyDocumentsPage({
   searchParams: Promise<{ owner?: string }>;
 }) {
   const session = await auth();
+  const locale = await getRequestLocale();
   if (!session?.user?.id) return null;
 
   const { owner } = await searchParams;
@@ -30,14 +35,14 @@ export default async function FamilyDocumentsPage({
   return (
     <>
       <PageHeader
-        title="Documents"
+        title={<T k={K.familyPages.documentsTitle} />}
         icon={<Folder className="h-5 w-5" />}
         actions={
           <Link
             href="/planning-sharing/family"
             className="btn btn-secondary inline-flex h-9 items-center gap-2 px-3.5 text-[13px]"
           >
-            Manage family
+            <T k={K.familyPages.manageFamily} />
           </Link>
         }
       />
@@ -47,14 +52,14 @@ export default async function FamilyDocumentsPage({
           <Card>
             <EmptyState
               icon={<Folder className="h-6 w-6" />}
-              title="No family documents shared"
-              description="When a family member shares their Documents module, their folders will appear here."
+              title={<T k={K.familyPages.noDocsTitle} />}
+              description={<T k={K.familyPages.noDocsDesc} />}
               action={
                 <Link
                   href="/planning-sharing/family"
                   className="btn btn-primary inline-flex h-9 items-center gap-2 px-3.5 text-[13px]"
                 >
-                  Go to Family
+                  <T k={K.familyPages.goToFamily} />
                 </Link>
               }
             />
@@ -64,19 +69,16 @@ export default async function FamilyDocumentsPage({
         {groups.map((group) => (
           <section key={group.membershipId} className="space-y-3">
             <div className="flex items-center gap-2">
-              <Badge variant="info" className="gap-1">
-                <User className="h-3 w-3" />
-                Owner: {group.owner?.name || group.owner?.email || "Family member"}
-              </Badge>
+              <SharedOwnerBadge owner={group.owner} />
               <Badge variant="default" className="gap-1">
                 <Lock className="h-3 w-3" />
-                Read-only
+                <T k={K.familyPages.readOnly} />
               </Badge>
             </div>
 
             {group.folders.length === 0 && (!group.documents || group.documents.length === 0) ? (
               <Card className="p-6 text-center text-[13px] text-text-muted">
-                This owner has no shared documents or folders to show yet.
+                <T k={K.familyPages.noDocsEmpty} />
               </Card>
             ) : (
               <div className="space-y-4">
@@ -84,7 +86,7 @@ export default async function FamilyDocumentsPage({
                   <div className="space-y-2">
                     {group.documents && group.documents.length > 0 && (
                       <p className="text-[12px] font-semibold tracking-wider text-text-muted uppercase">
-                        Folders
+                        <T k={K.familyPages.foldersLabel} />
                       </p>
                     )}
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -101,9 +103,17 @@ export default async function FamilyDocumentsPage({
                               <p className="mt-1 flex items-center gap-2 text-[11px] text-text-muted">
                                 <span className="inline-flex items-center gap-1">
                                   <FileText className="h-3 w-3" />
-                                  {folder.documentCount} files
+                                  <T
+                                    k={K.familyPages.filesCount}
+                                    vars={{ n: folder.documentCount }}
+                                  />
                                 </span>
-                                <span>{folder.childCount} subfolders</span>
+                                <span>
+                                  <T
+                                    k={K.familyPages.subfoldersCount}
+                                    vars={{ n: folder.childCount }}
+                                  />
+                                </span>
                               </p>
                             </div>
                             <ChevronRight className="mt-2 h-4 w-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5" />
@@ -118,7 +128,7 @@ export default async function FamilyDocumentsPage({
                   <div className="space-y-2">
                     {group.folders.length > 0 && (
                       <p className="text-[12px] font-semibold tracking-wider text-text-muted uppercase">
-                        Files
+                        <T k={K.familyPages.filesLabel} />
                       </p>
                     )}
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -136,7 +146,7 @@ export default async function FamilyDocumentsPage({
                                 {doc.name}
                               </p>
                               <p className="mt-1 flex items-center gap-2 text-[11px] text-text-muted">
-                                <span>{new Date(doc.createdAt).toLocaleDateString()}</span>
+                                <span>{formatDateValue(locale, doc.createdAt)}</span>
                               </p>
                             </div>
                             <ChevronRight className="mt-2 h-4 w-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5" />

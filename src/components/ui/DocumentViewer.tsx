@@ -21,6 +21,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
+import { K, useTranslation } from "@/i18n";
 
 pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.mjs`;
 
@@ -39,6 +40,7 @@ export function DocumentViewer({
   thumbnailUrl,
   onEdit,
 }: DocumentViewerProps) {
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [numPages, setNumPages] = useState<number>(0);
@@ -95,9 +97,9 @@ export function DocumentViewer({
       msg.includes("retrieving PDF") ||
       msg.includes("Missing PDF")
     ) {
-      setError("File not found on Google Drive. It may have been moved or deleted in Drive.");
+      setError(t(K.viewer.driveNotFoundShort));
     } else {
-      setError("Failed to load PDF preview.");
+      setError(t(K.viewer.pdfLoadFailed));
     }
   };
 
@@ -217,7 +219,7 @@ export function DocumentViewer({
             <button
               onClick={zoomOut}
               className="p-1.5 rounded-md hover:bg-surface-muted text-text-secondary"
-              title="Zoom out"
+              title={t(K.viewer.zoomOut)}
             >
               <ZoomOut className="h-4 w-4" />
             </button>
@@ -227,21 +229,21 @@ export function DocumentViewer({
             <button
               onClick={zoomIn}
               className="p-1.5 rounded-md hover:bg-surface-muted text-text-secondary"
-              title="Zoom in"
+              title={t(K.viewer.zoomIn)}
             >
               <ZoomIn className="h-4 w-4" />
             </button>
             <button
               onClick={resetZoom}
               className="p-1.5 rounded-md hover:bg-surface-muted text-text-secondary"
-              title="Reset Zoom"
+              title={t(K.viewer.resetZoom)}
             >
               <RotateCcw className="h-4 w-4" />
             </button>
             <button
               onClick={() => setIsFullscreen(!isFullscreen)}
               className="p-1.5 rounded-md hover:bg-surface-muted text-text-secondary ml-1"
-              title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+              title={isFullscreen ? t(K.viewer.exitFullscreen) : t(K.viewer.fullscreen)}
             >
               {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </button>
@@ -257,7 +259,7 @@ export function DocumentViewer({
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="flex flex-col items-center gap-2">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand" />
-                <span className="text-xs text-text-muted">Loading image…</span>
+                <span className="text-xs text-text-muted">{t(K.viewer.loadingImage)}</span>
               </div>
             </div>
           )}
@@ -265,10 +267,10 @@ export function DocumentViewer({
           {imageError ? (
             <div className="flex flex-col items-center justify-center text-center p-8 space-y-3">
               <FileText className="h-10 w-10 text-text-muted" />
-              <p className="text-sm font-semibold text-danger">Failed to load image preview.</p>
+              <p className="text-sm font-semibold text-danger">{t(K.viewer.imageLoadFailed)}</p>
               <div className="flex items-center gap-3 mt-2">
                 <a href={fileUrl} download={fileName} className="btn btn-secondary text-xs">
-                  Download file
+                  {t(K.viewer.downloadFile)}
                 </a>
                 <button
                   type="button"
@@ -279,7 +281,7 @@ export function DocumentViewer({
                   }}
                   className="btn btn-primary text-xs"
                 >
-                  Retry preview
+                  {t(K.viewer.retryPreview)}
                 </button>
               </div>
             </div>
@@ -319,11 +321,11 @@ export function DocumentViewer({
       <div className="flex flex-col items-center justify-center text-center p-12 space-y-3">
         <FileText className="h-10 w-10 text-text-muted" />
         <p className="text-sm font-semibold text-text-secondary">
-          Preview not available for this file type
+          {t(K.viewer.previewUnavailable)}
         </p>
         <p className="text-xs text-text-muted">{mimeType}</p>
         <a href={fileUrl} download={fileName} className="btn btn-secondary text-xs mt-2">
-          Download file
+          {t(K.viewer.downloadFile)}
         </a>
       </div>
     );
@@ -335,19 +337,17 @@ export function DocumentViewer({
         <CloudOff className="h-8 w-8" />
       </div>
       <div>
-        <h4 className="text-base font-semibold text-text-primary">
-          File not found on Google Drive
-        </h4>
+        <h4 className="text-base font-semibold text-text-primary">{t(K.viewer.driveNotFound)}</h4>
         <p className="text-xs text-text-muted max-w-md mt-1">
-          {customMsg ||
-            error ||
-            "The file could not be retrieved from your Google Drive storage. It may have been moved, renamed, or deleted in Drive."}
+          {customMsg || error || t(K.viewer.driveNotFoundDesc)}
         </p>
       </div>
 
       {thumbnailUrl && (
         <div className="mt-3 p-2.5 border border-border-subtle rounded-xl bg-surface max-w-xs shadow-2xs">
-          <p className="text-[11px] text-text-muted mb-1.5 font-medium">Cached Thumbnail Preview</p>
+          <p className="text-[11px] text-text-muted mb-1.5 font-medium">
+            {t(K.viewer.cachedThumbnail)}
+          </p>
           <img
             src={thumbnailUrl}
             alt={fileName}
@@ -366,11 +366,11 @@ export function DocumentViewer({
           className="btn btn-secondary text-xs gap-1.5"
         >
           <RefreshCw className="h-3.5 w-3.5" />
-          <span>Retry Preview</span>
+          <span>{t(K.viewer.retryPreview)}</span>
         </button>
         {onEdit && (
           <button type="button" onClick={onEdit} className="btn btn-primary text-xs">
-            Edit
+            {t(K.viewer.edit)}
           </button>
         )}
       </div>
@@ -397,13 +397,13 @@ export function DocumentViewer({
                 onClick={() => changePage(-1)}
                 disabled={currentPage <= 1}
                 className="p-1.5 rounded-md hover:bg-surface-muted text-text-secondary disabled:opacity-40"
-                title="Previous page"
+                title={t(K.viewer.prevPage)}
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
 
               <div className="flex items-center gap-1 text-xs text-text-secondary">
-                <span>Page</span>
+                <span>{t(K.viewer.pageLabel)}</span>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -419,7 +419,7 @@ export function DocumentViewer({
                   onBlur={() => handlePageJump(pageInput)}
                   className="w-10 h-7 text-center rounded-md border border-border-subtle bg-surface px-1 text-xs font-medium"
                 />
-                <span>of {numPages || 1}</span>
+                <span>{t(K.viewer.ofPages, { n: numPages || 1 })}</span>
               </div>
 
               <button
@@ -427,7 +427,7 @@ export function DocumentViewer({
                 onClick={() => changePage(1)}
                 disabled={currentPage >= numPages}
                 className="p-1.5 rounded-md hover:bg-surface-muted text-text-secondary disabled:opacity-40"
-                title="Next page"
+                title={t(K.viewer.nextPage)}
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -439,7 +439,7 @@ export function DocumentViewer({
                 type="button"
                 onClick={zoomOut}
                 className="p-1.5 rounded-md hover:bg-surface-muted text-text-secondary"
-                title="Zoom out"
+                title={t(K.viewer.zoomOut)}
               >
                 <ZoomOut className="h-4 w-4" />
               </button>
@@ -452,7 +452,7 @@ export function DocumentViewer({
                 type="button"
                 onClick={zoomIn}
                 className="p-1.5 rounded-md hover:bg-surface-muted text-text-secondary"
-                title="Zoom in"
+                title={t(K.viewer.zoomIn)}
               >
                 <ZoomIn className="h-4 w-4" />
               </button>
@@ -461,17 +461,17 @@ export function DocumentViewer({
                 type="button"
                 onClick={fitToWidth}
                 className="px-2 py-1 rounded-md hover:bg-surface-muted text-[11px] font-medium text-text-secondary border border-border-subtle hidden sm:inline-flex items-center gap-1"
-                title="Fit to Width"
+                title={t(K.viewer.fitWidth)}
               >
                 <Expand className="h-3 w-3" />
-                Fit Width
+                {t(K.viewer.fitWidth)}
               </button>
 
               <button
                 type="button"
                 onClick={fitToPage}
                 className="px-2 py-1 rounded-md hover:bg-surface-muted text-[11px] font-medium text-text-secondary border border-border-subtle hidden sm:inline-flex"
-                title="Fit to Page (100%)"
+                title={t(K.viewer.fitPageTitle)}
               >
                 100%
               </button>
@@ -480,7 +480,7 @@ export function DocumentViewer({
                 type="button"
                 onClick={() => setIsFullscreen(!isFullscreen)}
                 className="p-1.5 rounded-md hover:bg-surface-muted text-text-secondary ml-1"
-                title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                title={isFullscreen ? t(K.viewer.exitFullscreen) : t(K.viewer.fullscreen)}
               >
                 {isFullscreen ? (
                   <Minimize2 className="h-4 w-4" />

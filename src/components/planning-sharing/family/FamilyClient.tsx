@@ -39,6 +39,7 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { StatCard } from "@/components/ui/StatCard";
+import { formatDateValue, K, type Locale, type TranslationKey, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { ensureFamilyKeyPair, syncOwnedFamilyCredentialKeys } from "@/lib/family-crypto";
 import { usePasswordVault } from "@/lib/password-context";
@@ -67,8 +68,9 @@ function displayName(
       }
     | null
     | undefined,
+  fallback = "Family member",
 ) {
-  return user?.name || user?.email || "Family member";
+  return user?.name || user?.email || fallback;
 }
 
 function initials(value: string) {
@@ -80,8 +82,8 @@ function initials(value: string) {
     .join("");
 }
 
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString("en-US", {
+function formatDate(value: string, locale: Locale) {
+  return formatDateValue(locale, value, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -100,15 +102,16 @@ const STATUS_VARIANTS: Record<
   EXPIRED: "danger",
 };
 
-const STATUS_LABELS: Record<FamilyInvitationSummary["status"], string> = {
-  PENDING: "Pending",
-  ACCEPTED: "Accepted",
-  REJECTED: "Rejected",
-  REVOKED: "Revoked",
-  EXPIRED: "Expired",
+const STATUS_LABEL_KEYS: Record<FamilyInvitationSummary["status"], TranslationKey> = {
+  PENDING: K.family.statusPending,
+  ACCEPTED: K.family.statusAccepted,
+  REJECTED: K.family.statusRejected,
+  REVOKED: K.family.statusRevoked,
+  EXPIRED: K.family.statusExpired,
 };
 
 export function FamilyClient({ overview }: { overview: FamilyOverview }) {
+  const { t, locale } = useTranslation();
   const { confirmAction } = useFeedback();
   const router = useRouter();
   const { isUnlocked, encryptionKey } = usePasswordVault();
@@ -235,7 +238,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(data.error || "Request failed.");
+      throw new Error(data.error || t(K.family.requestFailed));
     }
     return data;
   }
@@ -246,11 +249,11 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
     if (sharingTarget.kind === "invite") {
       const email = inviteEmail.trim();
       if (!email) {
-        setModalError("Please enter an email address.");
+        setModalError(t(K.family.emailRequired));
         return;
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        setModalError("Please enter a valid email address.");
+        setModalError(t(K.family.emailInvalid));
         return;
       }
     }
@@ -268,8 +271,8 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
         setBanner({
           variant: data.emailSent ? "success" : "warning",
           message: data.emailSent
-            ? `Invitation sent to ${inviteEmail.trim()}.`
-            : `Invitation created, but the email could not be sent. Copy the link below and share it manually.`,
+            ? t(K.family.inviteSent, { email: inviteEmail.trim() })
+            : t(K.family.inviteCreatedNoEmail),
         });
         setShareLink(data.inviteUrl ?? null);
         setInviteEmail("");
@@ -277,13 +280,13 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
         await request(`/api/family/invitations/${sharingTarget.invitation.id}`, "PATCH", flags);
         setBanner({
           variant: "success",
-          message: "Invitation sharing settings updated.",
+          message: t(K.family.inviteUpdated),
         });
       } else {
         await request(`/api/family/members/${sharingTarget.membership.id}`, "PATCH", flags);
         setBanner({
           variant: "success",
-          message: "Family sharing settings updated.",
+          message: t(K.family.memberUpdated),
         });
       }
 
@@ -291,7 +294,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
       setModalError(null);
       router.refresh();
     } catch (error) {
-      setModalError(error instanceof Error ? error.message : "Request failed.");
+      setModalError(error instanceof Error ? error.message : t(K.family.requestFailed));
     } finally {
       setBusy(false);
     }
@@ -300,9 +303,11 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
   const handleRevoke = async (membership: FamilyMembershipSummary) => {
     if (
       !(await confirmAction({
-        title: "Remove family member?",
-        description: `${displayName(membership.member)} will immediately lose access to the modules you shared.`,
-        confirmLabel: "Remove member",
+        title: t(K.family.removeTitle),
+        description: t(K.family.removeDesc, {
+          name: displayName(membership.member, t(K.family.credentials.familyMember)),
+        }),
+        confirmLabel: t(K.family.removeConfirm),
         tone: "danger",
       }))
     )
@@ -314,13 +319,15 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
       await request(`/api/family/members/${membership.id}`, "DELETE");
       setBanner({
         variant: "success",
-        message: `${displayName(membership.member)} no longer has family access.`,
+        message: t(K.family.removed, {
+          name: displayName(membership.member, t(K.family.credentials.familyMember)),
+        }),
       });
       router.refresh();
     } catch (error) {
       setBanner({
         variant: "danger",
-        message: error instanceof Error ? error.message : "Failed to revoke access.",
+        message: error instanceof Error ? error.message : t(K.family.revokeFailed),
       });
     } finally {
       setActionId(null);
@@ -330,9 +337,9 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
   const handleCancelInvitation = async (invitation: FamilyInvitationSummary) => {
     if (
       !(await confirmAction({
-        title: "Cancel invitation?",
-        description: `The invitation sent to ${invitation.email} will be revoked.`,
-        confirmLabel: "Cancel invitation",
+        title: t(K.family.cancelInvTitle),
+        description: t(K.family.cancelInvDesc, { email: invitation.email }),
+        confirmLabel: t(K.family.cancelInvConfirm),
         tone: "danger",
       }))
     )
@@ -342,12 +349,12 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
     setBanner(null);
     try {
       await request(`/api/family/invitations/${invitation.id}`, "DELETE");
-      setBanner({ variant: "success", message: "Invitation cancelled." });
+      setBanner({ variant: "success", message: t(K.family.inviteCancelled) });
       router.refresh();
     } catch (error) {
       setBanner({
         variant: "danger",
-        message: error instanceof Error ? error.message : "Failed to cancel invitation.",
+        message: error instanceof Error ? error.message : t(K.family.cancelFailed),
       });
     } finally {
       setActionId(null);
@@ -362,15 +369,15 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
       setBanner({
         variant: data.emailSent ? "success" : "warning",
         message: data.emailSent
-          ? `Invitation re-sent to ${invitation.email}.`
-          : "Invitation refreshed, but the email could not be sent. Copy the link below.",
+          ? t(K.family.resent, { email: invitation.email })
+          : t(K.family.resentNoEmail),
       });
       setShareLink(data.inviteUrl ?? null);
       router.refresh();
     } catch (error) {
       setBanner({
         variant: "danger",
-        message: error instanceof Error ? error.message : "Failed to resend invitation.",
+        message: error instanceof Error ? error.message : t(K.family.resendFailed),
       });
     } finally {
       setActionId(null);
@@ -385,7 +392,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
     } catch {
       setBanner({
         variant: "danger",
-        message: "Could not copy the link. Copy it manually from the field.",
+        message: t(K.family.copyFailed),
       });
     }
   };
@@ -408,22 +415,19 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
     if (keyState === "no-vault") {
       return {
         variant: "warning" as const,
-        message:
-          "Credential sharing needs a credential vault. Create one on the Credentials page, then return here to enable encrypted family credential access.",
+        message: t(K.family.keyNoVault),
       };
     }
     if (keyState === "locked") {
       return {
         variant: "info" as const,
-        message:
-          "Unlock your credential vault to set up or refresh the end-to-end encryption keys used for family credential sharing.",
+        message: t(K.family.keyLocked),
       };
     }
     if (keyState === "error") {
       return {
         variant: "danger" as const,
-        message:
-          "Secure credential key sync failed. Refresh the page or unlock your vault and try again. Credentials stay hidden until the key is ready.",
+        message: t(K.family.keyError),
       };
     }
     if (keyState === "ready") {
@@ -433,9 +437,13 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
       if (waiting.length > 0) {
         return {
           variant: "info" as const,
-          message: `Waiting for ${waiting
-            .map((membership) => displayName(membership.member))
-            .join(", ")} to open their Family page to finish secure credential sharing.`,
+          message: t(K.family.keyWaitingFor, {
+            names: waiting
+              .map((membership) =>
+                displayName(membership.member, t(K.family.credentials.familyMember)),
+              )
+              .join(", "),
+          }),
         };
       }
     }
@@ -445,7 +453,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
   return (
     <>
       <div className="space-y-3">
-        <PageHeader title="Family" icon={<Users className="h-5 w-5" />} />
+        <PageHeader title={t(K.family.title)} icon={<Users className="h-5 w-5" />} />
 
         <CommandBar>
           <CommandBarButton
@@ -453,7 +461,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
             icon={<UserPlus className="h-3.5 w-3.5 text-white" />}
             onClick={openInvite}
           >
-            Add family member
+            {t(K.family.addMember)}
           </CommandBarButton>
         </CommandBar>
       </div>
@@ -465,9 +473,11 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
           <Card className="overflow-hidden border-rose-500/25 bg-rose-500/5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-text-primary">Invitation link</p>
+                <p className="text-[13px] font-semibold text-text-primary">
+                  {t(K.family.invitationLink)}
+                </p>
                 <p className="mt-0.5 text-[11px] text-text-muted">
-                  The recipient must sign in with the invited email address.
+                  {t(K.family.invitationLinkDesc)}
                 </p>
                 <code className="mt-2 block truncate rounded-lg border border-border-subtle bg-surface px-2.5 py-1.5 text-[11px] text-text-secondary">
                   {shareLink}
@@ -475,7 +485,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
               </div>
               <Button variant="secondary" onClick={() => copyLink(shareLink)} className="shrink-0">
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                {copied ? "Copied" : "Copy link"}
+                {copied ? t(K.family.copied) : t(K.family.copyLink)}
               </Button>
             </div>
           </Card>
@@ -485,27 +495,27 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
 
         <section
           className="grid grid-cols-1 gap-3 sm:grid-cols-3"
-          aria-label="Family sharing overview"
+          aria-label={t(K.family.overviewAria)}
         >
           <StatCard
-            label="Family members"
+            label={t(K.family.statMembers)}
             value={activeFamilyCount}
             icon={<Users className="h-4 w-4" />}
-            hint="Active"
+            hint={t(K.family.statMembersHint)}
             tone="rose"
           />
           <StatCard
-            label="Pending invitations"
+            label={t(K.family.statPending)}
             value={pendingFamilyCount}
             icon={<Mail className="h-4 w-4" />}
-            hint="Awaiting reply"
+            hint={t(K.family.statPendingHint)}
             tone="amber"
           />
           <StatCard
-            label="Shared with you"
+            label={t(K.family.statSharedWithYou)}
             value={sharedWithYouCount}
             icon={<Lock className="h-4 w-4" />}
-            hint="Read-only"
+            hint={t(K.family.statSharedWithYouHint)}
             tone="violet"
           />
         </section>
@@ -515,8 +525,8 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
           <Card className="space-y-4 p-5">
             <SectionHeader
               icon={<ShieldCheck className="h-4 w-4" />}
-              title="Data shared by you"
-              description="Family members and invitations you control."
+              title={t(K.family.sharedByYou)}
+              description={t(K.family.sharedByYouDesc)}
               count={sharedByYouCount}
             />
 
@@ -541,22 +551,24 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                               </p>
                               <Badge variant="success">
                                 <Check className="h-3 w-3" />
-                                Active
+                                {t(K.family.active)}
                               </Badge>
                             </div>
                             <p className="truncate text-[11px] text-text-muted">
-                              {membership.member?.email || "No email"}
+                              {membership.member?.email || t(K.family.noEmail)}
                             </p>
                             <p className="mt-1 flex items-center gap-1.5 text-[11px] text-text-muted">
                               <Clock className="h-3 w-3" />
-                              Joined {formatDate(membership.createdAt)}
+                              {t(K.family.joined, {
+                                date: formatDate(membership.createdAt, locale),
+                              })}
                             </p>
                           </div>
                         </div>
                       </div>
 
                       <div className="mt-3 rounded-lg border border-border-subtle bg-surface p-3">
-                        <p className="section-eyebrow">Can view</p>
+                        <p className="section-eyebrow">{t(K.family.canView)}</p>
                         <div className="mt-2">
                           <FamilyModuleBadges flags={membership} />
                         </div>
@@ -569,10 +581,10 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                           >
                             <KeyRound className="h-3.5 w-3.5" />
                             {membership.hasCredentialKey
-                              ? "Secure credential key ready"
+                              ? t(K.family.keyReady)
                               : membership.hasFamilyPublicKey === false
-                                ? "Waiting for member to set up a family key"
-                                : "Preparing secure credential key"}
+                                ? t(K.family.keyWaitingMember)
+                                : t(K.family.keyPreparing)}
                           </p>
                         )}
                       </div>
@@ -580,7 +592,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
                         <span className="inline-flex items-center gap-1.5 text-[11px] text-text-muted">
                           <Lock className="h-3 w-3" />
-                          Read-only access
+                          {t(K.family.readOnlyAccess)}
                         </span>
                         <div className="flex flex-wrap gap-1.5">
                           <Button
@@ -589,7 +601,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                             onClick={() => openEditMembership(membership)}
                           >
                             <Pencil className="h-3.5 w-3.5" />
-                            Edit access
+                            {t(K.family.editAccess)}
                           </Button>
                           <Button
                             variant="ghost"
@@ -599,7 +611,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                             className="text-danger hover:text-danger"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                            Remove
+                            {t(K.family.remove)}
                           </Button>
                         </div>
                       </div>
@@ -623,7 +635,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                               {invitation.email}
                             </p>
                             <Badge variant={STATUS_VARIANTS[invitation.status]}>
-                              {STATUS_LABELS[invitation.status]}
+                              {t(STATUS_LABEL_KEYS[invitation.status])}
                             </Badge>
                           </div>
                           <div className="mt-2">
@@ -631,7 +643,9 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                           </div>
                           <p className="mt-2 flex items-center gap-1.5 text-[11px] text-text-muted">
                             <Clock className="h-3.5 w-3.5" />
-                            Expires {formatDate(invitation.expiresAt)}
+                            {t(K.family.expires, {
+                              date: formatDate(invitation.expiresAt, locale),
+                            })}
                           </p>
                         </div>
                       </div>
@@ -645,7 +659,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                           onClick={() => copyLink(invitation.inviteUrl!)}
                         >
                           <Copy className="h-3.5 w-3.5" />
-                          Copy link
+                          {t(K.family.copyLink)}
                         </Button>
                       )}
                       <Button
@@ -655,7 +669,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                         disabled={actionId === invitation.id}
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
-                        Resend
+                        {t(K.family.resend)}
                       </Button>
                       <Button
                         variant="ghost"
@@ -663,7 +677,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                         onClick={() => openEditInvitation(invitation)}
                       >
                         <Pencil className="h-3.5 w-3.5" />
-                        Edit
+                        {t(K.family.edit)}
                       </Button>
                       <Button
                         variant="ghost"
@@ -673,7 +687,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                         className="text-danger hover:text-danger"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                        Cancel
+                        {t(K.family.cancel)}
                       </Button>
                     </div>
                   </div>
@@ -695,7 +709,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                               {invitation.email}
                             </p>
                             <Badge variant={STATUS_VARIANTS[invitation.status]}>
-                              {STATUS_LABELS[invitation.status]}
+                              {t(STATUS_LABEL_KEYS[invitation.status])}
                             </Badge>
                           </div>
                           <div className="mt-2">
@@ -703,7 +717,9 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                           </div>
                           <p className="mt-2 flex items-center gap-1.5 text-[11px] text-text-muted">
                             <Clock className="h-3.5 w-3.5" />
-                            Expired {formatDate(invitation.expiresAt)}
+                            {t(K.family.expiredOn, {
+                              date: formatDate(invitation.expiresAt, locale),
+                            })}
                           </p>
                         </div>
                       </div>
@@ -717,7 +733,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                         disabled={actionId === invitation.id}
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
-                        Renew & Resend
+                        {t(K.family.renewResend)}
                       </Button>
                       <Button
                         variant="ghost"
@@ -727,7 +743,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                         className="text-danger hover:text-danger"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                        Delete
+                        {t(K.family.delete)}
                       </Button>
                     </div>
                   </div>
@@ -736,12 +752,12 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
             ) : (
               <EmptyState
                 icon={<Users className="h-6 w-6" />}
-                title="You haven't shared anything yet"
-                description="Invite a family member by email. They can accept after signing in with that email, and you can change or revoke their modules at any time."
+                title={t(K.family.emptySharedTitle)}
+                description={t(K.family.emptySharedDesc)}
                 action={
                   <Button onClick={openInvite}>
                     <UserPlus className="h-4 w-4" />
-                    Add your first family member
+                    {t(K.family.addFirstMember)}
                   </Button>
                 }
               />
@@ -752,15 +768,15 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
           <Card className="space-y-4 p-5">
             <SectionHeader
               icon={<Lock className="h-4 w-4" />}
-              title="Data shared with you"
-              description="Read-only spaces that family members have shared with you."
+              title={t(K.family.sharedWithYouTitle)}
+              description={t(K.family.sharedWithYouDesc)}
               count={sharedWithYouTotalCount}
             />
 
             {overview.receivedInvitations.length > 0 && (
               <div className="rounded-xl border border-warning/25 bg-warning-subtle/30 p-4">
                 <p className="text-[13px] font-semibold text-text-primary">
-                  Pending invitations for {overview.email}
+                  {t(K.family.pendingInvTitle, { email: overview.email ?? "" })}
                 </p>
                 <div className="mt-3 space-y-2">
                   {overview.receivedInvitations.map((invitation) => (
@@ -781,7 +797,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                           href={invitation.inviteUrl.replace(/^https?:\/\/[^/]+/, "")}
                           className="btn btn-primary inline-flex h-8 items-center justify-center gap-2 px-2.5 text-xs"
                         >
-                          Review invitation
+                          {t(K.family.reviewInvitation)}
                           <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
                       )}
@@ -810,15 +826,15 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                               {ownerName}
                             </p>
                             <p className="truncate font-mono text-[11px] text-text-muted">
-                              {membership.owner?.email || "No email"}
+                              {membership.owner?.email || t(K.family.noEmail)}
                             </p>
                           </div>
                         </div>
-                        <Badge variant="info">Read-only</Badge>
+                        <Badge variant="info">{t(K.family.credentials.readOnly)}</Badge>
                       </div>
 
                       <div className="mt-4">
-                        <p className="section-eyebrow">Open shared space</p>
+                        <p className="section-eyebrow">{t(K.family.openSharedSpace)}</p>
                         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                           {membership.shareDocuments && (
                             <Link
@@ -828,7 +844,9 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                               <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-subtle text-brand">
                                 <FileText className="h-3.5 w-3.5 shrink-0" />
                               </span>
-                              <span className="truncate">Documents</span>
+                              <span className="truncate">
+                                {t(K.family.modules.documents.label)}
+                              </span>
                               <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
                             </Link>
                           )}
@@ -840,7 +858,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                               <span className="flex h-6 w-6 items-center justify-center rounded-md bg-success-subtle text-success">
                                 <Wallet className="h-3.5 w-3.5 shrink-0" />
                               </span>
-                              <span className="truncate">Wealth</span>
+                              <span className="truncate">{t(K.family.modules.wealth.label)}</span>
                               <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
                             </Link>
                           )}
@@ -852,7 +870,9 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                               <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-subtle text-brand">
                                 <KeyRound className="h-3.5 w-3.5 shrink-0" />
                               </span>
-                              <span className="truncate">Credentials</span>
+                              <span className="truncate">
+                                {t(K.family.modules.credentials.label)}
+                              </span>
                               <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
                             </Link>
                           )}
@@ -864,7 +884,9 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                               <span className="flex h-6 w-6 items-center justify-center rounded-md bg-warning-subtle text-warning">
                                 <Bell className="h-3.5 w-3.5 shrink-0" />
                               </span>
-                              <span className="truncate">Reminders</span>
+                              <span className="truncate">
+                                {t(K.family.modules.reminders.label)}
+                              </span>
                               <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
                             </Link>
                           )}
@@ -876,7 +898,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                               <span className="flex h-6 w-6 items-center justify-center rounded-md bg-info-subtle text-info">
                                 <StickyNote className="h-3.5 w-3.5 shrink-0" />
                               </span>
-                              <span className="truncate">Notes</span>
+                              <span className="truncate">{t(K.family.modules.notes.label)}</span>
                               <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
                             </Link>
                           )}
@@ -891,8 +913,8 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
             {sharedWithYouTotalCount === 0 && (
               <EmptyState
                 icon={<Lock className="h-6 w-6" />}
-                title="Nothing shared with you yet"
-                description="When a family member shares documents, wealth, or credentials with you, they will appear here."
+                title={t(K.family.emptyReceivedTitle)}
+                description={t(K.family.emptyReceivedDesc)}
               />
             )}
           </Card>
@@ -903,26 +925,35 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
         open={!!sharingTarget}
         size="lg"
         onClose={closeSharingModal}
-        title={sharingTarget?.kind === "invite" ? "Add a family member" : "Edit sharing"}
+        title={
+          sharingTarget?.kind === "invite"
+            ? t(K.family.bladeInviteTitle)
+            : t(K.family.bladeEditTitle)
+        }
         description={
           sharingTarget?.kind === "invite"
-            ? "They must sign in with this email address to accept."
+            ? t(K.family.bladeInviteDesc)
             : sharingTarget?.kind === "invitation"
-              ? `Choose what ${sharingTarget.invitation.email} can view.`
-              : `Choose what ${displayName(sharingTarget?.membership.member)} can view.`
+              ? t(K.family.bladeInvDesc, { email: sharingTarget.invitation.email })
+              : t(K.family.bladeMemberDesc, {
+                  name: displayName(
+                    sharingTarget?.membership.member,
+                    t(K.family.credentials.familyMember),
+                  ),
+                })
         }
         icon={sharingTarget?.kind === "invite" ? <UserPlus className="h-4 w-4" /> : undefined}
         footer={
           <>
             <Button variant="secondary" onClick={closeSharingModal} disabled={busy}>
-              Cancel
+              {t(K.family.cancel)}
             </Button>
             <Button onClick={handleSubmitSharing} disabled={busy}>
               {busy
-                ? "Saving..."
+                ? t(K.family.saving)
                 : sharingTarget?.kind === "invite"
-                  ? "Send invitation"
-                  : "Save changes"}
+                  ? t(K.family.sendInvitation)
+                  : t(K.family.saveChanges)}
             </Button>
           </>
         }
@@ -932,7 +963,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
 
           {sharingTarget?.kind === "invite" && (
             <div>
-              <Label htmlFor="family-email">Email address</Label>
+              <Label htmlFor="family-email">{t(K.family.emailLabel)}</Label>
               <Input
                 id="family-email"
                 type="email"
@@ -950,19 +981,17 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
           )}
 
           <div>
-            <Label>Shared modules</Label>
+            <Label>{t(K.family.sharedModules)}</Label>
             <div className="mt-1.5">
               <FamilyModulePicker flags={flags} onChange={setFlags} />
             </div>
           </div>
 
-          <p className="text-[11px] leading-relaxed text-text-muted">
-            All family access is read-only. You can change or revoke these modules at any time.
-          </p>
+          <p className="text-[11px] leading-relaxed text-text-muted">{t(K.family.readOnlyNote)}</p>
 
           {sharingTarget?.kind === "invite" && overview.sentInvitations.length > 0 && (
             <div className="space-y-2 border-t border-border-subtle pt-4">
-              <Label>Existing invitations</Label>
+              <Label>{t(K.family.existingInvitations)}</Label>
               <div className="space-y-2">
                 {overview.sentInvitations.map((invitation) => (
                   <div
@@ -974,7 +1003,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                         {invitation.email}
                       </p>
                       <Badge variant={STATUS_VARIANTS[invitation.status]}>
-                        {STATUS_LABELS[invitation.status]}
+                        {t(STATUS_LABEL_KEYS[invitation.status])}
                       </Badge>
                     </div>
                     <div className="mt-1.5">

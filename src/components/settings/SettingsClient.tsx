@@ -17,6 +17,7 @@ import {
   HardDrive,
   Import,
   KeyRound,
+  Languages,
   Mail,
   Monitor,
   Moon,
@@ -54,6 +55,7 @@ import { Switch } from "@/components/ui/Switch";
 import { Tab, Tabs } from "@/components/ui/Tabs";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { invalidateGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
+import { K, localeKeys, locales, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { clearWrappedVaultKey, hashPin, storeWrappedVaultKey, wrapCryptoKey } from "@/lib/key-wrap";
 import { usePasswordVault } from "@/lib/password-context";
@@ -235,10 +237,10 @@ export function SettingsClient({
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ preferences: { email, inApp } }),
       });
-      if (!res.ok) throw new Error("Failed to save preferences.");
-      toast("Notification preferences saved.", "success");
+      if (!res.ok) throw new Error(t(K.settings.toasts.prefsApiFailed));
+      toast(t(K.settings.toasts.prefsSaved), "success");
     } catch {
-      toast("Failed to save preferences. Please try again.", "error");
+      toast(t(K.settings.toasts.prefsFailed), "error");
     } finally {
       setSavingPreferences(false);
     }
@@ -252,11 +254,11 @@ export function SettingsClient({
         headers: csrfHeaders(),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to sync Gmail.");
-      toast(data.message || "Gmail sync started.", "success");
+      if (!res.ok) throw new Error(data.error || t(K.settings.toasts.gmailSyncApiFailed));
+      toast(data.message || t(K.settings.toasts.gmailSyncStarted), "success");
       router.refresh();
     } catch (e: unknown) {
-      toast(e instanceof Error ? e.message : "Gmail sync failed.", "error");
+      toast(e instanceof Error ? e.message : t(K.settings.toasts.gmailSyncFailed), "error");
     } finally {
       setSyncingGmail(false);
     }
@@ -269,11 +271,11 @@ export function SettingsClient({
         method: "POST",
         headers: csrfHeaders(),
       });
-      if (!res.ok) throw new Error("Failed to disconnect Gmail.");
-      toast("Gmail disconnected successfully.", "success");
+      if (!res.ok) throw new Error(t(K.settings.toasts.gmailDisconnectFailed));
+      toast(t(K.settings.toasts.gmailDisconnected), "success");
       router.refresh();
     } catch (e: unknown) {
-      toast(e instanceof Error ? e.message : "Disconnect failed.", "error");
+      toast(e instanceof Error ? e.message : t(K.settings.toasts.disconnectFailed), "error");
     } finally {
       setDisconnectingGmail(false);
     }
@@ -287,11 +289,11 @@ export function SettingsClient({
         headers: csrfHeaders(),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to sync Outlook.");
-      toast(data.message || "Outlook sync started.", "success");
+      if (!res.ok) throw new Error(data.error || t(K.settings.toasts.outlookSyncApiFailed));
+      toast(data.message || t(K.settings.toasts.outlookSyncStarted), "success");
       router.refresh();
     } catch (e: unknown) {
-      toast(e instanceof Error ? e.message : "Outlook sync failed.", "error");
+      toast(e instanceof Error ? e.message : t(K.settings.toasts.outlookSyncFailed), "error");
     } finally {
       setSyncingOutlook(false);
     }
@@ -304,11 +306,11 @@ export function SettingsClient({
         method: "POST",
         headers: csrfHeaders(),
       });
-      if (!res.ok) throw new Error("Failed to disconnect Outlook.");
-      toast("Outlook disconnected successfully.", "success");
+      if (!res.ok) throw new Error(t(K.settings.toasts.outlookDisconnectFailed));
+      toast(t(K.settings.toasts.outlookDisconnected), "success");
       router.refresh();
     } catch (e: unknown) {
-      toast(e instanceof Error ? e.message : "Disconnect failed.", "error");
+      toast(e instanceof Error ? e.message : t(K.settings.toasts.disconnectFailed), "error");
     } finally {
       setDisconnectingOutlook(false);
     }
@@ -325,6 +327,7 @@ export function SettingsClient({
     "profile",
   );
   const { theme, resolvedTheme, setTheme } = useTheme();
+  const { locale, setLocale, t, formatDate, formatDateTime } = useTranslation();
 
   const {
     enabled: appLockEnabled,
@@ -342,11 +345,11 @@ export function SettingsClient({
   const handleSavePin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPin.length !== 4) {
-      setPinError("PIN must be exactly 4 digits.");
+      setPinError(t(K.settings.toasts.pinLength));
       return;
     }
     if (newPin !== confirmPin) {
-      setPinError("PINs do not match. Please verify.");
+      setPinError(t(K.settings.toasts.pinMismatch));
       return;
     }
     setSavingPin(true);
@@ -369,9 +372,9 @@ export function SettingsClient({
       setShowPinModal(false);
       setNewPin("");
       setConfirmPin("");
-      toast("PIN saved and synced across your devices.", "success");
+      toast(t(K.settings.toasts.pinSaved), "success");
     } catch (err) {
-      setPinError(err instanceof Error ? err.message : "Failed to set PIN.");
+      setPinError(err instanceof Error ? err.message : t(K.settings.toasts.pinFailed));
     } finally {
       setSavingPin(false);
     }
@@ -379,51 +382,49 @@ export function SettingsClient({
 
   const handleClearPin = async () => {
     const ok = await confirmAction({
-      title: "Remove App Lock PIN?",
-      description:
-        "This will remove your 4-digit PIN from this device and your cloud account. You can configure a new PIN at any time.",
-      confirmLabel: "Remove PIN",
+      title: t(K.settings.appLock.removePinTitle),
+      description: t(K.settings.appLock.removePinDesc),
+      confirmLabel: t(K.settings.appLock.removePinConfirm),
       tone: "danger",
     });
     if (!ok) return;
     try {
       await appLockClearPin();
-      toast("App Lock PIN removed successfully.", "success");
+      toast(t(K.settings.toasts.pinRemoved), "success");
     } catch {
-      toast("Failed to remove PIN.", "error");
+      toast(t(K.settings.toasts.pinRemoveFailed), "error");
     }
   };
 
   const handleClearPasskey = async () => {
     const ok = await confirmAction({
-      title: "Remove Passkey / Biometrics?",
-      description: "This will remove the registered passkey authentication on this device.",
-      confirmLabel: "Remove Passkey",
+      title: t(K.settings.appLock.removePasskeyTitle),
+      description: t(K.settings.appLock.removePasskeyDesc),
+      confirmLabel: t(K.settings.appLock.removePasskeyConfirm),
       tone: "danger",
     });
     if (!ok) return;
     try {
       await appLockClearPasskey();
-      toast("Passkey removed from this device.", "success");
+      toast(t(K.settings.toasts.passkeyRemoved), "success");
     } catch {
-      toast("Failed to remove passkey.", "error");
+      toast(t(K.settings.toasts.passkeyRemoveFailed), "error");
     }
   };
 
   const handleClearAllAppLock = async () => {
     const ok = await confirmAction({
-      title: "Reset All App Lock Data?",
-      description:
-        "This will remove your PIN, passkeys, and wrapped convenience keys across all your devices.",
-      confirmLabel: "Reset App Lock",
+      title: t(K.settings.appLock.resetTitle),
+      description: t(K.settings.appLock.resetDesc),
+      confirmLabel: t(K.settings.appLock.resetConfirm),
       tone: "danger",
     });
     if (!ok) return;
     try {
       await appLockClearAll();
-      toast("All App Lock data reset successfully.", "success");
+      toast(t(K.settings.toasts.appLockReset), "success");
     } catch {
-      toast("Failed to reset App Lock.", "error");
+      toast(t(K.settings.toasts.appLockResetFailed), "error");
     }
   };
 
@@ -447,7 +448,7 @@ export function SettingsClient({
     setVerifyingLock(true);
     try {
       if (verifyPinValue.length !== 4) {
-        setVerifyError("Enter your 4-digit PIN to confirm.");
+        setVerifyError(t(K.settings.toasts.enterPinConfirm));
         return;
       }
       const ok = await appLockUnlockWithPin(verifyPinValue);
@@ -457,7 +458,7 @@ export function SettingsClient({
         setVerifyPinValue("");
         return;
       }
-      setVerifyError("Incorrect PIN. Please try again.");
+      setVerifyError(t(K.settings.toasts.incorrectPin));
     } finally {
       setVerifyingLock(false);
     }
@@ -472,7 +473,7 @@ export function SettingsClient({
         setShowLockVerify(false);
         return;
       }
-      setVerifyError("Passkey verification failed. Please try again.");
+      setVerifyError(t(K.settings.toasts.passkeyVerifyFailed));
     } finally {
       setVerifyingLock(false);
     }
@@ -533,17 +534,17 @@ export function SettingsClient({
         body: JSON.stringify({ resolution }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to resolve conflict.");
+      if (!res.ok) throw new Error(data.error || t(K.settings.toasts.conflictFailed));
       setSyncConflicts((prev) => prev.filter((c) => c.id !== documentId));
       toast(
         resolution === "drive"
-          ? "Conflict resolved using the Google Drive version."
-          : "Conflict resolved using the Vaulty version.",
+          ? t(K.settings.toasts.conflictDrive)
+          : t(K.settings.toasts.conflictVaulty),
         "success",
       );
       router.refresh();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to resolve conflict.";
+      const message = err instanceof Error ? err.message : t(K.settings.toasts.conflictFailed);
       setErrorMessage(message);
     } finally {
       setResolvingConflictId(null);
@@ -593,10 +594,9 @@ export function SettingsClient({
   const handleRevokeSessions = async () => {
     if (
       !(await confirmAction({
-        title: "Sign out all sessions?",
-        description:
-          "Every signed-in device, including this one, will be signed out. You will need to sign in again.",
-        confirmLabel: "Sign out all",
+        title: t(K.settings.toasts.revokeTitle),
+        description: t(K.settings.toasts.revokeDesc),
+        confirmLabel: t(K.settings.toasts.revokeConfirm),
         tone: "danger",
       }))
     )
@@ -607,10 +607,10 @@ export function SettingsClient({
         method: "POST",
         headers: csrfHeaders(),
       });
-      if (!response.ok) throw new Error("Could not revoke sessions.");
+      if (!response.ok) throw new Error(t(K.settings.toasts.revokeFailed));
       await signOut({ callbackUrl: "/auth/signin?reason=sessions-revoked" });
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Could not revoke sessions.");
+      setErrorMessage(error instanceof Error ? error.message : t(K.settings.toasts.revokeFailed));
     } finally {
       setRevokingSessions(false);
     }
@@ -623,12 +623,12 @@ export function SettingsClient({
     try {
       const res = await fetch("/api/integrations/google-drive/connect");
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to connect.");
+      if (!res.ok) throw new Error(data.error || t(K.settings.toasts.connectFailed));
       if (data.authUrl) {
-        window.location.href = data.authUrl;
+        window.location.assign(data.authUrl);
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to connect Google Drive.";
+      const message = err instanceof Error ? err.message : t(K.settings.toasts.connectDriveFailed);
       setErrorMessage(message);
       setConnecting(false);
     }
@@ -643,12 +643,13 @@ export function SettingsClient({
         method: "DELETE",
         headers: csrfHeaders(),
       });
-      if (!res.ok) throw new Error("Failed to disconnect.");
+      if (!res.ok) throw new Error(t(K.settings.toasts.disconnectFailed));
       setConnection(null);
       invalidateGoogleDriveStatus();
-      setStatusMessage("Google Drive disconnected successfully.");
+      setStatusMessage(t(K.settings.toasts.driveDisconnected));
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to disconnect Google Drive.";
+      const message =
+        err instanceof Error ? err.message : t(K.settings.toasts.disconnectDriveFailed);
       setErrorMessage(message);
     } finally {
       setDisconnecting(false);
@@ -665,15 +666,18 @@ export function SettingsClient({
         headers: csrfHeaders(),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Sync failed.");
+      if (!res.ok) throw new Error(data.error || t(K.settings.toasts.syncFailed));
       setStatusMessage(
-        `Sync completed: ${data.result.documentsProcessed} documents, ${data.result.foldersProcessed} folders processed.`,
+        t(K.settings.toasts.syncDone, {
+          docs: data.result.documentsProcessed,
+          folders: data.result.foldersProcessed,
+        }),
       );
       fetchConnectionStatus();
       fetchStats();
       router.refresh();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Sync failed.";
+      const message = err instanceof Error ? err.message : t(K.settings.toasts.syncFailed);
       setErrorMessage(message);
     } finally {
       setSyncing(false);
@@ -691,14 +695,19 @@ export function SettingsClient({
         body: JSON.stringify({ status: targetStatus }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Batch AI processing failed.");
+      if (!res.ok) throw new Error(data.error || t(K.settings.toasts.batchFailed));
       setStatusMessage(
-        `Queued ${data.queued} documents. (${data.alreadyQueued} already queued, ${data.alreadyProcessing} processing, ${data.skipped} skipped)`,
+        t(K.settings.toasts.batchQueued, {
+          queued: data.queued,
+          alreadyQueued: data.alreadyQueued,
+          alreadyProcessing: data.alreadyProcessing,
+          skipped: data.skipped,
+        }),
       );
       fetchStats();
       router.refresh();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Batch AI processing failed.";
+      const message = err instanceof Error ? err.message : t(K.settings.toasts.batchFailed);
       setErrorMessage(message);
     } finally {
       setProcessingAi(false);
@@ -716,12 +725,12 @@ export function SettingsClient({
         body: JSON.stringify({}),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "AI cleanup failed.");
-      setStatusMessage(data.message || "AI processing data cleaned up.");
+      if (!res.ok) throw new Error(data.error || t(K.settings.toasts.cleanupFailed));
+      setStatusMessage(data.message || t(K.settings.toasts.cleanupDone));
       fetchStats();
       router.refresh();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "AI cleanup failed.";
+      const message = err instanceof Error ? err.message : t(K.settings.toasts.cleanupFailed);
       setErrorMessage(message);
     } finally {
       setCleaningAi(false);
@@ -739,14 +748,19 @@ export function SettingsClient({
         body: JSON.stringify({ status: "ALL" }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Batch AI processing failed.");
+      if (!res.ok) throw new Error(data.error || t(K.settings.toasts.batchFailed));
       setStatusMessage(
-        `Queued ${data.queued} documents. (${data.alreadyQueued} already queued, ${data.alreadyProcessing} processing, ${data.skipped} skipped)`,
+        t(K.settings.toasts.batchQueued, {
+          queued: data.queued,
+          alreadyQueued: data.alreadyQueued,
+          alreadyProcessing: data.alreadyProcessing,
+          skipped: data.skipped,
+        }),
       );
       fetchStats();
       router.refresh();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Batch AI processing failed.";
+      const message = err instanceof Error ? err.message : t(K.settings.toasts.batchFailed);
       setErrorMessage(message);
     } finally {
       setProcessingAi(false);
@@ -760,10 +774,10 @@ export function SettingsClient({
     try {
       const res = await fetch("/api/user/account", { method: "DELETE", headers: csrfHeaders() });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to delete account.");
+      if (!res.ok) throw new Error(data.error || t(K.settings.toasts.deleteAccountFailed));
       await signOut({ callbackUrl: "/" });
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to delete account.";
+      const message = err instanceof Error ? err.message : t(K.settings.toasts.deleteAccountFailed);
       setErrorMessage(message);
       setDeletingAccount(false);
     }
@@ -779,15 +793,18 @@ export function SettingsClient({
         headers: csrfHeaders(),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to delete Drive documents.");
+      if (!res.ok) throw new Error(data.error || t(K.settings.toasts.deleteDriveFailed));
       setStatusMessage(
-        `Deleted ${data.counts?.files ?? 0} documents and ${data.counts?.folders ?? 0} folders from Google Drive.`,
+        t(K.settings.toasts.driveDocsDeleted, {
+          files: data.counts?.files ?? 0,
+          folders: data.counts?.folders ?? 0,
+        }),
       );
       setShowDeleteDriveDocsModal(false);
       fetchConnectionStatus();
       fetchStats();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to delete Drive documents.";
+      const message = err instanceof Error ? err.message : t(K.settings.toasts.deleteDriveFailed);
       setErrorMessage(message);
     } finally {
       setDeletingDriveDocs(false);
@@ -803,7 +820,7 @@ export function SettingsClient({
       const res = await fetch("/api/user/takeout");
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || "Failed to generate account takeout");
+        throw new Error(errorData.error || t(K.settings.profile.takeoutApiFailed));
       }
 
       const blob = await res.blob();
@@ -816,9 +833,9 @@ export function SettingsClient({
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
 
-      setStatusMessage("Account archive downloaded successfully.");
+      setStatusMessage(t(K.settings.profile.takeoutDone));
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : "Failed to export account archive.");
+      setErrorMessage(err instanceof Error ? err.message : t(K.settings.profile.takeoutFailed));
     } finally {
       setIsDownloadingTakeout(false);
     }
@@ -851,14 +868,14 @@ export function SettingsClient({
 
   const getOperationLabel = (operation: string) => {
     const labels: Record<string, string> = {
-      UPLOAD: "Uploaded to Drive",
-      DOWNLOAD: "Downloaded from Drive",
-      UPDATE: "Updated",
-      RENAME: "Renamed",
-      MOVE: "Moved",
-      DELETE: "Deleted",
-      IMPORT: "Imported from Drive",
-      CONFLICT: "Conflict detected",
+      UPLOAD: t(K.settings.ops.UPLOAD),
+      DOWNLOAD: t(K.settings.ops.DOWNLOAD),
+      UPDATE: t(K.settings.ops.UPDATE),
+      RENAME: t(K.settings.ops.RENAME),
+      MOVE: t(K.settings.ops.MOVE),
+      DELETE: t(K.settings.ops.DELETE),
+      IMPORT: t(K.settings.ops.IMPORT),
+      CONFLICT: t(K.settings.ops.CONFLICT),
     };
     return labels[operation] || operation;
   };
@@ -866,52 +883,55 @@ export function SettingsClient({
   const tabs = [
     {
       id: "profile",
-      label: "Profile",
+      labelKey: K.settings.tabs.profile,
       icon: User,
       sections: [
-        { id: "identity", label: "Identity" },
-        { id: "theme", label: "Appearance" },
-        { id: "notifications", label: "Notifications" },
-        { id: "takeout", label: "Account takeout" },
+        { id: "identity", labelKey: K.settings.sections.identity },
+        { id: "theme", labelKey: K.settings.sections.appearance },
+        { id: "language", labelKey: K.settings.sections.language },
+        { id: "notifications", labelKey: K.settings.sections.notifications },
+        { id: "takeout", labelKey: K.settings.sections.takeout },
       ],
     },
     {
       id: "security",
-      label: "Security",
+      labelKey: K.settings.tabs.security,
       icon: ShieldCheck,
       sections: [
-        { id: "app-lock", label: "App lock" },
-        { id: "master-password", label: "Master password" },
-        { id: "pdf-passwords", label: "PDF passwords" },
-        { id: "sessions", label: "Sessions" },
-        { id: "security-activity", label: "Security log" },
+        { id: "app-lock", labelKey: K.settings.sections.appLock },
+        { id: "master-password", labelKey: K.settings.sections.masterPassword },
+        { id: "pdf-passwords", labelKey: K.settings.sections.pdfPasswords },
+        { id: "sessions", labelKey: K.settings.sections.sessions },
+        { id: "security-activity", labelKey: K.settings.sections.securityLog },
       ],
     },
     {
       id: "drive",
-      label: "Cloud & Email Sync",
+      labelKey: K.settings.tabs.drive,
       icon: Cloud,
       sections: [
-        { id: "storage", label: "Google Drive" },
-        { id: "sync-status", label: "Sync history" },
-        { id: "gmail-sync", label: "Gmail sync" },
-        { id: "outlook-sync", label: "Outlook sync" },
+        { id: "storage", labelKey: K.settings.sections.storage },
+        { id: "sync-status", labelKey: K.settings.sections.syncHistory },
+        { id: "gmail-sync", labelKey: K.settings.sections.gmailSync },
+        { id: "outlook-sync", labelKey: K.settings.sections.outlookSync },
       ],
     },
     {
       id: "ai",
-      label: "AI Summary",
+      labelKey: K.settings.tabs.ai,
       icon: Sparkles,
       sections: [
-        { id: "ai-summary", label: "Coverage & actions" },
-        ...(stats?.worker ? [{ id: "queue-health", label: "Queue health" }] : []),
+        { id: "ai-summary", labelKey: K.settings.sections.aiSummary },
+        ...(stats?.worker
+          ? [{ id: "queue-health", labelKey: K.settings.sections.queueHealth } as const]
+          : []),
       ],
     },
     {
       id: "danger",
-      label: "Danger zone",
+      labelKey: K.settings.tabs.danger,
       icon: AlertOctagon,
-      sections: [{ id: "danger-zone", label: "Destructive actions" }],
+      sections: [{ id: "danger-zone", labelKey: K.settings.sections.dangerZone }],
     },
   ] as const;
 
@@ -926,7 +946,7 @@ export function SettingsClient({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Settings" icon={<User className="h-5 w-5" />} />
+      <PageHeader title={t(K.settings.title)} icon={<User className="h-5 w-5" />} />
 
       {/* Sticky tab bar + section index — mobile/tablet; desktop uses sticky index sidebar */}
       <div className="sticky top-14 z-20 -mx-4 bg-background/95 px-4 pt-1 backdrop-blur sm:-mx-6 sm:px-6 xl:hidden">
@@ -948,7 +968,7 @@ export function SettingsClient({
                   onClick={() => setActiveTab(tab.id)}
                   icon={<Icon className="h-4 w-4" />}
                 >
-                  {tab.label}
+                  {t(tab.labelKey)}
                 </Tab>
               );
             })}
@@ -957,7 +977,7 @@ export function SettingsClient({
 
         {activeTabConfig.sections.length > 1 && (
           <nav
-            aria-label="Section index"
+            aria-label={t(K.settings.sectionIndex)}
             className="flex items-center gap-1.5 overflow-x-auto py-2.5 no-scrollbar"
           >
             {activeTabConfig.sections.map((section) => (
@@ -967,7 +987,7 @@ export function SettingsClient({
                 onClick={() => scrollToSection(section.id)}
                 className="shrink-0 rounded-full border border-border-subtle bg-surface px-2.5 py-1 text-[11px] font-medium text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
               >
-                {section.label}
+                {t(section.labelKey)}
               </button>
             ))}
           </nav>
@@ -977,11 +997,11 @@ export function SettingsClient({
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[15rem_minmax(0,1fr)]">
         <aside className="hidden xl:block">
           <nav
-            aria-label="Settings sections"
+            aria-label={t(K.settings.settingsSections)}
             className="sticky top-20 space-y-1 rounded-xl border border-border-subtle bg-surface p-2.5 shadow-xs"
           >
             <p className="px-2.5 pb-1.5 pt-1 font-mono text-[11px] font-medium text-text-muted">
-              Workspace settings
+              {t(K.settings.sidebarTitle)}
             </p>
             {tabs.map((tab) => {
               const Icon = tab.icon;
@@ -1003,7 +1023,7 @@ export function SettingsClient({
                       <span className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-brand" />
                     )}
                     <Icon className={cn("h-4 w-4", isActive ? "text-brand" : "text-text-muted")} />
-                    <span>{tab.label}</span>
+                    <span>{t(tab.labelKey)}</span>
                   </button>
                   {isActive && tab.sections.length > 1 && (
                     <div className="ml-4 space-y-0.5 border-l border-border-subtle pl-2.5 py-1">
@@ -1014,7 +1034,7 @@ export function SettingsClient({
                           onClick={() => scrollToSection(section.id)}
                           className="flex w-full items-center rounded-md px-2 py-1 text-left text-[12px] text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
                         >
-                          {section.label}
+                          {t(section.labelKey)}
                         </button>
                       ))}
                     </div>
@@ -1027,7 +1047,7 @@ export function SettingsClient({
 
         <div
           role="tabpanel"
-          aria-label={activeTabConfig.label}
+          aria-label={t(activeTabConfig.labelKey)}
           className="min-w-0 max-w-4xl space-y-5"
         >
           {statusMessage && (
@@ -1050,18 +1070,18 @@ export function SettingsClient({
               <SettingsSection
                 id="identity"
                 icon={<Shield className="h-4 w-4" />}
-                title="Profile identity"
-                description="Your authenticated account details."
+                title={t(K.settings.profile.identityTitle)}
+                description={t(K.settings.profile.identityDesc)}
               >
                 <div className="flex flex-col gap-4 rounded-lg border border-border-subtle bg-surface-muted p-4 sm:flex-row sm:items-center">
                   <UserAvatar src={user?.image} name={user?.name} email={user?.email} size="xl" />
                   <div className="min-w-0">
                     <h3 className="truncate text-base font-semibold text-text-primary">
-                      {user?.name || "Standard User"}
+                      {user?.name || t(K.settings.profile.standardUser)}
                     </h3>
                     <p className="truncate text-[13px] text-text-secondary">{user?.email}</p>
                     <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-success">
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Authenticated standard user
+                      <CheckCircle2 className="h-3.5 w-3.5" /> {t(K.settings.profile.authenticated)}
                     </span>
                   </div>
                 </div>
@@ -1070,8 +1090,8 @@ export function SettingsClient({
               <SettingsSection
                 id="theme"
                 icon={<Sun className="h-4 w-4" />}
-                title="Appearance & Theme"
-                description="Choose how Vaulty adapts to warm alabaster daylight or obsidian dark atelier mode."
+                title={t(K.settings.profile.themeTitle)}
+                description={t(K.settings.profile.themeDesc)}
               >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <button
@@ -1103,7 +1123,7 @@ export function SettingsClient({
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
                         <Sun className="h-3.5 w-3.5 text-warning" />
-                        Light
+                        {t(K.settings.profile.light)}
                       </span>
                       {(theme === "light" || (!theme && resolvedTheme === "light")) && (
                         <CheckCircle2 className="h-3.5 w-3.5 text-brand" />
@@ -1140,7 +1160,7 @@ export function SettingsClient({
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
                         <Moon className="h-3.5 w-3.5 text-brand" />
-                        Dark
+                        {t(K.settings.profile.dark)}
                       </span>
                       {theme === "dark" && <CheckCircle2 className="h-3.5 w-3.5 text-brand" />}
                     </div>
@@ -1185,7 +1205,7 @@ export function SettingsClient({
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
                         <Monitor className="h-3.5 w-3.5 text-text-secondary" />
-                        System
+                        {t(K.settings.profile.system)}
                       </span>
                       {theme === "system" && <CheckCircle2 className="h-3.5 w-3.5 text-brand" />}
                     </div>
@@ -1194,10 +1214,38 @@ export function SettingsClient({
               </SettingsSection>
 
               <SettingsSection
+                id="language"
+                icon={<Languages className="h-4 w-4" />}
+                title={t(K.settings.language.title)}
+                description={t(K.settings.language.description)}
+              >
+                <div className="space-y-3">
+                  <div>
+                    <Label htmlFor="display-language">{t(K.settings.language.label)}</Label>
+                    <select
+                      id="display-language"
+                      value={locale}
+                      onChange={(e) => setLocale(e.target.value as typeof locale)}
+                      className="mt-1.5 w-full rounded-lg border border-border-subtle bg-surface px-3 py-2 text-sm text-text-primary transition-colors focus:border-brand focus:outline-none"
+                    >
+                      {localeKeys.map((key) => (
+                        <option key={key} value={key}>
+                          {locales[key].nativeLabel}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="mt-1.5 text-xs text-text-muted">
+                      {t(K.settings.language.helper)}
+                    </p>
+                  </div>
+                </div>
+              </SettingsSection>
+
+              <SettingsSection
                 id="notifications"
                 icon={<Bell className="h-4 w-4" />}
-                title="Notification Channels"
-                description="Choose how Vaulty alerts you about document expiry, wealth due dates, and reminders."
+                title={t(K.settings.profile.notifTitle)}
+                description={t(K.settings.profile.notifDesc)}
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-surface-muted p-3.5">
@@ -1207,10 +1255,10 @@ export function SettingsClient({
                       </span>
                       <div>
                         <p className="text-[13px] font-semibold text-text-primary">
-                          In-app notifications
+                          {t(K.settings.profile.inAppTitle)}
                         </p>
                         <p className="text-[11px] text-text-muted">
-                          Deliver alert cards to your notification bell.
+                          {t(K.settings.profile.inAppDesc)}
                         </p>
                       </div>
                     </div>
@@ -1218,7 +1266,7 @@ export function SettingsClient({
                       checked={inAppAlerts}
                       onChange={(checked) => savePreferences(emailAlerts, checked)}
                       disabled={savingPreferences}
-                      aria-label="In-app notifications"
+                      aria-label={t(K.settings.profile.inAppTitle)}
                     />
                   </div>
 
@@ -1228,9 +1276,11 @@ export function SettingsClient({
                         <Mail className="h-4 w-4" />
                       </span>
                       <div>
-                        <p className="text-[13px] font-semibold text-text-primary">Email alerts</p>
+                        <p className="text-[13px] font-semibold text-text-primary">
+                          {t(K.settings.profile.emailTitle)}
+                        </p>
                         <p className="text-[11px] text-text-muted">
-                          Send reminders and expiry alerts to {user.email}.
+                          {t(K.settings.profile.emailDesc, { email: user.email ?? "" })}
                         </p>
                       </div>
                     </div>
@@ -1238,7 +1288,7 @@ export function SettingsClient({
                       checked={emailAlerts}
                       onChange={(checked) => savePreferences(checked, inAppAlerts)}
                       disabled={savingPreferences}
-                      aria-label="Email alerts"
+                      aria-label={t(K.settings.profile.emailTitle)}
                     />
                   </div>
                 </div>
@@ -1247,18 +1297,16 @@ export function SettingsClient({
               <SettingsSection
                 id="takeout"
                 icon={<Download className="h-4 w-4" />}
-                title="Account Takeout & Data Export"
-                description="Download a full archive of your documents, wealth accounts and transactions, encrypted credentials, reminders, and audit history."
+                title={t(K.settings.profile.takeoutTitle)}
+                description={t(K.settings.profile.takeoutDesc)}
               >
                 <div className="flex flex-col gap-4 rounded-lg border border-border-subtle bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="space-y-1">
                     <p className="text-[13px] font-semibold text-text-primary">
-                      Download full data archive (.zip)
+                      {t(K.settings.profile.takeoutItem)}
                     </p>
                     <p className="text-xs text-text-muted">
-                      Generates a structured ZIP containing original documents, CSVs for wealth
-                      transactions, JSON for reminders and document metadata, and your client-side
-                      encrypted credential envelopes.
+                      {t(K.settings.profile.takeoutItemDesc)}
                     </p>
                   </div>
                   <Button
@@ -1271,7 +1319,9 @@ export function SettingsClient({
                     ) : (
                       <Download className="w-4 h-4 mr-2" />
                     )}
-                    {isDownloadingTakeout ? "Exporting Data..." : "Export All Data (.zip)"}
+                    {isDownloadingTakeout
+                      ? t(K.settings.profile.exporting)
+                      : t(K.settings.profile.exportAll)}
                   </Button>
                 </div>
               </SettingsSection>
@@ -1284,29 +1334,34 @@ export function SettingsClient({
               <SettingsSection
                 id="app-lock"
                 icon={<ShieldCheck className="h-4 w-4" />}
-                title="App lock"
-                description="Require a PIN or passkey to open Vaulty."
+                title={t(K.settings.security.appLockTitle)}
+                description={t(K.settings.security.appLockDesc)}
                 badge={
                   <Badge variant={appLockEnabled ? "success" : "default"}>
-                    {appLockEnabled ? "Enabled" : "Disabled"}
+                    {appLockEnabled
+                      ? t(K.settings.security.enabled)
+                      : t(K.settings.security.disabled)}
                   </Badge>
                 }
               >
                 <div className="flex flex-col gap-4 rounded-lg border border-border-subtle bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <p className="text-[13px] font-semibold text-text-primary">
-                      Lock when opened or after inactivity
+                      {t(K.settings.security.appLockBodyTitle)}
                     </p>
                     <p className="mt-0.5 max-w-lg text-xs text-text-muted">
-                      Requires your 4-digit PIN or biometric passkey to open Vaulty. Works
-                      seamlessly across both mobile and desktop.
+                      {t(K.settings.security.appLockBodyDesc)}
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       <Badge variant={appLockHasPin ? "success" : "default"}>
-                        PIN {appLockHasPin ? "set (synced across devices)" : "not set"}
+                        {appLockHasPin
+                          ? t(K.settings.security.pinSet)
+                          : t(K.settings.security.pinNotSet)}
                       </Badge>
                       <Badge variant={appLockHasPasskey ? "success" : "default"}>
-                        Passkey {appLockHasPasskey ? "configured" : "not set"}
+                        {appLockHasPasskey
+                          ? t(K.settings.security.passkeySet)
+                          : t(K.settings.security.passkeyNotSet)}
                       </Badge>
                     </div>
                   </div>
@@ -1314,7 +1369,7 @@ export function SettingsClient({
                     type="button"
                     role="switch"
                     aria-checked={appLockEnabled}
-                    aria-label="Toggle app lock"
+                    aria-label={t(K.settings.security.toggleAria)}
                     onClick={() => handleAppLockToggle(!appLockEnabled)}
                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
                       appLockEnabled ? "border-brand bg-brand" : "border-border bg-surface-elevated"
@@ -1341,7 +1396,9 @@ export function SettingsClient({
                     }}
                   >
                     <KeyRound className="h-3.5 w-3.5" />
-                    {appLockHasPin ? "Change PIN" : "Set 4-digit PIN"}
+                    {appLockHasPin
+                      ? t(K.settings.security.changePin)
+                      : t(K.settings.security.setPin)}
                   </Button>
                   {appLockHasPin && (
                     <Button
@@ -1351,7 +1408,7 @@ export function SettingsClient({
                       onClick={handleClearPin}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      Remove PIN
+                      {t(K.settings.security.removePin)}
                     </Button>
                   )}
                   {appLockHasPasskey && (
@@ -1362,7 +1419,7 @@ export function SettingsClient({
                       onClick={handleClearPasskey}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      Remove passkey
+                      {t(K.settings.security.removePasskey)}
                     </Button>
                   )}
                   {(appLockHasPin || appLockHasPasskey) && (
@@ -1372,7 +1429,7 @@ export function SettingsClient({
                       className="text-danger hover:bg-danger-subtle hover:text-danger font-medium ml-auto"
                       onClick={handleClearAllAppLock}
                     >
-                      Reset all App Lock
+                      {t(K.settings.security.resetAll)}
                     </Button>
                   )}
                 </div>
@@ -1381,11 +1438,11 @@ export function SettingsClient({
               <SettingsSection
                 id="master-password"
                 icon={<KeyRound className="h-4 w-4" />}
-                title="Master password"
-                description="Manage the key that encrypts your credential vault."
+                title={t(K.settings.security.masterPasswordTitle)}
+                description={t(K.settings.security.masterPasswordDesc)}
                 badge={
                   <Badge variant={hasVault ? "success" : "default"}>
-                    {hasVault ? "Configured" : "Not set up"}
+                    {hasVault ? t(K.settings.security.configured) : t(K.settings.security.notSetUp)}
                   </Badge>
                 }
               >
@@ -1395,8 +1452,8 @@ export function SettingsClient({
               <SettingsSection
                 id="pdf-passwords"
                 icon={<KeyRound className="h-4 w-4" />}
-                title="Financial PDF password templates"
-                description="Store encrypted personal values and institution-specific password patterns for statement attachments."
+                title={t(K.settings.security.pdfTitle)}
+                description={t(K.settings.security.pdfDesc)}
               >
                 <PdfPasswordSettings />
               </SettingsSection>
@@ -1404,20 +1461,21 @@ export function SettingsClient({
               <SettingsSection
                 id="sessions"
                 icon={<ShieldCheck className="h-4 w-4" />}
-                title="Active sessions"
-                description="Invalidate all currently signed-in devices if you suspect unauthorized access."
+                title={t(K.settings.security.sessionsTitle)}
+                description={t(K.settings.security.sessionsDesc)}
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm text-text-secondary">
-                    Vaulty uses secure account sessions. Revoking sessions signs out every device,
-                    including this one.
+                    {t(K.settings.security.sessionsBody)}
                   </p>
                   <Button
                     variant="secondary"
                     onClick={handleRevokeSessions}
                     disabled={revokingSessions}
                   >
-                    {revokingSessions ? "Revoking…" : "Sign out all sessions"}
+                    {revokingSessions
+                      ? t(K.settings.security.revoking)
+                      : t(K.settings.security.signOutAll)}
                   </Button>
                 </div>
               </SettingsSection>
@@ -1425,8 +1483,8 @@ export function SettingsClient({
               <SettingsSection
                 id="security-activity"
                 icon={<Activity className="h-4 w-4" />}
-                title="Security activity"
-                description="Recent account and credential-vault events."
+                title={t(K.settings.security.activityTitle)}
+                description={t(K.settings.security.activityDesc)}
               >
                 {securityEvents.length ? (
                   <div className="divide-y divide-border-subtle">
@@ -1440,17 +1498,19 @@ export function SettingsClient({
                             {event.action.replaceAll("_", " ").toLowerCase()}
                           </p>
                           <p className="text-xs text-text-muted">
-                            {event.source === "CREDENTIALS" ? "Credential vault" : "Account"}
+                            {event.source === "CREDENTIALS"
+                              ? t(K.settings.security.credentialVault)
+                              : t(K.settings.security.account)}
                           </p>
                         </div>
                         <time className="shrink-0 text-xs text-text-muted">
-                          {new Date(event.createdAt).toLocaleString()}
+                          {formatDateTime(event.createdAt)}
                         </time>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-text-muted">No security activity recorded yet.</p>
+                  <p className="text-sm text-text-muted">{t(K.settings.security.noActivity)}</p>
                 )}
               </SettingsSection>
             </>
@@ -1462,14 +1522,14 @@ export function SettingsClient({
               <SettingsSection
                 id="storage"
                 icon={<Cloud className="h-4 w-4" />}
-                title="Google Drive"
-                description="Store and sync your vault directly in Google Drive."
+                title={t(K.settings.drive.storageTitle)}
+                description={t(K.settings.drive.storageDesc)}
                 badge={
                   <Badge variant={isConnected ? "success" : "default"}>
                     <div
                       className={`h-1.5 w-1.5 rounded-full ${isConnected ? "bg-success" : "bg-text-muted"}`}
                     />
-                    {isConnected ? "Connected" : "Disconnected"}
+                    {isConnected ? t(K.settings.drive.connected) : t(K.settings.drive.disconnected)}
                   </Badge>
                 }
               >
@@ -1477,23 +1537,23 @@ export function SettingsClient({
                   <div className="space-y-4">
                     <div className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-surface-muted">
                       <div className="flex items-center justify-between gap-4 px-4 py-2.5 text-xs">
-                        <span className="text-text-muted">Root folder</span>
+                        <span className="text-text-muted">{t(K.settings.drive.rootFolder)}</span>
                         <span className="truncate font-mono text-text-secondary">
                           {connection.rootFolderId || "—"}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-4 px-4 py-2.5 text-xs">
-                        <span className="text-text-muted">Docs folder</span>
+                        <span className="text-text-muted">{t(K.settings.drive.docsFolder)}</span>
                         <span className="truncate font-mono text-text-secondary">
                           {connection.docsFolderId || "—"}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-4 px-4 py-2.5 text-xs">
-                        <span className="text-text-muted">Last sync</span>
+                        <span className="text-text-muted">{t(K.settings.drive.lastSync)}</span>
                         <span className="text-text-secondary">
                           {connection.lastSyncedAt
-                            ? new Date(connection.lastSyncedAt).toLocaleString()
-                            : "Never"}
+                            ? formatDateTime(connection.lastSyncedAt)
+                            : t(K.settings.drive.never)}
                         </span>
                       </div>
                     </div>
@@ -1506,7 +1566,7 @@ export function SettingsClient({
                         className="btn btn-secondary h-9 px-3.5 text-[13px]"
                       >
                         <ExternalLink className="h-4 w-4" />
-                        <span>Open Drive</span>
+                        <span>{t(K.settings.drive.openDrive)}</span>
                       </a>
 
                       <Button variant="danger" onClick={handleDisconnect} disabled={disconnecting}>
@@ -1515,15 +1575,16 @@ export function SettingsClient({
                         ) : (
                           <Unplug className="w-4 h-4" />
                         )}
-                        {disconnecting ? "Disconnecting..." : "Disconnect"}
+                        {disconnecting
+                          ? t(K.settings.drive.disconnecting)
+                          : t(K.settings.drive.disconnect)}
                       </Button>
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-3">
                     <p className="text-xs leading-relaxed text-text-secondary">
-                      Connect your Google Drive to store documents directly in your Drive. Vaulty
-                      will create a Vaulty folder with Docs, Summary, and Text subfolders.
+                      {t(K.settings.drive.connectDescPre)}
                     </p>
                     <Button onClick={handleConnect} disabled={connecting}>
                       {connecting ? (
@@ -1531,7 +1592,9 @@ export function SettingsClient({
                       ) : (
                         <Cloud className="w-4 h-4" />
                       )}
-                      {connecting ? "Connecting..." : "Connect Google Drive"}
+                      {connecting
+                        ? t(K.settings.drive.connecting)
+                        : t(K.settings.drive.connectDrive)}
                     </Button>
                   </div>
                 )}
@@ -1540,38 +1603,38 @@ export function SettingsClient({
               <SettingsSection
                 id="sync-status"
                 icon={<HardDrive className="h-4 w-4" />}
-                title="Sync status"
-                description="Google Drive activity for your vault."
+                title={t(K.settings.drive.syncTitle)}
+                description={t(K.settings.drive.syncDesc)}
                 badge={
                   <Badge variant={isConnected ? "success" : "default"}>
                     <div
                       className={`h-1.5 w-1.5 rounded-full ${isConnected ? "bg-success" : "bg-text-muted"}`}
                     />
-                    {isConnected ? "Connected" : "Disconnected"}
+                    {isConnected ? t(K.settings.drive.connected) : t(K.settings.drive.disconnected)}
                   </Badge>
                 }
               >
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   <MetricTile
-                    label="Synced"
+                    label={t(K.settings.drive.synced)}
                     value={syncStats.synced}
                     tone="success"
                     icon={<CheckCircle2 className="h-3.5 w-3.5" />}
                   />
                   <MetricTile
-                    label="Pending"
+                    label={t(K.settings.drive.pending)}
                     value={syncStats.pending}
                     tone="warning"
                     icon={<Clock className="h-3.5 w-3.5" />}
                   />
                   <MetricTile
-                    label="Failed"
+                    label={t(K.settings.drive.failed)}
                     value={syncStats.failed}
                     tone="danger"
                     icon={<AlertTriangle className="h-3.5 w-3.5" />}
                   />
                   <MetricTile
-                    label="Conflicts"
+                    label={t(K.settings.drive.conflicts)}
                     value={syncConflicts.length}
                     tone="brand"
                     icon={<ShieldCheck className="h-3.5 w-3.5" />}
@@ -1585,7 +1648,7 @@ export function SettingsClient({
                     ) : (
                       <RefreshCw className="w-4 h-4" />
                     )}
-                    {syncing ? "Syncing..." : "Sync now"}
+                    {syncing ? t(K.settings.drive.syncing) : t(K.settings.drive.syncNow)}
                   </Button>
                   <Button
                     variant="secondary"
@@ -1593,15 +1656,20 @@ export function SettingsClient({
                     disabled={recentEvents.length === 0}
                   >
                     <Clock className="w-4 h-4" />
-                    View recent activity
+                    {t(K.settings.drive.viewActivity)}
                   </Button>
                 </div>
 
                 {syncConflicts.length > 0 && (
                   <div className="mt-4 space-y-2">
                     <p className="text-xs font-medium text-text-muted">
-                      {syncConflicts.length} document
-                      {syncConflicts.length === 1 ? "" : "s"} with unresolved sync conflicts
+                      {syncConflicts.length === 1
+                        ? t(K.settings.drive.conflictsCountOne, {
+                            n: syncConflicts.length,
+                          })
+                        : t(K.settings.drive.conflictsCountMany, {
+                            n: syncConflicts.length,
+                          })}
                     </p>
                     {syncConflicts.map((doc) => {
                       const isResolving = resolvingConflictId === doc.id;
@@ -1617,10 +1685,15 @@ export function SettingsClient({
                             <p className="mt-0.5 text-xs text-text-muted">
                               {doc.folder?.name ? `${doc.folder.name} • ` : ""}
                               {doc.conflictMeta.vaultyModified && doc.conflictMeta.driveModified
-                                ? `Vaulty ${new Date(doc.conflictMeta.vaultyModified).toLocaleDateString()} vs Drive ${new Date(doc.conflictMeta.driveModified).toLocaleDateString()}`
+                                ? t(K.settings.drive.conflictVs, {
+                                    vaulty: formatDate(doc.conflictMeta.vaultyModified),
+                                    drive: formatDate(doc.conflictMeta.driveModified),
+                                  })
                                 : doc.conflictDetectedAt
-                                  ? `Detected ${new Date(doc.conflictDetectedAt).toLocaleString()}`
-                                  : "Sync conflict detected"}
+                                  ? t(K.settings.drive.conflictDetected, {
+                                      date: formatDateTime(doc.conflictDetectedAt),
+                                    })
+                                  : t(K.settings.drive.conflictGeneric)}
                             </p>
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
@@ -1634,7 +1707,7 @@ export function SettingsClient({
                               ) : (
                                 <Cloud className="w-4 h-4" />
                               )}
-                              Use Drive version
+                              {t(K.settings.drive.useDriveVersion)}
                             </Button>
                             <Button
                               variant="secondary"
@@ -1646,7 +1719,7 @@ export function SettingsClient({
                               ) : (
                                 <HardDrive className="w-4 h-4" />
                               )}
-                              Use Vaulty version
+                              {t(K.settings.drive.useVaultyVersion)}
                             </Button>
                           </div>
                         </div>
@@ -1660,8 +1733,8 @@ export function SettingsClient({
               <SettingsSection
                 id="gmail-sync"
                 icon={<Mail className="h-4 w-4" />}
-                title="Gmail Financial Sync"
-                description="Automatically parses bank statements and transaction emails from your Gmail inbox."
+                title={t(K.settings.drive.gmailTitle)}
+                description={t(K.settings.drive.gmailDesc)}
                 badge={
                   <Badge variant={emailSync?.gmail?.status === "CONNECTED" ? "success" : "default"}>
                     <div
@@ -1669,7 +1742,9 @@ export function SettingsClient({
                         emailSync?.gmail?.status === "CONNECTED" ? "bg-success" : "bg-text-muted"
                       }`}
                     />
-                    {emailSync?.gmail?.status === "CONNECTED" ? "Connected" : "Disconnected"}
+                    {emailSync?.gmail?.status === "CONNECTED"
+                      ? t(K.settings.drive.connected)
+                      : t(K.settings.drive.disconnected)}
                   </Badge>
                 }
               >
@@ -1677,17 +1752,19 @@ export function SettingsClient({
                   <div className="space-y-4">
                     <div className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-surface-muted">
                       <div className="flex items-center justify-between gap-4 px-4 py-2.5 text-xs">
-                        <span className="text-text-muted">Connected Account</span>
+                        <span className="text-text-muted">
+                          {t(K.settings.drive.connectedAccount)}
+                        </span>
                         <span className="font-medium text-text-primary">
                           {emailSync.gmail.emailAddress}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-4 px-4 py-2.5 text-xs">
-                        <span className="text-text-muted">Last Synced</span>
+                        <span className="text-text-muted">{t(K.settings.drive.lastSynced)}</span>
                         <span className="text-text-secondary">
                           {emailSync.gmail.lastSyncedAt
-                            ? new Date(emailSync.gmail.lastSyncedAt).toLocaleString()
-                            : "Never"}
+                            ? formatDateTime(emailSync.gmail.lastSyncedAt)
+                            : t(K.settings.drive.never)}
                         </span>
                       </div>
                     </div>
@@ -1699,7 +1776,7 @@ export function SettingsClient({
                         ) : (
                           <RefreshCw className="w-4 h-4 mr-1.5" />
                         )}
-                        {syncingGmail ? "Syncing..." : "Sync Gmail"}
+                        {syncingGmail ? t(K.settings.drive.syncing) : t(K.settings.drive.syncGmail)}
                       </Button>
 
                       <Button
@@ -1708,29 +1785,28 @@ export function SettingsClient({
                         disabled={disconnectingGmail}
                       >
                         <Unplug className="w-4 h-4 mr-1.5" />
-                        Disconnect
+                        {t(K.settings.drive.disconnect)}
                       </Button>
 
                       <Link
                         href="/connections/email-sync"
                         className="btn btn-ghost text-xs text-brand hover:underline ml-auto"
                       >
-                        View email discoveries &rarr;
+                        {t(K.settings.drive.viewDiscoveries)}
                       </Link>
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-3">
                     <p className="text-xs text-text-muted leading-relaxed">
-                      Connect your Gmail account with read-only access to auto-import transactions
-                      and password-protected PDF statements.
+                      {t(K.settings.drive.gmailConnectDesc)}
                     </p>
                     <a
                       href="/api/integrations/gmail/connect"
                       className="btn btn-primary inline-flex items-center gap-1.5"
                     >
                       <Mail className="w-4 h-4" />
-                      Connect Gmail
+                      {t(K.settings.drive.connectGmail)}
                     </a>
                   </div>
                 )}
@@ -1740,8 +1816,8 @@ export function SettingsClient({
               <SettingsSection
                 id="outlook-sync"
                 icon={<Mail className="h-4 w-4" />}
-                title="Outlook Financial Sync"
-                description="Automatically parses bank statements and transaction emails from your Outlook inbox."
+                title={t(K.settings.drive.outlookTitle)}
+                description={t(K.settings.drive.outlookDesc)}
                 badge={
                   <Badge
                     variant={emailSync?.outlook?.status === "CONNECTED" ? "success" : "default"}
@@ -1751,7 +1827,9 @@ export function SettingsClient({
                         emailSync?.outlook?.status === "CONNECTED" ? "bg-success" : "bg-text-muted"
                       }`}
                     />
-                    {emailSync?.outlook?.status === "CONNECTED" ? "Connected" : "Disconnected"}
+                    {emailSync?.outlook?.status === "CONNECTED"
+                      ? t(K.settings.drive.connected)
+                      : t(K.settings.drive.disconnected)}
                   </Badge>
                 }
               >
@@ -1759,17 +1837,19 @@ export function SettingsClient({
                   <div className="space-y-4">
                     <div className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-surface-muted">
                       <div className="flex items-center justify-between gap-4 px-4 py-2.5 text-xs">
-                        <span className="text-text-muted">Connected Account</span>
+                        <span className="text-text-muted">
+                          {t(K.settings.drive.connectedAccount)}
+                        </span>
                         <span className="font-medium text-text-primary">
                           {emailSync.outlook.emailAddress}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-4 px-4 py-2.5 text-xs">
-                        <span className="text-text-muted">Last Synced</span>
+                        <span className="text-text-muted">{t(K.settings.drive.lastSynced)}</span>
                         <span className="text-text-secondary">
                           {emailSync.outlook.lastSyncedAt
-                            ? new Date(emailSync.outlook.lastSyncedAt).toLocaleString()
-                            : "Never"}
+                            ? formatDateTime(emailSync.outlook.lastSyncedAt)
+                            : t(K.settings.drive.never)}
                         </span>
                       </div>
                     </div>
@@ -1781,7 +1861,9 @@ export function SettingsClient({
                         ) : (
                           <RefreshCw className="w-4 h-4 mr-1.5" />
                         )}
-                        {syncingOutlook ? "Syncing..." : "Sync Outlook"}
+                        {syncingOutlook
+                          ? t(K.settings.drive.syncing)
+                          : t(K.settings.drive.syncOutlook)}
                       </Button>
 
                       <Button
@@ -1790,29 +1872,28 @@ export function SettingsClient({
                         disabled={disconnectingOutlook}
                       >
                         <Unplug className="w-4 h-4 mr-1.5" />
-                        Disconnect
+                        {t(K.settings.drive.disconnect)}
                       </Button>
 
                       <Link
                         href="/connections/email-sync"
                         className="btn btn-ghost text-xs text-brand hover:underline ml-auto"
                       >
-                        View email discoveries &rarr;
+                        {t(K.settings.drive.viewDiscoveries)}
                       </Link>
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-3">
                     <p className="text-xs text-text-muted leading-relaxed">
-                      Connect your Microsoft Outlook account to sync bank transaction alerts
-                      directly into your Wealth review queue.
+                      {t(K.settings.drive.outlookConnectDesc)}
                     </p>
                     <a
                       href="/api/integrations/outlook/connect"
                       className="btn btn-primary inline-flex items-center gap-1.5"
                     >
                       <Mail className="w-4 h-4" />
-                      Connect Outlook
+                      {t(K.settings.drive.connectOutlook)}
                     </a>
                   </div>
                 )}
@@ -1827,42 +1908,42 @@ export function SettingsClient({
                 <SettingsSection
                   id="ai-summary"
                   icon={<Sparkles className="h-4 w-4" strokeWidth={1.5} />}
-                  title="AI summary"
-                  description="Document interpretation coverage and batch actions."
+                  title={t(K.settings.ai.summaryTitle)}
+                  description={t(K.settings.ai.summaryDesc)}
                 >
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
                     <MetricTile
-                      label="Total docs"
+                      label={t(K.settings.ai.totalDocs)}
                       value={stats.totalDocuments}
                       tone="brand"
                       icon={<FileText className="h-3.5 w-3.5" />}
                     />
                     <MetricTile
-                      label="AI ready"
+                      label={t(K.settings.ai.aiReady)}
                       value={stats.aiProcessed}
                       tone="success"
                       icon={<CheckCircle2 className="h-3.5 w-3.5" />}
                     />
                     <MetricTile
-                      label="Queued"
+                      label={t(K.settings.ai.queued)}
                       value={stats.aiQueued}
                       tone="info"
                       icon={<Clock className="h-3.5 w-3.5" />}
                     />
                     <MetricTile
-                      label="Processing"
+                      label={t(K.settings.ai.processing)}
                       value={stats.aiProcessing}
                       tone="warning"
                       icon={<RefreshCw className="h-3.5 w-3.5" />}
                     />
                     <MetricTile
-                      label="Failed"
+                      label={t(K.settings.ai.failed)}
                       value={stats.aiFailed}
                       tone="danger"
                       icon={<AlertOctagon className="h-3.5 w-3.5" />}
                     />
                     <MetricTile
-                      label="Not requested"
+                      label={t(K.settings.ai.notRequested)}
                       value={stats.aiUnprocessed}
                       tone="neutral"
                       icon={<AlertCircle className="h-3.5 w-3.5" />}
@@ -1877,7 +1958,7 @@ export function SettingsClient({
                         ) : (
                           <Sparkles className="w-4 h-4" strokeWidth={1.5} />
                         )}
-                        Process all eligible
+                        {t(K.settings.ai.processAll)}
                       </Button>
                       {stats.aiFailed > 0 && (
                         <Button
@@ -1890,7 +1971,7 @@ export function SettingsClient({
                           ) : (
                             <RefreshCw className="w-4 h-4" />
                           )}
-                          Retry failed AI ({stats.aiFailed})
+                          {t(K.settings.ai.retryFailed, { n: stats.aiFailed })}
                         </Button>
                       )}
                       {(stats.aiQueued > 0 || stats.aiProcessing > 0) && (
@@ -1904,7 +1985,9 @@ export function SettingsClient({
                           ) : (
                             <Sparkles className="w-4 h-4" strokeWidth={1.5} />
                           )}
-                          Process pending AI ({stats.aiQueued + stats.aiProcessing})
+                          {t(K.settings.ai.processPending, {
+                            n: stats.aiQueued + stats.aiProcessing,
+                          })}
                         </Button>
                       )}
                       <Button
@@ -1917,7 +2000,7 @@ export function SettingsClient({
                         ) : (
                           <Sparkles className="w-4 h-4" strokeWidth={1.5} />
                         )}
-                        Queue unprocessed
+                        {t(K.settings.ai.queueUnprocessed)}
                       </Button>
                       <Button
                         variant="secondary"
@@ -1925,7 +2008,7 @@ export function SettingsClient({
                         disabled={recentAiProcessing.length === 0}
                       >
                         <Clock className="w-4 h-4" />
-                        View AI history
+                        {t(K.settings.ai.viewHistory)}
                       </Button>
                     </div>
                   )}
@@ -1936,20 +2019,36 @@ export function SettingsClient({
                 <SettingsSection
                   id="queue-health"
                   icon={<Activity className="h-4 w-4" />}
-                  title="Queue health"
-                  description="Background AI worker metrics for the processing queue."
+                  title={t(K.settings.ai.queueTitle)}
+                  description={t(K.settings.ai.queueDesc)}
                 >
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-                    <MetricTile label="Queued jobs" value={stats.worker.queued} tone="info" />
-                    <MetricTile label="Processing" value={stats.worker.processing} tone="warning" />
-                    <MetricTile label="Failed" value={stats.worker.failed} tone="danger" />
-                    <MetricTile label="Retrying" value={stats.worker.retrying} tone="warning" />
                     <MetricTile
-                      label="Avg duration"
+                      label={t(K.settings.ai.queuedJobs)}
+                      value={stats.worker.queued}
+                      tone="info"
+                    />
+                    <MetricTile
+                      label={t(K.settings.ai.processing)}
+                      value={stats.worker.processing}
+                      tone="warning"
+                    />
+                    <MetricTile
+                      label={t(K.settings.ai.failed)}
+                      value={stats.worker.failed}
+                      tone="danger"
+                    />
+                    <MetricTile
+                      label={t(K.settings.ai.retrying)}
+                      value={stats.worker.retrying}
+                      tone="warning"
+                    />
+                    <MetricTile
+                      label={t(K.settings.ai.avgDuration)}
                       value={`${stats.worker.avgProcessingTimeSeconds}s`}
                     />
                     <MetricTile
-                      label="Success rate"
+                      label={t(K.settings.ai.successRate)}
                       value={`${(stats.worker.successRate * 100).toFixed(1)}%`}
                       tone="success"
                     />
@@ -1957,7 +2056,9 @@ export function SettingsClient({
                   {stats.worker.oldestQueuedAt && (
                     <p className="mt-3 flex items-center gap-1.5 text-xs text-text-muted">
                       <Clock className="h-3.5 w-3.5" />
-                      Oldest queued job: {new Date(stats.worker.oldestQueuedAt).toLocaleString()}
+                      {t(K.settings.ai.oldestQueued, {
+                        date: formatDateTime(stats.worker.oldestQueuedAt),
+                      })}
                     </p>
                   )}
                 </SettingsSection>
@@ -1970,8 +2071,8 @@ export function SettingsClient({
             <SettingsSection
               id="danger-zone"
               icon={<AlertOctagon className="h-4 w-4" />}
-              title="Danger zone"
-              description="These actions are irreversible. Please proceed with caution."
+              title={t(K.settings.danger.title)}
+              description={t(K.settings.danger.desc)}
               className="border-danger/30"
               tone="danger"
             >
@@ -1986,7 +2087,7 @@ export function SettingsClient({
                   ) : (
                     <Trash2 className="w-4 h-4" />
                   )}
-                  Delete all Drive documents
+                  {t(K.settings.danger.deleteDriveDocs)}
                 </Button>
                 <Button
                   variant="danger"
@@ -1998,7 +2099,7 @@ export function SettingsClient({
                   ) : (
                     <Trash2 className="w-4 h-4" />
                   )}
-                  Clean up AI data
+                  {t(K.settings.danger.cleanAi)}
                 </Button>
                 <Button
                   variant="danger"
@@ -2010,7 +2111,7 @@ export function SettingsClient({
                   ) : (
                     <AlertTriangle className="w-4 h-4" />
                   )}
-                  Delete account
+                  {t(K.settings.danger.deleteAccount)}
                 </Button>
               </div>
             </SettingsSection>
@@ -2022,14 +2123,17 @@ export function SettingsClient({
         <Blade
           open={showSyncActivity}
           onClose={() => setShowSyncActivity(false)}
-          title="Recent Sync Activity"
-          description="The latest changes synced with Google Drive."
+          title={t(K.settings.blades.syncTitle)}
+          description={t(K.settings.blades.syncDesc)}
           icon={<Activity className="h-4 w-4" />}
           size="md"
         >
           <div className="space-y-2">
             {recentEvents.length === 0 ? (
-              <EmptyState icon={<Clock className="w-10 h-10" />} title="No sync activity yet" />
+              <EmptyState
+                icon={<Clock className="w-10 h-10" />}
+                title={t(K.settings.blades.noSync)}
+              />
             ) : (
               recentEvents.map((event) => (
                 <div
@@ -2044,11 +2148,10 @@ export function SettingsClient({
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-text-primary truncate max-w-xs">
-                        {event.document?.name || event.folder?.name || "Unknown"}
+                        {event.document?.name || event.folder?.name || t(K.settings.blades.unknown)}
                       </p>
                       <p className="text-xs text-text-muted">
-                        {getOperationLabel(event.operation)} •{" "}
-                        {new Date(event.createdAt).toLocaleString()}
+                        {getOperationLabel(event.operation)} • {formatDateTime(event.createdAt)}
                       </p>
                     </div>
                   </div>
@@ -2074,8 +2177,8 @@ export function SettingsClient({
         <Blade
           open={showAiActivity}
           onClose={() => setShowAiActivity(false)}
-          title="AI Processing History"
-          description="Recent document interpretation jobs and their status."
+          title={t(K.settings.blades.aiTitle)}
+          description={t(K.settings.blades.aiDesc)}
           icon={<Sparkles className="h-4 w-4" strokeWidth={1.5} />}
           size="md"
         >
@@ -2083,7 +2186,7 @@ export function SettingsClient({
             {recentAiProcessing.length === 0 ? (
               <EmptyState
                 icon={<Sparkles className="w-10 h-10" strokeWidth={1.5} />}
-                title="No AI processing history yet"
+                title={t(K.settings.blades.noAi)}
               />
             ) : (
               recentAiProcessing.map((record) => (
@@ -2093,7 +2196,7 @@ export function SettingsClient({
                 >
                   <div className="flex items-center justify-between gap-4">
                     <p className="text-sm font-semibold text-text-primary truncate max-w-xs">
-                      {record.document?.name || "Unknown Document"}
+                      {record.document?.name || t(K.settings.blades.unknownDoc)}
                     </p>
                     <Badge
                       variant={
@@ -2110,9 +2213,11 @@ export function SettingsClient({
                     </Badge>
                   </div>
                   <p className="text-xs text-text-muted">
-                    {new Date(record.createdAt).toLocaleString()}
+                    {formatDateTime(record.createdAt)}
                     {record.processedAt &&
-                      ` • Completed ${new Date(record.processedAt).toLocaleString()}`}
+                      ` • ${t(K.settings.blades.completedAt, {
+                        date: formatDateTime(record.processedAt),
+                      })}`}
                   </p>
                   {record.errorMessage && (
                     <p className="text-xs text-danger bg-danger-subtle/50 p-2 rounded border border-danger/20">
@@ -2130,8 +2235,8 @@ export function SettingsClient({
         <Blade
           open={showDeleteAccountModal}
           onClose={() => setShowDeleteAccountModal(false)}
-          title="Delete Account"
-          description="This action permanently removes your Vaulty data."
+          title={t(K.settings.blades.deleteAccountTitle)}
+          description={t(K.settings.blades.deleteAccountDesc)}
           icon={<AlertOctagon className="h-4 w-4" />}
           size="md"
           footer={
@@ -2142,7 +2247,7 @@ export function SettingsClient({
                 disabled={deletingAccount}
               >
                 <X className="w-4 h-4" />
-                Cancel
+                {t(K.settings.blades.cancel)}
               </Button>
               <Button variant="danger" onClick={handleDeleteAccount} disabled={deletingAccount}>
                 {deletingAccount ? (
@@ -2150,25 +2255,24 @@ export function SettingsClient({
                 ) : (
                   <Trash2 className="w-4 h-4" />
                 )}
-                Yes, Delete Everything
+                {t(K.settings.blades.deleteEverything)}
               </Button>
             </>
           }
         >
           <div className="space-y-4">
-            <p className="text-sm text-text-secondary">
-              This will permanently delete your account and all associated data from the database,
-              including:
-            </p>
+            <p className="text-sm text-text-secondary">{t(K.settings.blades.deleteAccountBody)}</p>
             <ul className="text-xs text-text-secondary list-disc list-inside space-y-1">
-              <li>All documents and folders</li>
-              <li>AI processing records and summaries</li>
-              <li>Chat history and sessions</li>
-              <li>Sync events and audit logs</li>
-              <li>Storage connections</li>
+              <li>{t(K.settings.blades.delItem1)}</li>
+              <li>{t(K.settings.blades.delItem2)}</li>
+              <li>{t(K.settings.blades.delItem3)}</li>
+              <li>{t(K.settings.blades.delItem4)}</li>
+              <li>{t(K.settings.blades.delItem5)}</li>
             </ul>
             <Alert variant="info">
-              Your Google Drive files will <strong>not</strong> be affected.
+              {t(K.settings.blades.driveNotAffectedPre)}{" "}
+              <strong>{t(K.settings.blades.driveNotAffectedStrong)}</strong>{" "}
+              {t(K.settings.blades.driveNotAffectedPost)}
             </Alert>
           </div>
         </Blade>
@@ -2178,8 +2282,8 @@ export function SettingsClient({
         <Blade
           open={showDeleteDriveDocsModal}
           onClose={() => setShowDeleteDriveDocsModal(false)}
-          title="Delete All Drive Documents"
-          description="This permanently removes Vaulty-created files from Google Drive."
+          title={t(K.settings.blades.deleteDriveTitle)}
+          description={t(K.settings.blades.deleteDriveDesc)}
           icon={<AlertOctagon className="h-4 w-4" />}
           size="md"
           footer={
@@ -2190,7 +2294,7 @@ export function SettingsClient({
                 disabled={deletingDriveDocs}
               >
                 <X className="w-4 h-4" />
-                Cancel
+                {t(K.settings.blades.cancel)}
               </Button>
               <Button variant="danger" onClick={handleDeleteDriveDocs} disabled={deletingDriveDocs}>
                 {deletingDriveDocs ? (
@@ -2198,25 +2302,23 @@ export function SettingsClient({
                 ) : (
                   <Trash2 className="w-4 h-4" />
                 )}
-                Yes, Delete All Drive Docs
+                {t(K.settings.blades.deleteDriveConfirm)}
               </Button>
             </>
           }
         >
           <div className="space-y-4">
             <p className="text-sm text-text-secondary">
-              This will permanently delete <strong>all documents and folders</strong> from your
-              Google Drive that were created by Vaulty, including:
+              {t(K.settings.blades.deleteDriveBodyPre)}{" "}
+              <strong>{t(K.settings.blades.deleteDriveBodyStrong)}</strong>{" "}
+              {t(K.settings.blades.deleteDriveBodyPost)}
             </p>
             <ul className="text-xs text-text-secondary list-disc list-inside space-y-1">
-              <li>All uploaded documents</li>
-              <li>AI-generated summaries and extracted text files</li>
-              <li>Vaulty folder structure in Drive</li>
+              <li>{t(K.settings.blades.ddItem1)}</li>
+              <li>{t(K.settings.blades.ddItem2)}</li>
+              <li>{t(K.settings.blades.ddItem3)}</li>
             </ul>
-            <Alert variant="warning">
-              This action cannot be undone. Your Vaulty account and database records will remain
-              intact.
-            </Alert>
+            <Alert variant="warning">{t(K.settings.blades.ddWarning)}</Alert>
           </div>
         </Blade>
       )}
@@ -2225,8 +2327,8 @@ export function SettingsClient({
         <Blade
           open={showCleaningAiModal}
           onClose={() => setShowCleaningAiModal(false)}
-          title="Clean Up AI Data"
-          description="This removes AI-generated files while keeping originals intact."
+          title={t(K.settings.blades.cleanAiTitle)}
+          description={t(K.settings.blades.cleanAiDesc)}
           icon={<AlertOctagon className="h-4 w-4" />}
           size="md"
           footer={
@@ -2237,7 +2339,7 @@ export function SettingsClient({
                 disabled={cleaningAi}
               >
                 <X className="w-4 h-4" />
-                Cancel
+                {t(K.settings.blades.cancel)}
               </Button>
               <Button variant="danger" onClick={handleCleanupAi} disabled={cleaningAi}>
                 {cleaningAi ? (
@@ -2245,23 +2347,22 @@ export function SettingsClient({
                 ) : (
                   <Trash2 className="w-4 h-4" />
                 )}
-                Yes, Clean Up AI Data
+                {t(K.settings.blades.cleanAiConfirm)}
               </Button>
             </>
           }
         >
           <div className="space-y-4">
             <p className="text-sm text-text-secondary">
-              This will permanently delete <strong>AI-generated documents</strong> from your Google
-              Drive that were created by Vaulty.
+              {t(K.settings.blades.cleanAiBodyPre)}{" "}
+              <strong>{t(K.settings.blades.cleanAiBodyStrong)}</strong>{" "}
+              {t(K.settings.blades.cleanAiBodyPost)}
             </p>
             <ul className="text-xs text-text-secondary list-disc list-inside space-y-1">
-              <li>AI-generated summaries and extracted text files</li>
-              <li>And update all documents to stop using AI features</li>
+              <li>{t(K.settings.blades.caItem1)}</li>
+              <li>{t(K.settings.blades.caItem2)}</li>
             </ul>
-            <Alert variant="warning">
-              This action cannot be undone. Your original documents will remain intact.
-            </Alert>
+            <Alert variant="warning">{t(K.settings.blades.caWarning)}</Alert>
           </div>
         </Blade>
       )}
@@ -2269,13 +2370,13 @@ export function SettingsClient({
       <Blade
         open={showLockVerify}
         onClose={() => setShowLockVerify(false)}
-        title="Confirm: Disable App Lock"
-        description="Verify your identity to turn off App Lock."
+        title={t(K.settings.blades.lockVerifyTitle)}
+        description={t(K.settings.blades.lockVerifyDesc)}
         icon={<ShieldCheck className="h-4 w-4" />}
         size="sm"
         footer={
           <Button variant="ghost" onClick={() => setShowLockVerify(false)}>
-            Cancel
+            {t(K.settings.blades.cancel)}
           </Button>
         }
       >
@@ -2283,7 +2384,7 @@ export function SettingsClient({
           {verifyError && <Alert variant="danger">{verifyError}</Alert>}
           {appLockHasPin && (
             <div className="space-y-2">
-              <Label>Enter your 4-digit PIN</Label>
+              <Label>{t(K.settings.blades.enterPin)}</Label>
               <Input
                 type="password"
                 inputMode="numeric"
@@ -2298,7 +2399,7 @@ export function SettingsClient({
                 disabled={verifyingLock}
                 onClick={confirmDisableWithPin}
               >
-                {verifyingLock ? "Verifying..." : "Verify with PIN"}
+                {verifyingLock ? t(K.settings.blades.verifying) : t(K.settings.blades.verifyPin)}
               </Button>
             </div>
           )}
@@ -2309,7 +2410,7 @@ export function SettingsClient({
               disabled={verifyingLock}
               onClick={confirmDisableWithPasskey}
             >
-              {verifyingLock ? "Verifying..." : "Verify with Passkey"}
+              {verifyingLock ? t(K.settings.blades.verifying) : t(K.settings.blades.verifyPasskey)}
             </Button>
           )}
         </div>
@@ -2317,20 +2418,22 @@ export function SettingsClient({
       <Blade
         open={showPinModal}
         onClose={() => setShowPinModal(false)}
-        title={appLockHasPin ? "Change App Lock PIN" : "Set App Lock PIN"}
-        description="Your 4-digit PIN works seamlessly across all your devices (desktop and mobile)."
+        title={
+          appLockHasPin ? t(K.settings.blades.pinModalChange) : t(K.settings.blades.pinModalSet)
+        }
+        description={t(K.settings.blades.pinModalDesc)}
         icon={<ShieldCheck className="h-4 w-4" />}
         size="sm"
         footer={
           <Button variant="ghost" onClick={() => setShowPinModal(false)}>
-            Cancel
+            {t(K.settings.blades.cancel)}
           </Button>
         }
       >
         <form onSubmit={handleSavePin} className="space-y-4">
           {pinError && <Alert variant="danger">{pinError}</Alert>}
           <div className="space-y-2">
-            <Label htmlFor="settings-applock-pin">4-digit PIN</Label>
+            <Label htmlFor="settings-applock-pin">{t(K.settings.blades.pinLabel)}</Label>
             <Input
               id="settings-applock-pin"
               type="password"
@@ -2343,7 +2446,7 @@ export function SettingsClient({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="settings-confirm-pin">Confirm 4-digit PIN</Label>
+            <Label htmlFor="settings-confirm-pin">{t(K.settings.blades.confirmPinLabel)}</Label>
             <Input
               id="settings-confirm-pin"
               type="password"
@@ -2360,7 +2463,7 @@ export function SettingsClient({
             className="w-full"
             disabled={savingPin || newPin.length !== 4 || confirmPin.length !== 4}
           >
-            {savingPin ? "Saving & Syncing..." : "Save PIN across devices"}
+            {savingPin ? t(K.settings.blades.savingSyncing) : t(K.settings.blades.savePin)}
           </Button>
         </form>
       </Blade>

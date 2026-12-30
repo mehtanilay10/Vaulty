@@ -6,12 +6,13 @@ import { usePathname } from "next/navigation";
 import { createContext, useContext } from "react";
 
 import { useDemo } from "@/components/demo/DemoContext";
+import { K, useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 const WEALTH_PAGES = [
-  { href: "/my-vault/wealth", label: "Overview", icon: LayoutGrid },
-  { href: "/my-vault/wealth/accounts", label: "Accounts", icon: Wallet },
-  { href: "/my-vault/wealth/assets", label: "Assets", icon: Gem },
+  { href: "/my-vault/wealth", labelKey: K.wealth.subnav.overview, icon: LayoutGrid },
+  { href: "/my-vault/wealth/accounts", labelKey: K.nav.accounts, icon: Wallet },
+  { href: "/my-vault/wealth/assets", labelKey: K.nav.assets, icon: Gem },
 ] as const;
 
 export interface WealthTabsContextValue {
@@ -24,6 +25,7 @@ export const WealthTabsContext = createContext<WealthTabsContextValue | null>(nu
 export function WealthSubNav() {
   const pathname = usePathname();
   const demo = useDemo();
+  const { t } = useTranslation();
   const tabs = useContext(WealthTabsContext);
   const currentPath = demo.isDemo ? demo.activePath?.split("?")[0] : pathname;
 
@@ -46,7 +48,7 @@ export function WealthSubNav() {
         : currentPath === href || Boolean(currentPath?.startsWith(`${href}/`));
 
   return (
-    <nav aria-label="Wealth sections" className="border-b border-border-subtle">
+    <nav aria-label={t(K.wealth.subnav.ariaLabel)} className="border-b border-border-subtle">
       <div className="flex items-center gap-1 overflow-x-auto px-0.5">
         {WEALTH_PAGES.map((item) => {
           const Icon = item.icon;
@@ -62,7 +64,7 @@ export function WealthSubNav() {
                 className={itemClassName(active)}
               >
                 <Icon className={iconClassName(active)} />
-                <span>{item.label}</span>
+                <span>{t(item.labelKey)}</span>
               </button>
             );
           }
@@ -75,7 +77,7 @@ export function WealthSubNav() {
               className={itemClassName(active)}
             >
               <Icon className={iconClassName(active)} />
-              <span>{item.label}</span>
+              <span>{t(item.labelKey)}</span>
             </Link>
           );
         })}

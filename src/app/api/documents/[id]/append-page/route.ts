@@ -3,7 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/auth";
 import { ensureAiJobAndProcessing } from "@/lib/ai/job-service";
 import { checkDocumentAccess } from "@/lib/authz";
-import { GEMINI_MODEL } from "@/lib/constants";
+import {
+  APPEND_SUPPORTED_MIME_TYPES,
+  GEMINI_MODEL,
+  MULTIPART_OVERHEAD_ALLOWANCE_BYTES,
+} from "@/lib/constants";
 import { validateCSRFRequest } from "@/lib/csrf";
 import { getMaxUploadSize, validateFileTypeAndExtension } from "@/lib/file-validation";
 import { prisma } from "@/lib/prisma";
@@ -11,8 +15,6 @@ import { RATE_LIMITS } from "@/lib/rate-limits";
 import { appendPagesToPdf, convertImageToPdf } from "@/lib/scanner/pdf-stitcher";
 import { userRateLimitResponse } from "@/lib/security-rate-limit";
 import { getProviderForDocument } from "@/lib/storage/factory";
-const APPEND_SUPPORTED_MIME_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"]);
-const MULTIPART_OVERHEAD_ALLOWANCE_BYTES = 1024 * 1024;
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {

@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import {
   decryptFamilyPrivateKey,
@@ -59,8 +60,8 @@ interface FamilyCredentialGroup {
 
 type KeyState = "idle" | "locked" | "preparing" | "ready" | "error";
 
-function ownerName(group: FamilyCredentialGroup) {
-  return group.owner?.name || group.owner?.email || "Family member";
+function ownerName(group: FamilyCredentialGroup, fallback: string) {
+  return group.owner?.name || group.owner?.email || fallback;
 }
 
 export function FamilyCredentialsClient({
@@ -70,6 +71,7 @@ export function FamilyCredentialsClient({
   hasVault: boolean;
   initialGroups: FamilyCredentialGroup[];
 }) {
+  const { t } = useTranslation();
   const { isUnlocked, encryptionKey } = usePasswordVault();
   const { appUnlocked } = useVaultAutoUnlock();
 
@@ -113,7 +115,7 @@ export function FamilyCredentialsClient({
         const keyData = await ensureFamilyKeyPair(encryptionKey, headers);
 
         if (!keyData?.encryptedPrivateKey || !keyData.privateKeyIv) {
-          throw new Error("Your family key is not available.");
+          throw new Error(t(K.family.credentials.familyKeyMissing));
         }
 
         let privateKey;
@@ -128,7 +130,7 @@ export function FamilyCredentialsClient({
           // it; owners will re-wrap their keys on their next Family visit.
           const rotated = await rotateFamilyKeyPair(encryptionKey, headers);
           if (!rotated?.encryptedPrivateKey || !rotated.privateKeyIv) {
-            throw new Error("Could not rotate your family key.");
+            throw new Error(t(K.family.credentials.rotateFailed));
           }
           privateKey = await decryptFamilyPrivateKey(
             rotated.encryptedPrivateKey,
@@ -162,9 +164,7 @@ export function FamilyCredentialsClient({
         console.error("Failed to prepare family credential keys:", error);
         if (!cancelled) {
           setErrorMessage(
-            error instanceof Error
-              ? error.message
-              : "Could not prepare the secure credential keys.",
+            error instanceof Error ? error.message : t(K.family.credentials.prepareFailed),
           );
           setKeyState("error");
         }
@@ -176,20 +176,20 @@ export function FamilyCredentialsClient({
     return () => {
       cancelled = true;
     };
-  }, [anyWrappedKey, hasVault, appUnlocked, isUnlocked, encryptionKey, groups]);
+  }, [anyWrappedKey, hasVault, appUnlocked, isUnlocked, encryptionKey, groups, t]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   return (
     <>
       <PageHeader
-        title="Credentials"
+        title={t(K.family.credentials.title)}
         icon={<KeyRound className="h-5 w-5" />}
         actions={
           <Link
             href="/planning-sharing/family"
             className="btn btn-secondary inline-flex h-9 items-center gap-2 px-3.5 text-[13px]"
           >
-            Manage family
+            {t(K.family.credentials.manageFamily)}
           </Link>
         }
       />
@@ -199,14 +199,14 @@ export function FamilyCredentialsClient({
           <Card>
             <EmptyState
               icon={<KeyRound className="h-6 w-6" />}
-              title="No family credentials shared"
-              description="When a family member shares their Credentials module, their encrypted credentials will appear here."
+              title={t(K.family.credentials.noSharedTitle)}
+              description={t(K.family.credentials.noSharedDesc)}
               action={
                 <Link
                   href="/planning-sharing/family"
                   className="btn btn-primary inline-flex h-9 items-center gap-2 px-3.5 text-[13px]"
                 >
-                  Go to Family
+                  {t(K.family.credentials.goToFamily)}
                 </Link>
               }
             />
@@ -215,37 +215,33 @@ export function FamilyCredentialsClient({
 
         {groups.length > 0 && !hasVault && (
           <Alert variant="warning">
-            You need your own credential vault to decrypt family-shared credentials.{" "}
+            {t(K.family.credentials.needVaultPre)}{" "}
             <Link href="/my-vault/credentials" className="font-semibold underline">
-              Set up a vault
+              {t(K.family.credentials.needVaultLink)}
             </Link>{" "}
-            first, then return here.
+            {t(K.family.credentials.needVaultPost)}
           </Alert>
         )}
 
         {keyState === "locked" && (
-          <Alert variant="info">
-            Unlock your credential vault to decrypt family-shared credentials. The keys stay in
-            memory only while your vault is unlocked.
-          </Alert>
+          <Alert variant="info">{t(K.family.credentials.lockedInfo)}</Alert>
         )}
 
         {keyState === "preparing" && (
           <Card className="flex items-center justify-center gap-3 p-8 text-[13px] text-text-muted">
             <LoadingSpinner />
-            Preparing end-to-end encryption keys...
+            {t(K.family.credentials.preparing)}
           </Card>
         )}
 
         {keyState === "error" && (
-          <Alert variant="danger">
-            {errorMessage || "Could not prepare the secure credential keys."}
-          </Alert>
+          <Alert variant="danger">{errorMessage || t(K.family.credentials.prepareFailed)}</Alert>
         )}
 
         {groups.map((group) => {
           const ownerKey = ownerKeys[group.membershipId];
           const failed = failedMemberships.includes(group.membershipId);
+          const ownerDisplayName = ownerName(group, t(K.family.credentials.familyMember));
           const apps: Credential[] = group.appCredentials.map((credential) => ({
             ...credential,
             type: "APP" as const,
@@ -260,32 +256,31 @@ export function FamilyCredentialsClient({
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="info" className="gap-1">
                   <User className="h-3 w-3" />
-                  Owner: {ownerName(group)}
+                  {t(K.family.credentials.ownerLabel, { name: ownerDisplayName })}
                 </Badge>
                 <Badge variant="default" className="gap-1">
                   <Lock className="h-3 w-3" />
-                  Read-only
+                  {t(K.family.credentials.readOnly)}
                 </Badge>
                 {ownerKey && (
                   <Badge variant="success" className="gap-1">
                     <ShieldCheck className="h-3 w-3" />
-                    Decrypted locally
+                    {t(K.family.credentials.decryptedLocally)}
                   </Badge>
                 )}
               </div>
 
               {!group.wrappedKey && (
                 <Alert variant="warning">
-                  {ownerName(group)} has not finished sharing the secure credential key yet. Ask
-                  them to open the Family page while their vault is unlocked.
+                  {t(K.family.credentials.keyNotShared, { name: ownerDisplayName })}
                 </Alert>
               )}
 
               {group.wrappedKey && !ownerKey && keyState !== "preparing" && (
                 <Alert variant={failed ? "danger" : "info"}>
                   {failed
-                    ? "This credential key could not be decrypted. The owner may need to refresh sharing from their Family page."
-                    : "Waiting for the secure credential key. Unlock your vault and refresh this page."}
+                    ? t(K.family.credentials.keyDecryptFailed)
+                    : t(K.family.credentials.keyWaiting)}
                 </Alert>
               )}
 
@@ -294,12 +289,12 @@ export function FamilyCredentialsClient({
                   <div>
                     <div className="mb-2 flex items-center gap-2 text-[12px] font-semibold text-text-secondary">
                       <Globe className="h-3.5 w-3.5" />
-                      App credentials
+                      {t(K.family.credentials.appCredentials)}
                       <Badge variant="default">{apps.length}</Badge>
                     </div>
                     {apps.length === 0 ? (
                       <Card className="p-4 text-[12px] text-text-muted">
-                        No app credentials shared.
+                        {t(K.family.credentials.noAppCreds)}
                       </Card>
                     ) : (
                       <div className="grid grid-cols-1 gap-3">
@@ -319,12 +314,12 @@ export function FamilyCredentialsClient({
                   <div>
                     <div className="mb-2 flex items-center gap-2 text-[12px] font-semibold text-text-secondary">
                       <Building2 className="h-3.5 w-3.5" />
-                      Bank credentials
+                      {t(K.family.credentials.bankCredentials)}
                       <Badge variant="default">{banks.length}</Badge>
                     </div>
                     {banks.length === 0 ? (
                       <Card className="p-4 text-[12px] text-text-muted">
-                        No bank credentials shared.
+                        {t(K.family.credentials.noBankCreds)}
                       </Card>
                     ) : (
                       <div className="grid grid-cols-1 gap-3">

@@ -3,10 +3,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { auth } from "@/auth";
+import { T } from "@/components/i18n/T";
+import {
+  FamilyOwnerSentence,
+  FamilyOwnerTitle,
+  TPlural,
+} from "@/components/planning-sharing/FamilyOwnerText";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { formatDateValue, K } from "@/i18n";
+import { getRequestLocale } from "@/i18n/server";
 import { hasFamilyModuleAccess } from "@/lib/family-access";
 import { getFamilySharedReminders } from "@/lib/family-service";
 
@@ -16,6 +24,7 @@ export default async function FamilyRemindersPage({
   searchParams: Promise<{ owner?: string }>;
 }) {
   const session = await auth();
+  const locale = await getRequestLocale();
   if (!session?.user?.id) return null;
 
   const { owner } = await searchParams;
@@ -30,14 +39,14 @@ export default async function FamilyRemindersPage({
   return (
     <>
       <PageHeader
-        title="Reminders"
+        title={<T k={K.familyPages.remindersTitle} />}
         icon={<Bell className="h-5 w-5" />}
         actions={
           <Link
             href="/planning-sharing/family"
             className="btn btn-secondary inline-flex h-9 items-center gap-2 px-3.5 text-[13px]"
           >
-            Manage family
+            <T k={K.familyPages.manageFamily} />
           </Link>
         }
       />
@@ -47,14 +56,14 @@ export default async function FamilyRemindersPage({
           <Card>
             <EmptyState
               icon={<Bell className="h-6 w-6" />}
-              title="No reminders shared"
-              description="When a family member shares their Reminders module, their reminders will appear here."
+              title={<T k={K.familyPages.noRemindersTitle} />}
+              description={<T k={K.familyPages.noRemindersDesc} />}
               action={
                 <Link
                   href="/planning-sharing/family"
                   className="btn btn-primary inline-flex h-9 items-center gap-2 px-3.5 text-[13px]"
                 >
-                  Manage family
+                  <T k={K.familyPages.manageFamily} />
                 </Link>
               }
             />
@@ -62,7 +71,6 @@ export default async function FamilyRemindersPage({
         )}
 
         {groups.map((group) => {
-          const ownerLabel = group.owner?.name || group.owner?.email || "Family member";
           return (
             <div key={group.membershipId} className="space-y-4">
               <div className="flex items-center justify-between">
@@ -72,17 +80,16 @@ export default async function FamilyRemindersPage({
                   </div>
                   <div>
                     <h2 className="text-sm font-semibold text-text-primary">
-                      {ownerLabel}&apos;s Reminders
+                      <FamilyOwnerTitle k={K.familyPages.ownerRemindersTitle} owner={group.owner} />
                     </h2>
                     <p className="text-[11px] text-text-muted">
-                      {group.reminders.length} active reminder
-                      {group.reminders.length === 1 ? "" : "s"}
+                      <TPlural baseKey="familyPages.activeReminders" n={group.reminders.length} />
                     </p>
                   </div>
                 </div>
                 <Badge variant="violet" className="gap-1.5 text-[11px]">
                   <Lock className="h-3 w-3" />
-                  Read-only
+                  <T k={K.familyPages.readOnly} />
                 </Badge>
               </div>
 
@@ -90,8 +97,10 @@ export default async function FamilyRemindersPage({
                 <Card>
                   <EmptyState
                     icon={<Bell className="h-6 w-6" />}
-                    title="No upcoming reminders"
-                    description={`${ownerLabel} has no active reminders scheduled.`}
+                    title={<T k={K.familyPages.noUpcomingTitle} />}
+                    description={
+                      <FamilyOwnerSentence k={K.familyPages.noUpcomingDesc} owner={group.owner} />
+                    }
                   />
                 </Card>
               ) : (
@@ -124,7 +133,12 @@ export default async function FamilyRemindersPage({
                                 {reminder.category}
                               </Badge>
                               <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                                Due: {dueDate.toLocaleDateString()}
+                                <T
+                                  k={K.familyPages.dueLabel}
+                                  vars={{
+                                    date: formatDateValue(locale, dueDate),
+                                  }}
+                                />
                               </span>
                             </div>
 

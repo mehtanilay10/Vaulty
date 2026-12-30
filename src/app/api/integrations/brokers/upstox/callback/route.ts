@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
 import { decryptBrokerSecret, encryptBrokerSecret } from "@/lib/broker/crypto";
 import { syncBrokerConnection } from "@/lib/broker/sync-engine";
 import { exchangeUpstoxCode } from "@/lib/broker/upstox";
@@ -53,6 +54,14 @@ export async function GET(req: NextRequest) {
         status: "CONNECTED",
         lastSyncError: null,
       },
+    });
+
+    await createAuditLog({
+      userId: verified.userId,
+      action: "BROKER_CONNECT",
+      ipAddress: extractIpAddress(req),
+      userAgent: extractUserAgent(req),
+      metadata: { provider: "UPSTOX", connectionId: connection.id, authMode: "OAUTH_DAILY" },
     });
 
     await syncBrokerConnection(connection.id);

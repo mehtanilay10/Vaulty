@@ -17,51 +17,57 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useDemo } from "@/components/demo/DemoContext";
+import { K, type TranslationKey, useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 interface SidebarItem {
-  name: string;
+  nameKey: TranslationKey;
   href: string;
   icon: React.ElementType;
   dotColor?: string;
   activeText?: string;
 }
 
+interface SidebarGroup {
+  labelKey: TranslationKey;
+  items: SidebarItem[];
+}
+
 const dashboardItem: SidebarItem = {
-  name: "Dashboard",
+  nameKey: K.nav.dashboard,
   href: "/dashboard",
   icon: LayoutDashboard,
   dotColor: "bg-brand",
   activeText: "text-brand",
 };
 
-const primaryGroups: { label: string; items: SidebarItem[] }[] = [
+const primaryGroups: SidebarGroup[] = [
   {
-    label: "My Vault",
+    labelKey: K.nav.groupMyVault,
     items: [
       {
-        name: "Documents",
+        nameKey: K.nav.documents,
         href: "/my-vault/documents",
         icon: FileText,
         dotColor: "bg-brand",
         activeText: "text-brand",
       },
       {
-        name: "Credentials",
+        nameKey: K.nav.credentials,
         href: "/my-vault/credentials",
         icon: Lock,
         dotColor: "bg-purple-600 dark:bg-purple-400",
         activeText: "text-purple-600 dark:text-purple-400",
       },
       {
-        name: "Wealth",
+        nameKey: K.nav.wealth,
         href: "/my-vault/wealth",
         icon: Wallet,
         dotColor: "bg-emerald-600 dark:bg-emerald-400",
         activeText: "text-emerald-600 dark:text-emerald-400",
       },
       {
-        name: "Notes",
+        nameKey: K.nav.notes,
         href: "/my-vault/notes",
         icon: StickyNote,
         dotColor: "bg-teal-600 dark:bg-teal-400",
@@ -70,17 +76,17 @@ const primaryGroups: { label: string; items: SidebarItem[] }[] = [
     ],
   },
   {
-    label: "Planning & Sharing",
+    labelKey: K.nav.groupPlanning,
     items: [
       {
-        name: "Reminders",
+        nameKey: K.nav.reminders,
         href: "/planning-sharing/reminders",
         icon: BellRing,
         dotColor: "bg-amber-600 dark:bg-amber-400",
         activeText: "text-amber-600 dark:text-amber-400",
       },
       {
-        name: "Family",
+        nameKey: K.nav.family,
         href: "/planning-sharing/family",
         icon: Users,
         dotColor: "bg-rose-600 dark:bg-rose-400",
@@ -89,17 +95,17 @@ const primaryGroups: { label: string; items: SidebarItem[] }[] = [
     ],
   },
   {
-    label: "AI Assistant",
+    labelKey: K.nav.groupAi,
     items: [
       {
-        name: "AI Agent",
+        nameKey: K.nav.aiAgent,
         href: "/ai-assistant/agent",
         icon: Bot,
         dotColor: "bg-brand",
         activeText: "text-brand",
       },
       {
-        name: "AI Chat",
+        nameKey: K.nav.aiChat,
         href: "/ai-assistant/chat",
         icon: Sparkles,
         dotColor: "bg-cyan-600 dark:bg-cyan-400",
@@ -108,17 +114,17 @@ const primaryGroups: { label: string; items: SidebarItem[] }[] = [
     ],
   },
   {
-    label: "Connections",
+    labelKey: K.nav.groupConnections,
     items: [
       {
-        name: "Email Sync",
+        nameKey: K.nav.emailSync,
         href: "/connections/email-sync",
         icon: Mail,
         dotColor: "bg-indigo-600 dark:bg-indigo-400",
         activeText: "text-indigo-600 dark:text-indigo-400",
       },
       {
-        name: "MCP Access",
+        nameKey: K.nav.mcpAccess,
         href: "/connections/mcp",
         icon: Plug,
         dotColor: "bg-sky-600 dark:bg-sky-400",
@@ -131,6 +137,7 @@ const primaryGroups: { label: string; items: SidebarItem[] }[] = [
 export function Sidebar({ collapsed }: { collapsed: boolean }) {
   const pathname = usePathname();
   const demo = useDemo();
+  const { t } = useTranslation();
   const currentPath = demo.isDemo ? demo.activePath : pathname;
 
   const isItemActive = (href: string) => {
@@ -142,6 +149,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
   const renderItem = (item: SidebarItem) => {
     const Icon = item.icon;
     const active = isItemActive(item.href);
+    const name = t(item.nameKey);
 
     return (
       <Link
@@ -156,7 +164,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
             : undefined
         }
         aria-current={active ? "page" : undefined}
-        title={collapsed ? item.name : undefined}
+        title={collapsed ? name : undefined}
         className={cn(
           "group relative flex h-9 items-center rounded-lg text-[13.5px] transition-colors duration-150",
           collapsed ? "justify-center px-2" : "gap-2.5 px-2.5",
@@ -182,7 +190,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
             active ? "opacity-100" : "opacity-85 group-hover:opacity-100",
           )}
         />
-        {!collapsed && <span className="truncate">{item.name}</span>}
+        {!collapsed && <span className="truncate">{name}</span>}
       </Link>
     );
   };
@@ -193,14 +201,14 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
         "mica-panel fixed left-0 top-14 z-30 hidden h-[calc(100vh-3.5rem)] shrink-0 flex-col border-r border-border-subtle transition-[width] duration-200 md:flex",
         collapsed ? "w-[72px]" : "w-60",
       )}
-      aria-label="Main navigation"
+      aria-label={t(K.shell.navAria)}
     >
       <nav className={cn("flex-1 overflow-y-auto py-4", collapsed ? "px-2" : "px-3")}>
         <div className="space-y-1">{renderItem(dashboardItem)}</div>
         {primaryGroups.map((group) => (
-          <div key={group.label} className="mt-6">
+          <div key={group.labelKey} className="mt-6">
             {!collapsed ? (
-              <p className="section-eyebrow px-2.5 pb-2">{group.label}</p>
+              <p className="section-eyebrow px-2.5 pb-2">{t(group.labelKey)}</p>
             ) : (
               <div className="mx-auto mb-3 mt-1 h-px w-6 bg-border-subtle" />
             )}

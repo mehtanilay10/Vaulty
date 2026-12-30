@@ -3,10 +3,12 @@
  * Keeping base URLs strictly in server env prevents SSRF from user-supplied inputs.
  */
 
-const DEFAULT_ZERODHA_API_BASE_URL = "https://api.kite.trade";
-const DEFAULT_ZERODHA_LOGIN_URL = "https://kite.trade/connect/login";
-const DEFAULT_UPSTOX_API_BASE_URL = "https://api.upstox.com";
-const DEFAULT_UPSTOX_LOGIN_URL = "https://api.upstox.com/v2/login/authorization/dialog";
+import {
+  DEFAULT_UPSTOX_API_BASE_URL,
+  DEFAULT_UPSTOX_LOGIN_URL,
+  DEFAULT_ZERODHA_API_BASE_URL,
+  DEFAULT_ZERODHA_LOGIN_URL,
+} from "@/lib/constants";
 
 function resolveSafeBrokerUrl(envName: string, fallback: string): string {
   const raw = process.env[envName]?.trim() || fallback;

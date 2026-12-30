@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { K, useTranslation } from "@/i18n";
 import { CURRENT_PBKDF2_ITERATIONS } from "@/lib/constants";
 import { deriveKey } from "@/lib/crypto";
 import { csrfHeaders } from "@/lib/csrf-client";
@@ -26,6 +27,7 @@ import { useAppLock } from "./AppLockProvider";
 type Mode = "select" | "pin" | "confirm-pin" | "master";
 
 export function AppLockScreen() {
+  const { t } = useTranslation();
   const {
     status,
     isWebAuthnAvailable,
@@ -106,7 +108,7 @@ export function AppLockScreen() {
       } else {
         const success = await unlockWithWebAuthn();
         if (!success) {
-          setError("Authentication failed. Please try again.");
+          setError(t(K.appLock.authFailed));
         } else {
           const pinHash = getStoredPinHash();
           const wrapped = getStoredWrappedVaultKey();
@@ -122,11 +124,11 @@ export function AppLockScreen() {
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Biometric authentication failed.");
+      setError(err instanceof Error ? err.message : t(K.appLock.biometricFailed));
     } finally {
       setLoading(false);
     }
-  }, [isSetup, setupWebAuthn, unlockWithWebAuthn, unlock, unlockVault]);
+  }, [isSetup, setupWebAuthn, unlockWithWebAuthn, unlock, unlockVault, t]);
 
   const handleMasterPasswordUnlock = useCallback(async () => {
     setLoading(true);
@@ -141,10 +143,10 @@ export function AppLockScreen() {
       if (!response.ok) {
         const data = await response.json();
         if (data.locked) {
-          setError(data.error || "Vault is temporarily locked. Try again later.");
+          setError(data.error || t(K.appLock.vaultLocked));
           return;
         }
-        throw new Error(data.error || "Invalid master password.");
+        throw new Error(data.error || t(K.appLock.invalidMaster));
       }
 
       const data = await response.json();
@@ -159,11 +161,11 @@ export function AppLockScreen() {
       setMasterPassword("");
       setShowMasterPassword(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Master password unlock failed.");
+      setError(err instanceof Error ? err.message : t(K.appLock.masterUnlockFailed));
     } finally {
       setLoading(false);
     }
-  }, [masterPassword, unlockVault, unlock]);
+  }, [masterPassword, unlockVault, unlock, t]);
 
   const handlePinSubmit = useCallback(async () => {
     setLoading(true);
@@ -172,14 +174,14 @@ export function AppLockScreen() {
     try {
       if (isSetup) {
         if (pin.length !== 4) {
-          setError("PIN must be exactly 4 digits.");
+          setError(t(K.appLock.pinLength));
           setLoading(false);
           return;
         }
 
         if (mode === "confirm-pin") {
           if (confirmPin !== pin) {
-            setError("PINs do not match. Please try again.");
+            setError(t(K.appLock.pinsMismatch));
             setConfirmPin("");
             setMode("pin");
             setLoading(false);
@@ -205,14 +207,14 @@ export function AppLockScreen() {
         setError("");
       } else {
         if (pin.length !== 4) {
-          setError("PIN must be exactly 4 digits.");
+          setError(t(K.appLock.pinLength));
           setLoading(false);
           return;
         }
 
         const success = await unlockWithPin(pin);
         if (!success) {
-          setError("Incorrect PIN. Please try again.");
+          setError(t(K.appLock.incorrectPin));
           setPin("");
         } else {
           const wrapped = getStoredWrappedVaultKey();
@@ -232,7 +234,7 @@ export function AppLockScreen() {
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "PIN verification failed.");
+      setError(err instanceof Error ? err.message : t(K.appLock.pinVerifyFailed));
     } finally {
       setLoading(false);
     }
@@ -247,6 +249,7 @@ export function AppLockScreen() {
     encryptionKey,
     unlockVault,
     unlock,
+    t,
   ]);
 
   const handleKeyDown = useCallback(
@@ -316,12 +319,10 @@ export function AppLockScreen() {
               <Lock className="h-5 w-5" />
             </div>
             <h1 className="mt-1.5 text-[1.25rem] font-semibold tracking-tight text-text-primary">
-              {isFirstSetup ? "Setup App Lock" : "Vaulty Locked"}
+              {isFirstSetup ? t(K.appLock.setupTitle) : t(K.appLock.lockedTitle)}
             </h1>
             <p className="mt-0.5 text-[12px] text-text-muted">
-              {isFirstSetup
-                ? "Choose how you want to unlock the app"
-                : "Verify your identity to continue"}
+              {isFirstSetup ? t(K.appLock.setupSubtitle) : t(K.appLock.lockedSubtitle)}
             </p>
           </div>
 
@@ -340,7 +341,7 @@ export function AppLockScreen() {
                     disabled={loading}
                   >
                     <Fingerprint className="w-5 h-5" />
-                    <span>Setup Passkey / Biometrics</span>
+                    <span>{t(K.appLock.setupPasskey)}</span>
                   </Button>
                 )}
 
@@ -356,7 +357,7 @@ export function AppLockScreen() {
                     disabled={loading}
                   >
                     <Fingerprint className="w-5 h-5" />
-                    <span>Use Passkey / Biometrics</span>
+                    <span>{t(K.appLock.usePasskey)}</span>
                   </Button>
                 )}
 
@@ -371,7 +372,7 @@ export function AppLockScreen() {
                     }}
                   >
                     <ShieldCheck className="w-5 h-5" />
-                    <span>Setup PIN</span>
+                    <span>{t(K.appLock.setupPin)}</span>
                   </Button>
                 )}
 
@@ -386,7 +387,7 @@ export function AppLockScreen() {
                     }}
                   >
                     <ShieldCheck className="w-5 h-5" />
-                    <span>Use PIN</span>
+                    <span>{t(K.appLock.usePin)}</span>
                   </Button>
                 )}
 
@@ -401,12 +402,11 @@ export function AppLockScreen() {
                   disabled={loading}
                 >
                   <Key className="w-5 h-5" />
-                  <span>Use Master Password</span>
+                  <span>{t(K.appLock.useMaster)}</span>
                 </Button>
 
                 <p className="pt-2 text-center text-[11px] leading-relaxed text-text-muted">
-                  Your vault stays locked on this device until a passkey, PIN, or master password is
-                  verified.
+                  {t(K.appLock.lockNote)}
                 </p>
               </div>
             )}
@@ -418,11 +418,11 @@ export function AppLockScreen() {
                 onClick={() => inputRef.current?.focus()}
               >
                 <p className="text-center text-[12px] font-medium text-text-secondary">
-                  Enter your master password to unlock
+                  {t(K.appLock.masterPrompt)}
                 </p>
 
                 <div className="space-y-2">
-                  <Label htmlFor="masterPassword">Master Password</Label>
+                  <Label htmlFor="masterPassword">{t(K.appLock.masterPassword)}</Label>
                   <div className="relative">
                     <Input
                       id="masterPassword"
@@ -435,7 +435,7 @@ export function AppLockScreen() {
                         setMasterPassword(e.target.value);
                         setError("");
                       }}
-                      placeholder="Enter your master password"
+                      placeholder={t(K.appLock.masterPlaceholder)}
                       className="pr-10"
                       autoFocus
                       onKeyDown={handleKeyDown}
@@ -443,7 +443,9 @@ export function AppLockScreen() {
                     <button
                       type="button"
                       onClick={() => setShowMasterPassword(!showMasterPassword)}
-                      aria-label={showMasterPassword ? "Hide password" : "Show password"}
+                      aria-label={
+                        showMasterPassword ? t(K.appLock.hidePassword) : t(K.appLock.showPassword)
+                      }
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary"
                     >
                       {showMasterPassword ? (
@@ -471,10 +473,10 @@ export function AppLockScreen() {
                   {loading ? (
                     <span className="flex items-center gap-2">
                       <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      Unlocking...
+                      {t(K.appLock.unlocking)}
                     </span>
                   ) : (
-                    "Unlock"
+                    t(K.appLock.unlock)
                   )}
                 </Button>
 
@@ -489,7 +491,7 @@ export function AppLockScreen() {
                   }}
                   disabled={loading}
                 >
-                  Back
+                  {t(K.appLock.back)}
                 </Button>
               </div>
             )}
@@ -498,10 +500,10 @@ export function AppLockScreen() {
               <div className="space-y-4">
                 <p className="text-center text-[12px] font-medium text-text-secondary">
                   {isSetup && mode === "confirm-pin"
-                    ? "Confirm your 4-digit PIN"
+                    ? t(K.appLock.confirmPinTitle)
                     : isSetup
-                      ? "Create a 4-digit PIN"
-                      : "Enter your PIN to unlock"}
+                      ? t(K.appLock.createPinTitle)
+                      : t(K.appLock.enterPinTitle)}
                 </p>
 
                 <div className="flex justify-center gap-3.5 py-1">
@@ -554,7 +556,11 @@ export function AppLockScreen() {
                         type="button"
                         onClick={handleClick}
                         aria-label={
-                          key === "del" ? "Backspace" : key === "clear" ? "Clear PIN" : key
+                          key === "del"
+                            ? t(K.appLock.backspace)
+                            : key === "clear"
+                              ? t(K.appLock.clearPin)
+                              : key
                         }
                         className={`flex h-13 items-center justify-center rounded-lg border font-mono text-lg font-semibold tabular-nums transition-colors active:scale-[0.97] ${
                           isAction
@@ -565,7 +571,7 @@ export function AppLockScreen() {
                         {key === "del" ? (
                           <Delete className="h-4 w-4" />
                         ) : key === "clear" ? (
-                          "Clear"
+                          t(K.appLock.clear)
                         ) : (
                           key
                         )}
@@ -590,12 +596,12 @@ export function AppLockScreen() {
                   {loading ? (
                     <span className="flex items-center gap-2">
                       <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      Processing...
+                      {t(K.appLock.processing)}
                     </span>
                   ) : isSetup && mode === "confirm-pin" ? (
-                    "Confirm PIN"
+                    t(K.appLock.confirmPin)
                   ) : (
-                    "Continue"
+                    t(K.appLock.continue)
                   )}
                 </Button>
 
@@ -611,7 +617,7 @@ export function AppLockScreen() {
                     }}
                     disabled={loading}
                   >
-                    Back
+                    {t(K.appLock.back)}
                   </Button>
                 )}
 
@@ -627,7 +633,7 @@ export function AppLockScreen() {
                     }}
                     disabled={loading}
                   >
-                    Back
+                    {t(K.appLock.back)}
                   </Button>
                 )}
               </div>
@@ -637,7 +643,7 @@ export function AppLockScreen() {
 
         <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-text-muted">
           <ShieldCheck className="h-3.5 w-3.5 text-success" />
-          Protected by Vaulty App Lock
+          {t(K.appLock.protected)}
         </p>
       </div>
     </div>

@@ -2,9 +2,10 @@ import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
 import { FamilyAcceptClient } from "@/components/planning-sharing/family/FamilyAcceptClient";
+import { K, TranslationKey } from "@/i18n";
 import { FamilyServiceError, getFamilyInvitationByToken } from "@/lib/family-service";
 
-function InvalidInvitation({ title, message }: { title: string; message: string }) {
+function InvalidInvitation({ title, message }: { title: TranslationKey; message: TranslationKey }) {
   return (
     <FamilyAcceptClient
       token=""
@@ -27,8 +28,8 @@ export default async function FamilyAcceptPage({
   if (!token) {
     return (
       <InvalidInvitation
-        title="Invitation link missing"
-        message="Open the link from your invitation email, or ask the owner to send it again."
+        title={K.family.accept.errMissingTitle}
+        message={K.family.accept.errMissingMsg}
       />
     );
   }
@@ -40,7 +41,7 @@ export default async function FamilyAcceptPage({
   }
 
   let result: Awaited<ReturnType<typeof getFamilyInvitationByToken>> | null = null;
-  let loadError: { title: string; message: string } | null = null;
+  let loadError: { title: TranslationKey; message: TranslationKey } | null = null;
 
   try {
     result = await getFamilyInvitationByToken(session.user.id, session.user.email, token);
@@ -48,14 +49,16 @@ export default async function FamilyAcceptPage({
     if (error instanceof FamilyServiceError) {
       loadError = {
         title:
-          error.code === "OWN_INVITATION" ? "This is your invitation" : "Invitation unavailable",
-        message: error.message,
+          error.code === "OWN_INVITATION"
+            ? K.family.accept.errOwnTitle
+            : K.family.accept.errUnavailableTitle,
+        message: error.message as TranslationKey,
       };
     } else {
       console.error("Failed to load family invitation:", error);
       loadError = {
-        title: "Invitation unavailable",
-        message: "We could not load this invitation. Please try again.",
+        title: K.family.accept.errUnavailableTitle,
+        message: K.family.accept.errLoadMsg,
       };
     }
   }

@@ -29,105 +29,39 @@ import { SignInButton } from "@/components/auth/SignInButton";
 import { VaultLogo } from "@/components/icons/VaultLogo";
 import { ScrollStage } from "@/components/landing/ScrollStage";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
+import { K, type TranslationKey, useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 type PreviewTab =
   "agent" | "dashboard" | "documents" | "wealth" | "credentials" | "reminders" | "notes";
 
-const capabilities = [
-  {
-    number: "01",
-    icon: Bot,
-    title: "Vaulty Agent",
-    description:
-      "Multi-step autonomous Life-Ops AI agent that reasons across your Documents, Wealth, Reminders, Notes, and Email Sync—with transparent tool traces and Confirm-to-Execute approvals.",
-    detail: "Tool calling · SSE streaming · Confirm-to-execute · Zero-knowledge boundary",
-  },
-  {
-    number: "02",
-    icon: FileText,
-    title: "Bilingual Documents & Scan",
-    description:
-      "Analyze English and Arabic PDFs (Passports, Emirates IDs, Ejari, DEWA, Policies) with hybrid semantic search, 4-corner perspective cropping, and bidirectional Google Drive sync.",
-    detail: "Arabic + English OCR · Hybrid search · Camera scan · Share links",
-  },
-  {
-    number: "03",
-    icon: Wallet,
-    title: "Multi-Currency Wealth",
-    description:
-      "Track liquid accounts separately from liabilities and physical assets across AED, INR, USD, and 13+ currencies—guarded by the Cashflow Guardian agent.",
-    detail: "Multi-currency · Cashflow Guardian · Zerodha & Upstox · Statement import",
-  },
-  {
-    number: "04",
-    icon: Lock,
-    title: "Zero-Knowledge Vault",
-    description:
-      "Store app passwords, banking PINs, and live 2FA codes encrypted client-side with AES-256-GCM and 600k PBKDF2—strictly unreachable by AI agents.",
-    detail: "Client-side AES-256-GCM · 2FA TOTP · App Lock · Offline recovery",
-  },
-  {
-    number: "05",
-    icon: BellRing,
-    title: "Proactive Reminders",
-    description:
-      "Turn extracted passport, visa, Ejari, and credit-card deadlines into staggered reminders with List and Calendar views, email digests, and Web Push alerts.",
-    detail: "Agent-scheduled dues · List & calendar · Web Push alerts",
-  },
-  {
-    number: "06",
-    icon: StickyNote,
-    title: "Action Checklists & Notes",
-    description:
-      "Auto-generated renewal checklists and Rich/Markdown notes with nested to-dos, Mermaid diagrams, image paste, pinning, and instant search.",
-    detail: "Agent checklists · Rich text · Raw Markdown · Image paste",
-  },
-  {
-    number: "07",
-    icon: Mail,
-    title: "Email Sync",
-    description:
-      "Discover transactions, invoices, and due dates from Gmail, Outlook, or your private forwarding address with local encrypted PDF statement decryption.",
-    detail: "Gmail & Outlook · Inbound forwarding · Local PDF rules",
-  },
-  {
-    number: "08",
-    icon: Users,
-    title: "Family Sharing",
-    description:
-      "Invite household members by email with server-enforced read-only permissions scoped per module across Documents, Wealth, Credentials, Reminders, and Notes.",
-    detail: "Per-module access · Read-only portal · Instant revocation",
-  },
-  {
-    number: "09",
-    icon: Search,
-    title: "Search & Takeout",
-    description:
-      "Jump to any record across all modules with Ctrl + K, or export a complete client-streamed .zip archive of your files, ledgers, and metadata anytime.",
-    detail: "Ctrl + K omnibox · Full vault search · Offline .zip export",
-  },
-];
+const CAPABILITY_ITEMS = [
+  { number: "01", icon: Bot, key: "agent" },
+  { number: "02", icon: FileText, key: "documents" },
+  { number: "03", icon: Wallet, key: "wealth" },
+  { number: "04", icon: Lock, key: "credentials" },
+  { number: "05", icon: BellRing, key: "reminders" },
+  { number: "06", icon: StickyNote, key: "notes" },
+  { number: "07", icon: Mail, key: "emailSync" },
+  { number: "08", icon: Users, key: "family" },
+  { number: "09", icon: Search, key: "search" },
+] as const;
 
-const principles = [
-  "Multi-tool autonomous AI reasoning",
-  "Human-in-the-loop Confirm-to-Execute",
-  "Zero-knowledge credential boundary",
-  "Bilingual Arabic & English document OCR",
-];
+const PRINCIPLE_KEYS = ["p1", "p2", "p3", "p4"] as const;
 
-const PREVIEW_TABS: { id: PreviewTab; label: string }[] = [
-  { id: "agent", label: "Vaulty Agent" },
-  { id: "dashboard", label: "Overview" },
-  { id: "documents", label: "Documents" },
-  { id: "wealth", label: "Wealth" },
-  { id: "credentials", label: "Credentials" },
-  { id: "reminders", label: "Reminders" },
-  { id: "notes", label: "Notes" },
+const PREVIEW_TABS: { id: PreviewTab; labelKey: TranslationKey }[] = [
+  { id: "agent", labelKey: K.landing.preview.tabs.agent },
+  { id: "dashboard", labelKey: K.landing.preview.tabs.dashboard },
+  { id: "documents", labelKey: K.landing.preview.tabs.documents },
+  { id: "wealth", labelKey: K.landing.preview.tabs.wealth },
+  { id: "credentials", labelKey: K.landing.preview.tabs.credentials },
+  { id: "reminders", labelKey: K.landing.preview.tabs.reminders },
+  { id: "notes", labelKey: K.landing.preview.tabs.notes },
 ];
 
 export default function LandingPage() {
   const { data: session, status } = useSession();
+  const { t, dict } = useTranslation();
   const [previewTab, setPreviewTab] = useState<PreviewTab>("agent");
   const [activeCapabilityIdx, setActiveCapabilityIdx] = useState(0);
   const [heroTilt, setHeroTilt] = useState({ rx: 3, ry: -5 });
@@ -173,17 +107,29 @@ export default function LandingPage() {
     setHeroTilt({ rx: 3, ry: -5 });
   };
 
+  const capabilities = CAPABILITY_ITEMS.map((item) => {
+    const copy = dict.landing.capabilities.items[item.key];
+    return {
+      number: item.number,
+      icon: item.icon,
+      title: copy.title,
+      description: copy.description,
+      detail: copy.details
+        .flatMap((d) => d.split("·"))
+        .map((part) => part.trim())
+        .filter(Boolean),
+    };
+  });
+  const principles = PRINCIPLE_KEYS.map((key) => dict.landing.principles[key]);
+
   const activeCap = capabilities[activeCapabilityIdx] ?? capabilities[0];
   const ActiveIcon = activeCap.icon;
-  const activeDetailItems = activeCap.detail
-    .split("·")
-    .map((part) => part.trim())
-    .filter(Boolean);
+  const activeDetailItems = activeCap.detail;
   const isActiveCore = activeCapabilityIdx < 5;
 
   const cta = isLoggedIn ? (
     <Link href="/dashboard" className="btn btn-primary h-11 px-5 text-sm">
-      Open your vault <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
+      {t(K.landing.openVault)} <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
     </Link>
   ) : (
     <SignInButton />
@@ -212,40 +158,40 @@ export default function LandingPage() {
             aria-label="Main navigation"
           >
             <a href="#your-space" className="transition-colors hover:text-text-primary">
-              Workspace
+              {t(K.landing.navWorkspace)}
             </a>
             <a href="#ecosystem" className="transition-colors hover:text-text-primary">
-              Modules
+              {t(K.landing.navModules)}
             </a>
             <a href="#features" className="transition-colors hover:text-text-primary">
-              Capabilities
+              {t(K.landing.capabilities.eyebrow)}
             </a>
             <a href="#privacy" className="transition-colors hover:text-text-primary">
-              Architecture
+              {t(K.landing.navArchitecture)}
             </a>
             <Link
               href="/demo"
               className="inline-flex items-center gap-1.5 text-brand transition-colors hover:text-brand-hover"
             >
-              Live demo <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+              {t(K.landing.navLiveDemo)} <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
             </Link>
           </nav>
 
           <div className="flex items-center gap-3">
             <Link href="/demo" className="btn btn-secondary h-9 px-3 text-xs font-medium md:hidden">
-              Demo
+              {t(K.landing.navDemo)}
             </Link>
             <ThemeToggle />
             {isLoggedIn ? (
               <Link href="/dashboard" className="btn btn-secondary h-9 px-3.5 text-xs font-medium">
-                Open vault <ArrowRight strokeWidth={1.5} className="h-4 w-4" />
+                {t(K.landing.openVaultShort)} <ArrowRight strokeWidth={1.5} className="h-4 w-4" />
               </Link>
             ) : status !== "loading" ? (
               <Link
                 href="/auth/signin"
                 className="px-2 py-1 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
               >
-                Sign in
+                {t(K.auth.signIn)}
               </Link>
             ) : null}
           </div>
@@ -259,30 +205,31 @@ export default function LandingPage() {
             <div className="max-w-xl">
               <p className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-subtle px-3 py-1 text-xs font-semibold text-brand">
                 <Sparkles className="h-3.5 w-3.5" />
-                Zero-Knowledge Autonomous Life-Ops AI Agent
+                {t(K.landing.badge)}
               </p>
 
               <h1 className="text-[2.5rem] font-medium leading-[1.06] tracking-[-0.03em] text-text-primary sm:text-[3.35rem] lg:text-[3.75rem]">
-                Your personal life admin,{" "}
-                <span className="font-editorial font-normal text-brand">orchestrated safely</span>
+                {t(K.landing.heroTitleA)}{" "}
+                <span className="font-editorial font-normal text-brand">
+                  {t(K.landing.heroTitleB)}
+                </span>
               </h1>
 
               <p className="mt-5 max-w-lg text-[15px] leading-[1.7] text-text-secondary">
-                Vaulty Agent connects your Drive documents, multi-currency wealth, reminders, notes,
-                and email sync to prevent missed renewals and cashflow surprises—while passwords
-                stay encrypted client-side and off-limits to AI.
+                {t(K.landing.heroSubtitle)}
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 {cta}
                 <Link href="/demo" className="btn btn-secondary h-11 px-4 text-sm font-medium">
-                  Try interactive demo
+                  {t(K.landing.tryInteractiveDemo)}
                 </Link>
                 <a
                   href="#ecosystem"
                   className="inline-flex h-11 items-center gap-1.5 px-2 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
                 >
-                  Explore modules <ArrowDownRight strokeWidth={1.5} className="h-4 w-4" />
+                  {t(K.landing.exploreModules)}{" "}
+                  <ArrowDownRight strokeWidth={1.5} className="h-4 w-4" />
                 </a>
               </div>
 
@@ -319,7 +266,9 @@ export default function LandingPage() {
                 <div className="flex items-center justify-between border-b border-border-subtle bg-surface-muted/60 px-4 py-3">
                   <div className="flex items-center gap-2">
                     <VaultLogo size={20} className="text-brand" />
-                    <span className="text-xs font-medium text-text-primary">Vaulty Workspace</span>
+                    <span className="text-xs font-medium text-text-primary">
+                      {t(K.landing.preview.workspaceTitle)}
+                    </span>
                   </div>
                   <span className="inline-flex items-center gap-1.5 font-mono text-xs text-text-secondary">
                     <LockKeyhole strokeWidth={1.5} className="h-4 w-4 text-success" />
@@ -349,7 +298,7 @@ export default function LandingPage() {
                             : "text-text-muted hover:text-text-primary",
                         )}
                       >
-                        {tab.label}
+                        {t(tab.labelKey)}
                       </button>
                     );
                   })}
@@ -363,37 +312,41 @@ export default function LandingPage() {
                         <div className="flex items-center justify-between text-xs">
                           <span className="inline-flex items-center gap-1.5 font-semibold text-text-primary">
                             <Cpu className="h-3.5 w-3.5 text-brand" />
-                            Mission: 30-Day Life-Admin Audit
+                            {t(K.landing.preview.agent.mission)}
                           </span>
-                          <span className="font-mono text-[11px] text-success">3 tools · 68ms</span>
+                          <span className="font-mono text-[11px] text-success">
+                            {t(K.landing.preview.agent.toolsMeta)}
+                          </span>
                         </div>
                         <div className="mt-2 space-y-1 font-mono text-[11px] text-text-secondary">
-                          <p>1. search_documents(&quot;Ejari OR Passport&quot;) → 2 expiring</p>
-                          <p>2. get_wealth_summary() → Liquid cash covers dues (12.6x)</p>
-                          <p>3. create_reminder() → Staged for human approval</p>
+                          <p>{t(K.landing.preview.agent.step1)}</p>
+                          <p>{t(K.landing.preview.agent.step2)}</p>
+                          <p>{t(K.landing.preview.agent.step3)}</p>
                         </div>
                       </div>
 
                       <div className="rounded-xl border border-border-subtle bg-surface-muted/40 p-3 text-xs">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-text-primary">
-                            Confirm-to-Execute: Renew Dubai Ejari &amp; DEWA
+                            {t(K.landing.preview.agent.confirmTitle)}
                           </span>
                           <span className="rounded border border-warning/30 bg-warning/10 px-2 py-0.5 font-mono text-[10px] text-warning">
-                            Needs approval
+                            {t(K.landing.preview.agent.needsApproval)}
                           </span>
                         </div>
                         <p className="mt-1 text-text-muted">
-                          UAE_Ejari_Dubai_Marina.pdf expires in 24 days · AED 92,000/yr
+                          {t(K.landing.preview.agent.confirmBody)}
                         </p>
                       </div>
 
                       <div className="flex items-center justify-between rounded-xl border border-success/25 bg-success/5 px-3 py-2 text-[11px] text-text-secondary">
                         <span className="inline-flex items-center gap-1.5 font-medium text-success">
                           <ShieldCheck className="h-3.5 w-3.5" />
-                          Zero-Knowledge Boundary Active
+                          {t(K.landing.preview.agent.boundaryTitle)}
                         </span>
-                        <span className="font-mono text-text-muted">Credentials unreachable</span>
+                        <span className="font-mono text-text-muted">
+                          {t(K.landing.preview.agent.boundaryHint)}
+                        </span>
                       </div>
                     </div>
                   )}
@@ -402,25 +355,37 @@ export default function LandingPage() {
                     <div className="space-y-3">
                       <div className="grid grid-cols-3 gap-3">
                         <div className="rounded-xl border border-border-subtle bg-surface-muted/50 p-3">
-                          <p className="text-xs text-text-muted">Documents</p>
+                          <p className="text-xs text-text-muted">
+                            {t(K.landing.preview.dashboard.documents)}
+                          </p>
                           <p className="mt-1 font-mono text-lg font-medium tabular-nums text-text-primary">
                             148
                           </p>
-                          <p className="text-xs text-brand">Drive synced</p>
+                          <p className="text-xs text-brand">
+                            {t(K.landing.preview.dashboard.driveSynced)}
+                          </p>
                         </div>
                         <div className="rounded-xl border border-border-subtle bg-surface-muted/50 p-3">
-                          <p className="text-xs text-text-muted">Credentials</p>
+                          <p className="text-xs text-text-muted">
+                            {t(K.landing.preview.dashboard.credentials)}
+                          </p>
                           <p className="mt-1 font-mono text-lg font-medium tabular-nums text-text-primary">
                             64
                           </p>
-                          <p className="text-xs text-text-secondary">Client encrypted</p>
+                          <p className="text-xs text-text-secondary">
+                            {t(K.landing.preview.dashboard.clientEncrypted)}
+                          </p>
                         </div>
                         <div className="rounded-xl border border-border-subtle bg-surface-muted/50 p-3">
-                          <p className="text-xs text-text-muted">Reminders</p>
+                          <p className="text-xs text-text-muted">
+                            {t(K.landing.preview.dashboard.reminders)}
+                          </p>
                           <p className="mt-1 font-mono text-lg font-medium tabular-nums text-text-primary">
                             3
                           </p>
-                          <p className="text-xs text-warning">Due this month</p>
+                          <p className="text-xs text-warning">
+                            {t(K.landing.preview.dashboard.dueThisMonth)}
+                          </p>
                         </div>
                       </div>
 
@@ -432,11 +397,13 @@ export default function LandingPage() {
                               <p className="text-xs font-medium text-text-primary">
                                 Health Policy Renewal 2027.pdf
                               </p>
-                              <p className="text-xs text-text-muted">Documents · Summary ready</p>
+                              <p className="text-xs text-text-muted">
+                                {t(K.landing.preview.dashboard.docSummary)}
+                              </p>
                             </div>
                           </div>
                           <span className="font-mono text-xs tabular-nums text-warning">
-                            14d left
+                            {t(K.landing.preview.dashboard.daysLeft, { count: 14 })}
                           </span>
                         </div>
                         <div className="flex items-center justify-between px-4 py-2.5">
@@ -446,25 +413,29 @@ export default function LandingPage() {
                               <p className="text-xs font-medium text-text-primary">
                                 Household Wealth Ledger
                               </p>
-                              <p className="text-xs text-text-muted">Wealth · 6 active accounts</p>
+                              <p className="text-xs text-text-muted">
+                                {t(K.landing.preview.dashboard.wealthLedger)}
+                              </p>
                             </div>
                           </div>
-                          <span className="font-mono text-xs text-success">Active</span>
+                          <span className="font-mono text-xs text-success">
+                            {t(K.landing.preview.dashboard.active)}
+                          </span>
                         </div>
                         <div className="flex items-center justify-between px-4 py-2.5">
                           <div className="flex items-center gap-2.5">
                             <Users strokeWidth={1.5} className="h-4 w-4 text-text-secondary" />
                             <div>
                               <p className="text-xs font-medium text-text-primary">
-                                Family Read-Only Access
+                                {t(K.landing.preview.dashboard.familyAccess)}
                               </p>
                               <p className="text-xs text-text-muted">
-                                Documents and Reminders shared
+                                {t(K.landing.preview.dashboard.familyAccessHint)}
                               </p>
                             </div>
                           </div>
                           <span className="font-mono text-xs tabular-nums text-text-muted">
-                            2 members
+                            {t(K.landing.preview.dashboard.members, { count: 2 })}
                           </span>
                         </div>
                       </div>
@@ -478,31 +449,39 @@ export default function LandingPage() {
                           <FileText strokeWidth={1.5} className="h-4 w-4 text-text-secondary" />
                           <div>
                             <p className="text-xs font-medium text-text-primary">
-                              Google Drive Documents
+                              {t(K.landing.preview.documents.headerTitle)}
                             </p>
                             <p className="text-xs text-text-muted">
-                              4-corner camera scan and AI date extraction
+                              {t(K.landing.preview.documents.headerHint)}
                             </p>
                           </div>
                         </div>
-                        <span className="font-mono text-xs text-success">Synced</span>
+                        <span className="font-mono text-xs text-success">
+                          {t(K.landing.preview.documents.synced)}
+                        </span>
                       </div>
                       <div className="divide-y divide-border-subtle rounded-xl border border-border-subtle text-xs">
                         <div className="flex items-center justify-between px-4 py-2.5">
                           <span className="font-medium text-text-primary">
                             Health_Policy_2027.pdf
                           </span>
-                          <span className="font-mono text-success">Completed</span>
+                          <span className="font-mono text-success">
+                            {t(K.landing.preview.documents.completed)}
+                          </span>
                         </div>
                         <div className="flex items-center justify-between px-4 py-2.5">
                           <span className="font-medium text-text-primary">Form_16_AY26.pdf</span>
-                          <span className="font-mono text-text-muted">Tax folder</span>
+                          <span className="font-mono text-text-muted">
+                            {t(K.landing.preview.documents.taxFolder)}
+                          </span>
                         </div>
                         <div className="flex items-center justify-between px-4 py-2.5">
                           <span className="font-medium text-text-primary">
                             Passport_Renewal.pdf
                           </span>
-                          <span className="font-mono text-brand">Date detected</span>
+                          <span className="font-mono text-brand">
+                            {t(K.landing.preview.documents.dateDetected)}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -512,9 +491,11 @@ export default function LandingPage() {
                     <div className="space-y-3">
                       <div className="rounded-xl border border-border-subtle bg-surface-muted/50 p-4">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs text-text-muted">Net worth (INR)</span>
+                          <span className="text-xs text-text-muted">
+                            {t(K.landing.preview.wealth.netWorth)}
+                          </span>
                           <span className="font-mono text-xs tabular-nums text-success">
-                            Assets 89% · Liabilities 11%
+                            {t(K.landing.preview.wealth.assetsLiabilities)}
                           </span>
                         </div>
                         <p className="mt-1 font-mono text-2xl font-medium tracking-tight tabular-nums text-text-primary">
@@ -559,10 +540,10 @@ export default function LandingPage() {
                           <Lock strokeWidth={1.5} className="h-4 w-4 text-text-secondary" />
                           <div>
                             <p className="text-xs font-medium text-text-primary">
-                              Credentials vault unlocked
+                              {t(K.landing.preview.credentials.unlockedTitle)}
                             </p>
                             <p className="text-xs text-text-muted">
-                              Decrypted only in local browser memory
+                              {t(K.landing.preview.credentials.unlockedHint)}
                             </p>
                           </div>
                         </div>
@@ -576,7 +557,9 @@ export default function LandingPage() {
                               Cust ID ••••8821 · ATM and UPI PIN
                             </p>
                           </div>
-                          <span className="font-mono text-xs text-text-secondary">Bank Pass</span>
+                          <span className="font-mono text-xs text-text-secondary">
+                            {t(K.landing.preview.credentials.bankPass)}
+                          </span>
                         </div>
                         <div className="flex items-center justify-between px-4 py-2.5">
                           <div>
@@ -600,27 +583,33 @@ export default function LandingPage() {
                           <BellRing strokeWidth={1.5} className="h-4 w-4 text-text-secondary" />
                           <div>
                             <p className="text-xs font-medium text-text-primary">
-                              Upcoming Reminders
+                              {t(K.landing.preview.reminders.title)}
                             </p>
                             <p className="text-xs text-text-muted">
-                              List and Calendar views with email and push alerts
+                              {t(K.landing.preview.reminders.hint)}
                             </p>
                           </div>
                         </div>
-                        <span className="font-mono text-xs tabular-nums text-warning">2 due</span>
+                        <span className="font-mono text-xs tabular-nums text-warning">
+                          {t(K.landing.preview.reminders.due, { count: 2 })}
+                        </span>
                       </div>
                       <div className="divide-y divide-border-subtle rounded-xl border border-border-subtle text-xs">
                         <div className="flex items-center justify-between px-4 py-2.5">
                           <span className="font-medium text-text-primary">
                             Sapphire Credit Card due
                           </span>
-                          <span className="font-mono text-warning">Due tomorrow</span>
+                          <span className="font-mono text-warning">
+                            {t(K.landing.preview.reminders.dueTomorrow)}
+                          </span>
                         </div>
                         <div className="flex items-center justify-between px-4 py-2.5">
                           <span className="font-medium text-text-primary">
                             Health Policy renewal
                           </span>
-                          <span className="font-mono text-text-muted">In 14 days</span>
+                          <span className="font-mono text-text-muted">
+                            {t(K.landing.preview.reminders.inDays, { count: 14 })}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -632,11 +621,11 @@ export default function LandingPage() {
                         <div className="flex items-center gap-2">
                           <StickyNote className="h-4 w-4 text-text-secondary" strokeWidth={1.5} />
                           <span className="text-xs font-medium text-text-primary">
-                            Annual Tax Checklist
+                            {t(K.landing.preview.notes.title)}
                           </span>
                         </div>
                         <span className="font-mono text-xs text-text-muted">
-                          Rich · Markdown · Preview
+                          {t(K.landing.preview.notes.formatHint)}
                         </span>
                       </div>
                       <div className="space-y-2 rounded-xl border border-border-subtle p-4 text-xs">
@@ -644,15 +633,15 @@ export default function LandingPage() {
                           <span className="flex h-4 w-4 items-center justify-center rounded border border-success/40 bg-success-subtle text-success">
                             <Check className="h-3 w-3" strokeWidth={1.5} />
                           </span>
-                          <span>Upload Form 16 and append insurance receipt</span>
+                          <span>{t(K.landing.preview.notes.item1)}</span>
                         </div>
                         <div className="flex items-center gap-2.5 font-medium text-text-primary">
                           <span className="h-4 w-4 rounded border border-border bg-surface" />
-                          <span>Verify health policy renewal date (14 Dec)</span>
+                          <span>{t(K.landing.preview.notes.item2)}</span>
                         </div>
                         <div className="flex items-center gap-2.5 font-medium text-text-primary">
                           <span className="h-4 w-4 rounded border border-border bg-surface" />
-                          <span>Share emergency folder with spouse</span>
+                          <span>{t(K.landing.preview.notes.item3)}</span>
                         </div>
                       </div>
                     </div>
@@ -663,9 +652,11 @@ export default function LandingPage() {
                 <div className="flex items-center justify-between border-t border-border-subtle bg-surface-muted/40 px-4 py-2.5 text-xs text-text-muted">
                   <span className="flex items-center gap-1.5">
                     <Cloud className="h-4 w-4 text-brand" strokeWidth={1.5} />
-                    Direct Google Drive storage
+                    {t(K.landing.preview.bottomBar.driveStorage)}
                   </span>
-                  <span className="font-mono text-xs">One-click .zip takeout</span>
+                  <span className="font-mono text-xs">
+                    {t(K.landing.preview.bottomBar.takeout)}
+                  </span>
                 </div>
               </div>
             </div>
@@ -685,15 +676,18 @@ export default function LandingPage() {
         >
           <div className="flex flex-col justify-between gap-4 border-b border-border-subtle pb-8 md:flex-row md:items-end">
             <div>
-              <p className="text-xs font-medium text-text-muted">Capabilities</p>
+              <p className="text-xs font-medium text-text-muted">
+                {t(K.landing.capabilities.eyebrow)}
+              </p>
               <h2 className="mt-2 text-[2rem] font-medium leading-[1.1] tracking-tight text-text-primary sm:text-[2.5rem]">
-                Five core modules.{" "}
-                <span className="font-editorial font-normal text-brand">Four supporting tools</span>
+                {t(K.landing.capabilities.titleA)}{" "}
+                <span className="font-editorial font-normal text-brand">
+                  {t(K.landing.capabilities.titleB)}
+                </span>
               </h2>
             </div>
             <p className="max-w-md text-sm leading-relaxed text-text-secondary">
-              Built for households and individuals who want structured records without handing over
-              plaintext secrets or vendor lock-in.
+              {t(K.landing.capabilities.subtitle)}
             </p>
           </div>
 
@@ -701,7 +695,7 @@ export default function LandingPage() {
             {/* Left Index Rail */}
             <div
               role="tablist"
-              aria-label="Vaulty capabilities"
+              aria-label={t(K.landing.capabilities.ariaLabel)}
               className="divide-y divide-border-subtle border-b border-border-subtle bg-surface-muted/30 lg:border-b-0 lg:border-r"
             >
               {capabilities.map(({ number, icon: Icon, title }, index) => {
@@ -740,7 +734,7 @@ export default function LandingPage() {
                       <span className="truncate text-[13px] font-medium">{title}</span>
                     </div>
                     <span className="shrink-0 font-mono text-[10px] text-text-muted">
-                      {index < 5 ? "Core" : "Tool"}
+                      {index < 5 ? t(K.landing.capabilities.core) : t(K.landing.capabilities.tool)}
                     </span>
                   </button>
                 );
@@ -758,7 +752,10 @@ export default function LandingPage() {
                   <span className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface-muted/60 px-3 py-1 font-mono text-[11px] text-text-secondary">
                     <ActiveIcon className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />
                     <span>
-                      {activeCap.number} · {isActiveCore ? "Core module" : "Supporting tool"}
+                      {activeCap.number} ·{" "}
+                      {isActiveCore
+                        ? t(K.landing.capabilities.coreModule)
+                        : t(K.landing.capabilities.supportingTool)}
                     </span>
                   </span>
 
@@ -770,20 +767,20 @@ export default function LandingPage() {
                           (prev) => (prev - 1 + capabilities.length) % capabilities.length,
                         )
                       }
-                      aria-label="Previous capability"
+                      aria-label={t(K.landing.capabilities.prevAria)}
                       className="rounded-md border border-border-subtle px-2.5 py-1 text-xs text-text-secondary transition-colors hover:bg-surface-muted hover:text-text-primary"
                     >
-                      Prev
+                      {t(K.landing.capabilities.prev)}
                     </button>
                     <button
                       type="button"
                       onClick={() =>
                         setActiveCapabilityIdx((prev) => (prev + 1) % capabilities.length)
                       }
-                      aria-label="Next capability"
+                      aria-label={t(K.landing.capabilities.nextAria)}
                       className="rounded-md border border-border-subtle px-2.5 py-1 text-xs text-text-secondary transition-colors hover:bg-surface-muted hover:text-text-primary"
                     >
-                      Next
+                      {t(K.landing.capabilities.next)}
                     </button>
                   </div>
                 </div>
@@ -811,10 +808,10 @@ export default function LandingPage() {
 
               <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle pt-5">
                 <span className="font-mono text-xs text-text-muted">
-                  Included in every personal &amp; family vault
+                  {t(K.landing.capabilities.includedNote)}
                 </span>
                 <Link href="/demo" className="btn btn-secondary h-9 px-3.5 text-xs font-medium">
-                  Try in live demo
+                  {t(K.landing.capabilities.tryInDemo)}
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </Link>
               </div>
@@ -829,25 +826,25 @@ export default function LandingPage() {
         >
           <div className="vaulty-scroll-dossier grid grid-cols-1 gap-8 rounded-2xl border border-border bg-surface p-6 sm:p-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
             <div>
-              <p className="text-xs font-medium text-text-muted">Security architecture</p>
+              <p className="text-xs font-medium text-text-muted">{t(K.landing.security.eyebrow)}</p>
               <h2 className="mt-2 text-[1.9rem] font-medium leading-[1.12] tracking-tight text-text-primary sm:text-[2.4rem]">
-                Your records,{" "}
-                <span className="font-editorial font-normal text-brand">your sovereign data</span>
+                {t(K.landing.security.titleA)}{" "}
+                <span className="font-editorial font-normal text-brand">
+                  {t(K.landing.security.titleB)}
+                </span>
               </h2>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-text-secondary">
-                Vaulty pairs private Google Drive storage, server-enforced authorization checks,
-                client-side envelope encryption, and offline recovery. Plaintext passwords never
-                touch the database, and your complete archive exports anytime.
+                {t(K.landing.security.paragraph)}
               </p>
 
               <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {[
-                  "Files stored directly in your personal Google Drive",
-                  "Credentials encrypted locally with AES-256-GCM",
-                  "600,000-round PBKDF2 key derivation and App Lock",
-                  "64-char offline recovery key and security questions",
-                  "Read-only family sharing with module isolation",
-                  "One-click full .zip takeout with CSV ledgers",
+                  t(K.landing.security.bullets.b1),
+                  t(K.landing.security.bullets.b2),
+                  t(K.landing.security.bullets.b3),
+                  t(K.landing.security.bullets.b4),
+                  t(K.landing.security.bullets.b5),
+                  t(K.landing.security.bullets.b6),
                 ].map((item) => (
                   <div
                     key={item}
@@ -863,40 +860,41 @@ export default function LandingPage() {
             <div className="overflow-hidden rounded-xl border border-border bg-surface-elevated">
               <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3.5">
                 <span className="font-mono text-xs font-medium text-text-primary">
-                  Security specification
+                  {t(K.landing.security.specTitle)}
                 </span>
                 <ShieldCheck strokeWidth={1.5} className="h-4 w-4 text-success" />
               </div>
               <dl className="divide-y divide-border-subtle text-xs">
                 <div className="flex items-center justify-between px-5 py-3">
-                  <dt className="text-text-muted">Document backend</dt>
+                  <dt className="text-text-muted">{t(K.landing.security.documentBackend)}</dt>
                   <dd className="font-mono font-medium text-text-primary">Google Drive</dd>
                 </div>
                 <div className="flex items-center justify-between px-5 py-3">
-                  <dt className="text-text-muted">Credential cipher</dt>
+                  <dt className="text-text-muted">{t(K.landing.security.credentialCipher)}</dt>
                   <dd className="font-mono font-medium text-text-primary">AES-256-GCM</dd>
                 </div>
                 <div className="flex items-center justify-between px-5 py-3">
-                  <dt className="text-text-muted">Key derivation</dt>
+                  <dt className="text-text-muted">{t(K.landing.security.keyDerivation)}</dt>
                   <dd className="font-mono font-medium tabular-nums text-text-primary">
                     PBKDF2 · 600,000
                   </dd>
                 </div>
                 <div className="flex items-center justify-between px-5 py-3">
-                  <dt className="text-text-muted">Device lock</dt>
-                  <dd className="font-mono font-medium text-text-primary">PIN and Passkey</dd>
+                  <dt className="text-text-muted">{t(K.landing.security.deviceLock)}</dt>
+                  <dd className="font-mono font-medium text-text-primary">
+                    {t(K.landing.security.deviceLockValue)}
+                  </dd>
                 </div>
                 <div className="flex items-center justify-between px-5 py-3">
-                  <dt className="text-text-muted">Full export</dt>
+                  <dt className="text-text-muted">{t(K.landing.security.fullExport)}</dt>
                   <dd className="flex items-center gap-1.5 font-mono font-medium text-text-primary">
                     <Download strokeWidth={1.5} className="h-4 w-4 text-brand" />
-                    Offline .zip
+                    {t(K.landing.security.offlineZip)}
                   </dd>
                 </div>
               </dl>
               <div className="border-t border-border-subtle bg-surface-muted/40 px-5 py-3.5 text-xs leading-relaxed text-text-muted">
-                Document AI processing is user-triggered and scoped strictly to your authorized
-                vault.
+                {t(K.landing.security.specNote)}
               </div>
             </div>
           </div>
@@ -906,22 +904,22 @@ export default function LandingPage() {
         <section className="border-t border-border-subtle bg-surface/60">
           <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-6 px-4 py-16 sm:px-6 md:flex-row md:items-center">
             <div>
-              <p className="text-xs font-medium text-text-muted">Get started</p>
+              <p className="text-xs font-medium text-text-muted">{t(K.landing.cta.eyebrow)}</p>
               <h2 className="mt-1.5 text-[1.9rem] font-medium tracking-tight text-text-primary sm:text-[2.4rem]">
-                Keep what matters safe,{" "}
-                <span className="font-editorial font-normal text-brand">organized, and yours</span>
+                {t(K.landing.cta.titleA)}{" "}
+                <span className="font-editorial font-normal text-brand">
+                  {t(K.landing.cta.titleB)}
+                </span>
               </h2>
             </div>
             <div className="flex flex-col items-start gap-2">
               <div className="flex flex-wrap items-center gap-3">
                 {cta}
                 <Link href="/demo" className="btn btn-secondary h-11 px-4 text-sm font-medium">
-                  Try interactive demo
+                  {t(K.landing.tryInteractiveDemo)}
                 </Link>
               </div>
-              <p className="text-xs text-text-muted">
-                Sign in with Google or magic link, or explore the browser-only sandbox first
-              </p>
+              <p className="text-xs text-text-muted">{t(K.landing.cta.hint)}</p>
             </div>
           </div>
         </section>
@@ -931,10 +929,10 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 sm:flex-row sm:px-6">
           <div className="flex items-center gap-2.5">
             <VaultLogo size={20} className="shrink-0 text-brand" />
-            <p>© {new Date().getFullYear()} Vaulty. All rights reserved.</p>
+            <p>{t(K.shell.footer.rights, { year: new Date().getFullYear() })}</p>
           </div>
           <p>
-            Built by{" "}
+            {t(K.shell.footer.builtBy)}{" "}
             <a
               href="https://mnilay.com/"
               target="_blank"

@@ -26,6 +26,7 @@ import { CommandBar, CommandBarButton } from "@/components/ui/CommandBar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
+import { K, type TranslationKey, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import {
   FOLDER_PACK_OPTIONS,
@@ -36,7 +37,15 @@ import {
 import { cn } from "@/lib/utils";
 import type { FolderWithCounts } from "@/types";
 
+const PACK_LABEL_KEYS: Record<string, { label: TranslationKey; subtitle: TranslationKey }> = {
+  global: { label: K.folders.packGlobal, subtitle: K.folders.packGlobalSub },
+  uae: { label: K.folders.packUae, subtitle: K.folders.packUaeSub },
+  india: { label: K.folders.packIndia, subtitle: K.folders.packIndiaSub },
+  all: { label: K.folders.packAll, subtitle: K.folders.packAllSub },
+};
+
 export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCounts[] }) {
+  const { t } = useTranslation();
   const router = useRouter();
   const { toast } = useFeedback();
   const [folders, setFolders] = useState(initialFolders);
@@ -85,21 +94,25 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error(data?.error || "Failed to create starter folders.");
+        throw new Error(data?.error || t(K.folders.errApplyFailed));
       }
       if (Array.isArray(data?.folders)) {
         setFolders(data.folders);
       }
+      const created = data?.createdCount ?? selectedTemplates.length;
+      const skipped = data?.skippedCount ? Number(data.skippedCount) : 0;
       toast(
-        `Created ${data?.createdCount ?? selectedTemplates.length} starter folder${
-          (data?.createdCount ?? 0) === 1 ? "" : "s"
-        }${data?.skippedCount ? ` (${data.skippedCount} already existed)` : ""}.`,
+        t(K.folders.createdToast, {
+          n: created,
+          plural: created === 1 ? "" : "s",
+          skipped: skipped ? t(K.folders.alreadyExisted, { n: skipped }) : "",
+        }),
         "success",
       );
       setShowStarterPacks(false);
       router.refresh();
     } catch (error) {
-      toast(error instanceof Error ? error.message : "Could not apply folder templates.", "error");
+      toast(error instanceof Error ? error.message : t(K.folders.applyFailed), "error");
     } finally {
       setIsApplyingTemplates(false);
     }
@@ -112,20 +125,22 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
     <div className="border-t border-border-subtle bg-surface-muted/35 px-5 py-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h4 className="text-[13px] font-semibold text-text-primary">
-            Curated starter folder packs
-          </h4>
-          <p className="text-xs text-text-muted">
-            Choose Global, UAE &amp; Dubai, or India Life-Admin templates. They sync to Google Drive
-            when you upload files.
-          </p>
+          <h4 className="text-[13px] font-semibold text-text-primary">{t(K.folders.packsTitle)}</h4>
+          <p className="text-xs text-text-muted">{t(K.folders.packsDesc)}</p>
         </div>
         <span className="font-mono text-[11px] tabular-nums text-text-muted">
-          {selectedTemplates.length}/{visibleTemplates.length} selected
+          {t(K.folders.selectedCount, {
+            sel: selectedTemplates.length,
+            total: visibleTemplates.length,
+          })}
         </span>
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Starter folder packs">
+      <div
+        className="mb-4 flex flex-wrap gap-1.5"
+        role="tablist"
+        aria-label={t(K.folders.packsAria)}
+      >
         {FOLDER_PACK_OPTIONS.map((pack) => {
           const active = activePack === pack.id;
           return (
@@ -142,8 +157,12 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
                   : "border-border-subtle bg-surface text-text-secondary hover:text-text-primary",
               )}
             >
-              <span className="block text-xs font-semibold">{pack.label}</span>
-              <span className="block text-[10px] opacity-80">{pack.subtitle}</span>
+              <span className="block text-xs font-semibold">
+                {t(PACK_LABEL_KEYS[pack.id]?.label ?? K.folders.packAll)}
+              </span>
+              <span className="block text-[10px] opacity-80">
+                {t(PACK_LABEL_KEYS[pack.id]?.subtitle ?? K.folders.packAllSub)}
+              </span>
             </button>
           );
         })}
@@ -181,7 +200,7 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
                   <span className="text-[13px] font-medium text-text-primary">{template.name}</span>
                   {alreadyExists && (
                     <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[9.5px] text-text-muted">
-                      Added
+                      {t(K.folders.addedBadge)}
                     </span>
                   )}
                 </span>
@@ -201,7 +220,7 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
             onClick={() => setShowStarterPacks(false)}
             disabled={isApplyingTemplates}
           >
-            Close
+            {t(K.folders.close)}
           </Button>
         )}
         <Button
@@ -210,15 +229,15 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
           disabled={!isConnected || isApplyingTemplates}
         >
           <FolderPlus className="h-4 w-4" />
-          Create custom folder
+          {t(K.folders.createCustom)}
         </Button>
         <Button
           onClick={handleApplyTemplates}
           disabled={selectedTemplates.length === 0 || isApplyingTemplates}
         >
           {isApplyingTemplates
-            ? "Applying folders..."
-            : `Apply starter folders (${selectedTemplates.length})`}
+            ? t(K.folders.applying)
+            : t(K.folders.applyStarter, { n: selectedTemplates.length })}
         </Button>
       </div>
     </div>
@@ -227,7 +246,7 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <PageHeader title="My Folders" icon={<Folder className="h-5 w-5" />} />
+        <PageHeader title={t(K.folders.pageTitle)} icon={<Folder className="h-5 w-5" />} />
 
         <CommandBar>
           <CommandBarButton
@@ -236,14 +255,14 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
             onClick={() => setIsCreateOpen(true)}
             disabled={!isConnected}
           >
-            Create folder
+            {t(K.folders.createFolderBtn)}
           </CommandBarButton>
           {folders.length > 0 && (
             <CommandBarButton
               icon={<Sparkles className="h-3.5 w-3.5 text-brand" />}
               onClick={() => setShowStarterPacks((prev) => !prev)}
             >
-              {showStarterPacks ? "Hide starter packs" : "UAE & India starter packs"}
+              {showStarterPacks ? t(K.folders.hideStarterPacks) : t(K.folders.showStarterPacks)}
             </CommandBarButton>
           )}
         </CommandBar>
@@ -256,19 +275,19 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
       <section className="space-y-3">
         <SectionHeader
           icon={<Layers className="h-4 w-4" />}
-          title="Root folders"
-          description="Top-level categories organizing your archive."
+          title={t(K.folders.rootFolders)}
+          description={t(K.folders.rootFoldersDesc)}
           count={folders.length}
           action={
             folders.length > 0 ? (
               <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums text-text-muted">
                 <span className="flex items-center gap-1.5">
                   <FileText className="h-3.5 w-3.5" />
-                  {totalDocuments} files
+                  {t(K.folders.filesCount, { n: totalDocuments })}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Folder className="h-3.5 w-3.5" />
-                  {totalChildren} subfolders
+                  {t(K.folders.subfoldersCount, { n: totalChildren })}
                 </span>
               </div>
             ) : undefined
@@ -279,8 +298,8 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
           <Card className="p-0 overflow-hidden">
             <EmptyState
               icon={<Folder className="h-6 w-6" />}
-              title="No folders created yet"
-              description="Start with Global, UAE & Dubai, or India household folder packs, or create your own custom folder."
+              title={t(K.folders.noFoldersTitle)}
+              description={t(K.folders.noFoldersDesc)}
               className="pb-6"
             />
             {starterPackPanel}
@@ -301,7 +320,7 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
                     {(folder.shares?.length ?? 0) > 0 && (
                       <Badge variant="info">
                         <Users className="h-3 w-3" />
-                        Shared ({folder.shares?.length ?? 0})
+                        {t(K.folders.sharedBadge, { n: folder.shares?.length ?? 0 })}
                       </Badge>
                     )}
                   </div>
@@ -310,13 +329,13 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
                     {folder.name}
                   </h3>
                   <p className="font-mono text-[11px] tabular-nums text-text-muted">
-                    {folder._count?.documents || 0} files · {folder._count?.children || 0}{" "}
-                    subfolders
+                    {t(K.folders.filesCount, { n: folder._count?.documents || 0 })} ·{" "}
+                    {t(K.folders.subfoldersCount, { n: folder._count?.children || 0 })}
                   </p>
                 </div>
 
                 <div className="mt-4 flex items-center justify-between border-t border-border-subtle pt-2.5 text-[11px] font-semibold text-brand">
-                  <span>Open folder</span>
+                  <span>{t(K.folders.openFolder)}</span>
                   <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </div>
               </Link>

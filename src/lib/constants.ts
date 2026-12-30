@@ -47,6 +47,9 @@ export const DEFAULT_GEMINI_FALLBACK_MODEL = "gemini-3.1-flash-lite";
 export const GEMINI_MODEL = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
 export const GEMINI_FALLBACK_MODEL =
   process.env.GEMINI_FALLBACK_MODEL || DEFAULT_GEMINI_FALLBACK_MODEL;
+export const DEFAULT_GEMINI_EMBEDDING_MODEL = "text-embedding-004";
+export const GEMINI_EMBEDDING_MODEL =
+  process.env.GEMINI_EMBEDDING_MODEL || DEFAULT_GEMINI_EMBEDDING_MODEL;
 
 // Integrations & OAuth
 export const GMAIL_READONLY_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
@@ -89,6 +92,9 @@ export const WEALTH_ACCOUNT_TYPES = [
   "COLLECTIBLE",
   "OTHER",
 ] as const;
+
+export const WEALTH_ANALYTICS_HISTORY_MONTHS = 13;
+export const WEALTH_MERGE_MAX_ATTEMPTS = 3;
 
 export const PHYSICAL_ASSET_TYPES = [
   "REAL_ESTATE",
@@ -346,6 +352,10 @@ export const UPSTOX_CALLBACK_PATH = "/api/integrations/brokers/upstox/callback";
 export const ZERODHA_CALLBACK_PATH = "/api/integrations/brokers/zerodha/callback";
 export const IST_OFFSET_MS = 330 * 60 * 1000;
 export const UPSTOX_MAX_FINANCIAL_YEARS = 3;
+export const DEFAULT_ZERODHA_API_BASE_URL = "https://api.kite.trade";
+export const DEFAULT_ZERODHA_LOGIN_URL = "https://kite.trade/connect/login";
+export const DEFAULT_UPSTOX_API_BASE_URL = "https://api.upstox.com";
+export const DEFAULT_UPSTOX_LOGIN_URL = "https://api.upstox.com/v2/login/authorization/dialog";
 
 // OAuth & Email Integrations
 export const GOOGLE_DRIVE_SCOPES = [
@@ -354,6 +364,14 @@ export const GOOGLE_DRIVE_SCOPES = [
 ];
 export const MAX_OUTLOOK_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 export const MAX_OUTLOOK_PDF_ATTACHMENTS = 5;
+export const MAX_INBOUND_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+export const MAX_INBOUND_ATTACHMENTS = 10;
+export const RESEND_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+export const ALLOWED_RESEND_ATTACHMENT_HOSTS: ReadonlySet<string> = new Set([
+  "cdn.resend.app",
+  "resend.com",
+  "resend-attachments.com",
+]);
 export const GMAIL_MULTI_MODULE_FILTER =
   '(bank OR debited OR credited OR transaction OR statement OR card OR alert OR UPI OR NEFT OR IMPS OR payment OR spent OR withdrawn OR deposited OR transfer OR invoice OR receipt OR policy OR contract OR certificate OR tax OR warranty OR due OR renewal OR "due date" OR "expiry date" OR "bill generated")';
 
@@ -371,10 +389,52 @@ export const UPLOAD_ALLOWED_EXTENSIONS: readonly string[] = [
   ".png",
   ".webp",
 ];
+export const MAX_UPLOAD_FOLDER_DEPTH = 20;
+// Multipart framing adds a small amount of overhead on top of the file bytes.
+export const MULTIPART_OVERHEAD_ALLOWANCE_BYTES = 1024 * 1024;
+export const MAX_BULK_DOCUMENTS = 50;
+export const APPEND_SUPPORTED_MIME_TYPES: ReadonlySet<string> = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+]);
+export const STATEMENT_ALLOWED_MIME_TYPES: readonly string[] = [
+  "text/plain",
+  "text/csv",
+  "application/csv",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/pdf",
+];
+export const STATEMENT_ALLOWED_EXTENSIONS: readonly string[] = [
+  ".txt",
+  ".csv",
+  ".xls",
+  ".xlsx",
+  ".pdf",
+];
+export const MAX_BROKER_CSV_BYTES = 5 * 1024 * 1024;
+
+// Notes
+export const NOTE_IMAGE_DATA_URL_REGEX =
+  /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+export const MAX_NOTE_IMAGE_DATA_URL_CHARS = 7_500_000;
+export const NOTE_IMAGE_ALLOWED_TYPES: ReadonlySet<string> = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+export const MAX_NOTE_IMAGE_BYTES = 5 * 1024 * 1024;
+export const BASE64_NOTE_IMAGE_DATA_URL_REGEX =
+  /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/i;
 
 // Encrypted Share Links
 export const MIN_SHARE_PASSWORD_LENGTH = 8;
 export const MAX_SHARE_PASSWORD_LENGTH = 128;
+export const SHARE_PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*\d).+$/;
+export const MAX_SHARE_EXPIRY_HOURS = 8760;
+export const MAX_SHARE_VIEWS = 1000;
 export const SHARE_CRYPTO_PREFIX = "scrypt:";
 
 // Audit & Request Security

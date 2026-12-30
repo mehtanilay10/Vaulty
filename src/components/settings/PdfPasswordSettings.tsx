@@ -7,18 +7,20 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 
 const fields = [
-  ["firstName", "First name"],
-  ["lastName", "Last name"],
-  ["mobile", "Mobile number"],
-  ["dateOfBirth", "Date of birth (DDMMYYYY or institution format)"],
-  ["pan", "PAN number"],
+  ["firstName", K.settings.pdf.fieldFirstName],
+  ["lastName", K.settings.pdf.fieldLastName],
+  ["mobile", K.settings.pdf.fieldMobile],
+  ["dateOfBirth", K.settings.pdf.fieldDob],
+  ["pan", K.settings.pdf.fieldPan],
 ] as const;
 type Template = { id: string; institution: string; pattern: string; enabled: boolean };
 
 export function PdfPasswordSettings() {
+  const { t } = useTranslation();
   const [values, setValues] = useState<Record<string, string>>({});
   const [masked, setMasked] = useState<Record<string, string | null>>({});
   const [customName, setCustomName] = useState("");
@@ -36,14 +38,14 @@ export function PdfPasswordSettings() {
     fetch("/api/settings/pdf-passwords", { cache: "no-store" })
       .then(async (response) => {
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Could not load PDF password settings.");
+        if (!response.ok) throw new Error(data.error || t(K.settings.pdf.loadFailed));
         if (active) {
           setMasked(data.values || {});
           setTemplates(data.templates || []);
         }
       })
       .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : "Could not load settings.");
+        if (active) setError(err instanceof Error ? err.message : t(K.settings.pdf.loadGeneric));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -51,7 +53,7 @@ export function PdfPasswordSettings() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [t]);
 
   const addTemplate = () =>
     setTemplates((current) => [
@@ -79,7 +81,7 @@ export function PdfPasswordSettings() {
         }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not save PDF password settings.");
+      if (!response.ok) throw new Error(data.error || t(K.settings.pdf.saveFailed));
       setMasked(data.values || {});
       setValues({});
       setCustomValues({});
@@ -87,39 +89,35 @@ export function PdfPasswordSettings() {
       setCustomName("");
       setCustomValue("");
       setTemplates(data.templates || []);
-      setMessage("PDF password settings saved securely.");
+      setMessage(t(K.settings.pdf.saved));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save settings.");
+      setError(err instanceof Error ? err.message : t(K.settings.pdf.saveGeneric));
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) return <p className="text-xs text-text-muted">Loading encrypted settings…</p>;
+  if (loading) return <p className="text-xs text-text-muted">{t(K.settings.pdf.loading)}</p>;
   return (
     <div className="space-y-5">
       <div className="rounded-lg border border-border-subtle bg-surface-muted p-3 text-xs text-text-secondary">
         <div className="flex items-center gap-2 font-semibold text-text-primary">
-          <ShieldCheck className="h-4 w-4 text-success" /> Encrypted personal values
+          <ShieldCheck className="h-4 w-4 text-success" /> {t(K.settings.pdf.encTitle)}
         </div>
-        <p className="mt-1">
-          Values are encrypted before being stored. They are masked after saving and are used only
-          on the server to try local PDF decryption. They are never sent to the AI provider or
-          written to logs.
-        </p>
+        <p className="mt-1">{t(K.settings.pdf.encDesc)}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {fields.map(([key, label]) => (
           <div key={key} className="space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <Label htmlFor={`pdf-${key}`}>{label}</Label>
+              <Label htmlFor={`pdf-${key}`}>{t(label)}</Label>
               {masked[key] && (
                 <button
                   type="button"
                   className="text-[11px] text-danger"
                   onClick={() => setClearFields((items) => [...new Set([...items, key])])}
                 >
-                  Clear saved value
+                  {t(K.settings.pdf.clearSaved)}
                 </button>
               )}
             </div>
@@ -132,28 +130,32 @@ export function PdfPasswordSettings() {
                 setClearFields((items) => items.filter((item) => item !== key));
                 setValues((current) => ({ ...current, [key]: event.target.value }));
               }}
-              placeholder={masked[key] ? `Saved: ${masked[key]}` : "Not configured"}
+              placeholder={
+                masked[key]
+                  ? t(K.settings.pdf.savedPrefix, { value: masked[key] })
+                  : t(K.settings.pdf.notConfigured)
+              }
             />
             {clearFields.includes(key) && (
-              <p className="text-[10px] text-warning">Will be cleared when you save.</p>
+              <p className="text-[10px] text-warning">{t(K.settings.pdf.willClear)}</p>
             )}
           </div>
         ))}
       </div>
       <div className="space-y-2">
-        <h4 className="text-sm font-semibold text-text-primary">Custom personal values</h4>
+        <h4 className="text-sm font-semibold text-text-primary">{t(K.settings.pdf.customTitle)}</h4>
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
           <Input
             value={customName}
             onChange={(event) => setCustomName(event.target.value.replace(/[^a-zA-Z0-9_-]/g, ""))}
-            placeholder="Token name e.g. customerId"
+            placeholder={t(K.settings.pdf.tokenPlaceholder)}
           />
           <Input
             type="password"
             autoComplete="off"
             value={customValue}
             onChange={(event) => setCustomValue(event.target.value)}
-            placeholder="Value"
+            placeholder={t(K.settings.pdf.valuePlaceholder)}
           />
           <Button
             variant="secondary"
@@ -165,7 +167,7 @@ export function PdfPasswordSettings() {
               setCustomValue("");
             }}
           >
-            Add value
+            {t(K.settings.pdf.addValue)}
           </Button>
         </div>
         {Object.entries(masked)
@@ -180,10 +182,10 @@ export function PdfPasswordSettings() {
                 className="text-danger"
                 onClick={() => setClearFields((items) => [...new Set([...items, key])])}
               >
-                Clear
+                {t(K.settings.pdf.clear)}
               </button>
               {clearFields.includes(key) && (
-                <span className="text-warning">Will clear on save</span>
+                <span className="text-warning">{t(K.settings.pdf.willClearOnSave)}</span>
               )}
             </div>
           ))}
@@ -192,22 +194,23 @@ export function PdfPasswordSettings() {
         <div className="flex items-center justify-between gap-2">
           <div>
             <h4 className="text-sm font-semibold text-text-primary">
-              Institution password templates
+              {t(K.settings.pdf.templatesTitle)}
             </h4>
             <p className="text-xs text-text-muted">
-              Use tokens such as {"{{firstName}}"}, {"{{dateOfBirth}}"}, {"{{pan}}"} or your custom
-              token.
+              {t(K.settings.pdf.templatesDescPre)} <code>{"{{firstName}}"}</code>,{" "}
+              <code>{"{{dateOfBirth}}"}</code>, <code>{"{{pan}}"}</code>{" "}
+              {t(K.settings.pdf.templatesDescPost)}
             </p>
           </div>
           <Button size="sm" variant="secondary" onClick={addTemplate}>
-            <Plus className="mr-1 h-3.5 w-3.5" /> Add template
+            <Plus className="mr-1 h-3.5 w-3.5" /> {t(K.settings.pdf.addTemplate)}
           </Button>
         </div>
         {templates.map((template, index) => (
           <div key={template.id} className="grid gap-2 rounded-lg border border-border-subtle p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-text-secondary">
-                Template {index + 1}
+                {t(K.settings.pdf.templateN, { n: index + 1 })}
               </span>
               <Button
                 size="sm"
@@ -216,7 +219,7 @@ export function PdfPasswordSettings() {
                   setTemplates((items) => items.filter((item) => item.id !== template.id))
                 }
               >
-                <Trash2 className="h-3.5 w-3.5" /> Remove
+                <Trash2 className="h-3.5 w-3.5" /> {t(K.settings.pdf.remove)}
               </Button>
             </div>
             <Input
@@ -228,7 +231,7 @@ export function PdfPasswordSettings() {
                   ),
                 )
               }
-              placeholder="Bank or institution name (or DEFAULT)"
+              placeholder={t(K.settings.pdf.institutionPlaceholder)}
             />
             <Input
               value={template.pattern}
@@ -253,7 +256,7 @@ export function PdfPasswordSettings() {
                   )
                 }
               />{" "}
-              Enabled
+              {t(K.settings.pdf.enabled)}
             </label>
           </div>
         ))}
@@ -261,7 +264,7 @@ export function PdfPasswordSettings() {
       {error && <Alert variant="danger">{error}</Alert>}
       {message && <Alert variant="success">{message}</Alert>}
       <Button onClick={save} disabled={saving}>
-        {saving ? "Saving securely…" : "Save PDF password settings"}
+        {saving ? t(K.settings.pdf.saving) : t(K.settings.pdf.save)}
       </Button>
     </div>
   );

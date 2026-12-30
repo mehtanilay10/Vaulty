@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { Button } from "@/components/ui/Button";
+import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { FOLDER_PACK_OPTIONS, type FolderTemplatePack } from "@/lib/folder-templates";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,7 @@ export function LifeAdminChecklist({
 }: LifeAdminChecklistProps) {
   const router = useRouter();
   const { toast } = useFeedback();
+  const { t } = useTranslation();
   const [dismissed, setDismissed] = useState(Boolean(initialOnboardingCompletedAt));
   const [foldersApplied, setFoldersApplied] = useState(false);
   const [selectedPack, setSelectedPack] = useState<FolderTemplatePack>("global");
@@ -50,42 +52,42 @@ export function LifeAdminChecklist({
   const tasks = [
     {
       id: "folders",
-      label: "Structure your archive",
+      label: t(K.dashboard.checklist.tasks.folders.label),
       done: hasFolders,
       href: "/my-vault/folders",
-      detail: "Apply 6 household starter folders",
+      detail: t(K.dashboard.checklist.tasks.folders.detail),
     },
     {
       id: "document",
-      label: "Protect 1 key document",
+      label: t(K.dashboard.checklist.tasks.document.label),
       done: documentsCount > 0,
       href: "/my-vault/documents",
       detail: isDriveConnected
-        ? "Upload or scan an ID, policy, or deed"
-        : "Connect Google Drive, then upload a file",
+        ? t(K.dashboard.checklist.tasks.document.detailDrive)
+        : t(K.dashboard.checklist.tasks.document.detailNoDrive),
     },
     {
       id: "credentials",
-      label: "Lock & back up credentials",
+      label: t(K.dashboard.checklist.tasks.credentials.label),
       done: hasVault && hasRecovery,
       href: hasVault ? "/settings" : "/my-vault/credentials",
       detail: hasVault
-        ? "Save your offline recovery key in Settings"
-        : "Create master password & recovery key",
+        ? t(K.dashboard.checklist.tasks.credentials.detailHasVault)
+        : t(K.dashboard.checklist.tasks.credentials.detailNoVault),
     },
     {
       id: "wealth-or-reminder",
-      label: "Track an account or due date",
+      label: t(K.dashboard.checklist.tasks.wealthOrReminder.label),
       done: accountCount > 0 || remindersCount > 0,
       href: "/my-vault/wealth/accounts",
-      detail: "Add a bank/card account or renewal alert",
+      detail: t(K.dashboard.checklist.tasks.wealthOrReminder.detail),
     },
     {
       id: "family",
-      label: "Add an emergency contact",
+      label: t(K.dashboard.checklist.tasks.family.label),
       done: familyCount > 0,
       href: "/planning-sharing/family",
-      detail: "Invite a trusted family member (read-only)",
+      detail: t(K.dashboard.checklist.tasks.family.detail),
     },
   ];
 
@@ -103,18 +105,13 @@ export function LifeAdminChecklist({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error(data?.error || "Failed to apply household folders.");
+        throw new Error(data?.error || t(K.dashboard.checklist.applyingError));
       }
       setFoldersApplied(true);
-      toast(
-        `Applied ${data?.createdCount ?? 6} household folder${
-          (data?.createdCount ?? 0) === 1 ? "" : "s"
-        }.`,
-        "success",
-      );
+      toast(t(K.dashboard.checklist.appliedToast, { count: data?.createdCount ?? 6 }), "success");
       router.refresh();
     } catch (error) {
-      toast(error instanceof Error ? error.message : "Could not create starter folders.", "error");
+      toast(error instanceof Error ? error.message : t(K.dashboard.checklist.createError), "error");
     } finally {
       setApplyingFolders(false);
     }
@@ -132,31 +129,33 @@ export function LifeAdminChecklist({
       });
       if (!res.ok) {
         setDismissed(false);
-        toast("Could not save checklist state.", "error");
+        toast(t(K.dashboard.checklist.saveError), "error");
         return;
       }
       router.refresh();
     } catch {
       setDismissed(false);
-      toast("Could not save checklist state.", "error");
+      toast(t(K.dashboard.checklist.saveError), "error");
     } finally {
       setSavingDismiss(false);
     }
   };
 
   return (
-    <section className="card overflow-hidden p-0" aria-label="Life Admin Readiness">
+    <section className="card overflow-hidden p-0" aria-label={t(K.dashboard.checklist.ariaLabel)}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-surface-muted/40 px-5 py-3">
         <div className="flex items-center gap-3">
           <span className="font-mono text-xs font-semibold tabular-nums text-brand">
             {completedCount}/{tasks.length}
           </span>
           <div>
-            <h2 className="text-sm font-medium text-text-primary">Life Admin Readiness</h2>
+            <h2 className="text-sm font-medium text-text-primary">
+              {t(K.dashboard.checklist.title)}
+            </h2>
             <p className="text-xs text-text-muted">
               {allComplete
-                ? "Your household essentials are in place."
-                : "Complete these essentials to make your vault emergency-ready."}
+                ? t(K.dashboard.checklist.complete)
+                : t(K.dashboard.checklist.incomplete)}
             </p>
           </div>
         </div>
@@ -175,14 +174,18 @@ export function LifeAdminChecklist({
             onClick={handleDismiss}
             disabled={savingDismiss}
             className="h-7 px-2 text-xs text-text-muted hover:text-text-primary"
-            aria-label={allComplete ? "Complete checklist" : "Dismiss checklist"}
+            aria-label={
+              allComplete
+                ? t(K.dashboard.checklist.ariaComplete)
+                : t(K.dashboard.checklist.ariaDismiss)
+            }
           >
             {allComplete ? (
-              "Done"
+              t(K.dashboard.checklist.done)
             ) : (
               <>
                 <X className="h-3.5 w-3.5" />
-                Dismiss
+                {t(K.dashboard.checklist.dismiss)}
               </>
             )}
           </Button>
@@ -217,7 +220,7 @@ export function LifeAdminChecklist({
                     {task.label}
                   </span>
                   <span className="mt-0.5 block text-[11.5px] leading-snug text-text-muted">
-                    {task.done ? "Ready" : task.detail}
+                    {task.done ? t(K.dashboard.checklist.ready) : task.detail}
                   </span>
                 </span>
               </Link>
@@ -243,7 +246,7 @@ export function LifeAdminChecklist({
                             ? "UAE"
                             : pack.id === "india"
                               ? "India"
-                              : "All"}
+                              : t(K.dashboard.checklist.packAll)}
                       </button>
                     ))}
                   </div>
@@ -256,7 +259,9 @@ export function LifeAdminChecklist({
                     className="h-7 px-2.5 text-[11.5px]"
                   >
                     <FolderPlus className="h-3.5 w-3.5" />
-                    {applyingFolders ? "Applying..." : "Apply starter folders"}
+                    {applyingFolders
+                      ? t(K.dashboard.checklist.applying)
+                      : t(K.dashboard.checklist.applyFolders)}
                   </Button>
                 </div>
               )}
@@ -267,7 +272,7 @@ export function LifeAdminChecklist({
                     href={task.href}
                     className="inline-flex items-center gap-1 text-[11.5px] font-medium text-brand hover:underline"
                   >
-                    Set up <ArrowRight className="h-3 w-3" />
+                    {t(K.dashboard.checklist.setUp)} <ArrowRight className="h-3 w-3" />
                   </Link>
                 </div>
               )}

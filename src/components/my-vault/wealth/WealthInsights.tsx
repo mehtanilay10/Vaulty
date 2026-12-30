@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Tab, Tabs } from "@/components/ui/Tabs";
+import { K, useTranslation } from "@/i18n";
 import { formatCurrency, formatWealthAccountType } from "@/lib/wealth";
 
 interface NetWorthPoint {
@@ -45,6 +46,7 @@ interface AnalyticsResponse {
 type InsightTabId = "netWorth" | "spending" | "recurring" | "xirr";
 
 function NetWorthSparkline({ points, currency }: { points: NetWorthPoint[]; currency: string }) {
+  const { t } = useTranslation();
   const { path, area, min, max } = useMemo(() => {
     if (points.length < 2) return { path: "", area: "", min: 0, max: 0 };
     const values = points.map((p) => p.netWorth);
@@ -89,7 +91,10 @@ function NetWorthSparkline({ points, currency }: { points: NetWorthPoint[]; curr
         preserveAspectRatio="none"
         className="mt-3 h-28 w-full"
         role="img"
-        aria-label={`Net worth trend, ${formatCurrency(min, currency)} to ${formatCurrency(max, currency)}`}
+        aria-label={t(K.wealth.insights.netWorthAria, {
+          min: formatCurrency(min, currency),
+          max: formatCurrency(max, currency),
+        })}
       >
         <defs>
           <linearGradient id="nw-fill" x1="0" y1="0" x2="0" y2="1">
@@ -121,6 +126,7 @@ export function WealthInsights({
   currency: string;
   variant?: "tabbed" | "full";
 }) {
+  const { t, formatDate } = useTranslation();
   const [data, setData] = useState<AnalyticsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -135,14 +141,15 @@ export function WealthInsights({
     });
     fetch(`/api/wealth/analytics?currency=${encodeURIComponent(currency)}`)
       .then(async (res) => {
-        if (!res.ok) throw new Error("Failed to load insights.");
+        if (!res.ok) throw new Error(t(K.wealth.insights.loadError));
         return res.json() as Promise<AnalyticsResponse>;
       })
       .then((json) => {
         if (!cancelled) setData(json);
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load insights.");
+        if (!cancelled)
+          setError(err instanceof Error ? err.message : t(K.wealth.insights.loadError));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -150,7 +157,7 @@ export function WealthInsights({
     return () => {
       cancelled = true;
     };
-  }, [currency]);
+  }, [currency, t]);
 
   const availableTabs = useMemo(() => {
     if (!data) return [] as Array<{ id: InsightTabId; label: string }>;
@@ -162,12 +169,15 @@ export function WealthInsights({
     const xirr = data.xirr.filter((x) => x.currency === currency);
 
     const tabs: Array<{ id: InsightTabId; label: string }> = [];
-    if (series && series.points.length > 1) tabs.push({ id: "netWorth", label: "Trend" });
-    if (data.spending.categories.length > 0) tabs.push({ id: "spending", label: "Spending" });
-    if (recurring.length > 0) tabs.push({ id: "recurring", label: "Recurring" });
-    if (xirr.length > 0) tabs.push({ id: "xirr", label: "Returns" });
+    if (series && series.points.length > 1)
+      tabs.push({ id: "netWorth", label: t(K.wealth.insights.tabs.trend) });
+    if (data.spending.categories.length > 0)
+      tabs.push({ id: "spending", label: t(K.wealth.insights.tabs.spending) });
+    if (recurring.length > 0)
+      tabs.push({ id: "recurring", label: t(K.wealth.insights.tabs.recurring) });
+    if (xirr.length > 0) tabs.push({ id: "xirr", label: t(K.wealth.insights.tabs.returns) });
     return tabs;
-  }, [currency, data]);
+  }, [currency, data, t]);
 
   const resolvedTab = availableTabs.some((t) => t.id === activeTab)
     ? activeTab
@@ -184,7 +194,7 @@ export function WealthInsights({
   if (error || !data) {
     return (
       <Card className="flex h-full items-center justify-center p-6 text-sm text-text-muted">
-        {error ?? "No insights available yet."}
+        {error ?? t(K.wealth.insights.noInsights)}
       </Card>
     );
   }
@@ -202,12 +212,12 @@ export function WealthInsights({
     return (
       <Card className="flex h-full flex-col justify-between p-5 sm:p-6">
         <div>
-          <h3 className="text-base font-medium text-text-primary">Analytics &amp; insights</h3>
-          <p className="mt-0.5 text-xs text-text-muted">Trends, spending &amp; investment XIRR</p>
+          <h3 className="text-base font-medium text-text-primary">{t(K.wealth.insights.title)}</h3>
+          <p className="mt-0.5 text-xs text-text-muted">{t(K.wealth.insights.subtitle)}</p>
         </div>
         <div className="mt-4 flex min-h-[10rem] flex-1 items-center justify-center rounded-xl border border-dashed border-border-subtle bg-surface-muted/40 px-6 py-8">
           <p className="max-w-xs text-center text-sm text-text-muted">
-            Insights will appear once you have accounts and transactions to analyze.
+            {t(K.wealth.insights.empty)}
           </p>
         </div>
       </Card>
@@ -219,12 +229,14 @@ export function WealthInsights({
       <Card className="flex h-full flex-col p-5 sm:p-6">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <h3 className="text-base font-medium text-text-primary">Analytics &amp; insights</h3>
+            <h3 className="text-base font-medium text-text-primary">
+              {t(K.wealth.insights.title)}
+            </h3>
             <p className="mt-0.5 text-xs text-text-muted">
-              {resolvedTab === "netWorth" && "Net worth — last 12 months"}
-              {resolvedTab === "spending" && "Spending by category — last 6 months"}
-              {resolvedTab === "recurring" && "Detected recurring payments"}
-              {resolvedTab === "xirr" && "Money-weighted investment returns"}
+              {resolvedTab === "netWorth" && t(K.wealth.insights.desc.netWorth)}
+              {resolvedTab === "spending" && t(K.wealth.insights.desc.spending)}
+              {resolvedTab === "recurring" && t(K.wealth.insights.desc.recurring)}
+              {resolvedTab === "xirr" && t(K.wealth.insights.desc.xirr)}
             </p>
           </div>
           {resolvedTab === "spending" && (
@@ -293,8 +305,10 @@ export function WealthInsights({
                       {r.description}
                     </p>
                     <p className="text-[11px] text-text-muted">
-                      {r.accountName} · {r.frequency.toLowerCase()} · next ~
-                      {new Date(r.nextExpectedDate).toLocaleDateString()}
+                      {r.accountName} · {r.frequency.toLowerCase()} ·{" "}
+                      {t(K.wealth.insights.recurringNext, {
+                        date: formatDate(r.nextExpectedDate),
+                      })}
                     </p>
                   </div>
                   <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-text-primary">
@@ -328,7 +342,7 @@ export function WealthInsights({
               ))}
               <p className="flex items-center gap-1.5 pt-1 text-[11px] text-text-muted">
                 <CalendarClock className="h-3 w-3" />
-                Money-weighted annualized return across recorded transactions.
+                {t(K.wealth.insights.xirrFootnote)}
               </p>
             </div>
           )}
@@ -343,7 +357,9 @@ export function WealthInsights({
         <Card className="p-4 sm:p-5">
           <div className="mb-3 flex items-center gap-2">
             <LineChart className="h-4 w-4 text-brand" />
-            <h3 className="text-sm font-semibold text-text-primary">Net worth — last 12 months</h3>
+            <h3 className="text-sm font-semibold text-text-primary">
+              {t(K.wealth.insights.desc.netWorth)}
+            </h3>
             <Badge variant="default">{series.currency}</Badge>
           </div>
           <NetWorthSparkline points={series.points} currency={series.currency} />
@@ -356,7 +372,7 @@ export function WealthInsights({
             <div className="flex items-center gap-2">
               <PieChart className="h-4 w-4 text-brand" />
               <h3 className="text-sm font-semibold text-text-primary">
-                Spending by category — last 6 months
+                {t(K.wealth.insights.desc.spending)}
               </h3>
             </div>
             <span className="font-mono text-sm font-semibold tabular-nums text-text-primary">
@@ -389,7 +405,9 @@ export function WealthInsights({
         <Card className="p-4 sm:p-5">
           <div className="mb-3 flex items-center gap-2">
             <Repeat className="h-4 w-4 text-brand" />
-            <h3 className="text-sm font-semibold text-text-primary">Recurring payments</h3>
+            <h3 className="text-sm font-semibold text-text-primary">
+              {t(K.wealth.insights.recurringTitle)}
+            </h3>
           </div>
           <div className="space-y-2">
             {recurring.slice(0, 6).map((r) => (
@@ -400,8 +418,10 @@ export function WealthInsights({
                 <div className="min-w-0">
                   <p className="truncate text-xs font-medium text-text-primary">{r.description}</p>
                   <p className="text-[11px] text-text-muted">
-                    {r.accountName} • {r.frequency.toLowerCase()} • next ~
-                    {new Date(r.nextExpectedDate).toLocaleDateString()}
+                    {r.accountName} • {r.frequency.toLowerCase()} •{" "}
+                    {t(K.wealth.insights.recurringNext, {
+                      date: formatDate(r.nextExpectedDate),
+                    })}
                   </p>
                 </div>
                 <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-text-primary">
@@ -417,7 +437,9 @@ export function WealthInsights({
         <Card className="p-4 sm:p-5">
           <div className="mb-3 flex items-center gap-2">
             <Percent className="h-4 w-4 text-brand" />
-            <h3 className="text-sm font-semibold text-text-primary">Investment returns (XIRR)</h3>
+            <h3 className="text-sm font-semibold text-text-primary">
+              {t(K.wealth.insights.xirrTitle)}
+            </h3>
           </div>
           <div className="space-y-2">
             {xirr.map((inv) => (
@@ -440,7 +462,7 @@ export function WealthInsights({
           </div>
           <p className="mt-3 flex items-center gap-1.5 text-[11px] text-text-muted">
             <CalendarClock className="h-3 w-3" />
-            Money-weighted annualized return across all recorded transactions.
+            {t(K.wealth.insights.xirrFootnoteAll)}
           </p>
         </Card>
       )}

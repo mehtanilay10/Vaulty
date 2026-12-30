@@ -160,8 +160,14 @@ export async function buildDemoDocumentPdf(doc: DocumentWithRelations): Promise<
   return pdf.save();
 }
 
+function randomHex(byteLength: number): string {
+  const bytes = new Uint8Array(byteLength);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 function makeId(prefix: string): string {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  return `${prefix}-${Date.now().toString(36)}-${randomHex(6)}`;
 }
 
 function getDemoPathAndParams(input: RequestInfo | URL): {
@@ -1675,7 +1681,7 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
           : (["documents:read"] as McpScope[]);
         const days = typeof body.expiresInDays === "number" ? body.expiresInDays : null;
         const nowIso = new Date().toISOString();
-        const plaintext = `vlt_mcp_demo_${Math.random().toString(36).slice(2, 14)}${Math.random().toString(36).slice(2, 10)}`;
+        const plaintext = `vlt_mcp_demo_${randomHex(24)}`;
         const record: McpTokenRecord = {
           id: makeId("demo-mcp"),
           name,

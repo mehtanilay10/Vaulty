@@ -1,11 +1,13 @@
 import { Bell } from "lucide-react";
 
 import { auth } from "@/auth";
+import { T } from "@/components/i18n/T";
 import {
   type NotificationDTO,
   NotificationsClient,
 } from "@/components/notifications/NotificationsClient";
 import { PageHeader } from "@/components/shell/PageHeader";
+import { K } from "@/i18n";
 import { prisma } from "@/lib/prisma";
 
 export const metadata = {
@@ -35,7 +37,7 @@ export default async function NotificationsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Notifications" icon={<Bell className="h-5 w-5" />} />
+      <PageHeader title={<T k={K.nav.notifications} />} icon={<Bell className="h-5 w-5" />} />
       <NotificationsClient initialNotifications={initialNotifications} />
     </div>
   );

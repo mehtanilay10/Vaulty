@@ -22,6 +22,7 @@ import { PageHeader } from "@/components/shell/PageHeader";
 import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
 import { Modal } from "@/components/ui/Modal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { K, useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 import type { WealthAccountDTO } from "@/types";
 const AccountFormModal = dynamic(
@@ -81,6 +82,7 @@ export interface WealthClientProps {
 
 export function WealthClient({ summary, breakdown, accounts }: WealthClientProps) {
   const router = useRouter();
+  const { t } = useTranslation();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isAddAssetOpen, setIsAddAssetOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -120,7 +122,7 @@ export function WealthClient({ summary, breakdown, accounts }: WealthClientProps
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <PageHeader title="Wealth Overview" icon={<Wallet className="h-5 w-5" />} />
+        <PageHeader title={t(K.wealth.overviewTitle)} icon={<Wallet className="h-5 w-5" />} />
         <WealthSubNav />
 
         <CommandBar
@@ -152,35 +154,39 @@ export function WealthClient({ summary, breakdown, accounts }: WealthClientProps
             icon={<Plus className="h-3.5 w-3.5 text-white" />}
             onClick={openAddAccount}
           >
-            Add account
+            {t(K.wealth.addAccount)}
           </CommandBarButton>
           <CommandBarButton icon={<Gem className="h-3.5 w-3.5" />} onClick={openAddAsset}>
-            Add asset
+            {t(K.wealth.addAsset)}
           </CommandBarButton>
           <CommandBarButton
             icon={<Upload className="h-3.5 w-3.5" />}
             onClick={() => setIsImportOpen(true)}
           >
-            Import statement
+            {t(K.nav.importStatement)}
           </CommandBarButton>
           <CommandBarButton
             icon={<TrendingUp className="h-3.5 w-3.5" />}
             onClick={() => setIsBrokersOpen(true)}
           >
-            Connect brokers
+            {t(K.wealth.connectBrokers)}
           </CommandBarButton>
           <CommandBarDivider />
           <CommandBarButton
             icon={<ArrowRightLeft className="h-3.5 w-3.5" />}
             item={{
               key: "transactions",
-              label: "Transactions",
+              label: t(K.nav.transactions),
               href: "/my-vault/wealth/transactions",
             }}
           />
           <CommandBarButton
             icon={<Mail className="h-3.5 w-3.5" />}
-            item={{ key: "email-sync", label: "Sync email", href: "/connections/email-sync" }}
+            item={{
+              key: "email-sync",
+              label: t(K.wealth.syncEmail),
+              href: "/connections/email-sync",
+            }}
           />
         </CommandBar>
       </div>
@@ -200,26 +206,26 @@ export function WealthClient({ summary, breakdown, accounts }: WealthClientProps
       <section className="space-y-3">
         <SectionHeader
           icon={<PieChart className="h-4 w-4" />}
-          title="Portfolio & insights"
-          description="Asset allocation, credit liabilities, cashflow trends, and investment returns."
+          title={t(K.wealth.portfolioTitle)}
+          description={t(K.wealth.portfolioDesc)}
         />
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
           <div className="space-y-4 xl:col-span-7">
             <WealthBreakdownChart
-              title="Accounts allocation"
+              title={t(K.wealth.accountsAllocation)}
               items={assetBreakdown}
               currency={currentCurrency}
-              emptyMessage="Add an asset account to see your account breakdown"
+              emptyMessage={t(K.wealth.emptyAssetBreakdown)}
               className={liabilityBreakdown.length === 0 ? "h-full" : undefined}
             />
             {liabilityBreakdown.length > 0 && (
               <WealthBreakdownChart
-                title="Liabilities"
+                title={t(K.wealth.liabilitiesTitle)}
                 tone="liability"
                 compact
                 items={liabilityBreakdown}
                 currency={currentCurrency}
-                emptyMessage="Add a credit card or loan to see your liability breakdown"
+                emptyMessage={t(K.wealth.emptyLiabilityBreakdown)}
               />
             )}
           </div>
@@ -249,7 +255,7 @@ export function WealthClient({ summary, breakdown, accounts }: WealthClientProps
         <Modal
           open={isImportOpen}
           onClose={() => setIsImportOpen(false)}
-          title="Import Bank Statement"
+          title={t(K.wealth.importStatementTitle)}
         >
           <StatementImportClient accounts={accounts} />
         </Modal>

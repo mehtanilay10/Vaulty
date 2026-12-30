@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Modal } from "@/components/ui/Modal";
+import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 
 export function CreateFolderModal({
@@ -21,6 +22,7 @@ export function CreateFolderModal({
   parentId?: string | null;
   onFolderCreated?: () => void;
 }) {
+  const { t } = useTranslation();
   const [folderName, setFolderName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +30,7 @@ export function CreateFolderModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!folderName.trim()) {
-      setError("Folder name cannot be empty.");
+      setError(t(K.folders.errEmptyName));
       return;
     }
 
@@ -48,14 +50,14 @@ export function CreateFolderModal({
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || "Failed to create folder.");
+        throw new Error(data.error || t(K.folders.errCreateFailed));
       }
 
       setFolderName("");
       onClose();
       if (onFolderCreated) onFolderCreated();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to create folder.";
+      const message = err instanceof Error ? err.message : t(K.folders.errCreateFailed);
       setError(message);
     } finally {
       setLoading(false);
@@ -66,21 +68,21 @@ export function CreateFolderModal({
     <Modal
       open={isOpen}
       onClose={onClose}
-      title="Create New Folder"
-      description="Organize your private documents"
+      title={t(K.folders.createTitle)}
+      description={t(K.folders.createDesc)}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             <X className="w-4 h-4" />
-            Cancel
+            {t(K.folders.cancel)}
           </Button>
           <Button onClick={handleSubmit} disabled={loading || !folderName.trim()}>
             {loading ? (
-              "Creating..."
+              t(K.folders.creating)
             ) : (
               <>
                 <FolderPlus className="w-4 h-4" />
-                Create Folder
+                {t(K.folders.createFolder)}
               </>
             )}
           </Button>
@@ -96,11 +98,11 @@ export function CreateFolderModal({
         )}
 
         <div>
-          <Label className="mb-1.5 block">Folder Name</Label>
+          <Label className="mb-1.5 block">{t(K.folders.folderName)}</Label>
           <Input
             value={folderName}
             onChange={(e) => setFolderName(e.target.value)}
-            placeholder="e.g. Medical Reports, Government IDs"
+            placeholder={t(K.folders.folderNamePlaceholder)}
             autoFocus
             className="h-10"
           />

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { K, useTranslation } from "@/i18n";
 import { WEALTH_GROUP_LABELS } from "@/lib/constants";
 import {
   formatCurrency,
@@ -114,6 +115,7 @@ export function WealthCollection({
   groupByCategory = false,
   groupOrder,
 }: WealthCollectionProps) {
+  const { t } = useTranslation();
   const [showOtherStatuses, setShowOtherStatuses] = useState(false);
 
   if (accounts.length === 0) {
@@ -224,7 +226,7 @@ export function WealthCollection({
               </span>
             </span>
             <span className="shrink-0 text-xs font-medium text-text-muted">
-              {showOtherStatuses ? "Hide" : "Show"}
+              {showOtherStatuses ? t(K.wealth.collection.hide) : t(K.wealth.collection.show)}
             </span>
           </summary>
 

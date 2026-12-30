@@ -30,6 +30,7 @@ import type { ChangeEvent, KeyboardEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { NoteMarkdown } from "@/components/my-vault/notes/NoteMarkdown";
+import { K, type TranslationKey, useTranslation } from "@/i18n";
 import { NOTE_CONTENT_EXTENSIONS } from "@/lib/note-markdown";
 import { cn } from "@/lib/utils";
 
@@ -99,13 +100,14 @@ const MD_BUTTON_CLASS =
 const RICH_BUTTON_CLASS =
   "p-1.5 rounded hover:bg-surface-muted hover:text-text-primary transition-colors disabled:opacity-40 disabled:pointer-events-none";
 
-const MODE_TABS: { id: NoteEditorMode; label: string; icon: typeof PenLine }[] = [
-  { id: "rich", label: "Rich text", icon: PenLine },
-  { id: "markdown", label: "Markdown", icon: FileCode2 },
-  { id: "preview", label: "Preview", icon: Eye },
+const MODE_TABS: { id: NoteEditorMode; labelKey: TranslationKey; icon: typeof PenLine }[] = [
+  { id: "rich", labelKey: K.notes.editor.modeRich, icon: PenLine },
+  { id: "markdown", labelKey: K.notes.editor.modeMarkdown, icon: FileCode2 },
+  { id: "preview", labelKey: K.notes.editor.modePreview, icon: Eye },
 ];
 
 export function NoteEditor({ content, onChange }: NoteEditorProps) {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<NoteEditorMode>("rich");
   const [mdDraft, setMdDraft] = useState(content);
 
@@ -140,7 +142,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
         ...NOTE_CONTENT_EXTENSIONS,
         Markdown,
         Placeholder.configure({
-          placeholder: "Start writing… supports markdown, lists, tasks, images and more.",
+          placeholder: t(K.notes.editor.placeholder),
         }),
       ],
       content: "",
@@ -320,11 +322,11 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
       editor.chain().focus().unsetLink().run();
       return;
     }
-    const url = window.prompt("Enter link URL", "https://");
+    const url = window.prompt(t(K.notes.editor.linkPrompt), "https://");
     if (url) {
       editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
     }
-  }, [editor]);
+  }, [editor, t]);
 
   const applyBlockType = useCallback(
     (value: string) => {
@@ -354,7 +356,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
     <div className="flex flex-col flex-1 min-h-0">
       {/* Mode tabs */}
       <div className="flex items-center gap-1 px-4 pt-2.5 border-b border-border-subtle bg-surface-muted/40">
-        {MODE_TABS.map(({ id, label, icon: Icon }) => (
+        {MODE_TABS.map(({ id, labelKey, icon: Icon }) => (
           <button
             key={id}
             type="button"
@@ -367,7 +369,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
             )}
           >
             <Icon className="h-3.5 w-3.5" />
-            {label}
+            {t(labelKey)}
           </button>
         ))}
       </div>
@@ -377,7 +379,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
         <div className="flex flex-wrap items-center gap-0.5 px-4 py-2 border-b border-border-subtle bg-surface-muted/40 text-text-secondary select-none">
           <button
             type="button"
-            title="Undo (Ctrl+Z)"
+            title={t(K.notes.editor.undo)}
             onClick={() => editor.chain().focus().undo().run()}
             className={RICH_BUTTON_CLASS}
           >
@@ -385,7 +387,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="Redo (Ctrl+Y)"
+            title={t(K.notes.editor.redo)}
             onClick={() => editor.chain().focus().redo().run()}
             className={RICH_BUTTON_CLASS}
           >
@@ -394,7 +396,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           <span className="h-4 w-px bg-border-subtle mx-1.5" />
           <button
             type="button"
-            title="Bold (Ctrl+B)"
+            title={t(K.notes.editor.bold)}
             onClick={() => editor.chain().focus().toggleBold().run()}
             className={cn(
               RICH_BUTTON_CLASS,
@@ -405,7 +407,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="Italic (Ctrl+I)"
+            title={t(K.notes.editor.italic)}
             onClick={() => editor.chain().focus().toggleItalic().run()}
             className={cn(
               RICH_BUTTON_CLASS,
@@ -416,7 +418,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="Underline (Ctrl+U)"
+            title={t(K.notes.editor.underline)}
             onClick={() => editor.chain().focus().toggleUnderline().run()}
             className={cn(
               RICH_BUTTON_CLASS,
@@ -427,7 +429,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="Strikethrough"
+            title={t(K.notes.editor.strikethrough)}
             onClick={() => editor.chain().focus().toggleStrike().run()}
             className={cn(
               RICH_BUTTON_CLASS,
@@ -438,7 +440,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="Highlight"
+            title={t(K.notes.editor.highlight)}
             onClick={() => editor.chain().focus().toggleHighlight().run()}
             className={cn(
               RICH_BUTTON_CLASS,
@@ -449,7 +451,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="Inline code"
+            title={t(K.notes.editor.inlineCode)}
             onClick={() => editor.chain().focus().toggleCode().run()}
             className={cn(
               RICH_BUTTON_CLASS,
@@ -463,19 +465,19 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
             value={currentBlockType}
             onChange={(e) => applyBlockType(e.target.value)}
             className="h-7 px-1.5 text-xs rounded border border-border-subtle bg-surface text-text-secondary focus:outline-none focus:border-brand"
-            title="Text style"
+            title={t(K.notes.editor.textStyle)}
           >
-            <option value="p">Normal</option>
-            <option value="h1">Heading 1</option>
-            <option value="h2">Heading 2</option>
-            <option value="h3">Heading 3</option>
-            <option value="quote">Quote</option>
-            <option value="code">Code block</option>
+            <option value="p">{t(K.notes.editor.styleNormal)}</option>
+            <option value="h1">{t(K.notes.editor.styleH1)}</option>
+            <option value="h2">{t(K.notes.editor.styleH2)}</option>
+            <option value="h3">{t(K.notes.editor.styleH3)}</option>
+            <option value="quote">{t(K.notes.editor.styleQuote)}</option>
+            <option value="code">{t(K.notes.editor.styleCodeBlock)}</option>
           </select>
           <span className="h-4 w-px bg-border-subtle mx-1.5" />
           <button
             type="button"
-            title="Bulleted list"
+            title={t(K.notes.editor.bulletedList)}
             onClick={() => editor.chain().focus().toggleBulletList().run()}
             className={cn(
               RICH_BUTTON_CLASS,
@@ -486,7 +488,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="Numbered list"
+            title={t(K.notes.editor.numberedList)}
             onClick={() => editor.chain().focus().toggleOrderedList().run()}
             className={cn(
               RICH_BUTTON_CLASS,
@@ -497,7 +499,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="To-do list"
+            title={t(K.notes.editor.todoList)}
             onClick={() => editor.chain().focus().toggleTaskList().run()}
             className={cn(
               RICH_BUTTON_CLASS,
@@ -508,7 +510,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="Quote"
+            title={t(K.notes.editor.styleQuote)}
             onClick={() => editor.chain().focus().toggleBlockquote().run()}
             className={cn(
               RICH_BUTTON_CLASS,
@@ -520,7 +522,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           <span className="h-4 w-px bg-border-subtle mx-1.5" />
           <button
             type="button"
-            title="Link"
+            title={t(K.notes.editor.link)}
             onClick={handleInsertLink}
             className={cn(
               RICH_BUTTON_CLASS,
@@ -531,7 +533,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="Image"
+            title={t(K.notes.editor.image)}
             onClick={() => imageInputRef.current?.click()}
             className={RICH_BUTTON_CLASS}
           >
@@ -539,7 +541,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="Insert table"
+            title={t(K.notes.editor.insertTable)}
             onClick={() =>
               editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
             }
@@ -549,7 +551,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="Divider"
+            title={t(K.notes.editor.divider)}
             onClick={() => editor.chain().focus().setHorizontalRule().run()}
             className={RICH_BUTTON_CLASS}
           >
@@ -569,7 +571,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
         <div className="flex flex-wrap items-center gap-0.5 px-4 py-2 border-b border-border-subtle bg-surface-muted/40 select-none">
           <button
             type="button"
-            title="Bold — **text** (Ctrl+B)"
+            title={t(K.notes.editor.mdBold)}
             onClick={() => applyInlineMarkdown("**", "**")}
             className={MD_BUTTON_CLASS}
           >
@@ -577,7 +579,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="Italic — *text* (Ctrl+I)"
+            title={t(K.notes.editor.mdItalic)}
             onClick={() => applyInlineMarkdown("*", "*")}
             className={MD_BUTTON_CLASS}
           >
@@ -585,7 +587,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="Strikethrough — ~~text~~"
+            title={t(K.notes.editor.mdStrikethrough)}
             onClick={() => applyInlineMarkdown("~~", "~~")}
             className={MD_BUTTON_CLASS}
           >
@@ -593,7 +595,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="Inline code"
+            title={t(K.notes.editor.inlineCode)}
             onClick={() => applyInlineMarkdown("`", "`", "code")}
             className={MD_BUTTON_CLASS}
           >
@@ -602,7 +604,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           <span className="h-4 w-px bg-border-subtle mx-1.5" />
           <button
             type="button"
-            title="Heading 1"
+            title={t(K.notes.editor.mdHeading1)}
             onClick={() => toggleLinePrefix("# ")}
             className={MD_BUTTON_CLASS}
           >
@@ -610,7 +612,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="Heading 2"
+            title={t(K.notes.editor.mdHeading2)}
             onClick={() => toggleLinePrefix("## ")}
             className={MD_BUTTON_CLASS}
           >
@@ -618,7 +620,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="Heading 3"
+            title={t(K.notes.editor.mdHeading3)}
             onClick={() => toggleLinePrefix("### ")}
             className={MD_BUTTON_CLASS}
           >
@@ -627,40 +629,40 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           <span className="h-4 w-px bg-border-subtle mx-1.5" />
           <button
             type="button"
-            title="Bulleted list — - "
+            title={t(K.notes.editor.mdBullet)}
             onClick={() => toggleLinePrefix("- ")}
             className={MD_BUTTON_CLASS}
           >
-            • List
+            {t(K.notes.editor.mdBulletLabel)}
           </button>
           <button
             type="button"
-            title="Numbered list — 1. "
+            title={t(K.notes.editor.mdNumber)}
             onClick={() => toggleLinePrefix("1. ")}
             className={MD_BUTTON_CLASS}
           >
-            1. List
+            {t(K.notes.editor.mdNumberLabel)}
           </button>
           <button
             type="button"
-            title="Task list — - [ ] "
+            title={t(K.notes.editor.mdTask)}
             onClick={() => toggleLinePrefix("- [ ] ")}
             className={MD_BUTTON_CLASS}
           >
-            - [ ] Task
+            {t(K.notes.editor.mdTaskLabel)}
           </button>
           <button
             type="button"
-            title="Quote — > "
+            title={t(K.notes.editor.mdQuote)}
             onClick={() => toggleLinePrefix("> ")}
             className={MD_BUTTON_CLASS}
           >
-            {">"} Quote
+            {t(K.notes.editor.mdQuoteLabel)}
           </button>
           <span className="h-4 w-px bg-border-subtle mx-1.5" />
           <button
             type="button"
-            title="Code block"
+            title={t(K.notes.editor.mdCodeBlock)}
             onClick={() => insertMarkdownAtCursor("```\ncode\n```\n")}
             className={MD_BUTTON_CLASS}
           >
@@ -668,23 +670,23 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </button>
           <button
             type="button"
-            title="Link — [text](url) (Ctrl+K)"
+            title={t(K.notes.editor.mdLink)}
             onClick={() => applyInlineMarkdown("[", "](https://)", "link text")}
             className={MD_BUTTON_CLASS}
           >
-            Link
+            {t(K.notes.editor.link)}
           </button>
           <button
             type="button"
-            title="Image — ![alt](url)"
+            title={t(K.notes.editor.mdImage)}
             onClick={() => insertMarkdownAtCursor("![alt](https://)\n")}
             className={MD_BUTTON_CLASS}
           >
-            Image
+            {t(K.notes.editor.image)}
           </button>
           <button
             type="button"
-            title="Table"
+            title={t(K.notes.editor.mdTable)}
             onClick={() =>
               insertMarkdownAtCursor(
                 "\n| Column 1 | Column 2 | Column 3 |\n| --- | --- | --- |\n|  |  |  |\n",
@@ -692,11 +694,11 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
             }
             className={MD_BUTTON_CLASS}
           >
-            Table
+            {t(K.notes.editor.mdTable)}
           </button>
           <button
             type="button"
-            title="Horizontal rule"
+            title={t(K.notes.editor.mdRule)}
             onClick={() => insertMarkdownAtCursor("\n\n---\n\n")}
             className={MD_BUTTON_CLASS}
           >
@@ -711,7 +713,9 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           (editor ? (
             <EditorContent editor={editor} className="note-editor px-6 py-6 sm:px-8" />
           ) : (
-            <div className="px-6 py-6 sm:px-8 text-sm text-text-muted">Loading editor…</div>
+            <div className="px-6 py-6 sm:px-8 text-sm text-text-muted">
+              {t(K.notes.editor.loadingEditor)}
+            </div>
           ))}
 
         {mode === "markdown" && (
@@ -726,7 +730,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
             }}
             onKeyDown={handleMarkdownKeyDown}
             spellCheck={false}
-            placeholder="Write markdown…"
+            placeholder={t(K.notes.editor.mdPlaceholder)}
             className="w-full h-full min-h-[400px] resize-none bg-transparent px-6 py-6 sm:px-8 font-mono text-[13px] leading-relaxed text-text-primary outline-none placeholder:text-text-muted/60"
           />
         )}
@@ -736,7 +740,7 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
             {mdDraft.trim() ? (
               <NoteMarkdown content={mdDraft} className="text-sm" />
             ) : (
-              <p className="text-sm text-text-muted italic">Nothing to preview yet.</p>
+              <p className="text-sm text-text-muted italic">{t(K.notes.editor.previewEmpty)}</p>
             )}
           </div>
         )}

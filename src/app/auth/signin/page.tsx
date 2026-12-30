@@ -2,6 +2,8 @@ import { Lock } from "lucide-react";
 
 import { AuthShell } from "@/components/auth/AuthShell";
 import { SignInButtons } from "@/components/auth/SignInButtons";
+import { T } from "@/components/i18n/T";
+import { K } from "@/i18n";
 
 export default async function SignInPage({
   searchParams,
@@ -16,12 +18,11 @@ export default async function SignInPage({
   return (
     <AuthShell
       icon={<Lock className="h-6 w-6" />}
-      title="Sign in to Vaulty"
-      description="Access your personal documents, credentials, wealth records, and family shares."
+      title={<T k={K.auth.shell.signInTitle} />}
+      description={<T k={K.auth.shell.signInDescription} />}
       footer={
         <p className="text-[12px] text-text-muted">
-          Your information is protected with isolated server authorization and client-side
-          encryption.
+          <T k={K.auth.shell.protectionNote} />
         </p>
       }
     >

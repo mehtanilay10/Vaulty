@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { Card } from "@/components/ui/Card";
+import { K, useTranslation } from "@/i18n";
 import { decryptEnvelopeWithKey, isEnvelopeEncryption } from "@/lib/envelope-crypto";
 import { generateTOTP, getTOTPRemainingSeconds } from "@/lib/totp";
 import { Credential } from "@/types/credentials";
@@ -95,6 +96,7 @@ export function AuthenticatorCard({
   onDelete,
 }: AuthenticatorCardProps) {
   const { toast } = useFeedback();
+  const { t } = useTranslation();
 
   const [decryptedSecret, setDecryptedSecret] = useState<string | null>(null);
   const [decryptedName, setDecryptedName] = useState<string | null>(() => {
@@ -173,7 +175,9 @@ export function AuthenticatorCard({
   const resolvedName =
     initialDisplayName ||
     decryptedName ||
-    (!isEnvelopeEncryption(credential.name) ? credential.name : "Authenticator");
+    (!isEnvelopeEncryption(credential.name)
+      ? credential.name
+      : t(K.credentials.authenticator.fallbackName));
   const resolvedUsername =
     initialDisplayUsername ||
     decryptedUsername ||
@@ -185,7 +189,7 @@ export function AuthenticatorCard({
     try {
       await navigator.clipboard.writeText(totpCode);
       setCopied(true);
-      toast(`${resolvedName} 2-step verification code copied to clipboard.`, "success");
+      toast(t(K.credentials.authenticator.copiedToast, { name: resolvedName }), "success");
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Fallback
@@ -223,7 +227,7 @@ export function AuthenticatorCard({
               {resolvedName}
             </h4>
             <p className="truncate text-xs text-text-muted font-mono">
-              {resolvedUsername || "2-Step Verification"}
+              {resolvedUsername || t(K.credentials.authenticator.fallbackUsername)}
             </p>
           </div>
         </div>
@@ -235,7 +239,7 @@ export function AuthenticatorCard({
               type="button"
               onClick={onEdit}
               className="rounded-md p-1.5 text-text-muted hover:bg-surface-muted hover:text-text-primary transition-colors"
-              title="Edit account"
+              title={t(K.credentials.authenticator.editTitle)}
             >
               <Edit className="h-4 w-4" />
             </button>
@@ -245,7 +249,7 @@ export function AuthenticatorCard({
               type="button"
               onClick={onDelete}
               className="rounded-md p-1.5 text-text-muted hover:bg-danger-subtle hover:text-danger transition-colors"
-              title="Delete account"
+              title={t(K.credentials.authenticator.deleteTitle)}
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -256,12 +260,14 @@ export function AuthenticatorCard({
       {/* Middle row: Large 6-digit TOTP code and countdown timer ring */}
       <div className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-border-subtle bg-surface-muted/50 p-3.5">
         <div className="flex flex-col">
-          <span className="font-mono text-[11px] font-medium text-text-muted">One-time code</span>
+          <span className="font-mono text-[11px] font-medium text-text-muted">
+            {t(K.credentials.authenticator.oneTimeCode)}
+          </span>
           <button
             type="button"
             onClick={handleCopyCode}
             className="group/code mt-0.5 flex items-center gap-3 text-left focus:outline-none"
-            title="Click to copy code"
+            title={t(K.credentials.authenticator.copyTitle)}
           >
             <span
               className={`font-mono text-2xl font-bold tracking-[0.14em] tabular-nums select-all transition-colors sm:text-[1.75rem] ${
@@ -279,11 +285,11 @@ export function AuthenticatorCard({
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5" /> Copied
+                  <Check className="h-3.5 w-3.5" /> {t(K.credentials.authenticator.copied)}
                 </>
               ) : (
                 <>
-                  <Copy className="h-3.5 w-3.5" /> Copy
+                  <Copy className="h-3.5 w-3.5" /> {t(K.credentials.authenticator.copy)}
                 </>
               )}
             </span>
@@ -321,7 +327,7 @@ export function AuthenticatorCard({
       <div className="mt-3 flex items-center justify-between text-[11px] text-text-muted">
         <span className="inline-flex items-center gap-1">
           <ShieldCheck className="h-3.5 w-3.5 text-success" />
-          Private to you · Never shared
+          {t(K.credentials.authenticator.privateNote)}
         </span>
         {decryptedSecret && (
           <button
@@ -331,11 +337,11 @@ export function AuthenticatorCard({
           >
             {showSecret ? (
               <>
-                <EyeOff className="h-3 w-3" /> Hide Key
+                <EyeOff className="h-3 w-3" /> {t(K.credentials.authenticator.hideKey)}
               </>
             ) : (
               <>
-                <Eye className="h-3 w-3" /> View Key
+                <Eye className="h-3 w-3" /> {t(K.credentials.authenticator.viewKey)}
               </>
             )}
           </button>

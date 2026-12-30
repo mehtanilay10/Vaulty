@@ -23,44 +23,72 @@ import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
+import { K, type TranslationKey, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { cn } from "@/lib/utils";
 import type { NotePageItem } from "@/types/notes";
 
 const NOTE_COLORS = [
   {
-    label: "Default",
+    key: "default",
     value: null,
     bgClass: "bg-surface-muted",
     borderClass: "border-border-subtle",
   },
-  { label: "Teal", value: "#0d9488", bgClass: "bg-teal-500/10", borderClass: "border-teal-500/40" },
-  { label: "Blue", value: "#2563eb", bgClass: "bg-blue-500/10", borderClass: "border-blue-500/40" },
   {
-    label: "Purple",
+    key: "teal",
+    value: "#0d9488",
+    bgClass: "bg-teal-500/10",
+    borderClass: "border-teal-500/40",
+  },
+  {
+    key: "blue",
+    value: "#2563eb",
+    bgClass: "bg-blue-500/10",
+    borderClass: "border-blue-500/40",
+  },
+  {
+    key: "purple",
     value: "#9333ea",
     bgClass: "bg-purple-500/10",
     borderClass: "border-purple-500/40",
   },
   {
-    label: "Emerald",
+    key: "emerald",
     value: "#059669",
     bgClass: "bg-emerald-500/10",
     borderClass: "border-emerald-500/40",
   },
   {
-    label: "Amber",
+    key: "amber",
     value: "#d97706",
     bgClass: "bg-amber-500/10",
     borderClass: "border-amber-500/40",
   },
-  { label: "Rose", value: "#e11d48", bgClass: "bg-rose-500/10", borderClass: "border-rose-500/40" },
-];
+  {
+    key: "rose",
+    value: "#e11d48",
+    bgClass: "bg-rose-500/10",
+    borderClass: "border-rose-500/40",
+  },
+] as const;
+
+type NoteColorKey = (typeof NOTE_COLORS)[number]["key"];
+
+const NOTE_COLOR_LABEL_KEYS: Record<NoteColorKey, TranslationKey> = {
+  default: K.notes.colorDefault,
+  teal: K.notes.colorTeal,
+  blue: K.notes.colorBlue,
+  purple: K.notes.colorPurple,
+  emerald: K.notes.colorEmerald,
+  amber: K.notes.colorAmber,
+  rose: K.notes.colorRose,
+};
 
 function formatNoteDate(dateStr: string): string {
   try {
     const date = new Date(dateStr);
-    return new Intl.DateTimeFormat("en-US", {
+    return new Intl.DateTimeFormat(undefined, {
       weekday: "long",
       month: "long",
       day: "numeric",
@@ -77,7 +105,7 @@ function formatNoteDate(dateStr: string): string {
 function formatShortDate(dateStr: string): string {
   try {
     const date = new Date(dateStr);
-    return new Intl.DateTimeFormat("en-US", {
+    return new Intl.DateTimeFormat(undefined, {
       month: "short",
       day: "numeric",
     }).format(date);
@@ -92,6 +120,7 @@ interface NotesClientProps {
 }
 
 export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClientProps) {
+  const { t } = useTranslation();
   const { toast, confirmAction } = useFeedback();
 
   // Pages state
@@ -197,7 +226,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
         });
 
         if (!res.ok) {
-          throw new Error("Failed to save note");
+          throw new Error(t(K.notes.saveFailed));
         }
 
         const data = await res.json();
@@ -211,7 +240,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
         setSavingStatus("unsaved");
       }
     },
-    [],
+    [t],
   );
 
   // Debounced auto-save for content/title edits
@@ -230,13 +259,13 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
       dirtyRef.current = false;
       const d = draftRef.current;
       persistNote(selectedNoteId, {
-        title: d.title.trim() || "Untitled Page",
+        title: d.title.trim() || t(K.notes.untitledPage),
         content: d.content,
         color: d.color,
         isPinned: d.isPinned,
       });
     }, 800);
-  }, [selectedNoteId, persistNote]);
+  }, [selectedNoteId, persistNote, t]);
 
   // Flush any pending debounced save (e.g. before switching notes)
   const flushPendingSave = useCallback(() => {
@@ -248,12 +277,12 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
     dirtyRef.current = false;
     const d = draftRef.current;
     void persistNote(selectedNoteId, {
-      title: d.title.trim() || "Untitled Page",
+      title: d.title.trim() || t(K.notes.untitledPage),
       content: d.content,
       color: d.color,
       isPinned: d.isPinned,
     });
-  }, [selectedNoteId, persistNote]);
+  }, [selectedNoteId, persistNote, t]);
 
   // Handle Title input change
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -279,22 +308,22 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
         method: "POST",
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
-          title: "Untitled Page",
+          title: t(K.notes.untitledPage),
         }),
       });
 
-      if (!res.ok) throw new Error("Failed to create page");
+      if (!res.ok) throw new Error(t(K.notes.createPageFailed));
       const data = await res.json();
       const newPage = data.note as NotePageItem;
 
       setNotes((prev) => [newPage, ...prev]);
       setSelectedNoteId(newPage.id);
       setMobileView("editor");
-      toast("New page created", "success");
+      toast(t(K.notes.pageCreated), "success");
     } catch {
-      toast("Failed to create new page", "error");
+      toast(t(K.notes.createFailed), "error");
     }
-  }, [toast]);
+  }, [toast, t]);
 
   useEffect(() => {
     const requestedNoteId = searchParams?.get("noteId");
@@ -318,9 +347,9 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
   const handleDeletePage = async (id: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
     const confirmed = await confirmAction({
-      title: "Delete page?",
-      description: "Are you sure you want to delete this page permanently?",
-      confirmLabel: "Delete page",
+      title: t(K.notes.deleteTitle),
+      description: t(K.notes.deleteDesc),
+      confirmLabel: t(K.notes.deleteConfirm),
       tone: "danger",
     });
     if (!confirmed) return;
@@ -331,16 +360,16 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
         method: "DELETE",
         headers: csrfHeaders(),
       });
-      if (!res.ok) throw new Error("Failed to delete page");
+      if (!res.ok) throw new Error(t(K.notes.deleteFailed));
 
       setNotes((prev) => prev.filter((n) => n.id !== id));
       if (selectedNoteId === id) {
         const remaining = notes.filter((n) => n.id !== id);
         setSelectedNoteId(remaining.length > 0 ? remaining[0].id : null);
       }
-      toast("Page deleted", "info");
+      toast(t(K.notes.pageDeleted), "info");
     } catch {
-      toast("Failed to delete page", "error");
+      toast(t(K.notes.deleteFailed), "error");
     }
   };
 
@@ -369,7 +398,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
     <div className="space-y-4">
       <div className="space-y-3">
         <PageHeader
-          title="Notes"
+          title={t(K.notes.title)}
           icon={<StickyNote className="h-5 w-5" />}
           actions={
             <Button
@@ -377,8 +406,8 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
               variant="ghost"
               onClick={() => setSidebarOpen((prev) => !prev)}
               className="hidden lg:inline-flex"
-              title={sidebarOpen ? "Hide pages sidebar" : "Show pages sidebar"}
-              aria-label={sidebarOpen ? "Hide pages sidebar" : "Show pages sidebar"}
+              title={sidebarOpen ? t(K.notes.hideSidebar) : t(K.notes.showSidebar)}
+              aria-label={sidebarOpen ? t(K.notes.hideSidebar) : t(K.notes.showSidebar)}
               aria-pressed={sidebarOpen}
             >
               {sidebarOpen ? (
@@ -396,7 +425,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
             icon={<Plus className="h-3.5 w-3.5 text-white" />}
             onClick={handleCreatePage}
           >
-            New Page
+            {t(K.notes.newPage)}
           </CommandBarButton>
           {hasFamilyNotes && (
             <>
@@ -405,7 +434,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
                 icon={<Users className="h-3.5 w-3.5" />}
                 item={{
                   key: "family-notes",
-                  label: "Family Notes",
+                  label: t(K.notes.familyNotes),
                   href: "/planning-sharing/family/notes",
                 }}
               />
@@ -432,7 +461,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search pages..."
+                placeholder={t(K.notes.searchPlaceholder)}
                 className="h-8.5 w-full rounded-lg border border-border-subtle bg-surface-muted/60 pl-8.5 pr-3 text-xs text-text-primary focus:border-brand focus:outline-none"
               />
             </div>
@@ -446,10 +475,10 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
                 )}
               >
                 <Pin className="h-3 w-3" />
-                Pinned only
+                {t(K.notes.pinnedOnly)}
               </button>
               <span className="font-mono text-[11px] tabular-nums text-text-muted">
-                {filteredNotes.length} pages
+                {t(K.notes.pagesCount, { n: filteredNotes.length })}
               </span>
             </div>
           </div>
@@ -459,8 +488,8 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
             {filteredNotes.length === 0 ? (
               <div className="p-6 text-center text-xs text-text-muted">
                 <StickyNote className="h-8 w-8 mx-auto text-text-muted/50 mb-2" />
-                <p className="font-semibold text-text-secondary">No pages found</p>
-                <p className="mt-1">Click &quot;New Page&quot; to write your first note.</p>
+                <p className="font-semibold text-text-secondary">{t(K.notes.noPagesTitle)}</p>
+                <p className="mt-1">{t(K.notes.noPagesDesc)}</p>
               </div>
             ) : (
               filteredNotes.map((note) => {
@@ -493,7 +522,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
                           isSelected ? "text-brand" : "text-text-primary",
                         )}
                       >
-                        {note.title || "Untitled Page"}
+                        {note.title || t(K.notes.untitledPage)}
                       </h4>
                       {note.isPinned && (
                         <Pin className="h-3 w-3 text-amber-500 fill-amber-500 shrink-0 ml-1" />
@@ -507,7 +536,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
                           type="button"
                           onClick={(e) => handleTogglePin(note.id, note.isPinned, e)}
                           className="p-1 hover:text-amber-500 transition-colors"
-                          title={note.isPinned ? "Unpin" : "Pin"}
+                          title={note.isPinned ? t(K.notes.unpin) : t(K.notes.pin)}
                         >
                           <Pin className="h-3 w-3" />
                         </button>
@@ -515,7 +544,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
                           type="button"
                           onClick={(e) => handleDeletePage(note.id, e)}
                           className="p-1 hover:text-danger transition-colors"
-                          title="Delete"
+                          title={t(K.notes.delete)}
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
@@ -547,7 +576,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
                       onClick={() => setMobileView("list")}
                       className="px-2"
                     >
-                      <ArrowLeft className="h-4 w-4 mr-1" /> Back
+                      <ArrowLeft className="h-4 w-4 mr-1" /> {t(K.notes.back)}
                     </Button>
                   </div>
 
@@ -556,7 +585,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
                       type="text"
                       value={draftTitle}
                       onChange={handleTitleChange}
-                      placeholder="Page Title"
+                      placeholder={t(K.notes.pageTitlePlaceholder)}
                       className="w-full text-xl sm:text-2xl font-bold tracking-tight text-text-primary bg-transparent border-none outline-none focus:ring-0 placeholder:text-text-muted/60"
                     />
                     <div className="flex items-center gap-2 text-xs text-text-muted mt-0.5">
@@ -570,14 +599,14 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
                     <span className="text-[11px] text-text-muted font-medium">
                       {savingStatus === "saving" ? (
                         <span className="flex items-center gap-1 text-brand">
-                          <Loader2 className="h-3 w-3 animate-spin" /> Saving...
+                          <Loader2 className="h-3 w-3 animate-spin" /> {t(K.notes.saving)}
                         </span>
                       ) : savingStatus === "saved" ? (
                         <span className="flex items-center gap-1 text-success">
-                          <Check className="h-3 w-3" /> Saved
+                          <Check className="h-3 w-3" /> {t(K.notes.saved)}
                         </span>
                       ) : (
-                        <span className="text-amber-500">Unsaved</span>
+                        <span className="text-amber-500">{t(K.notes.unsaved)}</span>
                       )}
                     </span>
 
@@ -587,7 +616,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
                         type="button"
                         onClick={() => setColorPickerOpen((prev) => !prev)}
                         className="p-1.5 rounded-lg border border-border-subtle text-text-muted hover:text-text-primary hover:bg-surface-muted transition-colors"
-                        title="Page color accent"
+                        title={t(K.notes.colorAccent)}
                       >
                         <Palette className="h-4 w-4" />
                       </button>
@@ -596,7 +625,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
                         <div className="absolute right-0 top-8 z-20 flex gap-1 rounded-lg border border-border-subtle bg-surface p-1.5 shadow-lg">
                           {NOTE_COLORS.map((c) => (
                             <button
-                              key={c.label}
+                              key={c.key}
                               type="button"
                               onClick={() => handleColorChange(c.value)}
                               className={cn(
@@ -604,7 +633,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
                                 c.bgClass,
                                 draftColor === c.value && "ring-2 ring-brand",
                               )}
-                              title={c.label}
+                              title={t(NOTE_COLOR_LABEL_KEYS[c.key])}
                             />
                           ))}
                         </div>
@@ -620,7 +649,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
                           ? "bg-amber-500/10 text-amber-500 border-amber-500/30"
                           : "text-text-muted hover:text-text-primary hover:bg-surface-muted",
                       )}
-                      title={draftIsPinned ? "Unpin page" : "Pin page"}
+                      title={draftIsPinned ? t(K.notes.unpinPage) : t(K.notes.pinPage)}
                     >
                       <Pin className="h-4 w-4" />
                     </button>
@@ -629,7 +658,7 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
                       type="button"
                       onClick={() => handleDeletePage(activeNote.id)}
                       className="p-1.5 rounded-lg border border-border-subtle text-text-muted hover:text-danger hover:bg-danger-subtle transition-colors"
-                      title="Delete page"
+                      title={t(K.notes.deletePage)}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -643,16 +672,11 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-text-muted">
               <StickyNote className="h-12 w-12 text-brand/30 mb-3" />
-              <h3 className="text-base font-semibold text-text-primary">
-                Select a page or create a new one
-              </h3>
-              <p className="text-xs text-text-muted max-w-sm mt-1">
-                Take rich notes, format text, paste screenshots, and check off tasks all inside the
-                same notebook page.
-              </p>
+              <h3 className="text-base font-semibold text-text-primary">{t(K.notes.emptyTitle)}</h3>
+              <p className="text-xs text-text-muted max-w-sm mt-1">{t(K.notes.emptyDesc)}</p>
               <Button onClick={handleCreatePage} className="mt-4" size="sm">
                 <Plus className="h-4 w-4 mr-1" />
-                Create First Page
+                {t(K.notes.createFirstPage)}
               </Button>
             </div>
           )}

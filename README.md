@@ -96,7 +96,7 @@ Minimum required variables in `.env` for local development:
 - `GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET` — For Google sign-in & Drive storage
 - `GEMINI_API_KEY_1` — For AI document extraction, chat, and email classification
 
-See [`.agents/DEVELOPMENT.md`](.agents/DEVELOPMENT.md) and [`.env.example`](.env.example) for the complete reference including Resend inbound forwarding, Outlook OAuth, VAPID Web Push, Zerodha/Upstox broker endpoints/proxies, dedicated encryption key overrides, and dynamic rate limits.
+See [`.agent/DEVELOPMENT.md`](.agent/DEVELOPMENT.md), [`.agent/ENVIRONMENT_AND_CONFIGURATION.md`](.agent/ENVIRONMENT_AND_CONFIGURATION.md), and [`.env.example`](.env.example) for the complete reference including Resend inbound forwarding, Outlook OAuth, VAPID Web Push, Zerodha/Upstox broker endpoints/proxies, dedicated encryption key overrides, and dynamic rate limits.
 
 ### 2. Initialize Database & Run
 
@@ -130,18 +130,24 @@ yarn build        # Production build
 
 ---
 
-## Documentation Architecture (`.agents/`)
+## Documentation Architecture (`.agent/`)
 
-For deep technical documentation generated directly from the codebase:
+For deep technical documentation generated directly from the codebase, start at [`.agent/AGENTS.md`](.agent/AGENTS.md):
 
-| Guide                                                          | Contents                                                                                      |
-| :------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- |
-| [**`AGENTS.md`**](.agents/AGENTS.md)                           | Engineering rules, AI agent workflow, and full repository map                                 |
-| [**`PRODUCT.md`**](.agents/PRODUCT.md)                         | Modules, navigation hierarchy, business logic, and user flows                                 |
-| [**`ARCHITECTURE.md`**](.agents/ARCHITECTURE.md)               | Middleware gate (`proxy.ts`), Vaulty Agent, Drive, Gemini AI queue, Email Sync, Brokers & PWA |
-| [**`SECURITY_AND_CRYPTO.md`**](.agents/SECURITY_AND_CRYPTO.md) | Zero-knowledge crypto, AI Agent boundaries, App Lock, Recovery, RSA-OAEP keys, CSRF & Limits  |
-| [**`DATA_MODEL.md`**](.agents/DATA_MODEL.md)                   | Full catalog of all 47 Prisma models, 25 enums, indexes, and 13 migrations                    |
-| [**`API.md`**](.agents/API.md)                                 | Complete REST API reference covering all 130 route handlers                                   |
-| [**`DEVELOPMENT.md`**](.agents/DEVELOPMENT.md)                 | Full env reference, Yarn scripts, CI/Cron workflows & troubleshooting                         |
-| [**`CODING_CONVENTIONS.md`**](.agents/CODING_CONVENTIONS.md)   | DB transaction safety (`UNNEST`), client/server splits, validation & redaction rules          |
-| [**`UI_DESIGN_SYSTEM.md`**](.agents/UI_DESIGN_SYSTEM.md)       | Obsidian Atelier / Warm Alabaster tokens, UI primitives & shell architecture                  |
+| Guide                                                                             | Contents                                                                |
+| :-------------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
+| [**`AGENTS.md`**](.agent/AGENTS.md)                                               | AI agent entry point, routing map, and safe change workflow             |
+| [**`PRODUCT.md`**](.agent/PRODUCT.md)                                             | App surfaces, navigation routes, and module business rules              |
+| [**`ARCHITECTURE.md`**](.agent/ARCHITECTURE.md)                                   | Runtime topology, `proxy.ts`, AI/email/broker workers, MCP, i18n        |
+| [**`PROJECT_STRUCTURE.md`**](.agent/PROJECT_STRUCTURE.md)                         | Annotated repository directory and file map                             |
+| [**`API.md`**](.agent/API.md)                                                     | Catalog of all 130 route handlers under `src/app/api/`                  |
+| [**`DATA_MODEL.md`**](.agent/DATA_MODEL.md)                                       | All 47 Prisma models, 25 enums, and 13 migrations                       |
+| [**`SECURITY_AND_CRYPTO.md`**](.agent/SECURITY_AND_CRYPTO.md)                     | Zero-knowledge crypto, App Lock, recovery, authz, CSRF, rate limits     |
+| [**`CODING_CONVENTIONS.md`**](.agent/CODING_CONVENTIONS.md)                       | Server/client boundaries, Prisma `UNNEST`, validation, `pdf-lib`, i18n  |
+| [**`NEXTJS_GUIDELINES.md`**](.agent/NEXTJS_GUIDELINES.md)                         | Next.js 16 App Router, `proxy.ts`, `instrumentation.ts`, React 19       |
+| [**`UI_DESIGN_SYSTEM.md`**](.agent/UI_DESIGN_SYSTEM.md)                           | Theme tokens, `src/components/ui/` primitives, modals/blades, shell     |
+| [**`ERROR_HANDLING.md`**](.agent/ERROR_HANDLING.md)                               | API error helpers, DB wake-up detection, error boundaries, sanitization |
+| [**`TESTING.md`**](.agent/TESTING.md)                                             | Vitest unit suite (59 files), Playwright E2E, CI quality gates          |
+| [**`DEVELOPMENT.md`**](.agent/DEVELOPMENT.md)                                     | Local setup, Yarn 4 scripts, standalone workers, troubleshooting        |
+| [**`ENVIRONMENT_AND_CONFIGURATION.md`**](.agent/ENVIRONMENT_AND_CONFIGURATION.md) | `.env` variables, `env-validation.ts`, `next.config.ts`, `constants.ts` |
+| [**`DEPLOYMENT_AND_OPERATIONS.md`**](.agent/DEPLOYMENT_AND_OPERATIONS.md)         | Vercel build, `vercel.json` cron, GitHub Actions, Husky hooks           |

@@ -19,6 +19,7 @@ import remarkGfm from "remark-gfm";
 import { AgentActionList, AgentStepsTrace } from "@/components/ai-assistant/agent/AgentActionCards";
 import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
+import { K, useTranslation } from "@/i18n";
 import type { AgentActionCard, AgentToolStep } from "@/lib/agent/types";
 import { csrfHeaders } from "@/lib/csrf-client";
 
@@ -31,12 +32,7 @@ interface Message {
   createdAt: Date;
 }
 
-const QUICK_PROMPTS = [
-  "Summarize the key points",
-  "Are there any expiry or due dates?",
-  "Who are the parties or institutions involved?",
-  "List any fees, amounts, or account numbers",
-];
+const QUICK_PROMPT_KEYS = ["summarize", "expiry", "parties", "fees"] as const;
 
 export function DocumentQA({
   documentId,
@@ -53,6 +49,7 @@ export function DocumentQA({
   isOpen: boolean;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [loading, setLoading] = useState(false);
@@ -64,7 +61,7 @@ export function DocumentQA({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const isFolder = Boolean(folderId);
-  const title = isFolder ? "Ask AI about Folder" : "Ask AI about Document";
+  const title = isFolder ? t(K.documents.qa.titleFolder) : t(K.documents.qa.titleDoc);
   const subtitle = isFolder ? folderName : documentName;
 
   useEffect(() => {
@@ -109,7 +106,7 @@ export function DocumentQA({
 
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.error || "Failed to get AI response.");
+        throw new Error(data.error || t(K.documents.qa.aiFailed));
       }
 
       if (data.sessionId && !sessionId) {
@@ -119,7 +116,7 @@ export function DocumentQA({
       const assistantMessage: Message = {
         id: crypto.randomUUID(),
         role: "assistant",
-        content: data.response || "No response received.",
+        content: data.response || t(K.documents.qa.noResponse),
         steps: Array.isArray(data.steps) ? (data.steps as AgentToolStep[]) : undefined,
         actions: Array.isArray(data.actions) ? (data.actions as AgentActionCard[]) : undefined,
         createdAt: new Date(),
@@ -127,7 +124,7 @@ export function DocumentQA({
       setMessages((prev) => [...prev, assistantMessage]);
     } catch (err: unknown) {
       const e = err as { message?: string };
-      setError(e?.message || "Something went wrong. Please try again.");
+      setError(e?.message || t(K.documents.qa.genericError));
     } finally {
       setLoading(false);
     }
@@ -167,9 +164,9 @@ export function DocumentQA({
         <button
           type="button"
           onClick={() => setIsMaximized((prev) => !prev)}
-          aria-label={isMaximized ? "Restore standard size" : "Maximize blade"}
+          aria-label={isMaximized ? t(K.documents.qa.restoreSize) : t(K.documents.qa.maximizeBlade)}
           className="rounded p-2 text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
-          title={isMaximized ? "Restore standard width" : "Maximize blade full screen"}
+          title={isMaximized ? t(K.documents.qa.restoreWidth) : t(K.documents.qa.maximizeFull)}
         >
           {isMaximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
         </button>
@@ -178,14 +175,14 @@ export function DocumentQA({
       subheader={
         messages.length > 0 ? (
           <div className="flex items-center justify-between border-t border-border-subtle py-2 px-5 sm:px-6 text-xs text-text-muted bg-surface-muted/30">
-            <span>{messages.length} messages in conversation</span>
+            <span>{t(K.documents.qa.messagesCount, { count: messages.length })}</span>
             <button
               type="button"
               onClick={handleClear}
               className="inline-flex items-center gap-1 text-[11px] font-medium text-text-muted hover:text-text-primary transition-colors"
             >
               <RotateCcw className="h-3 w-3" />
-              Clear chat
+              {t(K.documents.qa.clearChat)}
             </button>
           </div>
         ) : null
@@ -199,7 +196,7 @@ export function DocumentQA({
                 type="button"
                 onClick={() => setError(null)}
                 className="ml-auto shrink-0 text-current/70 hover:text-current"
-                aria-label="Dismiss error"
+                aria-label={t(K.documents.qa.dismissError)}
               >
                 ×
               </button>
@@ -218,7 +215,7 @@ export function DocumentQA({
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               placeholder={
-                isFolder ? "Ask about folder documents..." : "Ask a question about this document..."
+                isFolder ? t(K.documents.qa.placeholderFolder) : t(K.documents.qa.placeholderDoc)
               }
               disabled={loading}
               className="flex-1 bg-surface border border-border-subtle rounded-xl px-4 py-2.5 text-xs sm:text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand disabled:opacity-50"
@@ -229,7 +226,7 @@ export function DocumentQA({
               className="h-10 px-4 rounded-xl shrink-0 gap-1.5"
             >
               <Send className="w-4 h-4" />
-              <span className="hidden sm:inline text-xs font-medium">Send</span>
+              <span className="hidden sm:inline text-xs font-medium">{t(K.documents.qa.send)}</span>
             </Button>
           </form>
         </div>
@@ -247,29 +244,30 @@ export function DocumentQA({
             </div>
             <div className="max-w-lg">
               <p className="font-semibold text-text-primary text-base sm:text-lg">
-                {isFolder ? "Ask questions across this folder" : "Ask anything about this document"}
+                {isFolder ? t(K.documents.qa.emptyFolderTitle) : t(K.documents.qa.emptyDocTitle)}
               </p>
               <p className="text-xs sm:text-sm text-text-muted mt-1.5 leading-relaxed">
-                {isFolder
-                  ? "Gemini will cross-reference all documents in this folder to summarize, extract facts, and answer questions."
-                  : "Gemini analyzes the full extracted text and summary to give you grounded, instant answers."}
+                {isFolder ? t(K.documents.qa.emptyFolderDesc) : t(K.documents.qa.emptyDocDesc)}
               </p>
             </div>
             <div className="w-full max-w-xl pt-2">
               <span className="block text-xs font-medium text-text-muted text-left mb-2.5">
-                Suggested prompts
+                {t(K.documents.qa.suggestedPrompts)}
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {QUICK_PROMPTS.map((prompt, i) => (
-                  <button
-                    key={i}
-                    onClick={() => handleSend(prompt)}
-                    className="text-left px-3.5 py-2.5 rounded-xl border border-border-subtle bg-surface-muted/50 hover:bg-surface-muted text-xs text-text-secondary hover:text-text-primary transition-colors flex items-center justify-between group"
-                  >
-                    <span className="line-clamp-2 pr-1">{prompt}</span>
-                    <Send className="w-3.5 h-3.5 text-text-muted shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </button>
-                ))}
+                {QUICK_PROMPT_KEYS.map((key, i) => {
+                  const prompt = t(`documents.qa.prompts.${key}`);
+                  return (
+                    <button
+                      key={i}
+                      onClick={() => handleSend(prompt)}
+                      className="text-left px-3.5 py-2.5 rounded-xl border border-border-subtle bg-surface-muted/50 hover:bg-surface-muted text-xs text-text-secondary hover:text-text-primary transition-colors flex items-center justify-between group"
+                    >
+                      <span className="line-clamp-2 pr-1">{prompt}</span>
+                      <Send className="w-3.5 h-3.5 text-text-muted shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -309,8 +307,8 @@ export function DocumentQA({
                   <button
                     onClick={() => copyToClipboard(msg.content, msg.id)}
                     className="absolute bottom-2 right-2 p-1 rounded-md bg-surface border border-border-subtle text-text-muted hover:text-text-primary opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
-                    title="Copy response"
-                    aria-label="Copy response"
+                    title={t(K.documents.qa.copyResponse)}
+                    aria-label={t(K.documents.qa.copyResponse)}
                   >
                     {copiedId === msg.id ? (
                       <Check className="w-3.5 h-3.5 text-success" />
@@ -331,7 +329,7 @@ export function DocumentQA({
             </div>
             <div className="bg-surface-muted border border-border-subtle rounded-2xl rounded-bl-sm px-4 py-3 text-xs sm:text-sm text-text-muted flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin text-brand" />
-              <span>Thinking & extracting answers…</span>
+              <span>{t(K.documents.qa.thinking)}</span>
             </div>
           </div>
         )}

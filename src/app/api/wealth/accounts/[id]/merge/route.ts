@@ -4,13 +4,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/auth";
 import { readJsonRecord } from "@/lib/api-validation";
 import { createAuditLog } from "@/lib/audit-log";
+import { WEALTH_MERGE_MAX_ATTEMPTS } from "@/lib/constants";
 import { validateCSRFRequest } from "@/lib/csrf";
 import { createNotification, type NotificationType } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
 import { getBalanceDelta } from "@/lib/wealth";
 import { recalculateAccountRunningBalances } from "@/lib/wealth-balance";
-
-const MAX_ATTEMPTS = 3;
 
 function isTransactionTimeoutError(error: unknown): boolean {
   return (
@@ -51,7 +50,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
 
     let lastError: unknown;
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    for (let attempt = 1; attempt <= WEALTH_MERGE_MAX_ATTEMPTS; attempt++) {
       try {
         const result = await performMerge(user.id, sourceAccountId, targetAccountId);
         if (!result) {
@@ -91,7 +90,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         });
       } catch (error) {
         lastError = error;
-        if (!isTransactionTimeoutError(error) || attempt === MAX_ATTEMPTS) break;
+        if (!isTransactionTimeoutError(error) || attempt === WEALTH_MERGE_MAX_ATTEMPTS) break;
         await sleep(250 * attempt);
       }
     }

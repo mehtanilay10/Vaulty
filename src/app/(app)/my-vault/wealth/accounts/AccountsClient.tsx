@@ -31,6 +31,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Tab, Tabs } from "@/components/ui/Tabs";
+import { K, useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 import {
   calculateWealthSummary,
@@ -93,6 +94,7 @@ function getSearchText(account: WealthAccountDTO): string {
 }
 
 export function AccountsClient({ accounts }: AccountsClientProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const demo = useDemo();
   const searchParams = useSearchParams();
@@ -249,7 +251,7 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
   return (
     <div className="space-y-5">
       <div className="space-y-3">
-        <PageHeader title="Wealth Accounts" icon={<Wallet className="h-5 w-5" />} />
+        <PageHeader title={t(K.wealth.accountsPage.title)} icon={<Wallet className="h-5 w-5" />} />
         <WealthSubNav />
 
         <CommandBar
@@ -259,7 +261,7 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
                 type="button"
                 onClick={() => setGroupByCategory((prev) => !prev)}
                 aria-pressed={groupByCategory}
-                title="Group active items by category"
+                title={t(K.wealth.accountsPage.groupByTitle)}
                 className={cn(
                   "inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium transition-colors",
                   groupByCategory
@@ -268,19 +270,19 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
                 )}
               >
                 <Layers className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Group</span>
+                <span className="hidden sm:inline">{t(K.wealth.accountsPage.groupBy)}</span>
               </button>
 
               <div
                 role="group"
-                aria-label="Layout view mode"
+                aria-label={t(K.wealth.accountsPage.layoutAria)}
                 className="inline-flex items-center rounded-md border border-border-subtle bg-surface-muted/60 p-0.5"
               >
                 <button
                   type="button"
                   onClick={() => setViewMode("grid")}
                   aria-pressed={viewMode === "grid"}
-                  title="Grid view"
+                  title={t(K.wealth.accountsPage.gridView)}
                   className={cn(
                     "inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
                     viewMode === "grid"
@@ -289,13 +291,13 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
                   )}
                 >
                   <LayoutGrid className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Grid</span>
+                  <span className="hidden sm:inline">{t(K.wealth.accountsPage.gridView)}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setViewMode("list")}
                   aria-pressed={viewMode === "list"}
-                  title="List view"
+                  title={t(K.wealth.accountsPage.listView)}
                   className={cn(
                     "inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
                     viewMode === "list"
@@ -304,7 +306,7 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
                   )}
                 >
                   <List className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">List</span>
+                  <span className="hidden sm:inline">{t(K.wealth.accountsPage.listView)}</span>
                 </button>
               </div>
             </div>
@@ -315,7 +317,9 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
               icon={<X className="h-3.5 w-3.5" />}
               onClick={mergeMode ? handleExitMergeMode : handleExitDeleteMode}
             >
-              Cancel {mergeMode ? "Merge" : "Delete"}
+              {mergeMode
+                ? t(K.wealth.accountsPage.cancelMerge)
+                : t(K.wealth.accountsPage.cancelDelete)}
             </CommandBarButton>
           ) : (
             <>
@@ -324,14 +328,14 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
                 icon={<Plus className="h-3.5 w-3.5 text-white" />}
                 onClick={openAddAccount}
               >
-                Add account
+                {t(K.wealth.accountsPage.addAccount)}
               </CommandBarButton>
               {nonPhysicalAccounts.length >= 2 && (
                 <CommandBarButton
                   icon={<GitMerge className="h-3.5 w-3.5" />}
                   onClick={() => setMergeMode(true)}
                 >
-                  Merge
+                  {t(K.wealth.accountsPage.merge)}
                 </CommandBarButton>
               )}
               <CommandBarDivider />
@@ -339,7 +343,7 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
                 icon={<ArrowRightLeft className="h-3.5 w-3.5" />}
                 item={{
                   key: "transactions",
-                  label: "Transactions",
+                  label: t(K.nav.transactions),
                   href: "/my-vault/wealth/transactions",
                 }}
               />
@@ -367,7 +371,9 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
             <div key={tot.currency} className="contents">
               <Card className="flex items-center justify-between px-4 py-3">
                 <div>
-                  <p className="text-[11px] font-medium text-text-muted">Active accounts</p>
+                  <p className="text-[11px] font-medium text-text-muted">
+                    {t(K.wealth.accountsPage.activeAccounts)}
+                  </p>
                   <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-success">
                     {formatCurrency(tot.totalAssets, tot.currency)}
                   </p>
@@ -378,24 +384,30 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
               </Card>
               <Card className="flex items-center justify-between px-4 py-3">
                 <div>
-                  <p className="text-[11px] font-medium text-text-muted">Active liabilities</p>
+                  <p className="text-[11px] font-medium text-text-muted">
+                    {t(K.wealth.accountsPage.activeLiabilities)}
+                  </p>
                   <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-danger">
                     {formatCurrency(tot.totalLiabilities, tot.currency)}
                   </p>
                 </div>
                 <span className="font-mono text-[11px] tabular-nums text-text-muted">
-                  {liabilitiesAll.filter((l) => l.status === "ACTIVE").length} active
+                  {t(K.wealth.accountsPage.activeCount, {
+                    count: liabilitiesAll.filter((l) => l.status === "ACTIVE").length,
+                  })}
                 </span>
               </Card>
               <Card className="flex items-center justify-between px-4 py-3">
                 <div>
-                  <p className="text-[11px] font-medium text-text-muted">Net account balance</p>
+                  <p className="text-[11px] font-medium text-text-muted">
+                    {t(K.wealth.accountsPage.netAccountBalance)}
+                  </p>
                   <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-text-primary">
                     {formatCurrency(tot.netWorth, tot.currency)}
                   </p>
                 </div>
                 <span className="font-mono text-[11px] tabular-nums text-text-muted">
-                  {tot.accountCount} total
+                  {t(K.wealth.accountsPage.totalCount, { count: tot.accountCount })}
                 </span>
               </Card>
             </div>
@@ -409,11 +421,13 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
           <div className="flex items-center gap-3">
             <GitMerge className="h-4 w-4 shrink-0 text-brand" />
             <div>
-              <p className="text-[13px] font-medium text-text-primary">Select accounts to merge</p>
+              <p className="text-[13px] font-medium text-text-primary">
+                {t(K.wealth.accountsPage.mergeTitle)}
+              </p>
               <p className="text-[12px] text-text-muted">
                 {selectedIds.size === 0
-                  ? "Click on accounts to select them. Then choose a master account to keep."
-                  : `${selectedIds.size} account${selectedIds.size > 1 ? "s" : ""} selected — choose a master to merge into.`}
+                  ? t(K.wealth.accountsPage.mergeHintEmpty)
+                  : t(K.wealth.accountsPage.mergeHintSelected, { count: selectedIds.size })}
               </p>
             </div>
           </div>
@@ -421,11 +435,11 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
             <Button variant="secondary" size="sm" onClick={handleSelectAll}>
               {allSelected ? (
                 <>
-                  <CheckSquare className="h-3.5 w-3.5" /> Deselect all
+                  <CheckSquare className="h-3.5 w-3.5" /> {t(K.common.deselectAll)}
                 </>
               ) : (
                 <>
-                  <Square className="h-3.5 w-3.5" /> Select all
+                  <Square className="h-3.5 w-3.5" /> {t(K.common.selectAll)}
                 </>
               )}
             </Button>
@@ -435,7 +449,8 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
               disabled={selectedIds.size < 1}
             >
               <GitMerge className="h-3.5 w-3.5" />
-              Merge {selectedIds.size > 0 ? `(${selectedIds.size})` : ""}
+              {t(K.wealth.accountsPage.merge)}
+              {selectedIds.size > 0 ? ` (${selectedIds.size})` : ""}
             </Button>
           </div>
         </div>
@@ -447,11 +462,13 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
           <div className="flex items-center gap-3">
             <Trash2 className="h-4 w-4 shrink-0 text-danger" />
             <div>
-              <p className="text-[13px] font-medium text-text-primary">Select accounts to delete</p>
+              <p className="text-[13px] font-medium text-text-primary">
+                {t(K.wealth.accountsPage.deleteTitle)}
+              </p>
               <p className="text-[12px] text-text-muted">
                 {selectedIds.size === 0
-                  ? "Click on accounts to select them for deletion."
-                  : `${selectedIds.size} account${selectedIds.size > 1 ? "s" : ""} selected — confirm deletion to proceed.`}
+                  ? t(K.wealth.accountsPage.deleteHintEmpty)
+                  : t(K.wealth.accountsPage.deleteHintSelected, { count: selectedIds.size })}
               </p>
             </div>
           </div>
@@ -459,11 +476,11 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
             <Button variant="secondary" size="sm" onClick={handleSelectAll}>
               {allSelected ? (
                 <>
-                  <CheckSquare className="h-3.5 w-3.5" /> Deselect all
+                  <CheckSquare className="h-3.5 w-3.5" /> {t(K.common.deselectAll)}
                 </>
               ) : (
                 <>
-                  <Square className="h-3.5 w-3.5" /> Select all
+                  <Square className="h-3.5 w-3.5" /> {t(K.common.selectAll)}
                 </>
               )}
             </Button>
@@ -474,7 +491,8 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
               disabled={selectedIds.size < 1}
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Delete {selectedIds.size > 0 ? `(${selectedIds.size})` : ""}
+              {t(K.common.delete)}
+              {selectedIds.size > 0 ? ` (${selectedIds.size})` : ""}
             </Button>
           </div>
         </div>
@@ -483,7 +501,7 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
       {/* Scope Tabs: All | Accounts | Liabilities */}
       <Tabs>
         <Tab value="ALL" active={scopeTab === "ALL"} onClick={() => handleScopeChange("ALL")}>
-          <span>All</span>
+          <span>{t(K.common.all)}</span>
           <span
             className={cn(
               "ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
@@ -498,7 +516,7 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
           active={scopeTab === "ACCOUNTS"}
           onClick={() => handleScopeChange("ACCOUNTS")}
         >
-          <span>Accounts</span>
+          <span>{t(K.nav.accounts)}</span>
           <span
             className={cn(
               "ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
@@ -515,7 +533,7 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
           active={scopeTab === "LIABILITIES"}
           onClick={() => handleScopeChange("LIABILITIES")}
         >
-          <span>Liabilities</span>
+          <span>{t(K.wealth.accountsPage.liabilities)}</span>
           <span
             className={cn(
               "ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
@@ -538,15 +556,15 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search by name, bank, account number, type, or tag..."
-              aria-label="Search wealth accounts and liabilities"
+              placeholder={t(K.wealth.accountsPage.searchPlaceholder)}
+              aria-label={t(K.wealth.accountsPage.searchAria)}
               className="w-full pl-9 pr-10"
             />
             {hasQuery && (
               <button
                 type="button"
                 onClick={() => setQuery("")}
-                aria-label="Clear search"
+                aria-label={t(K.common.clearSearch)}
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
               >
                 <X className="h-3.5 w-3.5" />
@@ -558,9 +576,9 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
             <div className="inline-flex items-center rounded-lg border border-border-subtle bg-surface-muted/50 p-0.5 text-xs">
               {(
                 [
-                  { id: "ALL", label: "All" },
-                  { id: "ACTIVE", label: "Active" },
-                  { id: "OTHER", label: "Inactive" },
+                  { id: "ALL", labelKey: K.common.all },
+                  { id: "ACTIVE", labelKey: K.wealth.status.active },
+                  { id: "OTHER", labelKey: K.wealth.accountsPage.statusOther },
                 ] as const
               ).map((opt) => (
                 <button
@@ -574,13 +592,16 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
                       : "text-text-muted hover:text-text-primary",
                   )}
                 >
-                  {opt.label}
+                  {t(opt.labelKey)}
                 </button>
               ))}
             </div>
 
             <p className="shrink-0 font-mono text-[11px] tabular-nums text-text-muted">
-              Showing {filteredAccounts.length} of {scopedAccounts.length}
+              {t(K.common.showingCount, {
+                shown: filteredAccounts.length,
+                total: scopedAccounts.length,
+              })}
             </p>
           </div>
         </div>
@@ -597,7 +618,7 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
                   : "border-border-subtle bg-surface text-text-muted hover:text-text-primary",
               )}
             >
-              All types ({scopedAccounts.length})
+              {t(K.wealth.accountsPage.allTypes, { count: scopedAccounts.length })}
             </button>
             {availableTypeChips.map((chip) => (
               <button
@@ -623,13 +644,13 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
         <section className="space-y-3">
           <SectionHeader
             icon={<Wallet className="h-4 w-4" />}
-            title="Accounts"
+            title={t(K.nav.accounts)}
             description={
               mergeMode
-                ? "Click accounts to select them for merging."
+                ? t(K.wealth.accountsPage.mergeSectionDesc)
                 : deleteMode
-                  ? "Click accounts to select them for deletion."
-                  : "Banking, deposits, and investments — active accounts appear first."
+                  ? t(K.wealth.accountsPage.deleteSectionDesc)
+                  : t(K.wealth.accountsPage.accountsSectionDesc)
             }
             count={filteredAccountsOnly.length}
           />
@@ -648,12 +669,12 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
             <div className="card p-0">
               <EmptyState
                 icon={<Search className="h-6 w-6" />}
-                title="No matching accounts"
-                description="Try clearing your search or status filter."
+                title={t(K.wealth.accountsPage.noMatchingAccounts)}
+                description={t(K.wealth.accountsPage.noMatchingHint)}
                 action={
                   <Button variant="secondary" onClick={resetAllFilters}>
                     <X className="h-4 w-4" />
-                    Reset filters
+                    {t(K.common.resetFilters)}
                   </Button>
                 }
               />
@@ -663,8 +684,8 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
               accounts={filteredAccountsOnly}
               viewMode={viewMode}
               onAdd={openAddAccount}
-              emptyTitle="No accounts yet"
-              emptyDescription="Add savings accounts, mutual funds, stocks, PPF, or deposits."
+              emptyTitle={t(K.wealth.accountsPage.accountsEmptyTitle)}
+              emptyDescription={t(K.wealth.accountsPage.accountsEmptyDesc)}
             />
           )}
         </section>
@@ -679,8 +700,8 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
           >
             <SectionHeader
               icon={<CreditCard className="h-4 w-4 text-danger" />}
-              title="Liabilities"
-              description="Credit cards and loans — active liabilities appear first."
+              title={t(K.wealth.accountsPage.liabilities)}
+              description={t(K.wealth.accountsPage.liabilitiesDesc)}
               count={filteredLiabilities.length}
             />
 
@@ -693,21 +714,21 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
                 selectable={mergeMode || deleteMode}
                 selectedIds={selectedIds}
                 onToggleSelect={handleToggleSelect}
-                emptyTitle="No liabilities yet"
-                emptyDescription="Add credit cards or loans to track balances, limits, and payment due dates."
-                addLabel="Add credit card or loan"
-                otherSectionLabel="Inactive & closed liabilities"
+                emptyTitle={t(K.wealth.accountsPage.liabilitiesEmptyTitle)}
+                emptyDescription={t(K.wealth.accountsPage.liabilitiesEmptyDesc)}
+                addLabel={t(K.wealth.accountsPage.addLiability)}
+                otherSectionLabel={t(K.wealth.accountsPage.liabilitiesOtherLabel)}
               />
             ) : hasFilters ? (
               <div className="card p-0">
                 <EmptyState
                   icon={<Search className="h-6 w-6" />}
-                  title="No matching liabilities"
-                  description="Try clearing your search or status filter."
+                  title={t(K.wealth.accountsPage.noMatchingLiabilities)}
+                  description={t(K.wealth.accountsPage.noMatchingHint)}
                   action={
                     <Button variant="secondary" onClick={resetAllFilters}>
                       <X className="h-4 w-4" />
-                      Reset filters
+                      {t(K.common.resetFilters)}
                     </Button>
                   }
                 />
@@ -717,9 +738,9 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
                 accounts={filteredLiabilities}
                 viewMode={viewMode}
                 onAdd={openAddAccount}
-                emptyTitle="No liabilities yet"
-                emptyDescription="Add credit cards or loans to track balances, limits, and payment due dates."
-                addLabel="Add credit card or loan"
+                emptyTitle={t(K.wealth.accountsPage.liabilitiesEmptyTitle)}
+                emptyDescription={t(K.wealth.accountsPage.liabilitiesEmptyDesc)}
+                addLabel={t(K.wealth.accountsPage.addLiability)}
               />
             )}
           </section>

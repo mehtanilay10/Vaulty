@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { getCurrentUser } from "@/auth";
+import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
 import { validateCSRFRequest } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
 
@@ -21,7 +22,7 @@ export async function DELETE(
     const { connectionId } = await params;
     const existing = await prisma.brokerConnection.findFirst({
       where: { id: connectionId, ownerId: user.id },
-      select: { id: true },
+      select: { id: true, provider: true },
     });
 
     if (!existing) {
@@ -29,6 +30,15 @@ export async function DELETE(
     }
 
     await prisma.brokerConnection.delete({ where: { id: existing.id } });
+
+    await createAuditLog({
+      userId: user.id,
+      action: "BROKER_DISCONNECT",
+      ipAddress: extractIpAddress(req),
+      userAgent: extractUserAgent(req),
+      metadata: { provider: existing.provider, connectionId: existing.id, permanent: true },
+    });
+
     return NextResponse.json({ deleted: true });
   } catch (error) {
     console.error("DELETE /api/integrations/brokers/[connectionId] error:", error);

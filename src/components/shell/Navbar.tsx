@@ -30,6 +30,7 @@ import { NotificationsBell } from "@/components/shell/NotificationsBell";
 import { Dropdown, DropdownItem } from "@/components/ui/Dropdown";
 import { PWAInstallButton } from "@/components/ui/PWAInstallButton";
 import { UserAvatar } from "@/components/ui/UserAvatar";
+import { K, useTranslation } from "@/i18n";
 
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -48,6 +49,7 @@ export function Navbar({
 }) {
   const { data: session } = useSession();
   const demo = useDemo();
+  const { t } = useTranslation();
   const router = useRouter();
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const SidebarToggleIcon = sidebarCollapsed ? PanelLeftOpen : PanelLeftClose;
@@ -61,9 +63,17 @@ export function Navbar({
             <button
               type="button"
               onClick={onToggleSidebar}
-              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label={
+                sidebarCollapsed
+                  ? t(K.shell.userMenu.expandSidebar)
+                  : t(K.shell.userMenu.collapseSidebar)
+              }
               aria-pressed={sidebarCollapsed}
-              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={
+                sidebarCollapsed
+                  ? t(K.shell.userMenu.expandSidebar)
+                  : t(K.shell.userMenu.collapseSidebar)
+              }
               className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary md:inline-flex"
             >
               <SidebarToggleIcon className="h-4 w-4" />
@@ -94,8 +104,8 @@ export function Navbar({
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent("vaulty:open-command-palette"))}
-            aria-label="Search your vault"
-            title="Search (Ctrl+K)"
+            aria-label={t(K.shell.userMenu.searchVault)}
+            title={t(K.shell.userMenu.searchTitle)}
             className="pointer-events-auto group flex h-9 w-full items-center justify-between rounded-lg border border-border bg-surface/90 px-3 text-left text-[13px] text-text-muted transition-colors hover:border-text-muted hover:bg-surface"
           >
             <span className="flex items-center gap-2 truncate">
@@ -103,7 +113,7 @@ export function Navbar({
                 strokeWidth={1.5}
                 className="h-4 w-4 shrink-0 text-text-muted transition-colors group-hover:text-brand"
               />
-              <span className="truncate">Search</span>
+              <span className="truncate">{t(K.nav.search)}</span>
             </span>
             <kbd className="hidden shrink-0 rounded border border-border-subtle bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] font-medium text-text-muted sm:inline-block">
               Ctrl K
@@ -116,7 +126,7 @@ export function Navbar({
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent("vaulty:open-command-palette"))}
-            aria-label="Search"
+            aria-label={t(K.nav.search)}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary sm:hidden"
           >
             <Search className="h-4 w-4" />
@@ -140,20 +150,22 @@ export function Navbar({
                 }}
                 disabled={!isDriveConnected}
                 title={
-                  isDriveConnected ? "Upload document to Vaulty" : "Connect Google Drive to upload"
+                  isDriveConnected
+                    ? t(K.shell.userMenu.uploadTitleConnected)
+                    : t(K.shell.userMenu.uploadTitleDisconnected)
                 }
                 className="btn btn-primary h-8 rounded-r-none border-r border-white/20 px-2.5 text-xs flex items-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Upload className="h-3.5 w-3.5" />
-                <span className="hidden xs:inline sm:inline">Upload</span>
+                <span className="hidden xs:inline sm:inline">{t(K.shell.userMenu.upload)}</span>
               </button>
               <Dropdown
                 align="right"
                 trigger={
                   <button
                     type="button"
-                    aria-label="More creation actions"
-                    title="Quick Actions"
+                    aria-label={t(K.shell.userMenu.moreCreationActions)}
+                    title={t(K.shell.userMenu.quickActions)}
                     className="btn btn-primary h-8 rounded-l-none px-1.5 text-xs flex items-center justify-center hover:bg-brand-hover"
                   >
                     <ChevronDown className="h-3.5 w-3.5" />
@@ -161,7 +173,9 @@ export function Navbar({
                 }
               >
                 <div className="w-64 py-1 sm:w-72">
-                  <div className="px-2.5 py-1.5 text-xs font-medium text-text-muted">Documents</div>
+                  <div className="px-2.5 py-1.5 text-xs font-medium text-text-muted">
+                    {t(K.nav.documents)}
+                  </div>
                   <DropdownItem
                     onClick={() => {
                       if (demo.isDemo) {
@@ -174,8 +188,12 @@ export function Navbar({
                   >
                     <Upload strokeWidth={1.5} className="h-4 w-4 text-brand shrink-0" />
                     <div className="flex flex-col text-left">
-                      <span className="font-medium text-text-primary">Upload document</span>
-                      <span className="text-xs text-text-muted">Save and index in Drive</span>
+                      <span className="font-medium text-text-primary">
+                        {t(K.shell.userMenu.uploadDocument)}
+                      </span>
+                      <span className="text-xs text-text-muted">
+                        {t(K.shell.userMenu.uploadDocumentHint)}
+                      </span>
                     </div>
                   </DropdownItem>
                   {onOpenScan && (
@@ -186,23 +204,33 @@ export function Navbar({
                     >
                       <Camera strokeWidth={1.5} className="h-4 w-4 text-brand shrink-0" />
                       <div className="flex flex-col text-left">
-                        <span className="font-medium text-text-primary">Scan document</span>
-                        <span className="text-xs text-text-muted">Camera scanner and crop</span>
+                        <span className="font-medium text-text-primary">
+                          {t(K.shell.userMenu.scanDocument)}
+                        </span>
+                        <span className="text-xs text-text-muted">
+                          {t(K.shell.userMenu.scanDocumentHint)}
+                        </span>
                       </div>
                     </DropdownItem>
                   )}
 
                   <div className="my-1.5 border-t border-border-subtle" />
 
-                  <div className="px-2.5 py-1 text-xs font-medium text-text-muted">Credentials</div>
+                  <div className="px-2.5 py-1 text-xs font-medium text-text-muted">
+                    {t(K.nav.credentials)}
+                  </div>
                   <DropdownItem href="/my-vault/credentials?tab=APP&action=new">
                     <Globe
                       strokeWidth={1.5}
                       className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0"
                     />
                     <div className="flex flex-col text-left">
-                      <span className="font-medium text-text-primary">Add app login</span>
-                      <span className="text-xs text-text-muted">Website or app credential</span>
+                      <span className="font-medium text-text-primary">
+                        {t(K.shell.userMenu.addAppLogin)}
+                      </span>
+                      <span className="text-xs text-text-muted">
+                        {t(K.shell.userMenu.addAppLoginHint)}
+                      </span>
                     </div>
                   </DropdownItem>
                   <DropdownItem href="/my-vault/credentials?tab=BANK&action=new">
@@ -211,8 +239,12 @@ export function Navbar({
                       className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0"
                     />
                     <div className="flex flex-col text-left">
-                      <span className="font-medium text-text-primary">Add bank login</span>
-                      <span className="text-xs text-text-muted">Netbanking, PINs and ATM</span>
+                      <span className="font-medium text-text-primary">
+                        {t(K.shell.userMenu.addBankLogin)}
+                      </span>
+                      <span className="text-xs text-text-muted">
+                        {t(K.shell.userMenu.addBankLoginHint)}
+                      </span>
                     </div>
                   </DropdownItem>
                   <DropdownItem href="/my-vault/credentials?tab=AUTH&action=new">
@@ -221,22 +253,32 @@ export function Navbar({
                       className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0"
                     />
                     <div className="flex flex-col text-left">
-                      <span className="font-medium text-text-primary">Add authentication</span>
-                      <span className="text-xs text-text-muted">2FA codes and QR scan</span>
+                      <span className="font-medium text-text-primary">
+                        {t(K.shell.userMenu.addAuthentication)}
+                      </span>
+                      <span className="text-xs text-text-muted">
+                        {t(K.shell.userMenu.addAuthenticationHint)}
+                      </span>
                     </div>
                   </DropdownItem>
 
                   <div className="my-1.5 border-t border-border-subtle" />
 
-                  <div className="px-2.5 py-1 text-xs font-medium text-text-muted">Wealth</div>
+                  <div className="px-2.5 py-1 text-xs font-medium text-text-muted">
+                    {t(K.nav.wealth)}
+                  </div>
                   <DropdownItem href="/my-vault/wealth/accounts?action=new">
                     <Wallet
                       strokeWidth={1.5}
                       className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0"
                     />
                     <div className="flex flex-col text-left">
-                      <span className="font-medium text-text-primary">Add wealth account</span>
-                      <span className="text-xs text-text-muted">Bank, card, or investment</span>
+                      <span className="font-medium text-text-primary">
+                        {t(K.shell.userMenu.addWealthAccount)}
+                      </span>
+                      <span className="text-xs text-text-muted">
+                        {t(K.shell.userMenu.addWealthAccountHint)}
+                      </span>
                     </div>
                   </DropdownItem>
                   <DropdownItem href="/my-vault/wealth/assets?action=new">
@@ -245,23 +287,31 @@ export function Navbar({
                       className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0"
                     />
                     <div className="flex flex-col text-left">
-                      <span className="font-medium text-text-primary">Add asset</span>
-                      <span className="text-xs text-text-muted">Gold, property, or valuables</span>
+                      <span className="font-medium text-text-primary">
+                        {t(K.shell.userMenu.addAsset)}
+                      </span>
+                      <span className="text-xs text-text-muted">
+                        {t(K.shell.userMenu.addAssetHint)}
+                      </span>
                     </div>
                   </DropdownItem>
 
                   <div className="my-1.5 border-t border-border-subtle" />
 
-                  <div className="px-2.5 py-1 text-xs font-medium text-text-muted">Planning</div>
+                  <div className="px-2.5 py-1 text-xs font-medium text-text-muted">
+                    {t(K.nav.groupPlanning)}
+                  </div>
                   <DropdownItem href="/my-vault/notes?action=new">
                     <StickyNote
                       strokeWidth={1.5}
                       className="h-4 w-4 text-teal-600 dark:text-teal-400 shrink-0"
                     />
                     <div className="flex flex-col text-left">
-                      <span className="font-medium text-text-primary">New note</span>
+                      <span className="font-medium text-text-primary">
+                        {t(K.shell.userMenu.newNote)}
+                      </span>
                       <span className="text-xs text-text-muted">
-                        Rich text, checklists and images
+                        {t(K.shell.userMenu.newNoteHint)}
                       </span>
                     </div>
                   </DropdownItem>
@@ -271,8 +321,12 @@ export function Navbar({
                       className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0"
                     />
                     <div className="flex flex-col text-left">
-                      <span className="font-medium text-text-primary">New reminder</span>
-                      <span className="text-xs text-text-muted">Due date, bill, or task</span>
+                      <span className="font-medium text-text-primary">
+                        {t(K.shell.userMenu.newReminder)}
+                      </span>
+                      <span className="text-xs text-text-muted">
+                        {t(K.shell.userMenu.newReminderHint)}
+                      </span>
                     </div>
                   </DropdownItem>
                 </div>
@@ -286,7 +340,7 @@ export function Navbar({
             trigger={
               <button
                 type="button"
-                aria-label="User menu"
+                aria-label={t(K.shell.userMenu.userMenu)}
                 className="flex items-center gap-1.5 rounded-lg p-1 transition-colors hover:bg-surface-muted"
               >
                 <UserAvatar
@@ -302,7 +356,7 @@ export function Navbar({
           >
             <div className="border-b border-border-subtle px-2.5 py-2 mb-1">
               <p className="truncate text-[13px] font-semibold text-text-primary">
-                {activeUser?.name || "User Account"}
+                {activeUser?.name || t(K.shell.userMenu.userAccount)}
               </p>
               <p className="truncate text-[11px] text-text-muted">{activeUser?.email}</p>
             </div>
@@ -310,16 +364,16 @@ export function Navbar({
               <>
                 <DropdownItem href="/auth/signin?callbackUrl=/dashboard">
                   <ShieldCheck className="h-4 w-4 text-brand" />
-                  Create free vault
+                  {t(K.shell.userMenu.createFreeVault)}
                 </DropdownItem>
                 <DropdownItem onClick={() => setShowShortcutsModal(true)}>
                   <Keyboard className="h-4 w-4 text-text-secondary" />
-                  Keyboard shortcuts
+                  {t(K.shell.userMenu.keyboardShortcuts)}
                 </DropdownItem>
                 {demo.resetDemo && (
                   <DropdownItem destructive onClick={() => demo.resetDemo?.()}>
                     <LogOut className="h-4 w-4" />
-                    Reset sample data
+                    {t(K.shell.userMenu.resetSampleData)}
                   </DropdownItem>
                 )}
               </>
@@ -327,16 +381,16 @@ export function Navbar({
               <>
                 <DropdownItem href="/settings">
                   <User className="h-4 w-4 text-brand" />
-                  Account settings
+                  {t(K.shell.userMenu.accountSettings)}
                 </DropdownItem>
                 <DropdownItem onClick={() => setShowShortcutsModal(true)}>
                   <Keyboard className="h-4 w-4 text-text-secondary" />
-                  Keyboard shortcuts
+                  {t(K.shell.userMenu.keyboardShortcuts)}
                 </DropdownItem>
                 <PWAInstallButton variant="menuitem" />
                 <DropdownItem destructive onClick={() => signOut({ callbackUrl: "/" })}>
                   <LogOut className="h-4 w-4" />
-                  Sign out
+                  {t(K.shell.userMenu.signOut)}
                 </DropdownItem>
               </>
             )}

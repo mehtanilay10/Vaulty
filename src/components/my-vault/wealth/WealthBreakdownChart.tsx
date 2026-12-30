@@ -1,4 +1,7 @@
+"use client";
+
 import { Card } from "@/components/ui/Card";
+import { K, useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { formatCompactCurrency, formatCurrency, formatWealthAccountType } from "@/lib/wealth";
 
@@ -62,6 +65,7 @@ export function WealthBreakdownChart({
   emptyMessage: string;
   className?: string;
 }) {
+  const { t } = useTranslation();
   const colors = tone === "liability" ? LIABILITY_COLORS : ASSET_COLORS;
   const chartItems = items
     .filter((item) => Number(item.amount) > 0)
@@ -76,7 +80,7 @@ export function WealthBreakdownChart({
       <div className="mb-5 flex items-baseline justify-between gap-3">
         <div>
           <h3 className="text-base font-medium text-text-primary">{title}</h3>
-          <p className="mt-0.5 text-xs text-text-muted">Breakdown by account type</p>
+          <p className="mt-0.5 text-xs text-text-muted">{t(K.wealth.chart.breakdownByType)}</p>
         </div>
         {compact && total > 0 && (
           <span className="font-mono text-sm font-medium tabular-nums text-text-primary">
@@ -102,7 +106,7 @@ export function WealthBreakdownChart({
               <svg
                 viewBox="0 0 160 160"
                 role="img"
-                aria-label={`${title} breakdown by account type`}
+                aria-label={t(K.wealth.chart.ariaLabel, { title })}
                 className="h-auto w-full"
               >
                 {chartItems.length === 1 ? (
@@ -136,7 +140,9 @@ export function WealthBreakdownChart({
                   fontSize="8"
                   fontWeight="500"
                 >
-                  {tone === "liability" ? "Total Liabilities" : "Total Assets"}
+                  {tone === "liability"
+                    ? t(K.wealth.chart.totalLiabilities)
+                    : t(K.wealth.chart.totalAssets)}
                 </text>
                 <text
                   x={center}

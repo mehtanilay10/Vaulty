@@ -8,7 +8,7 @@ Thanks for your interest in contributing! Vaulty is licensed under the
 - **Discuss first.** For significant features or architectural changes, open an
   issue or start a discussion before writing code.
 - **Read the docs.** Vaulty keeps detailed project guidance in
-  [`.agents/`](.agents/AGENTS.md): product scope, architecture, data model,
+  [`.agent/`](.agent/AGENTS.md): product scope, architecture, data model,
   API surface, development setup, and coding conventions.
 - **Respect the security boundaries.** This app handles credentials and
   financial data. Do not weaken encryption, authorization, CSRF, or rate-limit
@@ -17,7 +17,7 @@ Thanks for your interest in contributing! Vaulty is licensed under the
 ## Development setup
 
 See [README.md](README.md#quick-start) and
-[`.agents/DEVELOPMENT.md`](.agents/DEVELOPMENT.md) for prerequisites,
+[`.agent/DEVELOPMENT.md`](.agent/DEVELOPMENT.md) for prerequisites,
 environment variables, and scripts. The short version:
 
 ```bash
@@ -37,12 +37,12 @@ yarn dev
 ## Workflow
 
 1. Create a focused branch from `main`.
-2. Follow [`.agents/CODING_CONVENTIONS.md`](.agents/CODING_CONVENTIONS.md) —
+2. Follow [`.agent/CODING_CONVENTIONS.md`](.agent/CODING_CONVENTIONS.md) —
    TypeScript strict mode, server/client component boundaries, and the UI
    design system are enforced conventions, not suggestions.
 3. Add or update tests for behavior changes. Unit tests live next to source as
    `*.test.ts` (Vitest); browser tests live in `e2e/` (Playwright).
-4. Update `.agents/` documentation and `.env.example` when behavior or
+4. Update `.agent/` documentation and `.env.example` when behavior or
    configuration changes — this is a hard requirement of the project.
 5. Run the checks before pushing:
 
@@ -63,7 +63,7 @@ yarn dev
 - **Summary** — what changed and why.
 - **Test plan** — how you verified it (commands run, manual steps).
 - **Migration notes** — if the Prisma schema or env vars changed.
-- **Docs updates** — confirm `.agents/` and `.env.example` are in sync.
+- **Docs updates** — confirm `.agent/` and `.env.example` are in sync.
 
 ## Ground rules
 

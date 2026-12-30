@@ -5,7 +5,11 @@ import { ensureAiJobAndProcessing } from "@/lib/ai/job-service";
 import { processSingleAiJobById } from "@/lib/ai/worker";
 import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
 import { checkFolderAccess } from "@/lib/authz";
-import { GEMINI_MODEL } from "@/lib/constants";
+import {
+  GEMINI_MODEL,
+  MAX_UPLOAD_FOLDER_DEPTH,
+  MULTIPART_OVERHEAD_ALLOWANCE_BYTES,
+} from "@/lib/constants";
 import { validateCSRFRequest } from "@/lib/csrf";
 import { getMaxUploadSize, validateFileTypeAndExtension } from "@/lib/file-validation";
 import { getFolderHierarchyPath } from "@/lib/folder-path";
@@ -15,9 +19,6 @@ import { RATE_LIMITS } from "@/lib/rate-limits";
 import { userRateLimitResponse } from "@/lib/security-rate-limit";
 import { getProviderForUser } from "@/lib/storage/factory";
 import type { StorageProviderType } from "@/lib/storage/provider";
-const MAX_FOLDER_DEPTH = 20;
-// Multipart framing adds a small amount of overhead on top of the file bytes.
-const MULTIPART_OVERHEAD_ALLOWANCE_BYTES = 1024 * 1024;
 
 export async function POST(req: NextRequest) {
   try {
@@ -117,10 +118,10 @@ export async function POST(req: NextRequest) {
           targetDriveParentId = vaultyFolder.storageFolderId;
         } else if (vaultyFolder) {
           const pathNames = await getFolderHierarchyPath(folderId);
-          if (pathNames.length > MAX_FOLDER_DEPTH) {
+          if (pathNames.length > MAX_UPLOAD_FOLDER_DEPTH) {
             return NextResponse.json(
               {
-                error: `Folder hierarchy exceeds the maximum supported depth of ${MAX_FOLDER_DEPTH} levels.`,
+                error: `Folder hierarchy exceeds the maximum supported depth of ${MAX_UPLOAD_FOLDER_DEPTH} levels.`,
               },
               { status: 400 },
             );

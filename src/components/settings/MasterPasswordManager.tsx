@@ -13,8 +13,14 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Modal } from "@/components/ui/Modal";
+import { K, useTranslation } from "@/i18n";
 import { CURRENT_PBKDF2_ITERATIONS } from "@/lib/constants";
-import { deriveKey, generateSalt, validateMasterPassword } from "@/lib/crypto";
+import {
+  deriveKey,
+  generateSalt,
+  masterPasswordRuleKeys,
+  validateMasterPassword,
+} from "@/lib/crypto";
 import { csrfHeaders } from "@/lib/csrf-client";
 import {
   decryptEnvelopeWithKey,
@@ -87,6 +93,7 @@ async function buildPayload(
 
 export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
   const { confirmAction } = useFeedback();
+  const { t } = useTranslation();
   const { encryptionKey, unlockVault } = usePasswordVault();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -161,7 +168,7 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || "Incorrect master password.");
+        throw new Error(data.error || t(K.settings.masterPw.incorrectPw));
       }
 
       const key = await deriveKey(
@@ -175,7 +182,7 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
       setRecoveryUnlockPassword("");
       setIsRecoveryModalOpen(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to unlock vault.");
+      setError(err instanceof Error ? err.message : t(K.settings.masterPw.unlockFailed));
     } finally {
       setIsSubmitting(false);
     }
@@ -188,17 +195,21 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
 
     const validation = validateMasterPassword(newPassword);
     if (!validation.isValid) {
-      setError(validation.errors.join(". "));
+      setError(
+        masterPasswordRuleKeys(newPassword)
+          .map((key) => t(`common.passwordRules.${key}`))
+          .join(". "),
+      );
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setError("New master passwords do not match.");
+      setError(t(K.settings.masterPw.newMismatch));
       return;
     }
 
     if (newPassword === currentPassword) {
-      setError("New master password must be different from the current one.");
+      setError(t(K.settings.masterPw.samePw));
       return;
     }
 
@@ -214,7 +225,7 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
 
       if (!unlockRes.ok) {
         const data = await unlockRes.json().catch(() => ({}));
-        throw new Error(data.error || "Current master password is incorrect.");
+        throw new Error(data.error || t(K.settings.masterPw.incorrectCurrent));
       }
 
       const unlockData = await unlockRes.json();
@@ -231,7 +242,7 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
       ]);
 
       if (!appRes.ok || !bankRes.ok) {
-        throw new Error("Failed to load existing credentials for re-encryption.");
+        throw new Error(t(K.settings.masterPw.loadFailed));
       }
 
       const appData = await appRes.json();
@@ -268,7 +279,7 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
 
       if (!changeRes.ok) {
         const data = await changeRes.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to change master password.");
+        throw new Error(data.error || t(K.settings.masterPw.changeFailed));
       }
 
       unlockVault(newKey, newSalt, newPassword);
@@ -292,12 +303,10 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
         clearWrappedVaultKey();
       }
 
-      setStatus(
-        "Master password changed and all credentials re-encrypted successfully. Since your master password changed, please set up recovery again with your new master password.",
-      );
+      setStatus(t(K.settings.masterPw.changedStatus));
       closeModal();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to change master password.");
+      setError(err instanceof Error ? err.message : t(K.settings.masterPw.changeFailed));
     } finally {
       setIsSubmitting(false);
     }
@@ -306,10 +315,9 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
   const handleRequestReset = async () => {
     if (
       !(await confirmAction({
-        title: "Request a master-password reset?",
-        description:
-          "If this vault contains encrypted credentials, you will be prompted to provide your offline recovery key and security questions to safely re-encrypt your saved data with your new master password.",
-        confirmLabel: "Send reset link",
+        title: t(K.settings.masterPw.resetTitle),
+        description: t(K.settings.masterPw.resetDesc),
+        confirmLabel: t(K.settings.masterPw.resetConfirm),
       }))
     )
       return;
@@ -326,12 +334,12 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to send reset email.");
+        throw new Error(data.error || t(K.settings.masterPw.resetEmailFailed));
       }
 
-      setStatus("Password reset email sent. Check your inbox for instructions.");
+      setStatus(t(K.settings.masterPw.resetSent));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to request password reset.");
+      setError(err instanceof Error ? err.message : t(K.settings.masterPw.resetRequestFailed));
     } finally {
       setIsSendingReset(false);
     }
@@ -341,15 +349,15 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
     return (
       <div className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-[13px] font-semibold text-text-primary">No credential vault yet</p>
-          <p className="mt-0.5 text-xs text-text-muted">
-            Create a credential vault to start storing logins securely with client-side encryption.
+          <p className="text-[13px] font-semibold text-text-primary">
+            {t(K.settings.masterPw.noVaultTitle)}
           </p>
+          <p className="mt-0.5 text-xs text-text-muted">{t(K.settings.masterPw.noVaultDesc)}</p>
         </div>
         <Link href="/my-vault/credentials">
           <Button size="sm" className="shrink-0">
             <KeyRound className="h-4 w-4" />
-            Set up vault
+            {t(K.settings.masterPw.setUpVault)}
           </Button>
         </Link>
       </div>
@@ -374,10 +382,11 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
       {/* 1. Master Password Change */}
       <div className="flex flex-col gap-4 rounded-lg border border-border-subtle bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="text-[13px] font-semibold text-text-primary">Vault encryption key</p>
+          <p className="text-[13px] font-semibold text-text-primary">
+            {t(K.settings.masterPw.changeTitle)}
+          </p>
           <p className="mt-0.5 max-w-lg text-xs text-text-muted">
-            Changing your master password re-encrypts every app and bank credential. Anyone you
-            shared the vault with will need the new password.
+            {t(K.settings.masterPw.changeDesc)}
           </p>
         </div>
         <Button
@@ -389,7 +398,7 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
           }}
         >
           <KeyRound className="h-4 w-4" />
-          Change password
+          {t(K.settings.masterPw.changeBtn)}
         </Button>
       </div>
 
@@ -398,18 +407,18 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <p className="text-[13px] font-semibold text-text-primary">
-              Security questions & recovery key
+              {t(K.settings.masterPw.recoveryTitle)}
             </p>
             {hasRecoverySetup !== null && (
               <Badge variant={hasRecoverySetup ? "success" : "warning"}>
-                {hasRecoverySetup ? "Configured" : "Not configured"}
+                {hasRecoverySetup
+                  ? t(K.settings.masterPw.configured)
+                  : t(K.settings.masterPw.notConfigured)}
               </Badge>
             )}
           </div>
           <p className="mt-0.5 max-w-lg text-xs text-text-muted">
-            Configure your 64-character offline recovery key and 3 security questions. If you ever
-            forget your master password, they allow you to recover and re-encrypt your saved
-            credentials without losing any data.
+            {t(K.settings.masterPw.recoveryDesc)}
           </p>
         </div>
         <Button
@@ -418,14 +427,16 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
           onClick={handleOpenRecovery}
         >
           <HelpCircle className="h-4 w-4" />
-          {hasRecoverySetup ? "Update recovery" : "Set up recovery"}
+          {hasRecoverySetup
+            ? t(K.settings.masterPw.updateRecovery)
+            : t(K.settings.masterPw.setUpRecovery)}
         </Button>
       </div>
 
       {/* 3. Email Reset Link */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pt-1">
         <p className="text-[11px] leading-relaxed text-text-muted">
-          Forgot your master password? A reset link can be emailed to begin recovery.
+          {t(K.settings.masterPw.resetHint)}
         </p>
         <Button
           variant="ghost"
@@ -435,7 +446,7 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
           disabled={isSendingReset}
         >
           <Mail className="h-3.5 w-3.5" />
-          {isSendingReset ? "Sending..." : "Email reset link"}
+          {isSendingReset ? t(K.settings.masterPw.sending) : t(K.settings.masterPw.emailReset)}
         </Button>
       </div>
 
@@ -443,17 +454,19 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
       <Blade
         open={isOpen}
         onClose={closeModal}
-        title="Change master password"
-        description="Verify your current password, then choose a new one."
+        title={t(K.settings.masterPw.bladeTitle)}
+        description={t(K.settings.masterPw.bladeDesc)}
         icon={<KeyRound className="h-5 w-5" />}
         size="md"
         footer={
           <>
             <Button variant="secondary" onClick={closeModal} disabled={isSubmitting}>
-              Cancel
+              {t(K.common.cancel)}
             </Button>
             <Button type="submit" form="change-master-password-form" disabled={isSubmitting}>
-              {isSubmitting ? "Re-encrypting..." : "Change password"}
+              {isSubmitting
+                ? t(K.settings.masterPw.reencrypting)
+                : t(K.settings.masterPw.changePassword)}
             </Button>
           </>
         }
@@ -464,21 +477,18 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
           className="space-y-4"
         >
           <Alert variant="info">
-            <p className="text-xs">
-              Your credentials are decrypted locally and re-encrypted with the new key before
-              anything is saved.
-            </p>
+            <p className="text-xs">{t(K.settings.masterPw.infoNote)}</p>
           </Alert>
 
           <div className="space-y-2">
-            <Label htmlFor="currentMasterPassword">Current master password</Label>
+            <Label htmlFor="currentMasterPassword">{t(K.settings.masterPw.currentLabel)}</Label>
             <div className="relative">
               <Input
                 id="currentMasterPassword"
                 type={showCurrent ? "text" : "password"}
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Enter your current master password"
+                placeholder={t(K.settings.masterPw.currentPlaceholder)}
                 className="pr-10"
                 autoFocus
                 required
@@ -487,7 +497,9 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
                 type="button"
                 onClick={() => setShowCurrent(!showCurrent)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary"
-                aria-label={showCurrent ? "Hide password" : "Show password"}
+                aria-label={
+                  showCurrent ? t(K.settings.masterPw.hidePw) : t(K.settings.masterPw.showPw)
+                }
               >
                 {showCurrent ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -495,14 +507,14 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="newMasterPassword">New master password</Label>
+            <Label htmlFor="newMasterPassword">{t(K.settings.masterPw.newLabel)}</Label>
             <div className="relative">
               <Input
                 id="newMasterPassword"
                 type={showNew ? "text" : "password"}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Create a strong master password"
+                placeholder={t(K.settings.masterPw.newPlaceholder)}
                 className="pr-10"
                 required
               />
@@ -510,24 +522,22 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
                 type="button"
                 onClick={() => setShowNew(!showNew)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary"
-                aria-label={showNew ? "Hide password" : "Show password"}
+                aria-label={showNew ? t(K.settings.masterPw.hidePw) : t(K.settings.masterPw.showPw)}
               >
                 {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-            <p className="text-[11px] text-text-muted">
-              Minimum 8 characters with uppercase, lowercase, number, and special character.
-            </p>
+            <p className="text-[11px] text-text-muted">{t(K.settings.masterPw.pwHint)}</p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="confirmMasterPassword">Confirm new master password</Label>
+            <Label htmlFor="confirmMasterPassword">{t(K.settings.masterPw.confirmLabel)}</Label>
             <Input
               id="confirmMasterPassword"
               type={showNew ? "text" : "password"}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Confirm your new master password"
+              placeholder={t(K.settings.masterPw.confirmPlaceholder)}
               required
             />
           </div>
@@ -544,23 +554,20 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
       <Modal
         open={isUnlockForRecoveryOpen}
         onClose={() => setIsUnlockForRecoveryOpen(false)}
-        title="Unlock Vault for Recovery Setup"
+        title={t(K.settings.masterPw.unlockTitle)}
       >
         <form onSubmit={handleUnlockForRecovery} className="space-y-4">
-          <p className="text-xs text-text-muted">
-            Enter your master password to unlock your encryption key and configure your offline
-            recovery key and security questions.
-          </p>
+          <p className="text-xs text-text-muted">{t(K.settings.masterPw.unlockDesc)}</p>
 
           <div className="space-y-2">
-            <Label htmlFor="recoveryUnlockPassword">Master Password</Label>
+            <Label htmlFor="recoveryUnlockPassword">{t(K.settings.masterPw.masterPwLabel)}</Label>
             <div className="relative">
               <Input
                 id="recoveryUnlockPassword"
                 type={showRecoveryUnlockPassword ? "text" : "password"}
                 value={recoveryUnlockPassword}
                 onChange={(e) => setRecoveryUnlockPassword(e.target.value)}
-                placeholder="Enter your master password"
+                placeholder={t(K.settings.masterPw.masterPwPlaceholder)}
                 className="pr-10"
                 autoFocus
                 required
@@ -592,10 +599,12 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
               onClick={() => setIsUnlockForRecoveryOpen(false)}
               disabled={isSubmitting}
             >
-              Cancel
+              {t(K.common.cancel)}
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Unlocking..." : "Unlock & Continue"}
+              {isSubmitting
+                ? t(K.settings.masterPw.unlocking)
+                : t(K.settings.masterPw.unlockContinue)}
             </Button>
           </div>
         </form>
@@ -609,7 +618,7 @@ export function MasterPasswordManager({ hasVault }: { hasVault: boolean }) {
           encryptionKey={recoveryDerivedKey}
           onComplete={() => {
             setHasRecoverySetup(true);
-            setStatus("Recovery key and security questions updated successfully.");
+            setStatus(t(K.settings.masterPw.recoveryDone));
             setIsRecoveryModalOpen(false);
           }}
         />

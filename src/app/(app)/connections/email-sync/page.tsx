@@ -3,7 +3,9 @@ import { randomBytes } from "node:crypto";
 import { Mail } from "lucide-react";
 
 import { auth } from "@/auth";
+import { T } from "@/components/i18n/T";
 import { PageHeader } from "@/components/shell/PageHeader";
+import { K, TranslationKey } from "@/i18n";
 import { prisma } from "@/lib/prisma";
 
 import { EmailSyncClient } from "./EmailSyncClient";
@@ -22,20 +24,17 @@ export default async function EmailSyncPage({
   if (!session?.user?.id) return null;
 
   const resolvedParams = searchParams ? await searchParams : {};
-  let initialMessage = "";
-  let initialError = "";
+  let initialMessage: TranslationKey | undefined;
+  let initialError: TranslationKey | undefined;
 
   if (resolvedParams.gmail_connected === "true") {
-    initialMessage =
-      "Gmail connected successfully. You can now scan for transactions, documents, and reminders.";
+    initialMessage = K.emailSync.gmailConnectedMsg;
   } else if (resolvedParams.gmail_error) {
-    initialError = "Gmail could not be connected. Please verify Google consent and try again.";
+    initialError = K.emailSync.gmailErrorMsg;
   } else if (resolvedParams.outlook_connected === "true") {
-    initialMessage =
-      "Outlook connected successfully. You can now scan for transactions, documents, and reminders.";
+    initialMessage = K.emailSync.outlookConnectedMsg;
   } else if (resolvedParams.outlook_error) {
-    initialError =
-      "Outlook could not be connected. Please check your Microsoft account permissions.";
+    initialError = K.emailSync.outlookErrorMsg;
   }
 
   const [
@@ -124,7 +123,7 @@ export default async function EmailSyncPage({
 
   return (
     <>
-      <PageHeader title="Email Sync" icon={<Mail className="h-5 w-5" />} />
+      <PageHeader title={<T k={K.emailSync.title} />} icon={<Mail className="h-5 w-5" />} />
 
       <EmailSyncClient
         initialInboundConfig={initialInboundConfig}

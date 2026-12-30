@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Select } from "@/components/ui/Select";
+import { K, useTranslation } from "@/i18n";
 import type { WealthTransactionDTO } from "@/types";
 
 interface TransactionsClientProps {
@@ -18,6 +19,7 @@ interface TransactionsClientProps {
 }
 
 export function TransactionsClient({ transactions }: TransactionsClientProps) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [selectedAccountId, setSelectedAccountId] = useState("ALL");
@@ -102,25 +104,30 @@ export function TransactionsClient({ transactions }: TransactionsClientProps) {
   return (
     <>
       <div className="space-y-3">
-        <PageHeader title="Wealth Transactions" icon={<Receipt className="h-5 w-5" />} />
+        <PageHeader title={t(K.wealth.transactions.title)} icon={<Receipt className="h-5 w-5" />} />
 
         <CommandBar
           farItems={
             <span className="text-xs text-text-muted px-2">
-              {filteredTransactions.length} transaction
-              {filteredTransactions.length === 1 ? "" : "s"}
+              {filteredTransactions.length === 1
+                ? t(K.wealth.transactions.countOne, { count: filteredTransactions.length })
+                : t(K.wealth.transactions.countOther, { count: filteredTransactions.length })}
             </span>
           }
         >
           <CommandBarButton
             icon={<ArrowLeft className="h-3.5 w-3.5" />}
-            item={{ key: "back", label: "Back to wealth", href: "/my-vault/wealth" }}
+            item={{
+              key: "back",
+              label: t(K.wealth.backToWealth),
+              href: "/my-vault/wealth",
+            }}
           />
           {hasFilters && (
             <>
               <CommandBarDivider />
               <CommandBarButton icon={<X className="h-3.5 w-3.5" />} onClick={clearFilters}>
-                Clear filters
+                {t(K.search.clearFilters)}
               </CommandBarButton>
             </>
           )}
@@ -135,15 +142,15 @@ export function TransactionsClient({ transactions }: TransactionsClientProps) {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by description, reference, or category..."
-              aria-label="Search transactions"
+              placeholder={t(K.wealth.transactions.searchPlaceholder)}
+              aria-label={t(K.wealth.transactions.searchAria)}
               className="w-full pl-9 pr-10"
             />
             {query.trim().length > 0 && (
               <button
                 type="button"
                 onClick={() => setQuery("")}
-                aria-label="Clear search"
+                aria-label={t(K.wealth.transactions.clearSearchAria)}
                 className="absolute right-2 top-1/2 rounded p-1.5 text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
               >
                 <X className="h-3.5 w-3.5" />
@@ -156,10 +163,10 @@ export function TransactionsClient({ transactions }: TransactionsClientProps) {
               <Select
                 value={selectedAccountId}
                 onChange={(e) => setSelectedAccountId(e.target.value)}
-                aria-label="Filter by account"
+                aria-label={t(K.wealth.transactions.filterAccount)}
                 className="w-full"
               >
-                <option value="ALL">All accounts</option>
+                <option value="ALL">{t(K.wealth.transactions.allAccounts)}</option>
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
                     {acc.name}
@@ -173,16 +180,16 @@ export function TransactionsClient({ transactions }: TransactionsClientProps) {
             <Select
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
-              aria-label="Filter by transaction type"
+              aria-label={t(K.wealth.transactions.filterType)}
               className="w-full"
             >
-              <option value="ALL">All types</option>
-              <option value="DEPOSITS">Deposits / Credits</option>
-              <option value="WITHDRAWALS">Withdrawals / Debits</option>
-              <option value="TRANSFERS">Transfers</option>
-              <option value="PAYMENT">Payments</option>
-              <option value="INTEREST">Interest</option>
-              <option value="FEE">Fees</option>
+              <option value="ALL">{t(K.wealth.transactions.allTypes)}</option>
+              <option value="DEPOSITS">{t(K.wealth.transactions.deposits)}</option>
+              <option value="WITHDRAWALS">{t(K.wealth.transactions.withdrawals)}</option>
+              <option value="TRANSFERS">{t(K.wealth.transactions.transfers)}</option>
+              <option value="PAYMENT">{t(K.wealth.transactions.payments)}</option>
+              <option value="INTEREST">{t(K.wealth.transactions.interest)}</option>
+              <option value="FEE">{t(K.wealth.transactions.fees)}</option>
             </Select>
           </div>
         </div>
@@ -190,14 +197,17 @@ export function TransactionsClient({ transactions }: TransactionsClientProps) {
         {hasFilters && (
           <div className="mt-2.5 flex items-center justify-between border-t border-border-subtle pt-2.5 text-[11px] text-text-muted">
             <p className="font-mono tabular-nums">
-              Showing {filteredTransactions.length} of {transactions.length} transactions
+              {t(K.wealth.transactions.showing, {
+                shown: filteredTransactions.length,
+                total: transactions.length,
+              })}
             </p>
             <button
               type="button"
               onClick={clearFilters}
               className="font-medium text-brand hover:underline"
             >
-              Clear all filters
+              {t(K.wealth.transactions.clearAllFilters)}
             </button>
           </div>
         )}
@@ -206,8 +216,8 @@ export function TransactionsClient({ transactions }: TransactionsClientProps) {
       <section className="space-y-3">
         <SectionHeader
           icon={<Receipt className="h-4 w-4" />}
-          title="Transactions"
-          description="A combined ledger across your portfolio."
+          title={t(K.wealth.transactions.sectionTitle)}
+          description={t(K.wealth.transactions.sectionDesc)}
           count={filteredTransactions.length}
         />
 
@@ -217,12 +227,12 @@ export function TransactionsClient({ transactions }: TransactionsClientProps) {
           <div className="card p-0">
             <EmptyState
               icon={<Search className="h-6 w-6" />}
-              title="No matching transactions"
-              description="No transactions match your search query and filters."
+              title={t(K.wealth.transactions.noResultsTitle)}
+              description={t(K.wealth.transactions.noResultsBody)}
               action={
                 <Button variant="secondary" onClick={clearFilters}>
                   <X className="h-4 w-4" />
-                  Clear filters
+                  {t(K.search.clearFilters)}
                 </Button>
               }
             />

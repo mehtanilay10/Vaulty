@@ -49,7 +49,7 @@ records). Areas of particular interest include:
   (`src/lib/agent/`).
 
 Known limitations and AI Agent security boundaries are documented in
-[`.agents/SECURITY_AND_CRYPTO.md`](.agents/SECURITY_AND_CRYPTO.md)
+[`.agent/SECURITY_AND_CRYPTO.md`](.agent/SECURITY_AND_CRYPTO.md)
 — please read it before reporting issues that are already documented
 limitations (e.g., credential vault key-extractability caveats, passkey
 app-lock not being server-verified WebAuthn).

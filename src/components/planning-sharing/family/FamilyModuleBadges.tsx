@@ -1,7 +1,10 @@
+"use client";
+
 import { BellRing, FileText, Lock, StickyNote, Wallet } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
-import { FAMILY_MODULE_LABELS, FAMILY_MODULES } from "@/lib/constants";
+import { K, useTranslationSafe } from "@/i18n";
+import { FAMILY_MODULES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { type FamilyModule, type FamilyModuleFlags, isFamilyModuleShared } from "@/types/family";
 const ICONS = {
@@ -27,14 +30,16 @@ export function FamilyModuleBadges({
   flags: FamilyModuleFlags;
   className?: string;
 }) {
+  const { t } = useTranslationSafe();
+
   if (!flags) {
-    return <span className="text-[11px] text-text-muted">No modules shared</span>;
+    return <span className="text-[11px] text-text-muted">{t(K.family.noModules)}</span>;
   }
 
   const active = FAMILY_MODULES.filter((module) => isFamilyModuleShared(flags, module));
 
   if (active.length === 0) {
-    return <span className="text-[11px] text-text-muted">No modules shared</span>;
+    return <span className="text-[11px] text-text-muted">{t(K.family.noModules)}</span>;
   }
 
   return (
@@ -42,7 +47,7 @@ export function FamilyModuleBadges({
       {active.map((module) => {
         const Icon = (module && ICONS[module]) || FileText;
         const variant = (module && MODULE_VARIANTS[module]) || "brand";
-        const label = (module && FAMILY_MODULE_LABELS[module]) || module;
+        const label = t(`family.modules.${module}.label`);
         return (
           <Badge key={module} variant={variant} className="gap-1.5 font-medium">
             <Icon className="h-3 w-3" />

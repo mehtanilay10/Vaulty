@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Tab, Tabs } from "@/components/ui/Tabs";
+import { K, useTranslation } from "@/i18n";
 
 // react-pdf/pdf.js reference browser-only APIs (for example DOMMatrix) at module
 // evaluation time, so the viewer must never be imported during server rendering.
@@ -57,6 +58,7 @@ function errorMessage(err: unknown, fallback: string) {
 }
 
 function ShareFrame({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation();
   return (
     <div className="flex min-h-[calc(100svh-5.5rem)] flex-col">
       <header className="command-bar sticky top-0 z-40">
@@ -69,13 +71,13 @@ function ShareFrame({ children }: { children: React.ReactNode }) {
               <span className="text-[17px] font-semibold tracking-tight text-text-primary">
                 Vaulty
               </span>
-              <span className="text-[11px] font-medium text-brand">Secure document share</span>
+              <span className="text-[11px] font-medium text-brand">{t(K.share.tagline)}</span>
             </div>
           </Link>
 
           <Badge variant="success" className="gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5" />
-            Verified link
+            {t(K.share.verifiedLink)}
           </Badge>
         </div>
       </header>
@@ -94,6 +96,7 @@ export function ShareClient({ token }: { token: string }) {
   const [password, setPassword] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [activeTab, setActiveTab] = useState<ShareTab>("preview");
+  const { t, formatDateTime } = useTranslation();
 
   const fetchDocument = async () => {
     setLoading(true);
@@ -109,14 +112,14 @@ export function ShareClient({ token }: { token: string }) {
       }
 
       if (!res.ok) {
-        throw new Error(data.error || "Failed to load shared document.");
+        throw new Error(data.error || t(K.share.loadError));
       }
 
       setDocument(data.document);
       setShareLink(data.shareLink);
       setRequiresPassword(false);
     } catch (err) {
-      setError(errorMessage(err, "Failed to load shared document."));
+      setError(errorMessage(err, t(K.share.loadError)));
     } finally {
       setLoading(false);
     }
@@ -136,13 +139,13 @@ export function ShareClient({ token }: { token: string }) {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Incorrect password.");
+        throw new Error(data.error || t(K.share.incorrectPassword));
       }
 
       setRequiresPassword(false);
       await fetchDocument();
     } catch (err) {
-      setError(errorMessage(err, "Failed to verify password."));
+      setError(errorMessage(err, t(K.share.verifyPasswordError)));
     } finally {
       setVerifying(false);
     }
@@ -161,7 +164,7 @@ export function ShareClient({ token }: { token: string }) {
         <div className="flex min-h-[50vh] items-center justify-center">
           <div className="flex flex-col items-center gap-3">
             <div className="h-10 w-10 animate-spin rounded-full border-2 border-brand/25 border-t-brand" />
-            <p className="text-[12px] text-text-muted">Verifying share link...</p>
+            <p className="text-[12px] text-text-muted">{t(K.share.verifying)}</p>
           </div>
         </div>
       </ShareFrame>
@@ -178,10 +181,10 @@ export function ShareClient({ token }: { token: string }) {
                 <Lock className="h-6 w-6" />
               </div>
               <h1 className="text-[1.35rem] font-semibold tracking-tight text-text-primary">
-                Password Protected
+                {t(K.share.passwordProtectedTitle)}
               </h1>
               <p className="mt-1.5 text-[13px] leading-relaxed text-text-secondary">
-                This shared document is password protected. Enter the password to view it.
+                {t(K.share.passwordProtectedBody)}
               </p>
             </div>
 
@@ -194,7 +197,7 @@ export function ShareClient({ token }: { token: string }) {
 
             <form onSubmit={handlePasswordSubmit} className="space-y-4">
               <div>
-                <Label htmlFor="share-password">Password</Label>
+                <Label htmlFor="share-password">{t(K.share.passwordLabel)}</Label>
                 <Input
                   id="share-password"
                   name="password"
@@ -203,7 +206,7 @@ export function ShareClient({ token }: { token: string }) {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter share password"
+                  placeholder={t(K.share.passwordPlaceholder)}
                   className="w-full"
                   autoFocus
                 />
@@ -213,13 +216,13 @@ export function ShareClient({ token }: { token: string }) {
                 disabled={verifying || !password.trim()}
                 className="h-10 w-full"
               >
-                {verifying ? "Verifying..." : "View Document"}
+                {verifying ? t(K.share.verifyingPassword) : t(K.share.viewDocument)}
               </Button>
             </form>
 
             <p className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-text-muted">
               <ShieldCheck className="h-3.5 w-3.5 text-success" />
-              The password is never stored in this browser.
+              {t(K.share.passwordNote)}
             </p>
           </Card>
         </div>
@@ -234,14 +237,14 @@ export function ShareClient({ token }: { token: string }) {
           <Card className="w-full max-w-md p-8 text-center">
             <EmptyState
               icon={<FileText className="h-12 w-12" />}
-              title="Document not found"
-              description={error || "This share link may have expired or been revoked."}
+              title={t(K.share.notFoundTitle)}
+              description={error || t(K.share.notFoundBody)}
             />
             <Link
               href="/"
               className="mt-4 inline-flex text-[12px] font-medium text-brand hover:underline"
             >
-              Return to Vaulty
+              {t(K.share.returnToVaulty)}
             </Link>
           </Card>
         </div>
@@ -260,20 +263,20 @@ export function ShareClient({ token }: { token: string }) {
               <FileText className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <p className="font-mono text-[11px] text-text-muted">Encrypted share record</p>
+              <p className="font-mono text-[11px] text-text-muted">{t(K.share.encryptedRecord)}</p>
               <h1 className="mt-0.5 truncate text-[1.4rem] font-semibold leading-tight tracking-tight text-text-primary">
                 {document.name}
               </h1>
               <p className="mt-1 text-[12px] text-text-muted">
                 {document.owner?.name || document.owner?.email ? (
                   <>
-                    Shared by{" "}
+                    {t(K.share.sharedBy)}{" "}
                     <span className="font-medium text-text-secondary">
                       {document.owner?.name || document.owner?.email}
                     </span>
                   </>
                 ) : (
-                  <span>Shared securely via Vaulty</span>
+                  <span>{t(K.share.sharedSecurely)}</span>
                 )}
               </p>
             </div>
@@ -285,27 +288,32 @@ export function ShareClient({ token }: { token: string }) {
             className="btn btn-primary h-9 shrink-0 px-4 text-[13px]"
           >
             <Download className="h-4 w-4" />
-            Download
+            {t(K.share.download)}
           </a>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-4">
           <Badge variant="success">
             <ShieldCheck className="h-3 w-3" />
-            Server verified
+            {t(K.share.serverVerified)}
           </Badge>
           <Badge>
             <Eye className="h-3 w-3" />
             <span className="font-mono tabular-nums">
               {shareLink?.maxViews
-                ? `${shareLink.viewCount || 0} / ${shareLink.maxViews} views`
-                : `${shareLink?.viewCount || 0} views`}
+                ? t(K.share.viewsOfMax, {
+                    count: shareLink.viewCount || 0,
+                    max: shareLink.maxViews,
+                  })
+                : t(K.share.views, { count: shareLink?.viewCount || 0 })}
             </span>
           </Badge>
           {shareLink?.expiresAt && (
             <Badge variant="warning">
               <Clock className="h-3 w-3" />
-              Expires {new Date(shareLink.expiresAt).toLocaleString()}
+              {t(K.share.expires, {
+                date: formatDateTime(shareLink.expiresAt),
+              })}
             </Badge>
           )}
         </div>
@@ -320,7 +328,7 @@ export function ShareClient({ token }: { token: string }) {
               onClick={() => setActiveTab("preview")}
               icon={<Eye className="h-4 w-4" />}
             >
-              Preview
+              {t(K.share.tabPreview)}
             </Tab>
           </Tabs>
         </div>

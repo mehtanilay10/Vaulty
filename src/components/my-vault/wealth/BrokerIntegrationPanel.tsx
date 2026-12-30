@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { Tab, Tabs } from "@/components/ui/Tabs";
+import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { formatCurrency } from "@/lib/wealth";
 import type { BrokerConnectionDTO } from "@/types";
@@ -53,11 +54,20 @@ type BrokerTab = "connect" | "connected";
 
 const STATUS_BADGE: Record<
   BrokerConnectionDTO["status"],
-  { label: string; variant: "success" | "warning" | "default" }
+  {
+    labelKey:
+      | typeof K.wealth.brokersPanel.statusConnected
+      | typeof K.wealth.brokersPanel.statusRefreshRequired
+      | typeof K.wealth.brokersPanel.statusDisconnected;
+    variant: "success" | "warning" | "default";
+  }
 > = {
-  CONNECTED: { label: "Connected", variant: "success" },
-  RECONNECT_REQUIRED: { label: "Refresh required", variant: "warning" },
-  DISCONNECTED: { label: "Disconnected", variant: "default" },
+  CONNECTED: { labelKey: K.wealth.brokersPanel.statusConnected, variant: "success" },
+  RECONNECT_REQUIRED: {
+    labelKey: K.wealth.brokersPanel.statusRefreshRequired,
+    variant: "warning",
+  },
+  DISCONNECTED: { labelKey: K.wealth.brokersPanel.statusDisconnected, variant: "default" },
 };
 
 export function BrokerIntegrationPanel({
@@ -65,6 +75,7 @@ export function BrokerIntegrationPanel({
   initialInvestmentAccounts,
   onChanged,
 }: BrokerIntegrationPanelProps) {
+  const { t, formatDateTime } = useTranslation();
   const { toast, confirmAction } = useFeedback();
   const [connections, setConnections] = useState<BrokerConnectionDTO[]>(initialConnections ?? []);
   const [accounts, setAccounts] = useState<InvestmentAccountOption[]>(
@@ -110,24 +121,27 @@ export function BrokerIntegrationPanel({
     setLoading(true);
     try {
       const res = await fetch("/api/integrations/brokers");
-      if (!res.ok) throw new Error("Failed to load broker connections.");
+      if (!res.ok) throw new Error(t(K.wealth.brokersPanel.loadFailed));
       const data = await res.json();
       const nextConnections = (data.connections || []) as BrokerConnectionDTO[];
       setConnections(nextConnections);
       setAccounts((data.investmentAccounts || []) as InvestmentAccountOption[]);
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to load broker status.", "error");
+      toast(
+        err instanceof Error ? err.message : t(K.wealth.brokersPanel.loadStatusFailed),
+        "error",
+      );
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, t]);
 
   useEffect(() => {
     if (initialConnections) return;
     let active = true;
     fetch("/api/integrations/brokers")
       .then(async (res) => {
-        if (!res.ok) throw new Error("Failed to load broker connections.");
+        if (!res.ok) throw new Error(t(K.wealth.brokersPanel.loadFailed));
         return res.json();
       })
       .then((data) => {
@@ -138,7 +152,10 @@ export function BrokerIntegrationPanel({
       })
       .catch((err) => {
         if (active) {
-          toast(err instanceof Error ? err.message : "Failed to load broker status.", "error");
+          toast(
+            err instanceof Error ? err.message : t(K.wealth.brokersPanel.loadStatusFailed),
+            "error",
+          );
         }
       })
       .finally(() => {
@@ -147,7 +164,7 @@ export function BrokerIntegrationPanel({
     return () => {
       active = false;
     };
-  }, [initialConnections, toast]);
+  }, [initialConnections, toast, t]);
 
   const stockAccounts = accounts.filter((a) => a.type === "STOCK_PORTFOLIO");
   const mfAccounts = accounts.filter((a) => a.type === "MUTUAL_FUND");
@@ -190,7 +207,7 @@ export function BrokerIntegrationPanel({
     setFormError(null);
 
     if (!syncStocks && !syncMutualFunds) {
-      setFormError("Select at least one segment (Stocks or Mutual Funds) to sync.");
+      setFormError(t(K.wealth.brokersPanel.segmentRequired));
       return;
     }
 
@@ -215,7 +232,7 @@ export function BrokerIntegrationPanel({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Failed to save broker connection.");
+        throw new Error(data.error || t(K.wealth.brokersPanel.saveFailed));
       }
 
       if (connectAfterSave && data.connectUrl) {
@@ -225,8 +242,13 @@ export function BrokerIntegrationPanel({
 
       toast(
         data.syncResult?.summary
-          ? `Synced ${data.syncResult.summary.equityHoldingsCount + data.syncResult.summary.mfHoldingsCount} holdings and ${data.syncResult.summary.tradesImported} trades.`
-          : "Broker connection saved.",
+          ? t(K.wealth.brokersPanel.syncedToast, {
+              holdings:
+                data.syncResult.summary.equityHoldingsCount +
+                data.syncResult.summary.mfHoldingsCount,
+              trades: data.syncResult.summary.tradesImported,
+            })
+          : t(K.wealth.brokersPanel.savedToast),
         "success",
       );
       resetForm();
@@ -234,7 +256,7 @@ export function BrokerIntegrationPanel({
       await loadStatus();
       onChanged?.();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Failed to save broker connection.");
+      setFormError(err instanceof Error ? err.message : t(K.wealth.brokersPanel.saveFailed));
     } finally {
       setSaving(false);
     }
@@ -249,15 +271,18 @@ export function BrokerIntegrationPanel({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Sync failed.");
+        throw new Error(data.error || t(K.wealth.brokersPanel.syncFailed));
       }
 
       if (data.result?.status === "RECONNECT_REQUIRED") {
-        toast(data.result.error || "Broker session expired. Click Refresh Session.", "info");
+        toast(data.result.error || t(K.wealth.brokersPanel.sessionExpired), "info");
       } else if (data.result?.summary) {
         const s = data.result.summary;
         toast(
-          `Synced ${s.equityHoldingsCount + s.mfHoldingsCount} holdings and ${s.tradesImported} new trades.`,
+          t(K.wealth.brokersPanel.syncedNowToast, {
+            holdings: s.equityHoldingsCount + s.mfHoldingsCount,
+            trades: s.tradesImported,
+          }),
           "success",
         );
       } else if (data.result?.error) {
@@ -266,7 +291,10 @@ export function BrokerIntegrationPanel({
       await loadStatus();
       onChanged?.();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to sync broker.", "error");
+      toast(
+        err instanceof Error ? err.message : t(K.wealth.brokersPanel.syncBrokerFailed),
+        "error",
+      );
     } finally {
       setSyncingId(null);
     }
@@ -281,12 +309,15 @@ export function BrokerIntegrationPanel({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to disconnect.");
+        throw new Error(data.error || t(K.wealth.brokersPanel.disconnectFailed));
       }
-      toast(`${conn.label} disconnected. Existing accounts and trades were kept.`, "success");
+      toast(t(K.wealth.brokersPanel.disconnectedToast, { label: conn.label }), "success");
       await loadStatus();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to disconnect.", "error");
+      toast(
+        err instanceof Error ? err.message : t(K.wealth.brokersPanel.disconnectFailed),
+        "error",
+      );
     } finally {
       setDisconnectingId(null);
     }
@@ -294,10 +325,9 @@ export function BrokerIntegrationPanel({
 
   const handleDelete = async (conn: BrokerConnectionDTO) => {
     const confirmed = await confirmAction({
-      title: `Remove ${conn.label}?`,
-      description:
-        "This removes the saved broker credentials. Your synced Wealth accounts and imported transactions will remain.",
-      confirmLabel: "Remove connection",
+      title: t(K.wealth.brokersPanel.removeTitle, { label: conn.label }),
+      description: t(K.wealth.brokersPanel.removeDesc),
+      confirmLabel: t(K.wealth.brokersPanel.removeConfirm),
       tone: "danger",
     });
     if (!confirmed) return;
@@ -310,13 +340,13 @@ export function BrokerIntegrationPanel({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to remove connection.");
+        throw new Error(data.error || t(K.wealth.brokersPanel.removeFailed));
       }
-      toast(`${conn.label} removed.`, "success");
+      toast(t(K.wealth.brokersPanel.removedToast, { label: conn.label }), "success");
       await loadStatus();
       onChanged?.();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to remove connection.", "error");
+      toast(err instanceof Error ? err.message : t(K.wealth.brokersPanel.removeFailed), "error");
     } finally {
       setDeletingId(null);
     }
@@ -332,11 +362,11 @@ export function BrokerIntegrationPanel({
   const handleCsvImport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!csvAccountId) {
-      toast("Choose a target Stock Portfolio or Mutual Fund account.", "error");
+      toast(t(K.wealth.brokersPanel.chooseTarget), "error");
       return;
     }
     if (!csvText.trim()) {
-      toast("Select or paste a tradebook CSV file.", "error");
+      toast(t(K.wealth.brokersPanel.chooseCsvFile), "error");
       return;
     }
 
@@ -354,16 +384,19 @@ export function BrokerIntegrationPanel({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Failed to import CSV.");
+        throw new Error(data.error || t(K.wealth.brokersPanel.csvImportFailed));
       }
       setCsvResult(data);
       toast(
-        `Imported ${data.importedCount} trades (${data.skippedDuplicates} duplicates skipped).`,
+        t(K.wealth.brokersPanel.csvImportedToast, {
+          count: data.importedCount,
+          skipped: data.skippedDuplicates,
+        }),
         "success",
       );
       onChanged?.();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "CSV import failed.", "error");
+      toast(err instanceof Error ? err.message : t(K.wealth.brokersPanel.csvFailed), "error");
     } finally {
       setImportingCsv(false);
     }
@@ -385,7 +418,7 @@ export function BrokerIntegrationPanel({
           onClick={() => setActiveTab("connect")}
           icon={<Plus className="h-3.5 w-3.5" />}
         >
-          {editingId ? "Edit Broker" : "Connect Broker"}
+          {editingId ? t(K.wealth.brokersPanel.editBroker) : t(K.wealth.brokersPanel.connectBroker)}
         </Tab>
         <Tab
           value="connected"
@@ -393,17 +426,15 @@ export function BrokerIntegrationPanel({
           onClick={() => setActiveTab("connected")}
           icon={<Link2 className="h-3.5 w-3.5" />}
         >
-          Connected Brokers{connections.length > 0 ? ` (${connections.length})` : ""}
+          {t(K.wealth.brokersPanel.connectedBrokers)}
+          {connections.length > 0 ? ` (${connections.length})` : ""}
         </Tab>
       </Tabs>
 
       {activeTab === "connected" && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-text-muted">
-              Manage authorized Zerodha &amp; Upstox sessions, trigger manual syncs, or backfill
-              historical tradebook CSVs.
-            </p>
+            <p className="text-xs text-text-muted">{t(K.wealth.brokersPanel.connectedDesc)}</p>
             <Button
               type="button"
               variant="secondary"
@@ -411,7 +442,9 @@ export function BrokerIntegrationPanel({
               onClick={() => setShowCsvImport((prev) => !prev)}
             >
               <FileSpreadsheet className="h-3.5 w-3.5" />
-              {showCsvImport ? "Hide CSV Backfill" : "Import Tradebook CSV"}
+              {showCsvImport
+                ? t(K.wealth.brokersPanel.hideCsv)
+                : t(K.wealth.brokersPanel.importCsv)}
             </Button>
           </div>
 
@@ -420,35 +453,35 @@ export function BrokerIntegrationPanel({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-semibold text-text-primary">
-                    Historical Tradebook CSV Backfill
+                    {t(K.wealth.brokersPanel.csvTitle)}
                   </h3>
-                  <p className="text-xs text-text-muted">
-                    Zerodha Kite API only returns today&apos;s trades and last 7 days of Coin MF
-                    orders. Upload your Zerodha Console / Coin / Upstox CSV once to backfill all
-                    past trades without duplicates.
-                  </p>
+                  <p className="text-xs text-text-muted">{t(K.wealth.brokersPanel.csvDesc)}</p>
                 </div>
               </div>
 
               <form onSubmit={handleCsvImport} className="space-y-3">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <Label className="mb-1 block">Target Wealth Account</Label>
+                    <Label className="mb-1 block">{t(K.wealth.brokersPanel.targetAccount)}</Label>
                     <Select
                       value={csvAccountId}
                       onChange={(e) => setCsvAccountId(e.target.value)}
                       className="h-9 w-full"
                     >
-                      <option value="">Select Stock or Mutual Fund account...</option>
+                      <option value="">{t(K.wealth.brokersPanel.selectAccountOption)}</option>
                       {accounts.map((acc) => (
                         <option key={acc.id} value={acc.id}>
-                          {acc.name} ({acc.type === "MUTUAL_FUND" ? "Mutual Fund" : "Stocks"})
+                          {acc.name} (
+                          {acc.type === "MUTUAL_FUND"
+                            ? t(K.wealth.brokersPanel.mutualFundShort)
+                            : t(K.wealth.brokersPanel.stocksShort)}
+                          )
                         </option>
                       ))}
                     </Select>
                   </div>
                   <div>
-                    <Label className="mb-1 block">Broker Format</Label>
+                    <Label className="mb-1 block">{t(K.wealth.brokersPanel.brokerFormat)}</Label>
                     <Select
                       value={csvProviderHint}
                       onChange={(e) =>
@@ -456,9 +489,9 @@ export function BrokerIntegrationPanel({
                       }
                       className="h-9 w-full"
                     >
-                      <option value="">Auto-detect from CSV headers</option>
-                      <option value="ZERODHA">Zerodha Console / Coin CSV</option>
-                      <option value="UPSTOX">Upstox Tradebook CSV</option>
+                      <option value="">{t(K.wealth.brokersPanel.autoDetect)}</option>
+                      <option value="ZERODHA">{t(K.wealth.brokersPanel.zerodhaCsv)}</option>
+                      <option value="UPSTOX">{t(K.wealth.brokersPanel.upstoxCsv)}</option>
                     </Select>
                   </div>
                 </div>
@@ -481,10 +514,10 @@ export function BrokerIntegrationPanel({
                     onClick={() => csvInputRef.current?.click()}
                   >
                     <Upload className="h-3.5 w-3.5" />
-                    {csvFilename ? csvFilename : "Choose CSV file"}
+                    {csvFilename ? csvFilename : t(K.wealth.brokersPanel.chooseCsv)}
                   </Button>
                   <span className="text-xs text-text-muted">
-                    Duplicates matching existing API or CSV trade IDs are skipped automatically.
+                    {t(K.wealth.brokersPanel.csvDuplicatesNote)}
                   </span>
                 </div>
 
@@ -492,15 +525,20 @@ export function BrokerIntegrationPanel({
                   <Alert variant="success" className="text-xs">
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                     <span>
-                      Imported {csvResult.importedCount} trades ({csvResult.skippedDuplicates}{" "}
-                      duplicates skipped) using {csvResult.detectedFormat}.
+                      {t(K.wealth.brokersPanel.csvResult, {
+                        imported: csvResult.importedCount,
+                        skipped: csvResult.skippedDuplicates,
+                        format: csvResult.detectedFormat,
+                      })}
                     </span>
                   </Alert>
                 )}
 
                 <div className="flex justify-end">
                   <Button type="submit" size="sm" disabled={importingCsv || !csvText.trim()}>
-                    {importingCsv ? "Importing..." : "Import CSV Trades"}
+                    {importingCsv
+                      ? t(K.wealth.brokersPanel.importing)
+                      : t(K.wealth.brokersPanel.importCsvTrades)}
                   </Button>
                 </div>
               </form>
@@ -510,7 +548,7 @@ export function BrokerIntegrationPanel({
           {loading ? (
             <div className="flex items-center justify-center py-10 text-xs text-text-muted">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Loading broker connections...
+              {t(K.wealth.brokersPanel.loadingConnections)}
             </div>
           ) : connections.length > 0 ? (
             <div className="space-y-3">
@@ -534,19 +572,21 @@ export function BrokerIntegrationPanel({
                           <Badge variant="default">
                             {conn.provider === "ZERODHA" ? "Zerodha Kite" : "Upstox v2"}
                           </Badge>
-                          <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+                          <Badge variant={statusMeta.variant}>{t(statusMeta.labelKey)}</Badge>
                           <Badge variant="info">
                             {conn.authMode === "ANALYTICS_TOKEN"
-                              ? "1-Yr Analytics Token"
-                              : "Daily OAuth"}
+                              ? t(K.wealth.brokersPanel.analyticsTokenBadge)
+                              : t(K.wealth.brokersPanel.dailyOAuthBadge)}
                           </Badge>
                         </div>
                         <p className="font-mono text-[11px] text-text-muted">
                           {conn.brokerUserId
-                            ? `Client ID: ${conn.brokerUserId}`
-                            : "Not authorized yet"}
+                            ? t(K.wealth.brokersPanel.clientId, { id: conn.brokerUserId })
+                            : t(K.wealth.brokersPanel.notAuthorized)}
                           {conn.lastSyncedAt
-                            ? ` · Last synced ${new Date(conn.lastSyncedAt).toLocaleString()}`
+                            ? ` · ${t(K.wealth.brokersPanel.lastSynced, {
+                                date: formatDateTime(conn.lastSyncedAt),
+                              })}`
                             : ""}
                         </p>
                       </div>
@@ -558,7 +598,9 @@ export function BrokerIntegrationPanel({
                             className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand px-3 text-xs font-medium text-white shadow-2xs transition-colors hover:bg-brand-hover"
                           >
                             <Link2 className="h-3.5 w-3.5" />
-                            {needsReconnect ? "Connect & Sync" : "Refresh Session"}
+                            {needsReconnect
+                              ? t(K.wealth.brokersPanel.connectAndSync)
+                              : t(K.wealth.brokersPanel.refreshSession)}
                           </a>
                         )}
                         {conn.status === "CONNECTED" && !isExpired && (
@@ -572,7 +614,9 @@ export function BrokerIntegrationPanel({
                             <RefreshCw
                               className={`h-3.5 w-3.5 ${syncingId === conn.id ? "animate-spin" : ""}`}
                             />
-                            {syncingId === conn.id ? "Syncing..." : "Sync Now"}
+                            {syncingId === conn.id
+                              ? t(K.wealth.brokersPanel.syncing)
+                              : t(K.wealth.brokersPanel.syncNow)}
                           </Button>
                         )}
                         <Button
@@ -582,7 +626,7 @@ export function BrokerIntegrationPanel({
                           onClick={() => startEdit(conn)}
                         >
                           <KeyRound className="h-3.5 w-3.5" />
-                          Edit
+                          {t(K.common.edit)}
                         </Button>
                         {conn.status !== "DISCONNECTED" && (
                           <Button
@@ -593,7 +637,7 @@ export function BrokerIntegrationPanel({
                             disabled={disconnectingId === conn.id}
                           >
                             <Unlink className="h-3.5 w-3.5" />
-                            Disconnect
+                            {t(K.wealth.brokersPanel.disconnect)}
                           </Button>
                         )}
                         <Button
@@ -602,7 +646,7 @@ export function BrokerIntegrationPanel({
                           size="sm"
                           onClick={() => handleDelete(conn)}
                           disabled={deletingId === conn.id}
-                          aria-label={`Remove ${conn.label}`}
+                          aria-label={t(K.wealth.brokersPanel.removeAria, { label: conn.label })}
                         >
                           <Trash2 className="h-3.5 w-3.5 text-danger" />
                         </Button>
@@ -623,7 +667,11 @@ export function BrokerIntegrationPanel({
                             href={`/my-vault/wealth/accounts/${conn.stockAccount.id}`}
                             className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface-muted/60 px-2.5 py-1 text-text-secondary hover:border-brand/40 hover:text-text-primary"
                           >
-                            <span>Stocks: {conn.stockAccount.name}</span>
+                            <span>
+                              {t(K.wealth.brokersPanel.stocksLabel, {
+                                name: conn.stockAccount.name,
+                              })}
+                            </span>
                             <span className="font-mono font-semibold tabular-nums text-text-primary">
                               {formatCurrency(
                                 conn.stockAccount.currentBalance,
@@ -638,7 +686,11 @@ export function BrokerIntegrationPanel({
                             href={`/my-vault/wealth/accounts/${conn.mfAccount.id}`}
                             className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface-muted/60 px-2.5 py-1 text-text-secondary hover:border-brand/40 hover:text-text-primary"
                           >
-                            <span>MF: {conn.mfAccount.name}</span>
+                            <span>
+                              {t(K.wealth.brokersPanel.mfLabel, {
+                                name: conn.mfAccount.name,
+                              })}
+                            </span>
                             <span className="font-mono font-semibold tabular-nums text-text-primary">
                               {formatCurrency(
                                 conn.mfAccount.currentBalance,
@@ -656,10 +708,11 @@ export function BrokerIntegrationPanel({
             </div>
           ) : (
             <Card className="p-8 text-center">
-              <p className="text-sm font-medium text-text-primary">No brokers connected yet</p>
+              <p className="text-sm font-medium text-text-primary">
+                {t(K.wealth.brokersPanel.noBrokersTitle)}
+              </p>
               <p className="mt-1 text-xs text-text-muted">
-                Connect Zerodha or Upstox using your own API keys to automatically sync holdings and
-                trades.
+                {t(K.wealth.brokersPanel.noBrokersDesc)}
               </p>
               <div className="mt-4 flex justify-center">
                 <Button
@@ -671,7 +724,7 @@ export function BrokerIntegrationPanel({
                   }}
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  Connect a Broker
+                  {t(K.wealth.brokersPanel.connectBrokerBtn)}
                 </Button>
               </div>
             </Card>
@@ -684,12 +737,11 @@ export function BrokerIntegrationPanel({
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold text-text-primary">
-                {editingId ? "Edit Broker Credentials" : "Add Broker Connection"}
+                {editingId
+                  ? t(K.wealth.brokersPanel.editCredsTitle)
+                  : t(K.wealth.brokersPanel.addConnTitle)}
               </h3>
-              <p className="text-xs text-text-muted">
-                Connect Zerodha (Kite Connect) or Upstox (API v2) to store holdings and trades
-                locally.
-              </p>
+              <p className="text-xs text-text-muted">{t(K.wealth.brokersPanel.addConnDesc)}</p>
             </div>
             {editingId && (
               <Button
@@ -701,7 +753,7 @@ export function BrokerIntegrationPanel({
                   setActiveTab("connected");
                 }}
               >
-                Cancel
+                {t(K.common.cancel)}
               </Button>
             )}
           </div>
@@ -715,7 +767,7 @@ export function BrokerIntegrationPanel({
           <form onSubmit={(e) => void handleSave(e, true)} className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <Label className="mb-1 block">Broker</Label>
+                <Label className="mb-1 block">{t(K.wealth.brokersPanel.brokerLabel)}</Label>
                 <Select
                   value={provider}
                   disabled={Boolean(editingId)}
@@ -731,11 +783,15 @@ export function BrokerIntegrationPanel({
                 </Select>
               </div>
               <div>
-                <Label className="mb-1 block">Connection Label</Label>
+                <Label className="mb-1 block">{t(K.wealth.brokersPanel.connectionLabel)}</Label>
                 <Input
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
-                  placeholder={provider === "ZERODHA" ? "e.g. Zerodha Personal" : "e.g. Upstox"}
+                  placeholder={
+                    provider === "ZERODHA"
+                      ? t(K.wealth.brokersPanel.labelPlaceholderZerodha)
+                      : t(K.wealth.brokersPanel.labelPlaceholderUpstox)
+                  }
                   className="h-9"
                 />
               </div>
@@ -743,17 +799,15 @@ export function BrokerIntegrationPanel({
 
             {provider === "UPSTOX" && (
               <div>
-                <Label className="mb-1 block">Authentication Mode</Label>
+                <Label className="mb-1 block">{t(K.wealth.brokersPanel.authModeLabel)}</Label>
                 <Select
                   value={authMode}
                   onChange={(e) => setAuthMode(e.target.value as AuthModeChoice)}
                   className="h-9 w-full"
                 >
-                  <option value="OAUTH_DAILY">
-                    Standard OAuth (Client ID + Secret, expires daily at 3:30 AM IST)
-                  </option>
+                  <option value="OAUTH_DAILY">{t(K.wealth.brokersPanel.oauthOption)}</option>
                   <option value="ANALYTICS_TOKEN">
-                    Analytics Token (1-year read-only, requires whitelisted static IP in Upstox)
+                    {t(K.wealth.brokersPanel.analyticsOption)}
                   </option>
                 </Select>
               </div>
@@ -762,7 +816,8 @@ export function BrokerIntegrationPanel({
             {authMode === "ANALYTICS_TOKEN" && provider === "UPSTOX" ? (
               <div>
                 <Label className="mb-1 block">
-                  Upstox Analytics Token {editingId ? "(leave blank to keep existing token)" : ""}
+                  {t(K.wealth.brokersPanel.analyticsTokenLabel)}
+                  {editingId ? t(K.wealth.brokersPanel.analyticsTokenKeepSuffix) : ""}
                 </Label>
                 <div className="relative">
                   <Input
@@ -770,7 +825,9 @@ export function BrokerIntegrationPanel({
                     value={analyticsToken}
                     onChange={(e) => setAnalyticsToken(e.target.value)}
                     placeholder={
-                      editingId ? "Saved — enter new token to replace" : "Paste Analytics Token"
+                      editingId
+                        ? t(K.wealth.brokersPanel.tokenSavedPlaceholder)
+                        : t(K.wealth.brokersPanel.tokenPlaceholder)
                     }
                     className="h-9 pr-9 font-mono text-xs"
                   />
@@ -778,7 +835,11 @@ export function BrokerIntegrationPanel({
                     type="button"
                     onClick={() => setShowSecret((prev) => !prev)}
                     className="absolute inset-y-0 right-2.5 flex items-center text-text-muted hover:text-text-primary"
-                    aria-label={showSecret ? "Hide token" : "Show token"}
+                    aria-label={
+                      showSecret
+                        ? t(K.wealth.brokersPanel.hideToken)
+                        : t(K.wealth.brokersPanel.showToken)
+                    }
                   >
                     {showSecret ? (
                       <EyeOff className="h-3.5 w-3.5" />
@@ -792,32 +853,48 @@ export function BrokerIntegrationPanel({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <Label className="mb-1 block">
-                    {provider === "ZERODHA" ? "Kite API Key" : "Upstox Client ID (API Key)"}
+                    {provider === "ZERODHA"
+                      ? t(K.wealth.brokersPanel.kiteApiKey)
+                      : t(K.wealth.brokersPanel.upstoxClientId)}
                   </Label>
                   <Input
                     value={apiKey}
                     onChange={(e) => setApiKey(e.target.value)}
-                    placeholder={editingId ? "Saved — leave blank to keep" : "Paste API Key"}
+                    placeholder={
+                      editingId
+                        ? t(K.wealth.brokersPanel.apiKeySavedPlaceholder)
+                        : t(K.wealth.brokersPanel.apiKeyPlaceholder)
+                    }
                     className="h-9 font-mono text-xs"
                   />
                 </div>
                 <div>
                   <Label className="mb-1 block">
-                    {provider === "ZERODHA" ? "Kite API Secret" : "Upstox Client Secret"}
+                    {provider === "ZERODHA"
+                      ? t(K.wealth.brokersPanel.kiteApiSecret)
+                      : t(K.wealth.brokersPanel.upstoxClientSecret)}
                   </Label>
                   <div className="relative">
                     <Input
                       type={showSecret ? "text" : "password"}
                       value={apiSecret}
                       onChange={(e) => setApiSecret(e.target.value)}
-                      placeholder={editingId ? "Saved — leave blank to keep" : "Paste API Secret"}
+                      placeholder={
+                        editingId
+                          ? t(K.wealth.brokersPanel.secretSavedPlaceholder)
+                          : t(K.wealth.brokersPanel.secretPlaceholder)
+                      }
                       className="h-9 pr-9 font-mono text-xs"
                     />
                     <button
                       type="button"
                       onClick={() => setShowSecret((prev) => !prev)}
                       className="absolute inset-y-0 right-2.5 flex items-center text-text-muted hover:text-text-primary"
-                      aria-label={showSecret ? "Hide secret" : "Show secret"}
+                      aria-label={
+                        showSecret
+                          ? t(K.wealth.brokersPanel.hideSecret)
+                          : t(K.wealth.brokersPanel.showSecret)
+                      }
                     >
                       {showSecret ? (
                         <EyeOff className="h-3.5 w-3.5" />
@@ -832,8 +909,11 @@ export function BrokerIntegrationPanel({
 
             {authMode === "OAUTH_DAILY" && (
               <p className="rounded-lg border border-border-subtle bg-surface-muted/50 px-3 py-2 text-[11px] text-text-muted">
-                Redirect URL to configure in your{" "}
-                {provider === "ZERODHA" ? "Kite Developer" : "Upstox Developer"} app:{" "}
+                {t(K.wealth.brokersPanel.redirectNotePrefix)}{" "}
+                {provider === "ZERODHA"
+                  ? t(K.wealth.brokersPanel.kiteDeveloper)
+                  : t(K.wealth.brokersPanel.upstoxDeveloper)}{" "}
+                {t(K.wealth.brokersPanel.redirectNoteSuffix)}{" "}
                 <code className="font-mono text-text-primary">
                   {callbackOrigin}
                   {callbackPath}
@@ -850,7 +930,7 @@ export function BrokerIntegrationPanel({
                     onChange={(e) => setSyncStocks(e.target.checked)}
                     className="rounded border-border-strong"
                   />
-                  Sync Stock Portfolio (Equity)
+                  {t(K.wealth.brokersPanel.syncStocksLabel)}
                 </label>
                 {syncStocks && (
                   <Select
@@ -858,10 +938,10 @@ export function BrokerIntegrationPanel({
                     onChange={(e) => setStockAccountId(e.target.value)}
                     className="h-8 w-full text-xs"
                   >
-                    <option value="">Auto-create Stock Portfolio account</option>
+                    <option value="">{t(K.wealth.brokersPanel.autoCreateStock)}</option>
                     {stockAccounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>
-                        Map to: {acc.name}
+                        {t(K.wealth.brokersPanel.mapTo, { name: acc.name })}
                       </option>
                     ))}
                   </Select>
@@ -876,7 +956,7 @@ export function BrokerIntegrationPanel({
                     onChange={(e) => setSyncMutualFunds(e.target.checked)}
                     className="rounded border-border-strong"
                   />
-                  Sync Mutual Funds
+                  {t(K.wealth.brokersPanel.syncMfLabel)}
                 </label>
                 {syncMutualFunds && (
                   <Select
@@ -884,10 +964,10 @@ export function BrokerIntegrationPanel({
                     onChange={(e) => setMfAccountId(e.target.value)}
                     className="h-8 w-full text-xs"
                   >
-                    <option value="">Auto-create Mutual Fund account</option>
+                    <option value="">{t(K.wealth.brokersPanel.autoCreateMf)}</option>
                     {mfAccounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>
-                        Map to: {acc.name}
+                        {t(K.wealth.brokersPanel.mapTo, { name: acc.name })}
                       </option>
                     ))}
                   </Select>
@@ -904,15 +984,15 @@ export function BrokerIntegrationPanel({
                   disabled={saving}
                   onClick={(e) => void handleSave(e, false)}
                 >
-                  Save Settings Only
+                  {t(K.wealth.brokersPanel.saveSettingsOnly)}
                 </Button>
               )}
               <Button type="submit" size="sm" disabled={saving}>
                 {saving
-                  ? "Saving..."
+                  ? t(K.common.saving)
                   : authMode === "ANALYTICS_TOKEN"
-                    ? "Save & Sync Now"
-                    : "Save & Connect Broker"}
+                    ? t(K.wealth.brokersPanel.saveAndSync)
+                    : t(K.wealth.brokersPanel.saveAndConnect)}
               </Button>
             </div>
           </form>

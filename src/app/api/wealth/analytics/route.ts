@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { getCurrentUser } from "@/auth";
-import { INVESTMENT_ACCOUNT_TYPES } from "@/lib/constants";
+import { INVESTMENT_ACCOUNT_TYPES, WEALTH_ANALYTICS_HISTORY_MONTHS } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import { normalizeCurrency } from "@/lib/wealth";
 import {
@@ -12,7 +12,6 @@ import {
   computeXirr,
   detectRecurringTransactions,
 } from "@/lib/wealth-analytics";
-const HISTORY_MONTHS = 13;
 
 export async function GET(req: NextRequest) {
   try {
@@ -24,7 +23,7 @@ export async function GET(req: NextRequest) {
     const requestedCurrency = req.nextUrl.searchParams.get("currency")?.trim().toUpperCase();
 
     const cutoff = new Date();
-    cutoff.setMonth(cutoff.getMonth() - HISTORY_MONTHS);
+    cutoff.setMonth(cutoff.getMonth() - WEALTH_ANALYTICS_HISTORY_MONTHS);
 
     const [accounts, transactions] = await Promise.all([
       prisma.wealthAccount.findMany({

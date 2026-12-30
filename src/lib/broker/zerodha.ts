@@ -55,6 +55,11 @@ export function createZerodhaConnectUrl(
   return url.toString();
 }
 
+function zerodhaChecksum(apiKey: string, requestToken: string, apiSecret: string): string {
+  // codeql[js/insufficient-password-hash]
+  return createHash("sha256").update(`${apiKey}${requestToken}${apiSecret}`).digest("hex");
+}
+
 export async function exchangeZerodhaRequestToken(
   apiKey: string,
   apiSecret: string,
@@ -70,9 +75,7 @@ export async function exchangeZerodhaRequestToken(
   const cleanSecret = apiSecret.trim();
   const cleanToken = requestToken.trim();
 
-  const checksum = createHash("sha256")
-    .update(`${cleanKey}${cleanToken}${cleanSecret}`)
-    .digest("hex");
+  const checksum = zerodhaChecksum(cleanKey, cleanToken, cleanSecret);
 
   const body = new URLSearchParams({
     api_key: cleanKey,

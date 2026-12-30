@@ -4,6 +4,7 @@ import { FileText, Loader2, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Input } from "@/components/ui/Input";
+import { K, useTranslation } from "@/i18n";
 import type { LinkedDocumentDTO } from "@/types";
 
 interface DocumentLinkPickerProps {
@@ -18,9 +19,11 @@ export function DocumentLinkPicker({
   value,
   selectedDocument = null,
   onChange,
-  placeholder = "Search documents to link...",
+  placeholder,
   excludeDocumentIds = [],
 }: DocumentLinkPickerProps) {
+  const { t } = useTranslation();
+  const resolvedPlaceholder = placeholder ?? t(K.common.pickerSearchPlaceholder);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -72,7 +75,9 @@ export function DocumentLinkPicker({
           <div className="min-w-0">
             <p className="truncate text-xs font-medium text-text-primary">{activeDoc.name}</p>
             {activeDoc.folder?.name && (
-              <p className="truncate text-[11px] text-text-muted">In {activeDoc.folder.name}</p>
+              <p className="truncate text-[11px] text-text-muted">
+                {t(K.common.pickerInFolder, { folder: activeDoc.folder.name })}
+              </p>
             )}
           </div>
         </div>
@@ -82,7 +87,7 @@ export function DocumentLinkPicker({
             setPickedDoc(null);
             onChange(null, null);
           }}
-          aria-label="Remove linked document"
+          aria-label={t(K.common.pickerRemoveAria)}
           className="rounded p-1 text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
         >
           <X className="h-3.5 w-3.5" />
@@ -103,7 +108,7 @@ export function DocumentLinkPicker({
             setQuery(e.target.value);
             setOpen(true);
           }}
-          placeholder={placeholder}
+          placeholder={resolvedPlaceholder}
           className="pl-8 pr-8 text-xs"
         />
         {loading && (
@@ -115,7 +120,7 @@ export function DocumentLinkPicker({
         <div className="mt-1.5 max-h-48 overflow-y-auto rounded-lg border border-border bg-surface-elevated p-1 shadow-fluent-8">
           {options.length === 0 ? (
             <div className="px-3 py-3 text-center text-xs text-text-muted">
-              {loading ? "Loading documents..." : "No matching documents found."}
+              {loading ? t(K.common.pickerLoading) : t(K.common.pickerEmpty)}
             </div>
           ) : (
             options.map((doc) => (
@@ -145,7 +150,7 @@ export function DocumentLinkPicker({
             onClick={() => setOpen(false)}
             className="mt-1 w-full rounded-md border-t border-border-subtle px-2.5 py-1.5 text-center text-[11px] text-text-muted hover:bg-surface-muted"
           >
-            Close
+            {t(K.common.close)}
           </button>
         </div>
       )}

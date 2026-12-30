@@ -53,6 +53,7 @@ import {
   type Scanned2FAAccount,
 } from "@/components/my-vault/credentials/QRScannerModal";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { K, useTranslation } from "@/i18n";
 import { deriveKey } from "@/lib/crypto";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { encryptEnvelopeWithKey } from "@/lib/envelope-crypto";
@@ -90,6 +91,7 @@ export function PasswordsClient({
   initialBankCredentials,
   mode = "dashboard",
 }: PasswordsClientProps) {
+  const { t } = useTranslation();
   const { isUnlocked: vaultUnlocked, encryptionKey, unlockVault, vaultSalt } = usePasswordVault();
   const demo = useDemo();
 
@@ -382,9 +384,14 @@ export function PasswordsClient({
 
   const handleDeleteCredential = async (id: string, type: "APP" | "BANK") => {
     const confirmed = await confirmAction({
-      title: "Delete credential?",
-      description: `Delete this ${type === "APP" ? "app" : "bank"} credential permanently? This cannot be undone.`,
-      confirmLabel: "Delete credential",
+      title: t(K.credentials.client.deleteTitle),
+      description: t(K.credentials.client.deleteDesc, {
+        type:
+          type === "APP"
+            ? t(K.credentials.client.deleteTypeApp)
+            : t(K.credentials.client.deleteTypeBank),
+      }),
+      confirmLabel: t(K.credentials.client.deleteConfirm),
       tone: "danger",
     });
     if (!confirmed) return;
@@ -397,13 +404,13 @@ export function PasswordsClient({
       });
 
       if (!response.ok) {
-        throw new Error("Failed to delete credential");
+        throw new Error(t(K.credentials.client.deleteFailed));
       }
 
       await refreshCredentials();
     } catch (error) {
       console.error("Error deleting credential:", error);
-      toast("Failed to delete credential.", "error");
+      toast(t(K.credentials.client.deleteFailed), "error");
     }
   };
 
@@ -420,14 +427,14 @@ export function PasswordsClient({
       await refreshCredentials();
     } catch (error) {
       console.error("Failed to toggle favorite:", error);
-      toast("Failed to update favorite.", "error");
+      toast(t(K.credentials.client.favFailed), "error");
     }
   };
 
   const handleInlinePinUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
     if (inlinePin.length !== 4) {
-      setInlineError("PIN must be exactly 4 digits.");
+      setInlineError(t(K.credentials.client.pinLengthError));
       return;
     }
     setInlineError("");
@@ -449,9 +456,7 @@ export function PasswordsClient({
       }
 
       if (!wrapped) {
-        throw new Error(
-          "No wrapped credential key found on this device. Please unlock with master password once to sync.",
-        );
+        throw new Error(t(K.credentials.client.errNoWrappedKey));
       }
 
       const key = await unwrapCryptoKey(pinHash, wrapped);
@@ -462,7 +467,7 @@ export function PasswordsClient({
       }, 50);
     } catch (err) {
       setInlineError(
-        err instanceof Error ? err.message : "Incorrect PIN or failed to decrypt credentials.",
+        err instanceof Error ? err.message : t(K.credentials.client.pinUnlockFallback),
       );
     } finally {
       setIsInlineUnlocking(false);
@@ -483,7 +488,7 @@ export function PasswordsClient({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Incorrect master password.");
+        throw new Error(data.error || t(K.credentials.client.errIncorrectMaster));
       }
 
       const key = await deriveKey(inlinePassword, data.encryptionSalt, data.kdfIterations);
@@ -510,7 +515,7 @@ export function PasswordsClient({
         await refreshCredentials();
       }, 50);
     } catch (err) {
-      setInlineError(err instanceof Error ? err.message : "Failed to unlock vault.");
+      setInlineError(err instanceof Error ? err.message : t(K.credentials.client.unlockFailed));
     } finally {
       setIsInlineUnlocking(false);
     }
@@ -558,23 +563,23 @@ export function PasswordsClient({
     return (
       <>
         <PageHeader
-          title="Credentials"
+          title={t(K.credentials.client.titleCredentials)}
           actions={
             <Button onClick={() => setIsSetupModalOpen(true)}>
               <Lock className="h-4 w-4" />
-              Set up vault
+              {t(K.credentials.client.setupVault)}
             </Button>
           }
         />
         <div className="mt-8">
           <EmptyState
             icon={<Lock className="h-6 w-6" />}
-            title="No credential vault found"
-            description="Create a credential vault to start storing your logins securely. All data is encrypted client-side before storage."
+            title={t(K.credentials.client.noVaultTitle)}
+            description={t(K.credentials.client.noVaultDesc)}
             action={
               <Button onClick={() => setIsSetupModalOpen(true)}>
                 <Lock className="h-4 w-4" />
-                Create credential vault
+                {t(K.credentials.client.createVault)}
               </Button>
             }
           />
@@ -611,7 +616,7 @@ export function PasswordsClient({
                   : "text-text-muted hover:text-text-primary",
               )}
             >
-              Unlock with PIN
+              {t(K.credentials.client.unlockWithPin)}
             </button>
             <button
               type="button"
@@ -626,7 +631,7 @@ export function PasswordsClient({
                   : "text-text-muted hover:text-text-primary",
               )}
             >
-              Master password
+              {t(K.credentials.client.masterPasswordTab)}
             </button>
           </div>
         )}
@@ -639,7 +644,7 @@ export function PasswordsClient({
               </Alert>
             )}
             <div className="space-y-1.5">
-              <Label htmlFor="inline-unlock-pin">4-digit App Lock PIN</Label>
+              <Label htmlFor="inline-unlock-pin">{t(K.credentials.client.pinLabel)}</Label>
               <Input
                 id="inline-unlock-pin"
                 type="password"
@@ -654,7 +659,7 @@ export function PasswordsClient({
             <div className="flex items-center justify-between gap-3 pt-2">
               {appLockEnabled ? (
                 <Button size="sm" variant="ghost" type="button" onClick={lockApp}>
-                  Return to App Lock
+                  {t(K.credentials.client.returnToAppLock)}
                 </Button>
               ) : (
                 <div />
@@ -665,7 +670,9 @@ export function PasswordsClient({
                 disabled={isInlineUnlocking || inlinePin.length !== 4}
               >
                 <Lock className="h-4 w-4" />
-                {isInlineUnlocking ? "Unlocking…" : "Unlock vault"}
+                {isInlineUnlocking
+                  ? t(K.credentials.client.unlocking)
+                  : t(K.credentials.client.unlockVault)}
               </Button>
             </div>
           </form>
@@ -677,14 +684,16 @@ export function PasswordsClient({
               </Alert>
             )}
             <div className="space-y-1.5">
-              <Label htmlFor="inline-unlock-password">Master password</Label>
+              <Label htmlFor="inline-unlock-password">
+                {t(K.credentials.client.masterPasswordLabel)}
+              </Label>
               <div className="relative">
                 <Input
                   id="inline-unlock-password"
                   type={showInlinePassword ? "text" : "password"}
                   value={inlinePassword}
                   onChange={(e) => setInlinePassword(e.target.value)}
-                  placeholder="Enter your master password"
+                  placeholder={t(K.credentials.client.masterPasswordPlaceholder)}
                   className="pr-10"
                   autoFocus
                 />
@@ -692,8 +701,16 @@ export function PasswordsClient({
                   type="button"
                   onClick={() => setShowInlinePassword(!showInlinePassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary"
-                  title={showInlinePassword ? "Hide password" : "Show password"}
-                  aria-label={showInlinePassword ? "Hide password" : "Show password"}
+                  title={
+                    showInlinePassword
+                      ? t(K.credentials.client.hidePassword)
+                      : t(K.credentials.client.showPassword)
+                  }
+                  aria-label={
+                    showInlinePassword
+                      ? t(K.credentials.client.hidePassword)
+                      : t(K.credentials.client.showPassword)
+                  }
                 >
                   {showInlinePassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -706,14 +723,16 @@ export function PasswordsClient({
             <div className="flex items-center justify-between gap-3 pt-2">
               {appLockEnabled ? (
                 <Button size="sm" variant="ghost" type="button" onClick={lockApp}>
-                  Return to App Lock
+                  {t(K.credentials.client.returnToAppLock)}
                 </Button>
               ) : (
                 <div />
               )}
               <Button size="sm" type="submit" disabled={isInlineUnlocking || !inlinePassword}>
                 <Lock className="h-4 w-4" />
-                {isInlineUnlocking ? "Unlocking…" : "Unlock vault"}
+                {isInlineUnlocking
+                  ? t(K.credentials.client.unlocking)
+                  : t(K.credentials.client.unlockVault)}
               </Button>
             </div>
           </form>
@@ -731,7 +750,7 @@ export function PasswordsClient({
 
   const handleScanned2FA = async (account: Scanned2FAAccount) => {
     if (!encryptionKey) {
-      toast("Please unlock your vault first to save your 2-step account.", "info");
+      toast(t(K.credentials.client.unlockFirst), "info");
       return;
     }
 
@@ -743,8 +762,8 @@ export function PasswordsClient({
         method: "POST",
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
-          name: account.issuer || "2-Step Account",
-          username: account.account || "Account",
+          name: account.issuer || t(K.credentials.qr.fallbackIssuer2fa),
+          username: account.account || t(K.credentials.qr.fallbackAccount),
           password: encryptedPassword,
           totpSecret: encryptedSecret,
           icon: "shield",
@@ -753,24 +772,24 @@ export function PasswordsClient({
       });
 
       if (!res.ok) {
-        throw new Error("Failed to save 2-step account");
+        throw new Error(t(K.credentials.client.save2faFailed));
       }
 
       await refreshCredentials();
-      toast(`${account.issuer} added to Authenticator!`, "success");
+      toast(t(K.credentials.client.added2fa, { name: account.issuer }), "success");
       setCurrentTab("authenticator");
     } catch (err) {
       console.error("Error saving 2-step account:", err);
-      toast("Failed to save 2-step account.", "error");
+      toast(t(K.credentials.client.save2faFailed), "error");
     }
   };
 
   const pageTitle =
     currentTab === "authenticator"
-      ? "Authenticator"
+      ? t(K.credentials.client.titleAuthenticator)
       : currentTab === "bank"
-        ? "Bank Passwords"
-        : "App Passwords";
+        ? t(K.credentials.client.titleBank)
+        : t(K.credentials.client.titleApp);
   const switchToTab = (tab: "account" | "bank" | "authenticator") => {
     setCurrentTab(tab);
     if (tab === "account") {
@@ -805,13 +824,13 @@ export function PasswordsClient({
                 icon={<Camera className="mr-1 h-3.5 w-3.5 text-white" />}
                 onClick={() => setIsQRScannerOpen(true)}
               >
-                Scan QR Code
+                {t(K.credentials.client.scanQr)}
               </CommandBarButton>
               <CommandBarButton
                 icon={<Plus className="mr-1 h-3.5 w-3.5" />}
                 onClick={() => handleAddCredential("APP", true)}
               >
-                Add manually
+                {t(K.credentials.client.addManually)}
               </CommandBarButton>
             </>
           ) : (
@@ -820,7 +839,9 @@ export function PasswordsClient({
               icon={<Plus className="mr-1 h-3.5 w-3.5 text-white" />}
               onClick={() => handleAddCredential(activeTab)}
             >
-              Add {activeTab === "BANK" ? "Bank" : "App"} Credential
+              {activeTab === "BANK"
+                ? t(K.credentials.client.addBankCredential)
+                : t(K.credentials.client.addAppCredential)}
             </CommandBarButton>
           )}
           <CommandBarDivider />
@@ -835,11 +856,13 @@ export function PasswordsClient({
             onClick={() => setIsRecoveryModalOpen(true)}
             title={
               hasRecoverySetup
-                ? "Recovery key configured. Click to view or regenerate."
-                : "Set up offline recovery"
+                ? t(K.credentials.client.recoveryActiveTitle)
+                : t(K.credentials.client.recoverySetupTitle)
             }
           >
-            {hasRecoverySetup ? "Recovery active" : "Set up recovery"}
+            {hasRecoverySetup
+              ? t(K.credentials.client.recoveryActive)
+              : t(K.credentials.client.recoverySetup)}
           </CommandBarButton>
         </CommandBar>
       </div>
@@ -851,13 +874,13 @@ export function PasswordsClient({
             active={currentTab === "account"}
             onClick={() => switchToTab("account")}
           >
-            <span>App Pass</span>
+            <span>{t(K.credentials.client.tabAppPass)}</span>
             <span className="ml-1.5 rounded-full bg-surface-muted px-2 py-0.5 font-mono text-[11px] tabular-nums font-normal text-text-muted">
               {appCredentials.length}
             </span>
           </Tab>
           <Tab value="bank" active={currentTab === "bank"} onClick={() => switchToTab("bank")}>
-            <span>Bank Pass</span>
+            <span>{t(K.credentials.client.tabBankPass)}</span>
             <span className="ml-1.5 rounded-full bg-surface-muted px-2 py-0.5 font-mono text-[11px] tabular-nums font-normal text-text-muted">
               {bankCredentials.length}
             </span>
@@ -869,7 +892,7 @@ export function PasswordsClient({
           >
             <span className="flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-brand" />
-              Authenticator
+              {t(K.credentials.client.tabAuthenticator)}
             </span>
             <span className="ml-1.5 rounded-full bg-brand-subtle px-2 py-0.5 font-mono text-[11px] tabular-nums font-semibold text-brand">
               {authenticatorCredentials.length}
@@ -882,7 +905,7 @@ export function PasswordsClient({
         isAutoUnlocking ? (
           <div className="flex flex-col items-center justify-center space-y-2 p-12">
             <div className="h-7 w-7 animate-spin rounded-full border-b-2 border-brand" />
-            <span className="text-xs text-text-muted">Unlocking authenticator…</span>
+            <span className="text-xs text-text-muted">{t(K.credentials.client.unlockingAuth)}</span>
           </div>
         ) : !vaultUnlocked ? (
           <Card className="mx-auto mt-4 max-w-md p-6 sm:p-7">
@@ -890,10 +913,10 @@ export function PasswordsClient({
               <div className="mx-auto mb-2.5 flex h-11 w-11 items-center justify-center rounded-xl border border-brand/20 bg-brand-subtle text-brand">
                 <ShieldCheck className="h-5 w-5" />
               </div>
-              <h4 className="text-sm font-semibold text-text-primary">Unlock Authenticator</h4>
-              <p className="text-xs text-text-muted">
-                Enter your PIN or master password to decrypt your 2-step verification codes.
-              </p>
+              <h4 className="text-sm font-semibold text-text-primary">
+                {t(K.credentials.client.unlockAuthTitle)}
+              </h4>
+              <p className="text-xs text-text-muted">{t(K.credentials.client.unlockAuthDesc)}</p>
             </div>
             {renderInlineUnlockForm(false)}
           </Card>
@@ -908,7 +931,7 @@ export function PasswordsClient({
                     ref={searchInputRef}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search 2-step accounts..."
+                    placeholder={t(K.credentials.client.searchAuthPlaceholder)}
                     className="h-8 pl-9 pr-3 text-[12px]"
                   />
                 </div>
@@ -922,14 +945,14 @@ export function PasswordsClient({
                     onChange={(e) => setSortBy(e.target.value as "recent" | "name" | "accessed")}
                     className="h-8 py-1 text-[12px]"
                   >
-                    <option value="recent">Recently added</option>
-                    <option value="name">Name (A–Z)</option>
-                    <option value="accessed">Recently accessed</option>
+                    <option value="recent">{t(K.credentials.client.sortRecent)}</option>
+                    <option value="name">{t(K.credentials.client.sortName)}</option>
+                    <option value="accessed">{t(K.credentials.client.sortAccessed)}</option>
                   </Select>
                 </div>
                 <Button size="sm" onClick={() => setIsQRScannerOpen(true)}>
                   <Camera className="mr-1 h-3.5 w-3.5" />
-                  Scan QR Code
+                  {t(K.credentials.client.scanQr)}
                 </Button>
                 <Button
                   size="sm"
@@ -937,7 +960,7 @@ export function PasswordsClient({
                   onClick={() => handleAddCredential("APP", true)}
                 >
                   <Plus className="mr-1 h-3.5 w-3.5" />
-                  Add manually
+                  {t(K.credentials.client.addManually)}
                 </Button>
               </div>
             </div>
@@ -945,17 +968,17 @@ export function PasswordsClient({
             {authenticatorCredentials.length === 0 ? (
               <EmptyState
                 icon={<ShieldCheck className="h-7 w-7 text-brand" />}
-                title="No 2-Step Accounts Configured"
-                description="Scan a QR code or enter a Base32 setup key manually to use Vaulty as your 2-step verification authenticator."
+                title={t(K.credentials.client.no2faTitle)}
+                description={t(K.credentials.client.no2faDesc)}
                 action={
                   <div className="flex flex-wrap items-center justify-center gap-2">
                     <Button onClick={() => setIsQRScannerOpen(true)}>
                       <Camera className="mr-1.5 h-4 w-4" />
-                      Scan QR Code
+                      {t(K.credentials.client.scanQr)}
                     </Button>
                     <Button variant="secondary" onClick={() => handleAddCredential("APP", true)}>
                       <Plus className="mr-1.5 h-4 w-4" />
-                      Add manually
+                      {t(K.credentials.client.addManually)}
                     </Button>
                   </div>
                 }
@@ -1004,7 +1027,7 @@ export function PasswordsClient({
       ) : isAutoUnlocking ? (
         <div className="flex flex-col items-center justify-center space-y-2 p-12">
           <div className="h-7 w-7 animate-spin rounded-full border-b-2 border-brand" />
-          <span className="text-xs text-text-muted">Unlocking credential vault…</span>
+          <span className="text-xs text-text-muted">{t(K.credentials.client.unlockingVault)}</span>
         </div>
       ) : !vaultUnlocked ? (
         <Card className="mx-auto mt-4 max-w-md p-6 sm:p-7">
@@ -1013,11 +1036,14 @@ export function PasswordsClient({
               <Lock className="h-5 w-5" />
             </div>
             <h4 className="text-sm font-semibold text-text-primary">
-              Unlock {activeTab === "APP" ? "App Logins" : "Bank Credentials"}
+              {t(K.credentials.client.unlockAppTitle, {
+                type:
+                  activeTab === "APP"
+                    ? t(K.credentials.client.unlockAppTypeApp)
+                    : t(K.credentials.client.unlockAppTypeBank),
+              })}
             </h4>
-            <p className="text-xs text-text-muted">
-              Enter your PIN or master password to decrypt and view your credentials.
-            </p>
+            <p className="text-xs text-text-muted">{t(K.credentials.client.unlockAppDesc)}</p>
           </div>
           {renderInlineUnlockForm(false)}
         </Card>
@@ -1032,7 +1058,7 @@ export function PasswordsClient({
                   ref={searchInputRef}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search name, username, URL..."
+                  placeholder={t(K.credentials.client.searchPlaceholder)}
                   className="h-8 pl-9 pr-3 text-[12px]"
                 />
               </div>
@@ -1048,7 +1074,7 @@ export function PasswordsClient({
                   className="rounded border-border-subtle bg-surface accent-[var(--brand)]"
                 />
                 <Star className="h-3.5 w-3.5 fill-current text-warning" />
-                <span>Favorites only</span>
+                <span>{t(K.credentials.client.favoritesOnly)}</span>
               </Label>
             </div>
             <div className="w-40 shrink-0">
@@ -1058,9 +1084,9 @@ export function PasswordsClient({
                 onChange={(e) => setSortBy(e.target.value as "recent" | "name" | "accessed")}
                 className="h-8 py-1 text-[12px]"
               >
-                <option value="recent">Recently added</option>
-                <option value="name">Name (A–Z)</option>
-                <option value="accessed">Recently accessed</option>
+                <option value="recent">{t(K.credentials.client.sortRecent)}</option>
+                <option value="name">{t(K.credentials.client.sortName)}</option>
+                <option value="accessed">{t(K.credentials.client.sortAccessed)}</option>
               </Select>
             </div>
           </div>
@@ -1070,16 +1096,22 @@ export function PasswordsClient({
               <Card className="p-0">
                 <EmptyState
                   icon={<Globe className="h-6 w-6" />}
-                  title={showFavorites ? "No favorite credentials" : "No credentials yet"}
+                  title={
+                    showFavorites
+                      ? t(K.credentials.client.noFavTitle)
+                      : t(K.credentials.client.noCredsTitle)
+                  }
                   description={
                     showFavorites
-                      ? "Star credentials to see them here."
-                      : "Add your first credential to get started."
+                      ? t(K.credentials.client.noFavDesc)
+                      : t(K.credentials.client.noCredsDesc)
                   }
                   action={
                     <Button onClick={() => handleAddCredential(activeTab)}>
                       <Plus className="h-4 w-4" />
-                      Add {activeTab === "APP" ? "App" : "Bank"} Credential
+                      {activeTab === "APP"
+                        ? t(K.credentials.client.addAppCredential)
+                        : t(K.credentials.client.addBankCredential)}
                     </Button>
                   }
                 />

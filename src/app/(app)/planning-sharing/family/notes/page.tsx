@@ -3,11 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { auth } from "@/auth";
+import { T } from "@/components/i18n/T";
 import { NoteMarkdown } from "@/components/my-vault/notes/NoteMarkdown";
+import { FamilyOwnerTitle, TPlural } from "@/components/planning-sharing/FamilyOwnerText";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { K } from "@/i18n";
 import { hasFamilyModuleAccess } from "@/lib/family-access";
 import { getFamilySharedNotes } from "@/lib/family-service";
 
@@ -36,14 +39,14 @@ export default async function FamilyNotesPage({
   return (
     <>
       <PageHeader
-        title="Family Notes"
+        title={<T k={K.familyPages.familyNotesTitle} />}
         icon={<StickyNote className="h-5 w-5 text-teal-600 dark:text-teal-400" />}
         actions={
           <Link
             href="/planning-sharing/family"
             className="btn btn-secondary inline-flex h-9 items-center gap-2 px-3.5 text-[13px]"
           >
-            Manage family
+            <T k={K.familyPages.manageFamily} />
           </Link>
         }
       />
@@ -53,14 +56,14 @@ export default async function FamilyNotesPage({
           <Card>
             <EmptyState
               icon={<StickyNote className="h-8 w-8 text-text-muted" />}
-              title="No shared notes"
-              description="No family members have shared notes with you yet."
+              title={<T k={K.familyPages.noNotesTitle} />}
+              description={<T k={K.familyPages.noNotesDesc} />}
               action={
                 <Link
                   href="/planning-sharing/family"
                   className="btn btn-primary inline-flex h-9 items-center gap-2 px-3.5 text-[13px]"
                 >
-                  Manage family sharing
+                  <T k={K.familyPages.manageFamilySharing} />
                 </Link>
               }
             />
@@ -79,14 +82,16 @@ export default async function FamilyNotesPage({
                   </div>
                   <div>
                     <h3 className="text-sm font-semibold text-text-primary">
-                      {owner.name || owner.email}&apos;s Notes
+                      <FamilyOwnerTitle k={K.familyPages.ownerNotesTitle} owner={owner} />
                     </h3>
                     <p className="text-xs text-text-muted">
-                      {group.notes.length} note {group.notes.length === 1 ? "page" : "pages"} shared
+                      <TPlural baseKey="familyPages.notesShared" n={group.notes.length} />
                     </p>
                   </div>
                 </div>
-                <Badge variant="default">Read-only</Badge>
+                <Badge variant="default">
+                  <T k={K.familyPages.readOnly} />
+                </Badge>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -112,11 +117,15 @@ export default async function FamilyNotesPage({
                             className="mt-2 text-xs text-text-muted line-clamp-3"
                           />
                         ) : (
-                          <div className="mt-2 text-xs text-text-muted">Empty page</div>
+                          <div className="mt-2 text-xs text-text-muted">
+                            <T k={K.familyPages.emptyPage} />
+                          </div>
                         )}
                       </div>
                       <div className="mt-3 pt-2 border-t border-border-subtle flex items-center justify-between text-[11px] text-text-muted">
-                        <span>View note</span>
+                        <span>
+                          <T k={K.familyPages.viewNote} />
+                        </span>
                         <ChevronRight className="h-3.5 w-3.5 text-text-muted group-hover:text-brand transition-colors" />
                       </div>
                     </Card>

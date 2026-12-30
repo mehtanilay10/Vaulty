@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { K, useTranslation } from "@/i18n";
 import { formatCurrency } from "@/lib/wealth";
 import type { WealthTransactionDTO } from "@/types";
 
@@ -50,6 +51,7 @@ export function TransactionList({
   onEdit,
   onDelete,
 }: TransactionListProps) {
+  const { t, formatDate, formatNumber } = useTranslation();
   const isInvestmentAccount = (transaction: WealthTransactionDTO) => {
     const resolved = accountType ?? transaction.account?.type;
     return Boolean(resolved && INVESTMENT_ACCOUNT_TYPES.has(resolved));
@@ -70,9 +72,11 @@ export function TransactionList({
           <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg border border-border-subtle bg-surface-muted text-text-muted">
             <Receipt className="h-5 w-5" />
           </div>
-          <p className="text-[13px] font-semibold text-text-primary">No transactions found</p>
+          <p className="text-[13px] font-semibold text-text-primary">
+            {t(K.wealth.collection.noTransactions)}
+          </p>
           <p className="mt-0.5 text-xs text-text-muted">
-            Transactions added to this account will appear here.
+            {t(K.wealth.collection.noTransactionsHint)}
           </p>
         </div>
       </Card>
@@ -133,12 +137,15 @@ export function TransactionList({
                         <span> · </span>
                       </>
                     ) : null}
-                    {new Date(transaction.date).toLocaleDateString()} ·{" "}
-                    {transaction.type.replace(/_/g, " ")}
+                    {formatDate(transaction.date)} · {transaction.type.replace(/_/g, " ")}
                     {transaction.units !== null &&
                     transaction.units !== undefined &&
                     Number(transaction.units) > 0
-                      ? ` · ${Number(transaction.units).toLocaleString("en-IN", { maximumFractionDigits: 4 })} units${
+                      ? ` · ${t(K.wealth.collection.units, {
+                          count: formatNumber(Number(transaction.units), {
+                            maximumFractionDigits: 4,
+                          }),
+                        })}${
                           transaction.navPrice !== null &&
                           transaction.navPrice !== undefined &&
                           Number(transaction.navPrice) > 0
@@ -172,7 +179,7 @@ export function TransactionList({
                         type="button"
                         onClick={() => onEdit(transaction)}
                         className="rounded-md p-1.5 text-text-muted transition-colors hover:bg-surface-elevated hover:text-text-primary"
-                        aria-label="Edit transaction"
+                        aria-label={t(K.wealth.collection.editTransaction)}
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -182,7 +189,7 @@ export function TransactionList({
                         type="button"
                         onClick={() => onDelete(transaction)}
                         className="rounded-md p-1.5 text-text-muted transition-colors hover:bg-danger-subtle hover:text-danger"
-                        aria-label="Delete transaction"
+                        aria-label={t(K.wealth.collection.deleteTransaction)}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

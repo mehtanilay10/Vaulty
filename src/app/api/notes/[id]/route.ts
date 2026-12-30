@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/auth";
+import { MAX_NOTE_IMAGE_DATA_URL_CHARS, NOTE_IMAGE_DATA_URL_REGEX } from "@/lib/constants";
 import { validateCSRFRequest } from "@/lib/csrf";
 import { hasFamilyModuleAccess } from "@/lib/family-access";
 import { prisma } from "@/lib/prisma";
@@ -17,10 +18,6 @@ const todoItemSchema = z.object({
   completed: z.boolean(),
 });
 
-const ALLOWED_NOTE_IMAGE_DATA_URL_REGEX =
-  /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
-const MAX_NOTE_IMAGE_DATA_URL_CHARS = 7_500_000;
-
 const imageItemSchema = z.object({
   id: z.string(),
   name: z.string().max(255),
@@ -28,7 +25,7 @@ const imageItemSchema = z.object({
     .string()
     .max(MAX_NOTE_IMAGE_DATA_URL_CHARS)
     .refine(
-      (value) => ALLOWED_NOTE_IMAGE_DATA_URL_REGEX.test(value),
+      (value) => NOTE_IMAGE_DATA_URL_REGEX.test(value),
       "Unsupported or invalid image data URL.",
     ),
   size: z.number().optional(),

@@ -35,6 +35,7 @@ import { Card } from "@/components/ui/Card";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Switch } from "@/components/ui/Switch";
+import { K, useTranslation } from "@/i18n";
 import {
   type AgentActionCard,
   type AgentPlanItem,
@@ -82,8 +83,9 @@ function CustomMarkdown({ content }: { content: string }) {
 }
 
 function ChatMessagesSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div role="status" aria-label="Loading conversation history" className="space-y-4 py-1">
+    <div role="status" aria-label={t(K.agent.chat.loadingHistory)} className="space-y-4 py-1">
       {/* Simulated user prompt */}
       <div className="flex justify-end">
         <Skeleton className="h-10 w-56 rounded-2xl rounded-br-sm sm:w-72" />
@@ -137,6 +139,7 @@ export function ChatClient({
 }) {
   const router = useRouter();
   const { toast } = useFeedback();
+  const { t } = useTranslation();
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -233,7 +236,7 @@ export function ChatClient({
       } else {
         const errData = await res.json().catch(() => ({}));
         if (controller.signal.aborted || !mountedRef.current || loadSeqRef.current !== seq) return;
-        setError(errData.error || "Failed to load messages for this conversation.");
+        setError(errData.error || t(K.agent.chat.failedLoad));
       }
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === "AbortError") {
@@ -241,7 +244,7 @@ export function ChatClient({
       }
       if (!mountedRef.current || loadSeqRef.current !== seq) return;
       console.error("Failed to load messages:", err);
-      setError("Failed to load messages. Please try again.");
+      setError(t(K.agent.chat.failedLoadRetry));
     } finally {
       if (mountedRef.current && loadSeqRef.current === seq) {
         setLoadingMessages(false);
@@ -273,7 +276,7 @@ export function ChatClient({
         }
       ).SpeechRecognition;
     if (!SpeechRecognition) {
-      setError("Voice input is not supported in this browser. Please use Chrome or Edge.");
+      setError(t(K.agent.chat.voiceNotSupported));
       return;
     }
 
@@ -281,9 +284,7 @@ export function ChatClient({
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach((track) => track.stop());
     } catch {
-      setError(
-        "Microphone permission denied. Please allow microphone access in your browser settings and reload the page.",
-      );
+      setError(t(K.agent.chat.micDenied));
       return;
     }
 
@@ -311,11 +312,11 @@ export function ChatClient({
     recognition.onerror = (event: unknown) => {
       const e = event as { error: string };
       if (e.error === "not-allowed") {
-        setError("Microphone access was denied. Please allow microphone permission and try again.");
+        setError(t(K.agent.chat.micDeniedRetry));
       } else if (e.error === "no-speech") {
-        setError("No speech detected. Please try again.");
+        setError(t(K.agent.chat.noSpeech));
       } else {
-        setError(`Voice input error: ${e.error}`);
+        setError(t(K.agent.chat.voiceError, { error: e.error }));
       }
       setIsListening(false);
     };
@@ -356,16 +357,11 @@ export function ChatClient({
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ autoApproveLowRisk: next }),
       });
-      if (!res.ok) throw new Error("Failed to save preference.");
-      toast(
-        next
-          ? "Low-risk auto-run enabled for notes, reminders, and tags."
-          : "Confirm-to-execute enabled for all agent write actions.",
-        "info",
-      );
+      if (!res.ok) throw new Error(t(K.agent.prefSaveFailed));
+      toast(next ? t(K.agent.autoRunOn) : t(K.agent.autoRunOff), "info");
     } catch {
       setAutoApproveLowRisk(!next);
-      toast("Could not update execution mode.", "error");
+      toast(t(K.agent.modeUpdateFailed), "error");
     } finally {
       setTogglingAutoApprove(false);
     }
@@ -397,7 +393,7 @@ export function ChatClient({
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || "Failed to send message.");
+        throw new Error(errData.error || t(K.agent.chat.failedSend));
       }
 
       if (contentType.includes("text/event-stream") && res.body) {
@@ -486,7 +482,7 @@ export function ChatClient({
         ]);
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to send message.";
+      const message = err instanceof Error ? err.message : t(K.agent.chat.failedSend);
       setError(message);
       setMessages((prev) => prev.slice(0, -1));
     } finally {
@@ -530,10 +526,10 @@ export function ChatClient({
   const isMicDisabled = loading || loadingMessages || !micSupported;
 
   const suggestions = [
-    "Audit my expiring UAE visas, passports & dues for 30 days",
-    "Compare my upcoming card dues against liquid cash",
-    "Create a renewal checklist for my soonest expiring document",
-    "Summarize my medical & insurance policies",
+    t(K.agent.chat.suggestion1),
+    t(K.agent.chat.suggestion2),
+    t(K.agent.chat.suggestion3),
+    t(K.agent.chat.suggestion4),
   ];
 
   const renderExecutionToggle = (compact = false) => (
@@ -547,14 +543,14 @@ export function ChatClient({
         htmlFor={compact ? "agent-mode-switch-mobile" : "agent-mode-switch"}
         className="cursor-pointer text-[11.5px] font-medium text-text-secondary select-none"
       >
-        {autoApproveLowRisk ? "Low-risk auto-run" : "Confirm-to-execute"}
+        {autoApproveLowRisk ? t(K.agent.modeAuto) : t(K.agent.modeConfirm)}
       </label>
       <Switch
         id={compact ? "agent-mode-switch-mobile" : "agent-mode-switch"}
         checked={autoApproveLowRisk}
         onChange={(checked) => void handleToggleAutoApprove(checked)}
         disabled={togglingAutoApprove}
-        aria-label="Toggle between Confirm-to-execute and Low-risk auto-run"
+        aria-label={t(K.agent.modeToggleAria)}
       />
     </div>
   );
@@ -570,16 +566,16 @@ export function ChatClient({
           className="w-full"
         >
           <Plus className="h-4 w-4" />
-          New chat
+          {t(K.agent.chat.newChat)}
         </Button>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto p-3">
-        <p className="section-eyebrow px-1 pb-1">Chats</p>
+        <p className="section-eyebrow px-1 pb-1">{t(K.agent.chat.chats)}</p>
         <div className="space-y-1">
           {sessions.length === 0 && (
             <p className="py-6 text-center text-[12px] text-text-muted">
-              No past chats yet. Start a new one!
+              {t(K.agent.chat.noChats)}
             </p>
           )}
           {sessions.map((s) => (
@@ -610,7 +606,7 @@ export function ChatClient({
       <div className="flex h-[calc(100dvh-11rem)] md:h-[calc(100dvh-7rem)] flex-col overflow-hidden">
         <div className="shrink-0 mb-3 space-y-2">
           <PageHeader
-            title="AI Chat"
+            title={t(K.agent.chat.title)}
             icon={<Sparkles className="h-5 w-5" strokeWidth={1.5} />}
             actions={
               <div className="flex flex-wrap items-center gap-2">
@@ -622,7 +618,7 @@ export function ChatClient({
                   className="md:hidden"
                 >
                   <History className="h-3.5 w-3.5 text-brand" />
-                  <span>Chats</span>
+                  <span>{t(K.agent.chat.chats)}</span>
                 </Button>
                 <Button
                   size="sm"
@@ -631,15 +627,15 @@ export function ChatClient({
                   className="hidden sm:flex"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  New chat
+                  {t(K.agent.chat.newChat)}
                 </Button>
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => setSidebarOpen(!sidebarOpen)}
                   className="hidden md:flex"
-                  title={sidebarOpen ? "Hide panel" : "Show panel"}
-                  aria-label={sidebarOpen ? "Hide panel" : "Show panel"}
+                  title={sidebarOpen ? t(K.agent.hidePanel) : t(K.agent.showPanel)}
+                  aria-label={sidebarOpen ? t(K.agent.hidePanel) : t(K.agent.showPanel)}
                 >
                   {sidebarOpen ? (
                     <PanelLeftClose className="h-3.5 w-3.5" />
@@ -681,11 +677,10 @@ export function ChatClient({
                       <Bot className="h-6 w-6" strokeWidth={1.5} />
                     </div>
                     <h3 className="mb-1.5 text-[18px] font-semibold tracking-tight text-text-primary">
-                      Your vault AI assistant
+                      {t(K.agent.chat.emptyTitle)}
                     </h3>
                     <p className="max-w-lg text-[13px] leading-relaxed text-text-muted">
-                      Ask across Documents (English &amp; Arabic), multi-currency Wealth, Reminders,
-                      Notes, and Email Sync — or hand multi-step work to the AI Agent.
+                      {t(K.agent.chat.emptyDesc)}
                     </p>
                     <div className="mt-5 flex max-w-2xl flex-wrap justify-center gap-2">
                       {suggestions.map((suggestion) => (
@@ -738,7 +733,9 @@ export function ChatClient({
                           msg.referencedDocs.length > 0 && (
                             <div className="mt-3 border-t border-border-subtle pt-2.5">
                               <p className="mb-1.5 font-mono text-[11px] font-medium text-text-muted">
-                                Sources ({msg.referencedDocs.length})
+                                {t(K.agent.sources, {
+                                  n: msg.referencedDocs.length,
+                                })}
                               </p>
                               <div className="flex flex-wrap gap-1.5">
                                 {msg.referencedDocs.map((doc) => (
@@ -772,7 +769,7 @@ export function ChatClient({
                       ) : (
                         <div className="flex items-center gap-2 text-xs text-text-muted">
                           <LoadingSpinner className="h-4 w-4 text-brand" />
-                          <span>Reasoning and querying vault tools...</span>
+                          <span>{t(K.agent.chat.reasoning)}</span>
                         </div>
                       )}
                       {liveActions.length > 0 && <AgentActionList actions={liveActions} />}
@@ -806,7 +803,7 @@ export function ChatClient({
                       autoResize();
                     }}
                     onKeyDown={handleKeyDown}
-                    placeholder="Ask Vaulty AI to audit expiries, analyze cashflow, or draft a plan..."
+                    placeholder={t(K.agent.chat.placeholder)}
                     className="input min-h-[76px] flex-1 resize-none px-3 py-2.5 text-sm leading-relaxed"
                     rows={3}
                     disabled={loading || loadingMessages}
@@ -825,12 +822,14 @@ export function ChatClient({
                       )}
                       title={
                         !micSupported
-                          ? "Voice input not supported in this browser"
+                          ? t(K.agent.chat.voiceUnsupportedTitle)
                           : isListening
-                            ? "Stop listening"
-                            : "Voice input"
+                            ? t(K.agent.chat.stopVoice)
+                            : t(K.agent.chat.startVoice)
                       }
-                      aria-label={isListening ? "Stop voice input" : "Start voice input"}
+                      aria-label={
+                        isListening ? t(K.agent.chat.voiceStopAria) : t(K.agent.chat.voiceStartAria)
+                      }
                     >
                       {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                     </button>
@@ -838,7 +837,7 @@ export function ChatClient({
                       onClick={() => void handleSend()}
                       disabled={loading || loadingMessages || !input.trim()}
                       className="h-9 w-9 px-0"
-                      aria-label="Send message"
+                      aria-label={t(K.agent.chat.sendAria)}
                     >
                       {loading ? (
                         <LoadingSpinner className="w-4 h-4" />
@@ -851,7 +850,7 @@ export function ChatClient({
                 {isListening && (
                   <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-danger">
                     <span className="h-1.5 w-1.5 rounded-full bg-danger" />
-                    Listening... speak now
+                    {t(K.agent.chat.listening)}
                   </p>
                 )}
               </div>
@@ -869,14 +868,16 @@ export function ChatClient({
           <div className="fixed inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col border-r border-border-subtle bg-surface-elevated shadow-fluent-64">
             <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
               <div>
-                <p className="section-eyebrow">AI Chat</p>
-                <h2 className="text-[14px] font-semibold text-text-primary">Chats</h2>
+                <p className="section-eyebrow">{t(K.agent.chat.title)}</p>
+                <h2 className="text-[14px] font-semibold text-text-primary">
+                  {t(K.agent.chat.chats)}
+                </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
                 className="rounded p-1.5 text-text-secondary transition-colors hover:bg-surface-muted"
-                aria-label="Close agent panel"
+                aria-label={t(K.agent.chat.closePanel)}
               >
                 <X className="h-4 w-4" />
               </button>

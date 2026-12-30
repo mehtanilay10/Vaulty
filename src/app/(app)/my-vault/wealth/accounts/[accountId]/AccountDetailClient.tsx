@@ -8,6 +8,7 @@ import { useCallback, useState } from "react";
 import { useDemo } from "@/components/demo/DemoContext";
 import { TransactionList } from "@/components/my-vault/wealth/TransactionList";
 import { DocumentLinkPicker } from "@/components/ui/DocumentLinkPicker";
+import { K, type TranslationKey, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 
 const AccountFormModal = dynamic(
@@ -84,7 +85,7 @@ import { CommandBar, CommandBarButton } from "@/components/ui/CommandBar";
 import { Modal } from "@/components/ui/Modal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Tab, Tabs } from "@/components/ui/Tabs";
-import { GIFT_CARD_ACCOUNT_TYPES } from "@/lib/constants";
+import { GIFT_CARD_ACCOUNT_TYPES, WEALTH_ACCOUNT_TYPES } from "@/lib/constants";
 import {
   calculateAccountInterestAmount,
   formatAccountDuration,
@@ -140,6 +141,7 @@ export function AccountDetailClient({
   familyOwner = null,
   initialTotal,
 }: AccountDetailClientProps) {
+  const { t, formatDate, formatDateTime, formatNumber } = useTranslation();
   const { toast, confirmAction } = useFeedback();
   const router = useRouter();
   const demo = useDemo();
@@ -234,6 +236,10 @@ export function AccountDetailClient({
   const isPhysicalAsset = isPhysicalAssetType(account.type);
   const duration = formatAccountDuration(account.startDate, account.endDate);
   const interestAmount = calculateAccountInterestAmount(account);
+  const accountTypeLabel = (type: string) =>
+    (WEALTH_ACCOUNT_TYPES as readonly string[]).includes(type)
+      ? t(`wealth.accountTypes.${type as WealthAccountType}`)
+      : formatWealthAccountType(type);
 
   const isAutoDiscovered =
     account.name.includes("(Auto-Discovered)") ||
@@ -256,14 +262,29 @@ export function AccountDetailClient({
     }
   };
 
-  const handleCopy = async (value: string, fieldName: string) => {
+  const WEALTH_STATUS_LABEL_KEYS: Partial<Record<string, TranslationKey>> = {
+    ACTIVE: K.wealth.status.active,
+    INACTIVE: K.wealth.status.inactive,
+    CLOSED: K.wealth.status.closed,
+    FROZEN: K.wealth.status.frozen,
+  };
+
+  type CopyFieldKey =
+    "accountNumberUan" | "cardCodeNumber" | "accountNumber" | "isin" | "dematAccount" | "pin";
+
+  const handleCopy = async (value: string, fieldKey: CopyFieldKey) => {
     try {
       await navigator.clipboard.writeText(value);
-      setCopiedField(fieldName);
-      toast(`${fieldName} copied to clipboard.`, "success");
+      setCopiedField(fieldKey);
+      toast(
+        t(K.wealth.accountDetail.copiedToClipboard, {
+          field: t(`wealth.accountDetail.${fieldKey}`),
+        }),
+        "success",
+      );
       setTimeout(() => setCopiedField(null), 2000);
     } catch {
-      toast("Failed to copy to clipboard.", "error");
+      toast(t(K.wealth.accountDetail.copyFailed), "error");
     }
   };
 
@@ -279,7 +300,7 @@ export function AccountDetailClient({
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || "Failed to delete account.");
+        throw new Error(data.error || t(K.wealth.accountDetail.deleteFailedAccount));
       }
 
       const targetRoute = isPhysicalAsset ? "/my-vault/wealth/assets" : "/my-vault/wealth/accounts";
@@ -294,8 +315,8 @@ export function AccountDetailClient({
         err instanceof Error
           ? err.message
           : isPhysicalAsset
-            ? "Failed to delete asset."
-            : "Failed to delete account.",
+            ? t(K.wealth.accountDetail.deleteFailedAsset)
+            : t(K.wealth.accountDetail.deleteFailedAccount),
       );
       setIsDeleting(false);
     }
@@ -304,9 +325,9 @@ export function AccountDetailClient({
   const handleDeleteTransaction = async (transaction: WealthTransactionDTO) => {
     if (
       !(await confirmAction({
-        title: "Delete transaction?",
-        description: "This transaction will be permanently removed from the account ledger.",
-        confirmLabel: "Delete transaction",
+        title: t(K.wealth.accountDetail.deleteTransactionTitle),
+        description: t(K.wealth.accountDetail.deleteTransactionDesc),
+        confirmLabel: t(K.wealth.accountDetail.deleteTransactionConfirm),
         tone: "danger",
       }))
     )
@@ -318,12 +339,15 @@ export function AccountDetailClient({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || "Failed to delete transaction.");
+        throw new Error(data.error || t(K.wealth.accountDetail.deleteTransactionFailed));
       }
       await refreshTransactions(page);
-      toast("Transaction deleted.", "success");
+      toast(t(K.wealth.accountDetail.transactionDeleted), "success");
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to delete transaction.", "error");
+      toast(
+        err instanceof Error ? err.message : t(K.wealth.accountDetail.deleteTransactionFailed),
+        "error",
+      );
     }
   };
 
@@ -336,16 +360,19 @@ export function AccountDetailClient({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Broker sync failed.");
+        throw new Error(data.error || t(K.wealth.accountDetail.brokerSyncFailed));
       }
       if (data.result?.status === "RECONNECT_REQUIRED") {
-        toast(data.result.error || "Broker session expired. Refresh session to sync.", "info");
+        toast(data.result.error || t(K.wealth.accountDetail.brokerSessionExpired), "info");
       } else {
-        toast("Portfolio holdings & trades synced.", "success");
+        toast(t(K.wealth.accountDetail.brokerSynced), "success");
       }
       await refreshTransactions(1);
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to sync broker.", "error");
+      toast(
+        err instanceof Error ? err.message : t(K.wealth.accountDetail.syncBrokerFailed),
+        "error",
+      );
     } finally {
       setIsSyncingBroker(false);
     }
@@ -359,18 +386,23 @@ export function AccountDetailClient({
             breadcrumbs={
               familyOwner
                 ? [
-                    { label: "Family", href: "/planning-sharing/family" },
+                    { label: t(K.nav.family), href: "/planning-sharing/family" },
                     {
-                      label: `${familyOwner.name || familyOwner.email || "Family member"}'s Wealth`,
+                      label: t(K.wealth.accountDetail.familyWealth, {
+                        name:
+                          familyOwner.name ||
+                          familyOwner.email ||
+                          t(K.wealth.accountDetail.familyMemberFallback),
+                      }),
                       href: `/planning-sharing/family/${familyOwner.id}/wealth`,
                     },
                     { label: account.name },
                   ]
                 : [
-                    { label: "Dashboard", href: "/dashboard" },
-                    { label: "Wealth", href: "/my-vault/wealth" },
+                    { label: t(K.nav.dashboard), href: "/dashboard" },
+                    { label: t(K.nav.wealth), href: "/my-vault/wealth" },
                     {
-                      label: isPhysicalAsset ? "Assets" : "Accounts",
+                      label: isPhysicalAsset ? t(K.nav.assets) : t(K.nav.accounts),
                       href: isPhysicalAsset
                         ? "/my-vault/wealth/assets"
                         : "/my-vault/wealth/accounts",
@@ -393,7 +425,7 @@ export function AccountDetailClient({
                   icon={<Trash2 className="h-3.5 w-3.5" />}
                   onClick={() => setIsDeleteOpen(true)}
                 >
-                  Delete
+                  {t(K.common.delete)}
                 </CommandBarButton>
               }
             >
@@ -402,7 +434,9 @@ export function AccountDetailClient({
                 icon={<Edit className="h-3.5 w-3.5 text-white" />}
                 onClick={() => setIsEditOpen(true)}
               >
-                {isPhysicalAsset ? "Edit asset" : "Edit account"}
+                {isPhysicalAsset
+                  ? t(K.wealth.accountDetail.editAsset)
+                  : t(K.wealth.accountDetail.editAccount)}
               </CommandBarButton>
               {!isPhysicalAsset && (
                 <>
@@ -410,13 +444,13 @@ export function AccountDetailClient({
                     icon={<Upload className="h-3.5 w-3.5" />}
                     onClick={() => setIsImportOpen(true)}
                   >
-                    Import statement
+                    {t(K.wealth.accountDetail.importStatement)}
                   </CommandBarButton>
                   <CommandBarButton
                     icon={<GitMerge className="h-3.5 w-3.5" />}
                     onClick={handleOpenMerge}
                   >
-                    Merge
+                    {t(K.wealth.accountDetail.merge)}
                   </CommandBarButton>
                 </>
               )}
@@ -437,7 +471,7 @@ export function AccountDetailClient({
                       icon={<Link2 className="h-3.5 w-3.5" />}
                       item={{
                         key: `reconnect-${broker.id}`,
-                        label: `Reconnect ${broker.label}`,
+                        label: t(K.wealth.accountDetail.reconnect, { label: broker.label }),
                         href,
                       }}
                     />
@@ -454,7 +488,9 @@ export function AccountDetailClient({
                     onClick={() => handleSyncLinkedBroker(broker)}
                     disabled={isSyncingBroker}
                   >
-                    {isSyncingBroker ? "Syncing..." : `Sync ${broker.label}`}
+                    {isSyncingBroker
+                      ? t(K.wealth.accountDetail.syncing)
+                      : t(K.wealth.accountDetail.sync, { label: broker.label })}
                   </CommandBarButton>
                 );
               })}
@@ -471,17 +507,16 @@ export function AccountDetailClient({
             </div>
             <div>
               <p className="text-[13px] font-semibold text-text-primary">
-                Auto-discovered from your email alerts
+                {t(K.wealth.accountDetail.autoDiscoveredTitle)}
               </p>
               <p className="text-[11px] text-text-muted">
-                Transactions were automatically routed here. You can customize this account or merge
-                it into an existing account anytime.
+                {t(K.wealth.accountDetail.autoDiscoveredDesc)}
               </p>
             </div>
           </div>
           <Button size="sm" variant="secondary" onClick={handleOpenMerge} className="shrink-0">
             <GitMerge className="h-3.5 w-3.5" />
-            Merge account
+            {t(K.wealth.accountDetail.mergeAccount)}
           </Button>
         </div>
       )}
@@ -510,20 +545,22 @@ export function AccountDetailClient({
                   {account.name}
                 </h3>
                 <p className="truncate text-[11px] text-text-muted">
-                  {formatWealthAccountType(account.type)}
+                  {accountTypeLabel(account.type)}
                 </p>
               </div>
-              <Badge className={statusColor}>{account.status}</Badge>
+              <Badge className={statusColor}>
+                {t(WEALTH_STATUS_LABEL_KEYS[account.status] ?? K.wealth.status.inactive)}
+              </Badge>
             </div>
 
             <dl className="divide-y divide-border-subtle">
               <div className="flex items-center justify-between gap-4 px-5 py-3">
                 <dt className="text-[11px] text-text-muted">
                   {liability
-                    ? "Outstanding balance"
+                    ? t(K.wealth.accountDetail.outstandingBalance)
                     : isPhysicalAsset
-                      ? "Current valuation"
-                      : "Current balance"}
+                      ? t(K.wealth.accountDetail.currentValuation)
+                      : t(K.wealth.accountDetail.currentBalance)}
                 </dt>
                 <dd
                   className={`text-lg font-semibold ${
@@ -536,7 +573,9 @@ export function AccountDetailClient({
 
               {account.creditLimit !== null && account.creditLimit !== undefined && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Credit limit</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {t(K.wealth.accountDetail.creditLimit)}
+                  </dt>
                   <dd className="text-[13px] font-medium text-text-primary">
                     {formatCurrency(account.creditLimit, account.currency)}
                   </dd>
@@ -547,10 +586,10 @@ export function AccountDetailClient({
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
                   <dt className="text-[11px] text-text-muted">
                     {account.type === "PF"
-                      ? "Account number / UAN"
+                      ? t(K.wealth.accountDetail.accountNumberUan)
                       : GIFT_CARD_ACCOUNT_TYPES.includes(account.type)
-                        ? "Card / Code number"
-                        : "Account number"}
+                        ? t(K.wealth.accountDetail.cardCodeNumber)
+                        : t(K.wealth.accountDetail.accountNumber)}
                   </dt>
                   <dd className="flex items-center gap-1.5 truncate font-mono text-[12px] font-medium text-text-primary">
                     <span>{account.accountNumber}</span>
@@ -560,18 +599,28 @@ export function AccountDetailClient({
                         handleCopy(
                           account.accountNumber!,
                           account.type === "PF"
-                            ? "Account number / UAN"
+                            ? "accountNumberUan"
                             : GIFT_CARD_ACCOUNT_TYPES.includes(account.type)
-                              ? "Card / Code number"
-                              : "Account number",
+                              ? "cardCodeNumber"
+                              : "accountNumber",
                         )
                       }
                       className="rounded p-1 text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
-                      aria-label="Copy account number"
+                      aria-label={t(K.wealth.accountDetail.copyAria, {
+                        field: t(
+                          `wealth.accountDetail.${
+                            account.type === "PF"
+                              ? "accountNumberUan"
+                              : GIFT_CARD_ACCOUNT_TYPES.includes(account.type)
+                                ? "cardCodeNumber"
+                                : "accountNumber"
+                          }`,
+                        ),
+                      })}
                     >
-                      {copiedField === "Account number" ||
-                      copiedField === "Account number / UAN" ||
-                      copiedField === "Card / Code number" ? (
+                      {copiedField === "accountNumber" ||
+                      copiedField === "accountNumberUan" ||
+                      copiedField === "cardCodeNumber" ? (
                         <Check className="h-3.5 w-3.5 text-success" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
@@ -584,7 +633,9 @@ export function AccountDetailClient({
               {(account.provider || account.bankName) && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
                   <dt className="text-[11px] text-text-muted">
-                    {isPhysicalAsset ? "Custodian / Location" : "Bank / Provider"}
+                    {isPhysicalAsset
+                      ? t(K.wealth.accountDetail.custodianLocation)
+                      : t(K.wealth.accountDetail.bankProvider)}
                   </dt>
                   <dd className="truncate text-[13px] font-medium text-text-primary">
                     {account.provider || account.bankName}
@@ -594,7 +645,9 @@ export function AccountDetailClient({
 
               {account.branchName && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Branch</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {t(K.wealth.accountDetail.branch)}
+                  </dt>
                   <dd className="truncate text-[13px] font-medium text-text-primary">
                     {account.branchName}
                   </dd>
@@ -603,7 +656,9 @@ export function AccountDetailClient({
 
               {account.billingCycle && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Billing cycle</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {t(K.wealth.accountDetail.billingCycle)}
+                  </dt>
                   <dd className="truncate text-[13px] font-medium text-text-primary">
                     {account.billingCycle}
                   </dd>
@@ -613,7 +668,9 @@ export function AccountDetailClient({
               {account.dueDate !== null && account.dueDate !== undefined && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
                   <dt className="text-[11px] text-text-muted">
-                    {account.type === "LOAN" ? "EMI due day" : "Due date (day)"}
+                    {account.type === "LOAN"
+                      ? t(K.wealth.accountDetail.emiDueDay)
+                      : t(K.wealth.accountDetail.dueDateDay)}
                   </dt>
                   <dd className="text-[13px] font-medium text-text-primary">{account.dueDate}</dd>
                 </div>
@@ -621,7 +678,9 @@ export function AccountDetailClient({
 
               {account.loanType && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Loan type</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {t(K.wealth.accountDetail.loanType)}
+                  </dt>
                   <dd className="truncate text-[13px] font-medium text-text-primary">
                     {account.loanType}
                   </dd>
@@ -630,7 +689,9 @@ export function AccountDetailClient({
 
               {account.interestRate !== null && account.interestRate !== undefined && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Interest rate</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {t(K.wealth.accountDetail.interestRate)}
+                  </dt>
                   <dd className="text-[13px] font-medium text-text-primary">
                     {Number(account.interestRate)}%
                   </dd>
@@ -640,7 +701,9 @@ export function AccountDetailClient({
               {account.emiAmount !== null && account.emiAmount !== undefined && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
                   <dt className="text-[11px] text-text-muted">
-                    {account.type === "RECURRING_DEPOSIT" ? "Monthly installment" : "EMI"}
+                    {account.type === "RECURRING_DEPOSIT"
+                      ? t(K.wealth.accountDetail.monthlyInstallment)
+                      : t(K.wealth.accountDetail.emi)}
                   </dt>
                   <dd className="text-[13px] font-medium text-text-primary">
                     {formatCurrency(account.emiAmount, account.currency)}
@@ -650,7 +713,9 @@ export function AccountDetailClient({
 
               {account.tenureMonths !== null && account.tenureMonths !== undefined && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Tenure (months)</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {t(K.wealth.accountDetail.tenureMonths)}
+                  </dt>
                   <dd className="text-[13px] font-medium text-text-primary">
                     {account.tenureMonths}
                   </dd>
@@ -660,33 +725,41 @@ export function AccountDetailClient({
               {account.startDate && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
                   <dt className="text-[11px] text-text-muted">
-                    {isPhysicalAsset ? "Acquisition date" : "Start date"}
+                    {isPhysicalAsset
+                      ? t(K.wealth.accountDetail.acquisitionDate)
+                      : t(K.wealth.accountDetail.startDate)}
                   </dt>
                   <dd className="text-[13px] font-medium text-text-primary">
-                    {new Date(account.startDate).toLocaleDateString()}
+                    {formatDate(account.startDate)}
                   </dd>
                 </div>
               )}
 
               {account.endDate && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">End date</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {t(K.wealth.accountDetail.endDate)}
+                  </dt>
                   <dd className="text-[13px] font-medium text-text-primary">
-                    {new Date(account.endDate).toLocaleDateString()}
+                    {formatDate(account.endDate)}
                   </dd>
                 </div>
               )}
 
               {duration && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Duration</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {t(K.wealth.accountDetail.duration)}
+                  </dt>
                   <dd className="text-[13px] font-medium text-text-primary">{duration}</dd>
                 </div>
               )}
 
               {account.maturityAmount !== null && account.maturityAmount !== undefined && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Maturity amount</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {t(K.wealth.accountDetail.maturityAmount)}
+                  </dt>
                   <dd className="text-[13px] font-medium text-text-primary">
                     {formatCurrency(
                       account.maturityAmount,
@@ -699,7 +772,9 @@ export function AccountDetailClient({
 
               {interestAmount !== null && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Interest amount</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {t(K.wealth.accountDetail.interestAmount)}
+                  </dt>
                   <dd
                     className={`text-[13px] font-medium ${
                       interestAmount > 0 ? "text-success" : "text-text-primary"
@@ -716,25 +791,29 @@ export function AccountDetailClient({
 
               {account.expiryDate && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Expiry date</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {t(K.wealth.accountDetail.expiryDate)}
+                  </dt>
                   <dd className="text-[13px] font-medium text-text-primary">
-                    {new Date(account.expiryDate).toLocaleDateString()}
+                    {formatDate(account.expiryDate)}
                   </dd>
                 </div>
               )}
 
               {account.isin && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">ISIN</dt>
+                  <dt className="text-[11px] text-text-muted">{t(K.wealth.accountDetail.isin)}</dt>
                   <dd className="flex items-center gap-1.5 truncate font-mono text-[12px] font-medium text-text-primary">
                     <span>{account.isin}</span>
                     <button
                       type="button"
-                      onClick={() => handleCopy(account.isin!, "ISIN")}
+                      onClick={() => handleCopy(account.isin!, "isin")}
                       className="rounded p-1 text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
-                      aria-label="Copy ISIN"
+                      aria-label={t(K.wealth.accountDetail.copyAria, {
+                        field: t(K.wealth.accountDetail.isin),
+                      })}
                     >
-                      {copiedField === "ISIN" ? (
+                      {copiedField === "isin" ? (
                         <Check className="h-3.5 w-3.5 text-success" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
@@ -746,7 +825,9 @@ export function AccountDetailClient({
 
               {account.broker && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Broker</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {t(K.wealth.accountDetail.broker)}
+                  </dt>
                   <dd className="truncate text-[13px] font-medium text-text-primary">
                     {account.broker}
                   </dd>
@@ -755,16 +836,20 @@ export function AccountDetailClient({
 
               {account.dematAccount && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Demat account</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {t(K.wealth.accountDetail.dematAccount)}
+                  </dt>
                   <dd className="flex items-center gap-1.5 truncate font-mono text-[12px] font-medium text-text-primary">
                     <span>{account.dematAccount}</span>
                     <button
                       type="button"
-                      onClick={() => handleCopy(account.dematAccount!, "Demat account")}
+                      onClick={() => handleCopy(account.dematAccount!, "dematAccount")}
                       className="rounded p-1 text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
-                      aria-label="Copy Demat account"
+                      aria-label={t(K.wealth.accountDetail.copyAria, {
+                        field: t(K.wealth.accountDetail.dematAccount),
+                      })}
                     >
-                      {copiedField === "Demat account" ? (
+                      {copiedField === "dematAccount" ? (
                         <Check className="h-3.5 w-3.5 text-success" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
@@ -776,7 +861,7 @@ export function AccountDetailClient({
 
               {account.tags && account.tags.length > 0 && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Tags</dt>
+                  <dt className="text-[11px] text-text-muted">{t(K.wealth.accountDetail.tags)}</dt>
                   <dd className="flex flex-wrap gap-1">
                     {account.tags.map((tag) => (
                       <Badge key={tag} variant="default">
@@ -789,7 +874,7 @@ export function AccountDetailClient({
 
               {account.pin && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">PIN</dt>
+                  <dt className="text-[11px] text-text-muted">{t(K.wealth.accountDetail.pin)}</dt>
                   <dd className="flex items-center gap-1.5 truncate font-mono text-[12px] font-medium text-text-primary">
                     <span>
                       {showPin ? account.pin : "•".repeat(Math.min(account.pin.length, 8))}
@@ -798,7 +883,11 @@ export function AccountDetailClient({
                       type="button"
                       onClick={() => setShowPin((prev) => !prev)}
                       className="rounded p-1 text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
-                      aria-label={showPin ? "Hide PIN" : "Show PIN"}
+                      aria-label={
+                        showPin
+                          ? t(K.wealth.accountDetail.hidePin)
+                          : t(K.wealth.accountDetail.showPin)
+                      }
                     >
                       {showPin ? (
                         <EyeOff className="h-3.5 w-3.5" />
@@ -808,11 +897,13 @@ export function AccountDetailClient({
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleCopy(account.pin!, "PIN")}
+                      onClick={() => handleCopy(account.pin!, "pin")}
                       className="rounded p-1 text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
-                      aria-label="Copy PIN"
+                      aria-label={t(K.wealth.accountDetail.copyAria, {
+                        field: t(K.wealth.accountDetail.pin),
+                      })}
                     >
-                      {copiedField === "PIN" ? (
+                      {copiedField === "pin" ? (
                         <Check className="h-3.5 w-3.5 text-success" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
@@ -824,7 +915,9 @@ export function AccountDetailClient({
 
               {account.category && (
                 <div className="flex items-center justify-between gap-4 px-5 py-2.5">
-                  <dt className="text-[11px] text-text-muted">Category</dt>
+                  <dt className="text-[11px] text-text-muted">
+                    {t(K.wealth.accountDetail.category)}
+                  </dt>
                   <dd>
                     <Badge variant="default">{account.category}</Badge>
                   </dd>
@@ -833,7 +926,9 @@ export function AccountDetailClient({
 
               {account.notes && (
                 <div className="px-5 py-3">
-                  <dt className="mb-1 text-[11px] text-text-muted">Notes</dt>
+                  <dt className="mb-1 text-[11px] text-text-muted">
+                    {t(K.wealth.accountDetail.notes)}
+                  </dt>
                   <dd className="whitespace-pre-wrap text-[12px] leading-relaxed text-text-secondary">
                     {account.notes}
                   </dd>
@@ -847,7 +942,7 @@ export function AccountDetailClient({
               <div className="flex items-center gap-2">
                 <Link2 className="h-4 w-4 text-brand" />
                 <h2 className="text-[13px] font-semibold text-text-primary">
-                  Linked documents &amp; reminders
+                  {t(K.wealth.accountDetail.linkedDocsTitle)}
                 </h2>
               </div>
               {!readOnly && (
@@ -857,7 +952,7 @@ export function AccountDetailClient({
                   className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-brand transition-colors hover:bg-brand-subtle/60"
                 >
                   <Plus className="h-3 w-3" />
-                  Link doc
+                  {t(K.wealth.accountDetail.linkDoc)}
                 </button>
               )}
             </div>
@@ -868,7 +963,11 @@ export function AccountDetailClient({
                   <DocumentLinkPicker
                     value={null}
                     excludeDocumentIds={linkedDocuments.map((l) => l.documentId)}
-                    placeholder={linkingDoc ? "Linking..." : "Search document to link..."}
+                    placeholder={
+                      linkingDoc
+                        ? t(K.wealth.accountDetail.linking)
+                        : t(K.wealth.accountDetail.searchDocToLink)
+                    }
                     onChange={async (docId) => {
                       if (!docId || linkingDoc) return;
                       setLinkingDoc(true);
@@ -879,7 +978,8 @@ export function AccountDetailClient({
                           body: JSON.stringify({ documentId: docId }),
                         });
                         const data = await res.json();
-                        if (!res.ok) throw new Error(data.error || "Failed to link document.");
+                        if (!res.ok)
+                          throw new Error(data.error || t(K.wealth.accountDetail.linkDocFailed));
                         if (data.link) {
                           setLinkedDocuments((prev) => [
                             data.link,
@@ -887,10 +987,12 @@ export function AccountDetailClient({
                           ]);
                         }
                         setShowDocLinker(false);
-                        toast("Document linked to account.", "success");
+                        toast(t(K.wealth.accountDetail.docLinked), "success");
                       } catch (err) {
                         toast(
-                          err instanceof Error ? err.message : "Failed to link document.",
+                          err instanceof Error
+                            ? err.message
+                            : t(K.wealth.accountDetail.linkDocFailed),
                           "error",
                         );
                       } finally {
@@ -902,10 +1004,12 @@ export function AccountDetailClient({
               )}
 
               <div>
-                <p className="mb-1.5 text-[11px] font-medium text-text-muted">Documents</p>
+                <p className="mb-1.5 text-[11px] font-medium text-text-muted">
+                  {t(K.wealth.accountDetail.documents)}
+                </p>
                 {linkedDocuments.length === 0 ? (
                   <p className="text-xs text-text-muted">
-                    No documents linked yet (policies, statements, or deeds).
+                    {t(K.wealth.accountDetail.noDocsLinked)}
                   </p>
                 ) : (
                   <div className="space-y-1.5">
@@ -933,19 +1037,24 @@ export function AccountDetailClient({
                                     headers: csrfHeaders(),
                                   },
                                 );
-                                if (!res.ok) throw new Error("Failed to unlink document.");
+                                if (!res.ok)
+                                  throw new Error(t(K.wealth.accountDetail.unlinkDocFailed));
                                 setLinkedDocuments((prev) =>
                                   prev.filter((item) => item.documentId !== link.documentId),
                                 );
-                                toast("Document unlinked.", "success");
+                                toast(t(K.wealth.accountDetail.docUnlinked), "success");
                               } catch (err) {
                                 toast(
-                                  err instanceof Error ? err.message : "Failed to unlink document.",
+                                  err instanceof Error
+                                    ? err.message
+                                    : t(K.wealth.accountDetail.unlinkDocFailed),
                                   "error",
                                 );
                               }
                             }}
-                            aria-label={`Unlink ${link.document.name}`}
+                            aria-label={t(K.wealth.accountDetail.unlinkAria, {
+                              name: link.document.name,
+                            })}
                             className="rounded p-1 text-text-muted transition-colors hover:bg-danger-subtle hover:text-danger"
                           >
                             <X className="h-3 w-3" />
@@ -959,19 +1068,21 @@ export function AccountDetailClient({
 
               <div className="border-t border-border-subtle pt-3">
                 <div className="mb-1.5 flex items-center justify-between">
-                  <p className="text-[11px] font-medium text-text-muted">Reminders</p>
+                  <p className="text-[11px] font-medium text-text-muted">
+                    {t(K.wealth.accountDetail.reminders)}
+                  </p>
                   {!readOnly && (
                     <Link
                       href={`/planning-sharing/reminders?action=new&wealthAccountId=${encodeURIComponent(account.id)}`}
                       className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:underline"
                     >
                       <Plus className="h-3 w-3" />
-                      Add reminder
+                      {t(K.wealth.accountDetail.addReminder)}
                     </Link>
                   )}
                 </div>
                 {!account.reminders || account.reminders.length === 0 ? (
-                  <p className="text-xs text-text-muted">No reminders linked to this account.</p>
+                  <p className="text-xs text-text-muted">{t(K.wealth.accountDetail.noReminders)}</p>
                 ) : (
                   <div className="space-y-1.5">
                     {account.reminders.map((rem) => (
@@ -987,7 +1098,7 @@ export function AccountDetailClient({
                           </span>
                         </span>
                         <span className="shrink-0 font-mono text-[10.5px] text-text-muted">
-                          {new Date(rem.dueAt).toLocaleDateString()}
+                          {formatDate(rem.dueAt)}
                         </span>
                       </Link>
                     ))}
@@ -1019,7 +1130,7 @@ export function AccountDetailClient({
                       onClick={() => setActiveSectionTab("holdings")}
                       icon={<TrendingUp className="h-3.5 w-3.5" />}
                     >
-                      Holdings ({holdingsList.length})
+                      {t(K.wealth.accountDetail.holdingsTab, { count: holdingsList.length })}
                     </Tab>
                     <Tab
                       value="transactions"
@@ -1027,7 +1138,7 @@ export function AccountDetailClient({
                       onClick={() => setActiveSectionTab("transactions")}
                       icon={<Wallet className="h-3.5 w-3.5" />}
                     >
-                      Transactions ({totalTransactions})
+                      {t(K.wealth.accountDetail.transactionsTab, { count: totalTransactions })}
                     </Tab>
                   </Tabs>
                 )}
@@ -1054,17 +1165,19 @@ export function AccountDetailClient({
                           <>
                             <SectionHeader
                               icon={<TrendingUp className="h-4 w-4" />}
-                              title="Holdings breakdown"
+                              title={t(K.wealth.accountDetail.holdingsBreakdown)}
                               description={
                                 account.holdingsLastSyncedAt
-                                  ? `Synced ${new Date(account.holdingsLastSyncedAt).toLocaleString()}`
-                                  : "Live broker holdings snapshot stored locally."
+                                  ? t(K.wealth.accountDetail.syncedAt, {
+                                      date: formatDateTime(account.holdingsLastSyncedAt),
+                                    })
+                                  : t(K.wealth.accountDetail.holdingsSnapshotDesc)
                               }
                               count={holdingsList.length}
                               action={
                                 <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums">
                                   <span className="text-text-muted">
-                                    Invested:{" "}
+                                    {t(K.wealth.accountDetail.invested)}
                                     <strong className="text-text-primary">
                                       {formatCurrency(totalInvested, account.currency, 2)}
                                     </strong>
@@ -1076,7 +1189,8 @@ export function AccountDetailClient({
                                         : "font-semibold text-danger"
                                     }
                                   >
-                                    P&amp;L: {totalPnl >= 0 ? "+" : ""}
+                                    {t(K.wealth.accountDetail.pnl)}
+                                    {totalPnl >= 0 ? "+" : ""}
                                     {formatCurrency(totalPnl, account.currency, 2)} (
                                     {totalPnl >= 0 ? "+" : ""}
                                     {pnlPct.toFixed(2)}%)
@@ -1089,12 +1203,24 @@ export function AccountDetailClient({
                                 <table className="w-full text-left text-xs">
                                   <thead className="border-b border-border-subtle bg-surface-muted/60 font-mono text-[11px] font-medium text-text-muted">
                                     <tr>
-                                      <th className="px-4 py-2.5">Instrument</th>
-                                      <th className="px-3 py-2.5 text-right">Qty</th>
-                                      <th className="px-3 py-2.5 text-right">Avg</th>
-                                      <th className="px-3 py-2.5 text-right">LTP / NAV</th>
-                                      <th className="px-3 py-2.5 text-right">Value</th>
-                                      <th className="px-4 py-2.5 text-right">P&amp;L</th>
+                                      <th className="px-4 py-2.5">
+                                        {t(K.wealth.accountDetail.instrumentCol)}
+                                      </th>
+                                      <th className="px-3 py-2.5 text-right">
+                                        {t(K.wealth.accountDetail.qtyCol)}
+                                      </th>
+                                      <th className="px-3 py-2.5 text-right">
+                                        {t(K.wealth.accountDetail.avgCol)}
+                                      </th>
+                                      <th className="px-3 py-2.5 text-right">
+                                        {t(K.wealth.accountDetail.ltpNavCol)}
+                                      </th>
+                                      <th className="px-3 py-2.5 text-right">
+                                        {t(K.wealth.accountDetail.valueCol)}
+                                      </th>
+                                      <th className="px-4 py-2.5 text-right">
+                                        {t(K.wealth.accountDetail.pnlCol)}
+                                      </th>
                                     </tr>
                                   </thead>
                                   <tbody className="divide-y divide-border-subtle">
@@ -1122,12 +1248,14 @@ export function AccountDetailClient({
                                             </p>
                                           </td>
                                           <td className="px-3 py-2.5 text-right font-mono tabular-nums text-text-primary">
-                                            {totalQty.toLocaleString("en-IN", {
+                                            {formatNumber(totalQty, {
                                               maximumFractionDigits: 4,
                                             })}
                                             {Number(holding.t1Quantity || 0) > 0 && (
                                               <span className="block text-[10px] text-text-muted">
-                                                T1: {Number(holding.t1Quantity)}
+                                                {t(K.wealth.accountDetail.t1Label, {
+                                                  qty: Number(holding.t1Quantity),
+                                                })}
                                               </span>
                                             )}
                                           </td>
@@ -1167,7 +1295,9 @@ export function AccountDetailClient({
                                   <tfoot className="border-t border-border-subtle bg-surface-muted/40 font-mono text-xs font-semibold tabular-nums">
                                     <tr>
                                       <td className="px-4 py-2.5 text-text-secondary" colSpan={4}>
-                                        Total ({holdingsList.length} holdings)
+                                        {t(K.wealth.accountDetail.totalHoldings, {
+                                          count: holdingsList.length,
+                                        })}
                                       </td>
                                       <td className="px-3 py-2.5 text-right text-text-primary">
                                         {formatCurrency(totalCurrent, account.currency, 2)}
@@ -1191,10 +1321,10 @@ export function AccountDetailClient({
                     ) : (
                       <Card className="p-6 text-center space-y-2">
                         <p className="text-[13px] font-semibold text-text-primary">
-                          No holdings synced yet
+                          {t(K.wealth.accountDetail.noHoldingsTitle)}
                         </p>
                         <p className="text-xs text-text-muted">
-                          Connect Zerodha or Upstox from Wealth Brokers to populate live holdings.
+                          {t(K.wealth.accountDetail.noHoldingsDesc)}
                         </p>
                       </Card>
                     )}
@@ -1205,8 +1335,8 @@ export function AccountDetailClient({
                   <div className="space-y-3">
                     <SectionHeader
                       icon={<Wallet className="h-4 w-4" />}
-                      title="Transactions"
-                      description="Movements recorded against this account."
+                      title={t(K.wealth.accountDetail.transactionsTitle)}
+                      description={t(K.wealth.accountDetail.transactionsDesc)}
                       count={totalTransactions}
                       action={
                         readOnly ? undefined : (
@@ -1217,11 +1347,11 @@ export function AccountDetailClient({
                               onClick={() => setIsImportOpen(true)}
                             >
                               <Upload className="h-3.5 w-3.5" />
-                              Import
+                              {t(K.wealth.accountDetail.import)}
                             </Button>
                             <Button size="sm" onClick={() => setIsAddTransactionOpen(true)}>
                               <Plus className="h-4 w-4" />
-                              Add transaction
+                              {t(K.wealth.accountDetail.addTransaction)}
                             </Button>
                           </div>
                         )
@@ -1244,8 +1374,11 @@ export function AccountDetailClient({
                     {totalTransactions > pageSize && (
                       <div className="flex items-center justify-between border-t border-border-subtle px-1 pt-3 text-xs text-text-muted">
                         <span className="font-mono text-[11px] tabular-nums">
-                          Showing {Math.min((page - 1) * pageSize + 1, totalTransactions)}–
-                          {Math.min(page * pageSize, totalTransactions)} of {totalTransactions}
+                          {t(K.wealth.accountDetail.showingRange, {
+                            from: Math.min((page - 1) * pageSize + 1, totalTransactions),
+                            to: Math.min(page * pageSize, totalTransactions),
+                            total: totalTransactions,
+                          })}
                         </span>
                         <div className="flex items-center gap-2">
                           <Button
@@ -1253,22 +1386,25 @@ export function AccountDetailClient({
                             size="sm"
                             onClick={() => fetchPage(page - 1)}
                             disabled={page <= 1 || isLoadingPage}
-                            aria-label="Previous page"
+                            aria-label={t(K.wealth.accountDetail.previousPage)}
                           >
                             <ChevronLeft className="h-4 w-4" />
-                            Previous
+                            {t(K.wealth.accountDetail.previous)}
                           </Button>
                           <span className="px-2 font-mono text-[11px] font-medium tabular-nums">
-                            Page {page} of {Math.ceil(totalTransactions / pageSize)}
+                            {t(K.wealth.accountDetail.pageOf, {
+                              page,
+                              total: Math.ceil(totalTransactions / pageSize),
+                            })}
                           </span>
                           <Button
                             variant="secondary"
                             size="sm"
                             onClick={() => fetchPage(page + 1)}
                             disabled={page * pageSize >= totalTransactions || isLoadingPage}
-                            aria-label="Next page"
+                            aria-label={t(K.wealth.accountDetail.nextPage)}
                           >
-                            Next
+                            {t(K.common.next)}
                             <ChevronRight className="h-4 w-4" />
                           </Button>
                         </div>
@@ -1341,7 +1477,7 @@ export function AccountDetailClient({
         <Modal
           open={isImportOpen}
           onClose={() => setIsImportOpen(false)}
-          title={`Import Transactions — ${account.name}`}
+          title={t(K.wealth.accountDetail.importTitle, { name: account.name })}
         >
           <div className="space-y-4">
             {(account.type === "STOCK_PORTFOLIO" || account.type === "MUTUAL_FUND") && (
@@ -1352,7 +1488,7 @@ export function AccountDetailClient({
                   onClick={() => setImportMode("broker-csv")}
                   icon={<FileSpreadsheet className="h-3.5 w-3.5" />}
                 >
-                  Broker Tradebook CSV (Zerodha / Upstox)
+                  {t(K.wealth.accountDetail.brokerCsvTab)}
                 </Tab>
                 <Tab
                   value="statement"
@@ -1360,7 +1496,7 @@ export function AccountDetailClient({
                   onClick={() => setImportMode("statement")}
                   icon={<Upload className="h-3.5 w-3.5" />}
                 >
-                  Statement (PDF / CSV / Excel)
+                  {t(K.wealth.accountDetail.statementTab)}
                 </Tab>
               </Tabs>
             )}
@@ -1369,14 +1505,13 @@ export function AccountDetailClient({
             importMode === "broker-csv" ? (
               <div className="space-y-4">
                 <p className="text-xs text-text-muted">
-                  Upload a Zerodha Console / Coin MF or Upstox tradebook CSV to bulk import
-                  historical buy/sell trades into <strong>{account.name}</strong>. Existing API or
-                  CSV trade IDs are deduplicated automatically.
+                  {t(K.wealth.accountDetail.csvDescPrefix)} <strong>{account.name}</strong>{" "}
+                  {t(K.wealth.accountDetail.csvDescSuffix)} {t(K.wealth.accountDetail.csvDescNote)}
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs font-medium text-text-primary hover:bg-surface-elevated">
                     <Upload className="h-3.5 w-3.5" />
-                    <span>{csvFilename || "Choose Tradebook CSV file"}</span>
+                    <span>{csvFilename || t(K.wealth.accountDetail.chooseCsv)}</span>
                     <input
                       type="file"
                       accept=".csv,text/csv"
@@ -1405,10 +1540,13 @@ export function AccountDetailClient({
                         });
                         const data = await res.json();
                         if (!res.ok) {
-                          throw new Error(data.error || "Failed to import CSV.");
+                          throw new Error(data.error || t(K.wealth.accountDetail.csvImportFailed));
                         }
                         toast(
-                          `Imported ${data.importedCount} trades (${data.skippedDuplicates} duplicates skipped).`,
+                          t(K.wealth.accountDetail.csvImported, {
+                            imported: data.importedCount,
+                            skipped: data.skippedDuplicates,
+                          }),
                           "success",
                         );
                         setCsvText("");
@@ -1417,13 +1555,18 @@ export function AccountDetailClient({
                         setActiveSectionTab("transactions");
                         await refreshTransactions(1);
                       } catch (err) {
-                        toast(err instanceof Error ? err.message : "CSV import failed.", "error");
+                        toast(
+                          err instanceof Error ? err.message : t(K.wealth.accountDetail.csvFailed),
+                          "error",
+                        );
                       } finally {
                         setCsvImporting(false);
                       }
                     }}
                   >
-                    {csvImporting ? "Importing..." : "Import Tradebook CSV"}
+                    {csvImporting
+                      ? t(K.wealth.accountDetail.csvImporting)
+                      : t(K.wealth.accountDetail.importTradebookCsv)}
                   </Button>
                 </div>
               </div>
@@ -1448,8 +1591,12 @@ export function AccountDetailClient({
         <Blade
           open={isDeleteOpen}
           onClose={() => setIsDeleteOpen(false)}
-          title={isPhysicalAsset ? "Delete Asset" : "Delete Account"}
-          description="This action cannot be undone."
+          title={
+            isPhysicalAsset
+              ? t(K.wealth.accountDetail.deleteTitleAsset)
+              : t(K.wealth.accountDetail.deleteTitleAccount)
+          }
+          description={t(K.wealth.accountDetail.deleteIrreversible)}
           icon={<Trash2 className="h-4 w-4" />}
           size="md"
           footer={
@@ -1460,15 +1607,17 @@ export function AccountDetailClient({
                 disabled={isDeleting}
               >
                 <X className="w-4 h-4" />
-                Cancel
+                {t(K.common.cancel)}
               </Button>
               <Button variant="danger" onClick={handleDelete} disabled={isDeleting}>
                 {isDeleting ? (
-                  "Deleting..."
+                  t(K.wealth.accountDetail.deleting)
                 ) : (
                   <>
                     <Trash2 className="w-4 h-4" />
-                    {isPhysicalAsset ? "Delete Asset" : "Delete Account"}
+                    {isPhysicalAsset
+                      ? t(K.wealth.accountDetail.deleteTitleAsset)
+                      : t(K.wealth.accountDetail.deleteTitleAccount)}
                   </>
                 )}
               </Button>
@@ -1485,10 +1634,11 @@ export function AccountDetailClient({
             <Alert variant="warning">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>
-                Deleting &quot;{account.name}&quot; also deletes{" "}
+                {t(K.wealth.accountDetail.deleteWarningPrefix)} &quot;{account.name}&quot;{" "}
+                {t(K.wealth.accountDetail.deleteWarningSuffix)}{" "}
                 {isPhysicalAsset
-                  ? "all of its valuation entries and history"
-                  : "all of its transactions"}
+                  ? t(K.wealth.accountDetail.deleteWarningAsset)
+                  : t(K.wealth.accountDetail.deleteWarningAccount)}
                 .
               </span>
             </Alert>

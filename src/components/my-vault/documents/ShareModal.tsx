@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { K, type TranslationKey, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 
 interface ShareLinkData {
@@ -44,6 +45,12 @@ interface CreatedBundle {
   token: string;
 }
 
+const PASSWORD_STRENGTH_LABEL_KEYS: Record<"weak" | "fair" | "strong", TranslationKey> = {
+  weak: K.documents.share.strengthWeak,
+  fair: K.documents.share.strengthFair,
+  strong: K.documents.share.strengthStrong,
+};
+
 export function ShareModal({
   isOpen,
   onClose,
@@ -57,6 +64,7 @@ export function ShareModal({
   documentName: string;
   isOwner: boolean;
 }) {
+  const { t, formatDateTime } = useTranslation();
   const { confirmAction } = useFeedback();
   const [links, setLinks] = useState<ShareLinkData[]>([]);
   const [creating, setCreating] = useState(false);
@@ -129,9 +137,7 @@ export function ShareModal({
     if (!isOwner) return;
 
     if (password && !isPasswordValid) {
-      setError(
-        "Password must be at least 8 characters and contain at least one letter and one number.",
-      );
+      setError(t(K.documents.share.passwordInvalid));
       return;
     }
 
@@ -154,7 +160,7 @@ export function ShareModal({
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to create share link.");
+      if (!res.ok) throw new Error(data.error || t(K.documents.share.createFailed));
 
       const newUrl =
         data.shareLink?.url || `${window.location.origin}/share/${data.shareLink?.token}`;
@@ -164,14 +170,14 @@ export function ShareModal({
         token: data.shareLink?.token,
       });
 
-      setSuccess("Share link created successfully.");
+      setSuccess(t(K.documents.share.created));
       setExpiresInHours("24");
       setMaxViews("");
       setPassword("");
       await fetchLinks();
     } catch (err: unknown) {
       const e = err as { message?: string };
-      setError(e?.message || "Failed to create share link.");
+      setError(e?.message || t(K.documents.share.createFailed));
     } finally {
       setCreating(false);
     }
@@ -180,9 +186,9 @@ export function ShareModal({
   const handleRevoke = async (token: string) => {
     if (
       !(await confirmAction({
-        title: "Revoke share link?",
-        description: "Anyone using this link will lose access to the document.",
-        confirmLabel: "Revoke link",
+        title: t(K.documents.share.revokeTitle),
+        description: t(K.documents.share.revokeDesc),
+        confirmLabel: t(K.documents.share.revokeConfirm),
         tone: "danger",
       }))
     )
@@ -198,18 +204,18 @@ export function ShareModal({
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || "Failed to revoke share link.");
+        throw new Error(data.error || t(K.documents.share.revokeFailed));
       }
 
       if (lastCreatedBundle?.token === token) {
         setLastCreatedBundle(null);
       }
 
-      setSuccess("Share link revoked.");
+      setSuccess(t(K.documents.share.revoked));
       await fetchLinks();
     } catch (err: unknown) {
       const e = err as { message?: string };
-      setError(e?.message || "Failed to revoke share link.");
+      setError(e?.message || t(K.documents.share.revokeFailed));
     }
   };
 
@@ -226,8 +232,8 @@ export function ShareModal({
   const copyBundleToClipboard = async (bundle: CreatedBundle) => {
     try {
       const formatted = bundle.password
-        ? `Document: ${documentName}\nShare Link: ${bundle.url}\nAccess Password: ${bundle.password}`
-        : `Document: ${documentName}\nShare Link: ${bundle.url}`;
+        ? `${t(K.documents.share.bundleDoc, { name: documentName })}\n${t(K.documents.share.bundleLink, { url: bundle.url })}\n${t(K.documents.share.bundlePassword, { password: bundle.password })}`
+        : `${t(K.documents.share.bundleDoc, { name: documentName })}\n${t(K.documents.share.bundleLink, { url: bundle.url })}`;
       await navigator.clipboard.writeText(formatted);
       setCopiedBundle(true);
       setTimeout(() => setCopiedBundle(false), 2500);
@@ -237,30 +243,30 @@ export function ShareModal({
   };
 
   const formatExpiry = (dateStr: string | null) => {
-    if (!dateStr) return "Never";
+    if (!dateStr) return t(K.documents.share.never);
     const date = new Date(dateStr);
-    return date.toLocaleString();
+    return formatDateTime(date);
   };
 
   return (
     <Blade
       open={isOpen}
       onClose={onClose}
-      title="Share Document"
-      description={`Share "${documentName}" with a public link`}
+      title={t(K.documents.share.title)}
+      description={t(K.documents.share.description, { name: documentName })}
       icon={<Share2 className="h-4 w-4" />}
       size="lg"
       footer={
         <Button variant="secondary" onClick={onClose}>
           <X className="w-4 h-4" />
-          Close
+          {t(K.common.close)}
         </Button>
       }
     >
       {!isOwner ? (
         <Alert variant="warning">
           <Lock className="w-4 h-4 shrink-0" />
-          <span>Only the document owner can create share links.</span>
+          <span>{t(K.documents.share.ownerOnly)}</span>
         </Alert>
       ) : (
         <div className="space-y-6">
@@ -287,11 +293,13 @@ export function ShareModal({
                     <ShieldCheck className="h-4 w-4" />
                   </span>
                   <span className="text-xs font-semibold text-text-primary">
-                    Share Link Created
+                    {t(K.documents.share.linkCreated)}
                   </span>
                 </div>
                 <Badge variant={lastCreatedBundle.password ? "warning" : "default"}>
-                  {lastCreatedBundle.password ? "Password Protected" : "Public"}
+                  {lastCreatedBundle.password
+                    ? t(K.documents.share.passwordProtected)
+                    : t(K.documents.share.public)}
                 </Badge>
               </div>
 
@@ -307,7 +315,9 @@ export function ShareModal({
                   <div className="flex items-center justify-between bg-surface p-2 rounded-lg border border-border-subtle">
                     <div className="flex items-center gap-2">
                       <KeyRound className="w-3.5 h-3.5 text-warning shrink-0" />
-                      <span className="text-[11px] text-text-secondary">Password:</span>
+                      <span className="text-[11px] text-text-secondary">
+                        {t(K.documents.share.passwordLabel)}
+                      </span>
                       <code className="text-xs font-mono font-bold text-text-primary">
                         {lastCreatedBundle.password}
                       </code>
@@ -326,13 +336,15 @@ export function ShareModal({
                   {copiedBundle ? (
                     <>
                       <Check className="w-3.5 h-3.5" />
-                      <span>Copied Link & Password!</span>
+                      <span>{t(K.documents.share.copiedBundle)}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5" />
                       <span>
-                        {lastCreatedBundle.password ? "Copy Link & Password" : "Copy Share Link"}
+                        {lastCreatedBundle.password
+                          ? t(K.documents.share.copyBundleWithPw)
+                          : t(K.documents.share.copyLink)}
                       </span>
                     </>
                   )}
@@ -345,10 +357,10 @@ export function ShareModal({
                 >
                   {copiedToken === lastCreatedBundle.token ? (
                     <span className="text-success inline-flex items-center gap-1">
-                      <Check className="w-3.5 h-3.5" /> Link Copied
+                      <Check className="w-3.5 h-3.5" /> {t(K.documents.share.linkCopied)}
                     </span>
                   ) : (
-                    "Copy Link Only"
+                    t(K.documents.share.copyLinkOnly)
                   )}
                 </Button>
               </div>
@@ -359,7 +371,7 @@ export function ShareModal({
           <form onSubmit={handleCreate} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <Label>Link Expiry</Label>
+                <Label>{t(K.documents.share.linkExpiry)}</Label>
                 <div className="relative">
                   <Clock className="w-4 h-4 text-text-muted absolute left-3 top-3 pointer-events-none" />
                   <Input
@@ -368,16 +380,16 @@ export function ShareModal({
                     max="720"
                     value={expiresInHours}
                     onChange={(e) => setExpiresInHours(e.target.value)}
-                    placeholder="Hours"
+                    placeholder={t(K.documents.share.hoursPlaceholder)}
                     className="pl-9"
                   />
                 </div>
                 <p className="text-[10px] text-text-muted mt-1">
-                  Hours until link expires (leave empty for no expiry)
+                  {t(K.documents.share.expiryHint)}
                 </p>
               </div>
               <div>
-                <Label>Max Views</Label>
+                <Label>{t(K.documents.share.maxViews)}</Label>
                 <div className="relative">
                   <Eye className="w-4 h-4 text-text-muted absolute left-3 top-3 pointer-events-none" />
                   <Input
@@ -385,26 +397,26 @@ export function ShareModal({
                     min="1"
                     value={maxViews}
                     onChange={(e) => setMaxViews(e.target.value)}
-                    placeholder="Unlimited"
+                    placeholder={t(K.documents.share.unlimitedPlaceholder)}
                     className="pl-9"
                   />
                 </div>
                 <p className="text-[10px] text-text-muted mt-1">
-                  Maximum number of times link can be opened
+                  {t(K.documents.share.maxViewsHint)}
                 </p>
               </div>
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label>Password Protection (Optional)</Label>
+                <Label>{t(K.documents.share.passwordProtection)}</Label>
                 <button
                   type="button"
                   onClick={generatePassword}
                   className="text-[11px] text-brand hover:text-brand-hover inline-flex items-center gap-1 font-medium transition-colors"
                 >
                   <KeyRound className="w-3 h-3" strokeWidth={1.5} />
-                  Generate PIN / Password
+                  {t(K.documents.share.generatePassword)}
                 </button>
               </div>
               <div className="relative">
@@ -413,7 +425,7 @@ export function ShareModal({
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Leave empty for open link"
+                  placeholder={t(K.documents.share.passwordPlaceholder)}
                   minLength={8}
                   maxLength={128}
                   className="pl-9 pr-10"
@@ -422,7 +434,11 @@ export function ShareModal({
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-2.5 text-text-muted hover:text-text-primary transition-colors"
-                  title={showPassword ? "Hide password" : "Show password"}
+                  title={
+                    showPassword
+                      ? t(K.documents.share.hidePassword)
+                      : t(K.documents.share.showPassword)
+                  }
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -432,7 +448,7 @@ export function ShareModal({
               {password.length > 0 && (
                 <div className="pt-1.5 space-y-2">
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-text-muted">Password strength:</span>
+                    <span className="text-text-muted">{t(K.documents.share.strengthLabel)}</span>
                     <span
                       className={`font-semibold capitalize ${
                         passwordStrength === "strong"
@@ -442,7 +458,7 @@ export function ShareModal({
                             : "text-danger"
                       }`}
                     >
-                      {passwordStrength}
+                      {passwordStrength ? t(PASSWORD_STRENGTH_LABEL_KEYS[passwordStrength]) : ""}
                     </span>
                   </div>
                   <div className="grid grid-cols-3 gap-1 h-1.5 w-full bg-surface-muted rounded-full overflow-hidden">
@@ -478,7 +494,7 @@ export function ShareModal({
                       }`}
                     >
                       <Check className={`w-3 h-3 ${hasMinLength ? "opacity-100" : "opacity-30"}`} />
-                      8+ characters
+                      {t(K.documents.share.reqLength)}
                     </span>
                     <span
                       className={`inline-flex items-center gap-1 ${
@@ -486,7 +502,7 @@ export function ShareModal({
                       }`}
                     >
                       <Check className={`w-3 h-3 ${hasLetter ? "opacity-100" : "opacity-30"}`} />
-                      Has letter
+                      {t(K.documents.share.reqLetter)}
                     </span>
                     <span
                       className={`inline-flex items-center gap-1 ${
@@ -494,16 +510,13 @@ export function ShareModal({
                       }`}
                     >
                       <Check className={`w-3 h-3 ${hasNumber ? "opacity-100" : "opacity-30"}`} />
-                      Has number
+                      {t(K.documents.share.reqNumber)}
                     </span>
                   </div>
                 </div>
               )}
 
-              <p className="text-[10px] text-text-muted">
-                Recipients will need this password to view the document. If set, must be 8+
-                characters and include at least one letter and one number.
-              </p>
+              <p className="text-[10px] text-text-muted">{t(K.documents.share.passwordHint)}</p>
             </div>
 
             <Button
@@ -512,13 +525,15 @@ export function ShareModal({
               className="w-full"
             >
               <Share2 className="w-4 h-4" />
-              {creating ? "Creating..." : "Create Share Link"}
+              {creating ? t(K.documents.share.creating) : t(K.documents.share.createLink)}
             </Button>
           </form>
 
           {links.length > 0 && (
             <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-text-primary">Active Share Links</h3>
+              <h3 className="text-sm font-semibold text-text-primary">
+                {t(K.documents.share.activeLinks)}
+              </h3>
               <div className="space-y-2">
                 {links.map((link) => (
                   <Card key={link.id} className="p-3">
@@ -531,22 +546,31 @@ export function ShareModal({
                         <div className="flex flex-wrap items-center gap-2 text-[10px] text-text-muted">
                           {link.hasPassword && (
                             <span className="inline-flex items-center gap-1">
-                              <Lock className="w-3 h-3" /> Password protected
+                              <Lock className="w-3 h-3" />{" "}
+                              {t(K.documents.share.passwordProtectedShort)}
                             </span>
                           )}
                           {link.expiresAt && (
                             <span className="inline-flex items-center gap-1">
-                              <Clock className="w-3 h-3" /> Expires {formatExpiry(link.expiresAt)}
+                              <Clock className="w-3 h-3" />{" "}
+                              {t(K.documents.share.expiresAt, {
+                                date: formatExpiry(link.expiresAt),
+                              })}
                             </span>
                           )}
                           {link.maxViews && (
                             <span className="inline-flex items-center gap-1">
-                              <Eye className="w-3 h-3" /> {link.viewCount}/{link.maxViews} views
+                              <Eye className="w-3 h-3" />{" "}
+                              {t(K.documents.share.viewsOfMax, {
+                                current: link.viewCount,
+                                max: link.maxViews,
+                              })}
                             </span>
                           )}
                           {!link.maxViews && (
                             <span className="inline-flex items-center gap-1">
-                              <Eye className="w-3 h-3" /> {link.viewCount} views
+                              <Eye className="w-3 h-3" />{" "}
+                              {t(K.documents.share.viewsCount, { count: link.viewCount })}
                             </span>
                           )}
                         </div>
@@ -555,7 +579,7 @@ export function ShareModal({
                         <button
                           onClick={() => copyToClipboard(link.url, link.token)}
                           className="p-1.5 rounded-md hover:bg-surface-muted text-text-secondary transition-colors"
-                          title="Copy link"
+                          title={t(K.documents.share.copyLinkTitle)}
                         >
                           {copiedToken === link.token ? (
                             <Check className="w-3.5 h-3.5 text-success" />
@@ -566,7 +590,7 @@ export function ShareModal({
                         <button
                           onClick={() => handleRevoke(link.token)}
                           className="p-1.5 rounded-md hover:bg-danger/10 text-danger transition-colors"
-                          title="Revoke link"
+                          title={t(K.documents.share.revokeLinkTitle)}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

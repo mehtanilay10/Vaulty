@@ -4,8 +4,10 @@ import { ArrowLeft, RefreshCw, WifiOff } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/Button";
+import { K, useTranslation } from "@/i18n";
 
 export default function OfflinePage() {
+  const { t } = useTranslation();
   const handleReload = () => {
     if (typeof window !== "undefined") {
       window.location.reload();
@@ -18,21 +20,18 @@ export default function OfflinePage() {
         <WifiOff className="h-8 w-8 text-text-secondary" />
       </div>
       <h1 className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
-        You are currently offline
+        {t(K.system.offline.title)}
       </h1>
-      <p className="mt-2 max-w-sm text-sm text-text-muted">
-        Vaulty couldn&apos;t connect to the network. Please check your internet connection and try
-        again.
-      </p>
+      <p className="mt-2 max-w-sm text-sm text-text-muted">{t(K.system.offline.body)}</p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <Button onClick={handleReload} className="gap-2">
           <RefreshCw className="h-4 w-4" />
-          <span>Retry Connection</span>
+          <span>{t(K.system.offline.retry)}</span>
         </Button>
         <Link href="/dashboard">
           <Button variant="secondary" className="gap-2">
             <ArrowLeft className="h-4 w-4" />
-            <span>Go to Dashboard</span>
+            <span>{t(K.system.offline.goToDashboard)}</span>
           </Button>
         </Link>
       </div>

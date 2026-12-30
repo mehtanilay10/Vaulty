@@ -1,19 +1,23 @@
+"use client";
+
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 import { VaultLogo } from "@/components/icons/VaultLogo";
 import { AppFooter } from "@/components/shell/AppFooter";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
+import { K, useTranslation } from "@/i18n";
 
 interface AuthShellProps {
   icon: React.ReactNode;
-  title: string;
+  title: React.ReactNode;
   description: React.ReactNode;
   children: React.ReactNode;
   footer?: React.ReactNode;
 }
 
 export function AuthShell({ icon, title, description, children, footer }: AuthShellProps) {
+  const { t } = useTranslation();
   return (
     <div className="flex min-h-[100dvh] flex-col bg-background">
       <header className="command-bar sticky top-0 z-40 shrink-0">
@@ -32,7 +36,7 @@ export function AuthShell({ icon, title, description, children, footer }: AuthSh
               className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-2.5 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:border-border hover:text-text-primary"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Back to home
+              {t(K.auth.backToHome)}
             </Link>
           </div>
         </div>

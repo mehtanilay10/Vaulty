@@ -3,14 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/auth";
 import { readJsonRecord } from "@/lib/api-validation";
 import { parseBrokerTradebookCsv } from "@/lib/broker/csv-import";
+import { MAX_BROKER_CSV_BYTES } from "@/lib/constants";
 import { validateCSRFRequest } from "@/lib/csrf";
 import { removeDuplicateTransactions } from "@/lib/gmail/dedupe-transactions";
 import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS } from "@/lib/rate-limits";
 import { userRateLimitResponse } from "@/lib/security-rate-limit";
 import { normalizeOptionalString } from "@/lib/wealth";
-
-const MAX_CSV_BYTES = 5 * 1024 * 1024;
 
 export async function POST(req: NextRequest) {
   try {
@@ -43,7 +42,7 @@ export async function POST(req: NextRequest) {
     if (!accountId) {
       return NextResponse.json({ error: "Target account is required." }, { status: 400 });
     }
-    if (!csvText.trim() || Buffer.byteLength(csvText, "utf8") > MAX_CSV_BYTES) {
+    if (!csvText.trim() || Buffer.byteLength(csvText, "utf8") > MAX_BROKER_CSV_BYTES) {
       return NextResponse.json(
         { error: "CSV content is required and must be under 5 MB." },
         { status: 400 },

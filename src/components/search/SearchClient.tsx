@@ -14,12 +14,14 @@ import { Input } from "@/components/ui/Input";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { K, useTranslation } from "@/i18n";
 import type { DocumentWithRelations } from "@/types";
 
 const RECENT_SEARCHES_KEY = "vaulty-recent-searches";
 const MAX_RECENT_SEARCHES = 8;
 
 export function SearchClient({ initialQuery }: { initialQuery: string }) {
+  const { t, formatDate } = useTranslation();
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<(DocumentWithRelations & { ownershipType: string })[]>([]);
   const [loading, setLoading] = useState(false);
@@ -127,7 +129,7 @@ export function SearchClient({ initialQuery }: { initialQuery: string }) {
 
   return (
     <>
-      <PageHeader title="Search Vault" icon={<Search className="h-5 w-5" />} />
+      <PageHeader title={t(K.search.title)} icon={<Search className="h-5 w-5" />} />
 
       <div className="toolbar-surface p-3">
         <form onSubmit={handleSearchSubmit} className="flex flex-col gap-2.5 sm:flex-row">
@@ -136,57 +138,57 @@ export function SearchClient({ initialQuery }: { initialQuery: string }) {
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search e.g. passport, blood test, insurance..."
+              placeholder={t(K.search.placeholder)}
               className="h-10 w-full pl-9 text-sm"
             />
           </div>
           <Button type="submit" disabled={loading || !query.trim()} className="h-10 px-5">
-            {loading ? "Searching..." : "Search"}
+            {loading ? t(K.search.searching) : t(K.search.submit)}
           </Button>
         </form>
 
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
           <span className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            Filters
+            {t(K.search.filters)}
           </span>
           <Select
             value={fileType}
             onChange={(e) => setFileType(e.target.value)}
             className="h-8 w-auto min-w-[9rem] py-1 text-xs"
-            aria-label="Filter by file type"
+            aria-label={t(K.search.filterFileType)}
           >
-            <option value="">All file types</option>
+            <option value="">{t(K.search.allFileTypes)}</option>
             <option value="application/pdf">PDF</option>
-            <option value="image/">Images</option>
+            <option value="image/">{t(K.search.images)}</option>
           </Select>
           <Select
             value={aiStatus}
             onChange={(e) => setAiStatus(e.target.value)}
             className="h-8 w-auto min-w-[9.5rem] py-1 text-xs"
-            aria-label="Filter by AI status"
+            aria-label={t(K.search.filterAiStatus)}
           >
-            <option value="">All AI statuses</option>
-            <option value="COMPLETED">AI Ready</option>
-            <option value="PROCESSING">Processing</option>
-            <option value="FAILED">Failed</option>
-            <option value="QUEUED">Queued</option>
+            <option value="">{t(K.search.allAiStatuses)}</option>
+            <option value="COMPLETED">{t(K.search.aiReady)}</option>
+            <option value="PROCESSING">{t(K.search.processing)}</option>
+            <option value="FAILED">{t(K.search.failed)}</option>
+            <option value="QUEUED">{t(K.search.queued)}</option>
           </Select>
           <input
             type="date"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
             className="input h-8 px-2 py-1 text-xs"
-            placeholder="From date"
-            aria-label="From date"
+            placeholder={t(K.search.fromDate)}
+            aria-label={t(K.search.fromDate)}
           />
           <input
             type="date"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
             className="input h-8 px-2 py-1 text-xs"
-            placeholder="To date"
-            aria-label="To date"
+            placeholder={t(K.search.toDate)}
+            aria-label={t(K.search.toDate)}
           />
           {hasFilters && (
             <Button
@@ -200,7 +202,7 @@ export function SearchClient({ initialQuery }: { initialQuery: string }) {
               }}
             >
               <X className="h-3.5 w-3.5" />
-              Clear filters
+              {t(K.search.clearFilters)}
             </Button>
           )}
         </div>
@@ -208,7 +210,7 @@ export function SearchClient({ initialQuery }: { initialQuery: string }) {
         {recentSearches.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
             <Clock className="h-3.5 w-3.5 text-text-muted" />
-            <span className="text-[11px] font-medium text-text-muted">Recent:</span>
+            <span className="text-[11px] font-medium text-text-muted">{t(K.search.recent)}</span>
             {recentSearches.map((term) => (
               <button
                 key={term}
@@ -225,7 +227,7 @@ export function SearchClient({ initialQuery }: { initialQuery: string }) {
               onClick={clearRecentSearches}
               className="text-[11px] text-text-muted transition-colors hover:text-danger"
             >
-              Clear
+              {t(K.search.clear)}
             </button>
           </div>
         )}
@@ -234,11 +236,13 @@ export function SearchClient({ initialQuery }: { initialQuery: string }) {
       {(loading || results.length > 0) && (
         <SectionHeader
           icon={<FileSearch className="h-4 w-4" />}
-          title={loading ? "Searching..." : "Search results"}
+          title={loading ? t(K.search.searching) : t(K.search.resultsTitle)}
           description={
             loading
-              ? `Looking for “${query}” across your vault.`
-              : `${results.length} document match${results.length === 1 ? "" : "es"} for “${query}”.`
+              ? t(K.search.searchingFor, { query })
+              : results.length === 1
+                ? t(K.search.resultsCountOne, { count: results.length, query })
+                : t(K.search.resultsCountOther, { count: results.length, query })
           }
           count={loading ? undefined : results.length}
         />
@@ -264,8 +268,8 @@ export function SearchClient({ initialQuery }: { initialQuery: string }) {
         <Card className="p-0">
           <EmptyState
             icon={<Search className="h-6 w-6" />}
-            title="No matching documents"
-            description="No documents match your query or you do not have permission to view them."
+            title={t(K.search.noResultsTitle)}
+            description={t(K.search.noResultsBody)}
           />
         </Card>
       )}
@@ -274,8 +278,8 @@ export function SearchClient({ initialQuery }: { initialQuery: string }) {
         <Card className="p-0">
           <EmptyState
             icon={<FileSearch className="h-6 w-6" />}
-            title="Start searching your vault"
-            description="Search by filename, folder, tag, or text within AI-generated summaries. Use the filters above to narrow results."
+            title={t(K.search.emptyTitle)}
+            description={t(K.search.emptyBody)}
           />
         </Card>
       )}
@@ -306,7 +310,7 @@ export function SearchClient({ initialQuery }: { initialQuery: string }) {
               </div>
 
               <p className="mb-0.5 truncate font-mono text-[11px] text-text-muted">
-                {doc.folder?.name || "Unfiled"}
+                {doc.folder?.name || t(K.search.unfiled)}
               </p>
               <h3 className="mb-2 truncate text-[13.5px] font-semibold tracking-tight text-text-primary group-hover:text-brand">
                 {highlightMatch(doc.name, query)}
@@ -320,10 +324,10 @@ export function SearchClient({ initialQuery }: { initialQuery: string }) {
             </div>
 
             <div className="mt-3 flex items-center justify-between border-t border-border-subtle pt-2.5 text-[11px] text-text-muted">
-              <span className="truncate">Owner: {doc.owner?.name || doc.owner?.email}</span>
-              <span className="shrink-0 font-mono tabular-nums">
-                {new Date(doc.createdAt).toLocaleDateString()}
+              <span className="truncate">
+                {t(K.search.owner, { name: doc.owner?.name || doc.owner?.email || "" })}
               </span>
+              <span className="shrink-0 font-mono tabular-nums">{formatDate(doc.createdAt)}</span>
             </div>
           </Link>
         ))}

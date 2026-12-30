@@ -22,6 +22,7 @@ import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { K, type TFunc, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import {
   decryptEnvelopeWithKey,
@@ -57,16 +58,19 @@ const ICONS: Record<string, React.ElementType> = {
   Star,
 };
 
-function formatLastAccessed(dateStr: string): string {
+type TranslateFn = TFunc;
+
+function formatLastAccessed(dateStr: string, t: TranslateFn): string {
   try {
     const date = new Date(dateStr);
     const now = Date.now();
     const diffSec = Math.floor((now - date.getTime()) / 1000);
-    if (diffSec < 60) return "just now";
-    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
-    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
-    if (diffSec < 86400 * 7) return `${Math.floor(diffSec / 86400)}d ago`;
-    return new Intl.DateTimeFormat("en-US", {
+    if (diffSec < 60) return t(K.credentials.card.justNow);
+    if (diffSec < 3600) return t(K.credentials.card.minsAgo, { n: Math.floor(diffSec / 60) });
+    if (diffSec < 86400) return t(K.credentials.card.hoursAgo, { n: Math.floor(diffSec / 3600) });
+    if (diffSec < 86400 * 7)
+      return t(K.credentials.card.daysAgo, { n: Math.floor(diffSec / 86400) });
+    return new Intl.DateTimeFormat(undefined, {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -102,6 +106,7 @@ export function PasswordCard({
   const [copiedTOTP, setCopiedTOTP] = useState(false);
   const copyTimeoutsRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
   const { toast } = useFeedback();
+  const { t } = useTranslation();
 
   // Cancel pending clipboard-reset timers when the card unmounts.
   useEffect(() => {
@@ -155,10 +160,10 @@ export function PasswordCard({
         setCopiedTOTP(false);
       }, 2000);
       copyTimeoutsRef.current.add(timeout);
-      toast("Verification code copied to clipboard", "success");
+      toast(t(K.credentials.card.copiedToast), "success");
     } catch (err) {
       console.error("Failed to copy TOTP code to clipboard:", err);
-      toast("Clipboard access was unavailable. Please copy the code manually.", "error");
+      toast(t(K.credentials.card.clipboardError), "error");
     }
   };
 
@@ -212,7 +217,7 @@ export function PasswordCard({
       copyTimeoutsRef.current.add(timeout);
     } catch (err) {
       console.error("Failed to copy to clipboard:", err);
-      toast("Clipboard access was unavailable. Please copy the value manually.", "error");
+      toast(t(K.credentials.card.clipboardErrorGeneric), "error");
     }
   };
 
@@ -369,7 +374,7 @@ export function PasswordCard({
               type="button"
               onClick={() => toggleFieldVisibility(field)}
               className="p-1 text-text-muted hover:text-text-primary shrink-0"
-              title={showFields[field] ? "Hide" : "Show"}
+              title={showFields[field] ? t(K.credentials.card.hide) : t(K.credentials.card.show)}
             >
               {showFields[field] ? (
                 <EyeOff className="h-3.5 w-3.5" />
@@ -382,7 +387,7 @@ export function PasswordCard({
             type="button"
             onClick={() => handleCopy(displayValue, field)}
             className="p-1 text-text-muted hover:text-text-primary shrink-0"
-            title="Copy to clipboard"
+            title={t(K.credentials.card.copyToClipboard)}
           >
             {copied[field] ? (
               <Check className="h-3.5 w-3.5 text-success" />
@@ -404,13 +409,20 @@ export function PasswordCard({
         /[^A-Za-z0-9]/.test(passwordValue),
       ].filter(Boolean).length
     : 0;
-  const strengthLabel = ["Very weak", "Weak", "Fair", "Strong", "Very strong"][passwordStrength];
+  const strengthLabel = [
+    t(K.credentials.card.strengthVeryWeak),
+    t(K.credentials.card.strengthWeak),
+    t(K.credentials.card.strengthFair),
+    t(K.credentials.card.strengthStrong),
+    t(K.credentials.card.strengthVeryStrong),
+  ][passwordStrength];
   const normalizedIcon = credential.icon?.toLowerCase();
   const IconComponent = normalizedIcon ? ICONS[normalizedIcon] : undefined;
   const nameLooksEncrypted =
     typeof credential.name === "string" && credential.name.trim().startsWith("{");
   const displayName =
-    decryptedData.name || (nameLooksEncrypted ? "Encrypted credential" : credential.name);
+    decryptedData.name ||
+    (nameLooksEncrypted ? t(K.credentials.card.encryptedCredential) : credential.name);
 
   return (
     <Card className="overflow-hidden p-0 transition-colors hover:border-border-strong">
@@ -420,7 +432,10 @@ export function PasswordCard({
           onClick={handleExpand}
           disabled={isDecrypting}
           aria-expanded={isExpanded}
-          aria-label={`${isExpanded ? "Collapse" : "Expand"} ${displayName || "credential"}`}
+          aria-label={t(K.credentials.card.expandAria, {
+            action: isExpanded ? t(K.credentials.card.collapse) : t(K.credentials.card.expand),
+            name: displayName || t(K.credentials.card.credentialFallback),
+          })}
           className="flex min-w-0 flex-1 items-center gap-3.5 rounded-lg text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
         >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-muted text-brand">
@@ -444,21 +459,26 @@ export function PasswordCard({
                 {displayName}
               </h3>
               {isDecrypting && (
-                <span className="shrink-0 font-mono text-[11px] text-text-muted">Decrypting…</span>
+                <span className="shrink-0 font-mono text-[11px] text-text-muted">
+                  {t(K.credentials.card.decrypting)}
+                </span>
               )}
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-text-muted">
               <span className="font-mono text-[11px]">
-                {type === "APP" ? "Application" : "Banking"}
+                {type === "APP" ? t(K.credentials.card.typeApp) : t(K.credentials.card.typeBank)}
               </span>
               {readOnly && (
                 <Badge variant="info" className="gap-1 py-0">
-                  <Lock className="h-2.5 w-2.5" /> Read-only
+                  <Lock className="h-2.5 w-2.5" /> {t(K.credentials.card.readOnly)}
                 </Badge>
               )}
               {lastAccessedAt && (
                 <span suppressHydrationWarning className="font-mono text-[10.5px] text-text-muted">
-                  · Accessed {formatLastAccessed(lastAccessedAt)}
+                  ·{" "}
+                  {t(K.credentials.card.accessedAt, {
+                    time: formatLastAccessed(lastAccessedAt, t),
+                  })}
                 </span>
               )}
             </div>
@@ -471,9 +491,11 @@ export function PasswordCard({
               type="button"
               onClick={handleToggleFavorite}
               className={`rounded-lg p-2 transition-colors hover:bg-surface-muted ${isFavorite ? "text-warning" : "text-text-muted hover:text-text-primary"}`}
-              aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+              aria-label={
+                isFavorite ? t(K.credentials.card.removeFav) : t(K.credentials.card.addFav)
+              }
               aria-pressed={isFavorite}
-              title={isFavorite ? "Remove from favorites" : "Add to favorites"}
+              title={isFavorite ? t(K.credentials.card.removeFav) : t(K.credentials.card.addFav)}
             >
               <Star className={`h-4 w-4 ${isFavorite ? "fill-current" : ""}`} />
             </button>
@@ -483,8 +505,8 @@ export function PasswordCard({
               variant="ghost"
               size="sm"
               onClick={onEdit}
-              aria-label="Edit credential"
-              title="Edit credential"
+              aria-label={t(K.credentials.card.editCredential)}
+              title={t(K.credentials.card.editCredential)}
             >
               <Edit className="h-4 w-4" />
             </Button>
@@ -494,8 +516,8 @@ export function PasswordCard({
               variant="ghost"
               size="sm"
               onClick={onDelete}
-              aria-label="Delete credential"
-              title="Delete credential"
+              aria-label={t(K.credentials.card.deleteCredential)}
+              title={t(K.credentials.card.deleteCredential)}
             >
               <Trash2 className="h-4 w-4 text-danger" />
             </Button>
@@ -506,18 +528,27 @@ export function PasswordCard({
       {isExpanded && (
         <div className="border-t border-border-subtle bg-surface-muted/30 px-4 py-3">
           {isDecrypting && Object.keys(decryptedData).length === 0 ? (
-            <p className="py-2 text-xs text-text-muted">Decrypting credential details…</p>
+            <p className="py-2 text-xs text-text-muted">
+              {t(K.credentials.card.decryptingDetails)}
+            </p>
           ) : Object.keys(decryptedData).length > 0 ? (
             <>
               {type === "APP" ? (
                 <>
-                  {renderField("URL", "url", { isSecret: false, isUrl: true })}
-                  {renderField("Username", "username", { isSecret: false })}
-                  {renderField("Password", "password", { isSecret: true })}
+                  {renderField(t(K.credentials.card.fieldUrl), "url", {
+                    isSecret: false,
+                    isUrl: true,
+                  })}
+                  {renderField(t(K.credentials.card.fieldUsername), "username", {
+                    isSecret: false,
+                  })}
+                  {renderField(t(K.credentials.card.fieldPassword), "password", { isSecret: true })}
                   {passwordValue && (
                     <div className="mt-2">
                       <div className="mb-1 flex justify-between text-[11px]">
-                        <span className="text-text-muted">Password strength</span>
+                        <span className="text-text-muted">
+                          {t(K.credentials.card.passwordStrength)}
+                        </span>
                         <span className="font-medium text-text-secondary">{strengthLabel}</span>
                       </div>
                       <div className="grid grid-cols-4 gap-1">
@@ -536,7 +567,7 @@ export function PasswordCard({
                         <div className="flex items-center gap-2">
                           <ShieldCheck className="h-4 w-4 text-brand" />
                           <span className="text-xs font-semibold text-text-primary">
-                            Authenticator (2FA)
+                            {t(K.credentials.card.authenticator2fa)}
                           </span>
                         </div>
                         <div className="flex items-center gap-1.5 text-xs text-text-muted">
@@ -592,17 +623,17 @@ export function PasswordCard({
                           onClick={handleCopyTOTP}
                           disabled={!totpCode}
                           className="gap-1.5 text-xs"
-                          aria-label="Copy verification code"
+                          aria-label={t(K.credentials.card.copyCodeAria)}
                         >
                           {copiedTOTP ? (
                             <>
                               <Check className="h-3.5 w-3.5 text-success" />
-                              <span className="text-success">Copied!</span>
+                              <span className="text-success">{t(K.credentials.card.copied)}</span>
                             </>
                           ) : (
                             <>
                               <Copy className="h-3.5 w-3.5" />
-                              <span>Copy Code</span>
+                              <span>{t(K.credentials.card.copyCode)}</span>
                             </>
                           )}
                         </Button>
@@ -618,25 +649,31 @@ export function PasswordCard({
                       </div>
                     </div>
                   )}
-                  {renderField("TOTP Key", "totpSecret", { isSecret: true })}
+                  {renderField(t(K.credentials.card.fieldTotpKey), "totpSecret", {
+                    isSecret: true,
+                  })}
                 </>
               ) : (
                 <>
-                  {renderField("Username", "username", { isSecret: false })}
-                  {renderField("Netbank Password", "netbankPassword", { isSecret: true })}
-                  {renderField("ATM PIN", "atmPin", { isSecret: true })}
-                  {renderField("UPI PIN", "upiPin", { isSecret: true })}
-                  {renderField("Mobile App PIN", "mobileAppPin", { isSecret: true })}
-                  {renderField("Mobile Transaction PIN", "mobileTransactionPin", {
+                  {renderField(t(K.credentials.card.fieldUsername), "username", {
+                    isSecret: false,
+                  })}
+                  {renderField(t(K.credentials.card.fieldNetbankPassword), "netbankPassword", {
+                    isSecret: true,
+                  })}
+                  {renderField(t(K.credentials.card.fieldAtmPin), "atmPin", { isSecret: true })}
+                  {renderField(t(K.credentials.card.fieldUpiPin), "upiPin", { isSecret: true })}
+                  {renderField(t(K.credentials.card.fieldMobileAppPin), "mobileAppPin", {
+                    isSecret: true,
+                  })}
+                  {renderField(t(K.credentials.card.fieldMobileTxnPin), "mobileTransactionPin", {
                     isSecret: true,
                   })}
                 </>
               )}
             </>
           ) : (
-            <p className="py-2 text-xs text-text-muted">
-              No details are available for this credential.
-            </p>
+            <p className="py-2 text-xs text-text-muted">{t(K.credentials.card.noDetails)}</p>
           )}
         </div>
       )}

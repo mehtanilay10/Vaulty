@@ -11,24 +11,101 @@ import { Label } from "@/components/ui/Label";
 import { type MultiSelectOption, MultiSelectPills } from "@/components/ui/MultiSelectPills";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import { K, useTranslation } from "@/i18n";
 import { CURRENCY_OPTIONS } from "@/lib/constants";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { getCurrencySymbol } from "@/lib/wealth";
 import type { WealthAccountDTO } from "@/types";
+
 const PHYSICAL_ASSET_TYPES = [
-  ["REAL_ESTATE", "Real Estate / Home"],
-  ["GOLD", "Gold"],
-  ["SILVER", "Silver"],
-  ["JEWELLERY", "Jewellery"],
-  ["VEHICLE", "Vehicle"],
-  ["COLLECTIBLE", "Collectible / Other Asset"],
+  "REAL_ESTATE",
+  "GOLD",
+  "SILVER",
+  "JEWELLERY",
+  "VEHICLE",
+  "COLLECTIBLE",
 ] as const;
 
-const ASSET_STATUSES = [
-  ["ACTIVE", "Active"],
-  ["INACTIVE", "Inactive"],
-  ["CLOSED", "Sold / Disposed"],
-] as const;
+type AssetTypeValue = (typeof PHYSICAL_ASSET_TYPES)[number];
+
+const ASSET_TYPE_KEYS: Record<AssetTypeValue, `wealth.modals.assetForm.types.${AssetTypeValue}`> = {
+  REAL_ESTATE: K.wealth.modals.assetForm.types.REAL_ESTATE,
+  GOLD: K.wealth.modals.assetForm.types.GOLD,
+  SILVER: K.wealth.modals.assetForm.types.SILVER,
+  JEWELLERY: K.wealth.modals.assetForm.types.JEWELLERY,
+  VEHICLE: K.wealth.modals.assetForm.types.VEHICLE,
+  COLLECTIBLE: K.wealth.modals.assetForm.types.COLLECTIBLE,
+};
+
+const ASSET_STATUSES = ["ACTIVE", "INACTIVE", "CLOSED"] as const;
+
+const ASSET_STATUS_KEYS: Record<
+  (typeof ASSET_STATUSES)[number],
+  | typeof K.wealth.status.active
+  | typeof K.wealth.status.inactive
+  | typeof K.wealth.modals.assetForm.statusClosed
+> = {
+  ACTIVE: K.wealth.status.active,
+  INACTIVE: K.wealth.status.inactive,
+  CLOSED: K.wealth.modals.assetForm.statusClosed,
+};
+
+const PLACEHOLDER_KEYS: Record<
+  AssetTypeValue,
+  {
+    name: `wealth.modals.assetForm.placeholders.${AssetTypeValue}.name`;
+    location: `wealth.modals.assetForm.placeholders.${AssetTypeValue}.location`;
+    spec: `wealth.modals.assetForm.placeholders.${AssetTypeValue}.spec`;
+  }
+> = {
+  REAL_ESTATE: {
+    name: K.wealth.modals.assetForm.placeholders.REAL_ESTATE.name,
+    location: K.wealth.modals.assetForm.placeholders.REAL_ESTATE.location,
+    spec: K.wealth.modals.assetForm.placeholders.REAL_ESTATE.spec,
+  },
+  GOLD: {
+    name: K.wealth.modals.assetForm.placeholders.GOLD.name,
+    location: K.wealth.modals.assetForm.placeholders.GOLD.location,
+    spec: K.wealth.modals.assetForm.placeholders.GOLD.spec,
+  },
+  SILVER: {
+    name: K.wealth.modals.assetForm.placeholders.SILVER.name,
+    location: K.wealth.modals.assetForm.placeholders.SILVER.location,
+    spec: K.wealth.modals.assetForm.placeholders.SILVER.spec,
+  },
+  JEWELLERY: {
+    name: K.wealth.modals.assetForm.placeholders.JEWELLERY.name,
+    location: K.wealth.modals.assetForm.placeholders.JEWELLERY.location,
+    spec: K.wealth.modals.assetForm.placeholders.JEWELLERY.spec,
+  },
+  VEHICLE: {
+    name: K.wealth.modals.assetForm.placeholders.VEHICLE.name,
+    location: K.wealth.modals.assetForm.placeholders.VEHICLE.location,
+    spec: K.wealth.modals.assetForm.placeholders.VEHICLE.spec,
+  },
+  COLLECTIBLE: {
+    name: K.wealth.modals.assetForm.placeholders.COLLECTIBLE.name,
+    location: K.wealth.modals.assetForm.placeholders.COLLECTIBLE.location,
+    spec: K.wealth.modals.assetForm.placeholders.COLLECTIBLE.spec,
+  },
+};
+
+const ASSET_TAG_LABEL_KEYS: Record<
+  string,
+  | typeof K.wealth.modals.assetForm.tagLabels.family
+  | typeof K.wealth.modals.assetForm.tagLabels.personal
+  | typeof K.wealth.modals.assetForm.tagLabels.heirloom
+  | typeof K.wealth.modals.assetForm.tagLabels.insured
+  | (typeof K.wealth.modals.assetForm.tagLabels)["real-estate"]
+  | typeof K.wealth.modals.assetForm.tagLabels.bullion
+> = {
+  family: K.wealth.modals.assetForm.tagLabels.family,
+  personal: K.wealth.modals.assetForm.tagLabels.personal,
+  heirloom: K.wealth.modals.assetForm.tagLabels.heirloom,
+  insured: K.wealth.modals.assetForm.tagLabels.insured,
+  "real-estate": K.wealth.modals.assetForm.tagLabels["real-estate"],
+  bullion: K.wealth.modals.assetForm.tagLabels.bullion,
+};
 
 const COMMON_ASSET_TAGS: MultiSelectOption[] = [
   { value: "family", label: "family" },
@@ -38,39 +115,6 @@ const COMMON_ASSET_TAGS: MultiSelectOption[] = [
   { value: "real-estate", label: "real-estate" },
   { value: "bullion", label: "bullion" },
 ];
-
-const ASSET_PLACEHOLDERS: Record<string, { name: string; location: string; spec: string }> = {
-  REAL_ESTATE: {
-    name: "e.g. Primary Home / Apartment",
-    location: "e.g. Mumbai / Self-occupied",
-    spec: "e.g. 1200 sq ft, 3 BHK",
-  },
-  GOLD: {
-    name: "e.g. 24K Gold Bars / Coins / SGB",
-    location: "e.g. HDFC Locker / Home Safe",
-    spec: "e.g. 50g · 24K (999)",
-  },
-  SILVER: {
-    name: "e.g. Silver Bullion / Coins",
-    location: "e.g. Home Safe / Bank Locker",
-    spec: "e.g. 500g · 999 Fine",
-  },
-  JEWELLERY: {
-    name: "e.g. Family Gold & Diamond Jewellery",
-    location: "e.g. Bank Locker",
-    spec: "e.g. 22K ornaments",
-  },
-  VEHICLE: {
-    name: "e.g. Family Car",
-    location: "e.g. Garage / Registered in MH",
-    spec: "e.g. 2023 Sedan",
-  },
-  COLLECTIBLE: {
-    name: "e.g. Watch / Art / Valuables",
-    location: "e.g. Home Safe",
-    spec: "e.g. Insured collectible",
-  },
-};
 
 interface AssetFormState {
   name: string;
@@ -152,12 +196,21 @@ export function AssetFormModal({
   asset?: Partial<WealthAccountDTO> | null;
   onSaved?: () => void;
 }) {
+  const { t } = useTranslation();
   const [form, setForm] = useState<AssetFormState>(() => buildAssetForm(asset));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const isEditing = Boolean(asset?.id);
-  const copy = ASSET_PLACEHOLDERS[form.type] ?? ASSET_PLACEHOLDERS.COLLECTIBLE;
+  const assetType = (PHYSICAL_ASSET_TYPES as readonly string[]).includes(form.type)
+    ? (form.type as AssetTypeValue)
+    : "COLLECTIBLE";
+  const placeholderKeys = PLACEHOLDER_KEYS[assetType];
+  const copy = {
+    name: t(placeholderKeys.name),
+    location: t(placeholderKeys.location),
+    spec: t(placeholderKeys.spec),
+  };
   const currencySymbol = getCurrencySymbol(form.currency);
   const currencyOptions = CURRENCY_OPTIONS.some((option) => option.code === form.currency)
     ? CURRENCY_OPTIONS
@@ -170,7 +223,7 @@ export function AssetFormModal({
   const handleSubmit = async (event?: React.FormEvent) => {
     event?.preventDefault();
     if (!form.name.trim()) {
-      setError("Asset name is required.");
+      setError(t(K.wealth.modals.assetForm.nameRequired));
       return;
     }
 
@@ -187,13 +240,13 @@ export function AssetFormModal({
       );
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Failed to save asset.");
+        throw new Error(data.error || t(K.wealth.modals.assetForm.saveFailed));
       }
 
       onClose();
       onSaved?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save asset.");
+      setError(err instanceof Error ? err.message : t(K.wealth.modals.assetForm.saveFailed));
     } finally {
       setLoading(false);
     }
@@ -203,11 +256,11 @@ export function AssetFormModal({
     <Blade
       open={isOpen}
       onClose={onClose}
-      title={isEditing ? "Edit Physical Asset" : "Add Physical Asset"}
+      title={
+        isEditing ? t(K.wealth.modals.assetForm.editTitle) : t(K.wealth.modals.assetForm.addTitle)
+      }
       description={
-        isEditing
-          ? "Update valuation and details for this asset."
-          : "Track home, gold, silver, jewellery, vehicles, or valuables toward your net worth."
+        isEditing ? t(K.wealth.modals.assetForm.editDesc) : t(K.wealth.modals.assetForm.addDesc)
       }
       icon={<Gem className="h-4 w-4" />}
       size="lg"
@@ -215,15 +268,17 @@ export function AssetFormModal({
         <>
           <Button variant="secondary" onClick={onClose} disabled={loading}>
             <X className="w-4 h-4" />
-            Cancel
+            {t(K.common.cancel)}
           </Button>
           <Button onClick={handleSubmit} disabled={loading || !form.name.trim()}>
             {loading ? (
-              "Saving..."
+              t(K.common.saving)
             ) : (
               <>
                 <Check className="w-4 h-4" />
-                {isEditing ? "Save Changes" : "Add Asset"}
+                {isEditing
+                  ? t(K.wealth.modals.assetForm.saveChanges)
+                  : t(K.wealth.modals.assetForm.addAssetBtn)}
               </>
             )}
           </Button>
@@ -244,9 +299,11 @@ export function AssetFormModal({
               <Gem className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-text-primary">Asset details</h3>
+              <h3 className="text-sm font-semibold text-text-primary">
+                {t(K.wealth.modals.assetForm.detailsTitle)}
+              </h3>
               <p className="mt-0.5 text-xs text-text-muted">
-                The essentials used to calculate your net worth.
+                {t(K.wealth.modals.assetForm.detailsDesc)}
               </p>
             </div>
           </div>
@@ -254,16 +311,16 @@ export function AssetFormModal({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label className="mb-1.5 block">
-                Asset Type <span className="text-danger">*</span>
+                {t(K.wealth.modals.assetForm.assetTypeLabel)} <span className="text-danger">*</span>
               </Label>
               <Select
                 value={form.type}
                 onChange={(event) => update("type", event.target.value)}
                 className="h-10 w-full"
               >
-                {PHYSICAL_ASSET_TYPES.map(([value, label]) => (
+                {PHYSICAL_ASSET_TYPES.map((value) => (
                   <option key={value} value={value}>
-                    {label}
+                    {t(ASSET_TYPE_KEYS[value])}
                   </option>
                 ))}
               </Select>
@@ -271,7 +328,7 @@ export function AssetFormModal({
 
             <div>
               <Label className="mb-1.5 block">
-                Asset Name <span className="text-danger">*</span>
+                {t(K.wealth.modals.assetForm.assetNameLabel)} <span className="text-danger">*</span>
               </Label>
               <Input
                 value={form.name}
@@ -283,7 +340,7 @@ export function AssetFormModal({
             </div>
 
             <div>
-              <Label className="mb-1.5 block">Custodian / Location</Label>
+              <Label className="mb-1.5 block">{t(K.wealth.modals.assetForm.custodianLabel)}</Label>
               <Input
                 value={form.provider}
                 onChange={(event) => update("provider", event.target.value)}
@@ -293,7 +350,7 @@ export function AssetFormModal({
             </div>
 
             <div>
-              <Label className="mb-1.5 block">Currency</Label>
+              <Label className="mb-1.5 block">{t(K.wealth.modals.assetForm.currencyLabel)}</Label>
               <Select
                 value={form.currency}
                 onChange={(event) => update("currency", event.target.value)}
@@ -308,7 +365,7 @@ export function AssetFormModal({
             </div>
 
             <div className="sm:col-span-2">
-              <Label className="mb-1.5 block">Current Valuation</Label>
+              <Label className="mb-1.5 block">{t(K.wealth.modals.assetForm.valuationLabel)}</Label>
               <div className="relative">
                 <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-text-muted">
                   {currencySymbol}
@@ -323,7 +380,7 @@ export function AssetFormModal({
                 />
               </div>
               <p className="mt-1.5 text-xs text-text-muted">
-                Enter the current estimated market value.
+                {t(K.wealth.modals.assetForm.valuationHint)}
               </p>
             </div>
           </div>
@@ -335,31 +392,33 @@ export function AssetFormModal({
               <Info className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-text-primary">Additional details</h3>
+              <h3 className="text-sm font-semibold text-text-primary">
+                {t(K.wealth.modals.assetForm.additionalTitle)}
+              </h3>
               <p className="mt-0.5 text-xs text-text-muted">
-                Optional specifications, acquisition date, and storage details.
+                {t(K.wealth.modals.assetForm.additionalDesc)}
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <Label className="mb-1.5 block">Status</Label>
+              <Label className="mb-1.5 block">{t(K.wealth.modals.assetForm.statusLabel)}</Label>
               <Select
                 value={form.status}
                 onChange={(event) => update("status", event.target.value)}
                 className="h-10 w-full"
               >
-                {ASSET_STATUSES.map(([value, label]) => (
+                {ASSET_STATUSES.map((value) => (
                   <option key={value} value={value}>
-                    {label}
+                    {t(ASSET_STATUS_KEYS[value])}
                   </option>
                 ))}
               </Select>
             </div>
 
             <div>
-              <Label className="mb-1.5 block">Specs / Weight / Purity</Label>
+              <Label className="mb-1.5 block">{t(K.wealth.modals.assetForm.specsLabel)}</Label>
               <Input
                 value={form.category}
                 onChange={(event) => update("category", event.target.value)}
@@ -369,7 +428,9 @@ export function AssetFormModal({
             </div>
 
             <div>
-              <Label className="mb-1.5 block">Acquisition / Purchase Date</Label>
+              <Label className="mb-1.5 block">
+                {t(K.wealth.modals.assetForm.acquisitionLabel)}
+              </Label>
               <Input
                 type="date"
                 value={form.startDate}
@@ -386,30 +447,37 @@ export function AssetFormModal({
               <Tags className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-text-primary">Tags &amp; Notes</h3>
+              <h3 className="text-sm font-semibold text-text-primary">
+                {t(K.wealth.modals.assetForm.tagsTitle)}
+              </h3>
             </div>
           </div>
 
           <div className="space-y-3">
             <div>
-              <Label className="mb-1.5 block">Tags</Label>
+              <Label className="mb-1.5 block">{t(K.wealth.modals.assetForm.tagsLabel)}</Label>
               <MultiSelectPills
-                options={COMMON_ASSET_TAGS}
+                options={COMMON_ASSET_TAGS.map((opt) => ({
+                  ...opt,
+                  label: ASSET_TAG_LABEL_KEYS[opt.value]
+                    ? t(ASSET_TAG_LABEL_KEYS[opt.value])
+                    : opt.label,
+                }))}
                 value={form.tags}
                 onChange={(vals) => update("tags", vals as string[])}
                 allowCustom
-                placeholder="Select or type tags and press Enter..."
+                placeholder={t(K.wealth.modals.assetForm.tagsPlaceholder)}
               />
               <p className="mt-1.5 text-xs text-text-muted">
-                Pick from suggestions or type custom tags and press Enter or comma.
+                {t(K.wealth.modals.assetForm.tagsHint)}
               </p>
             </div>
             <div>
-              <Label className="mb-1.5 block">Notes</Label>
+              <Label className="mb-1.5 block">{t(K.common.notes)}</Label>
               <Textarea
                 value={form.notes}
                 onChange={(event) => update("notes", event.target.value)}
-                placeholder="Receipt info, hallmark number, property survey details, etc."
+                placeholder={t(K.wealth.modals.assetForm.notesPlaceholder)}
                 className="h-32 w-full"
               />
             </div>

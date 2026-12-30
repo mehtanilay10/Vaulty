@@ -49,6 +49,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
+import { K, useTranslation } from "@/i18n";
 import type { FolderWithCounts } from "@/types";
 
 export function FolderDetailClient({
@@ -60,6 +61,7 @@ export function FolderDetailClient({
   breadcrumbs: { id: string; name: string }[];
   isOwner: boolean;
 }) {
+  const { t, formatDate } = useTranslation();
   const router = useRouter();
   const [isCreateSubfolderOpen, setIsCreateSubfolderOpen] = useState(false);
   const { openUpload, closeUpload, isOpen: isUploadOpen } = useUpload();
@@ -78,21 +80,24 @@ export function FolderDetailClient({
 
   const crumbItems = isFamily
     ? [
-        { label: "Family", href: "/planning-sharing/family" },
+        { label: t(K.nav.family), href: "/planning-sharing/family" },
         {
-          label: owner?.name || owner?.email || "Family member",
+          label: owner?.name || owner?.email || t(K.folders.detail.familyMemberFallback),
           href: `/planning-sharing/family/${owner?.id}/documents`,
         },
-        { label: "Documents", href: `/planning-sharing/family/${owner?.id}/documents` },
+        {
+          label: t(K.documents.overview.title),
+          href: `/planning-sharing/family/${owner?.id}/documents`,
+        },
         ...breadcrumbs.map((crumb, index) => ({
           label: crumb.name,
           href: index === breadcrumbs.length - 1 ? undefined : `/my-vault/folders/${crumb.id}`,
         })),
       ]
     : [
-        { label: "Dashboard", href: "/dashboard" },
-        { label: "Documents", href: "/my-vault/documents" },
-        { label: "Folders", href: "/my-vault/folders" },
+        { label: t(K.nav.dashboard), href: "/dashboard" },
+        { label: t(K.documents.overview.title), href: "/my-vault/documents" },
+        { label: t(K.folders.pageTitle), href: "/my-vault/folders" },
         ...breadcrumbs.map((crumb, index) => ({
           label: crumb.name,
           href: index === breadcrumbs.length - 1 ? undefined : `/my-vault/folders/${crumb.id}`,
@@ -111,7 +116,7 @@ export function FolderDetailClient({
               !isOwner ? (
                 <Badge variant="info">
                   <Lock className="h-3 w-3" />
-                  Shared read only
+                  {t(K.folders.detail.sharedReadOnly)}
                 </Badge>
               ) : undefined
             }
@@ -125,22 +130,22 @@ export function FolderDetailClient({
                   icon={<Upload className="h-3.5 w-3.5 text-white" />}
                   onClick={openUpload}
                 >
-                  Upload file
+                  {t(K.folders.detail.uploadFile)}
                 </CommandBarButton>
                 <CommandBarButton
                   icon={<FolderPlus className="h-3.5 w-3.5" />}
                   onClick={() => setIsCreateSubfolderOpen(true)}
                 >
-                  New subfolder
+                  {t(K.folders.detail.newSubfolder)}
                 </CommandBarButton>
               </>
             )}
             <CommandBarButton
               icon={<Settings className="h-3.5 w-3.5" />}
               onClick={() => setIsPropertiesOpen(true)}
-              title="Edit folder & sharing"
+              title={t(K.folders.detail.editTitle)}
             >
-              Edit
+              {t(K.folders.detail.edit)}
             </CommandBarButton>
             {canAskAi && (
               <>
@@ -149,7 +154,7 @@ export function FolderDetailClient({
                   icon={<Sparkles className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />}
                   onClick={() => setIsQaOpen(true)}
                 >
-                  Ask AI
+                  {t(K.folders.detail.askAi)}
                 </CommandBarButton>
               </>
             )}
@@ -161,8 +166,8 @@ export function FolderDetailClient({
         <section className="space-y-3">
           <SectionHeader
             icon={<Layers className="h-4 w-4" />}
-            title="Subfolders"
-            description="Nested collections inside this directory."
+            title={t(K.folders.detail.subfolders)}
+            description={t(K.folders.detail.subfoldersDesc)}
             count={folder.children.length}
           />
           <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
@@ -180,7 +185,7 @@ export function FolderDetailClient({
                     {sub.name}
                   </h3>
                   <p className="font-mono text-[11px] tabular-nums text-text-muted">
-                    {sub._count?.documents || 0} files
+                    {t(K.folders.detail.filesCount, { n: sub._count?.documents || 0 })}
                   </p>
                 </div>
                 <ChevronRight className="h-4 w-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5" />
@@ -193,8 +198,8 @@ export function FolderDetailClient({
       <section className="space-y-3">
         <SectionHeader
           icon={<FileText className="h-4 w-4" />}
-          title="Documents in this folder"
-          description="Files stored directly inside this folder."
+          title={t(K.folders.detail.filesInFolder)}
+          description={t(K.folders.detail.filesInFolderDesc)}
           count={folder.documents?.length || 0}
         />
 
@@ -202,13 +207,13 @@ export function FolderDetailClient({
           <Card className="p-0">
             <EmptyState
               icon={<FileText className="h-6 w-6" />}
-              title="This folder is empty"
-              description="Upload a document to start filling this folder."
+              title={t(K.folders.detail.emptyTitle)}
+              description={t(K.folders.detail.emptyDesc)}
               action={
                 isOwner && isConnected ? (
                   <Button onClick={openUpload}>
                     <Upload className="h-4 w-4" />
-                    Upload document to {folder.name}
+                    {t(K.folders.detail.uploadTo, { name: folder.name })}
                   </Button>
                 ) : undefined
               }
@@ -251,12 +256,12 @@ export function FolderDetailClient({
 
                   {doc.tags?.length > 0 && (
                     <div className="mb-3 flex flex-wrap gap-1">
-                      {doc.tags.map((t) => (
+                      {doc.tags.map((tag) => (
                         <span
-                          key={t.tag.id}
+                          key={tag.tag.id}
                           className="rounded-full border border-border-subtle bg-surface-muted px-2 py-0.5 font-mono text-[10px] text-text-secondary"
                         >
-                          #{t.tag.name}
+                          #{tag.tag.name}
                         </span>
                       ))}
                     </div>
@@ -264,7 +269,7 @@ export function FolderDetailClient({
                 </div>
 
                 <div className="mt-3 flex items-center justify-between border-t border-border-subtle pt-2.5 font-mono text-[11px] tabular-nums text-text-muted">
-                  <span>{new Date(doc.createdAt).toLocaleDateString()}</span>
+                  <span>{formatDate(doc.createdAt)}</span>
                   <span>{Math.round(doc.sizeBytes / 1024)} KB</span>
                 </div>
               </Link>

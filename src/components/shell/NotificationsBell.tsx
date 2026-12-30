@@ -4,6 +4,7 @@ import { AlertTriangle, Bell, CheckCircle } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { cn } from "@/lib/utils";
 
@@ -56,6 +57,7 @@ export function NotificationsBell() {
   const [loading, setLoading] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const { t, formatDate } = useTranslation();
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -124,7 +126,7 @@ export function NotificationsBell() {
           if (!open) fetchNotifications();
         }}
         className="relative flex h-8 w-8 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-surface-muted hover:text-text-primary"
-        aria-label="Notifications"
+        aria-label={t(K.shell.notifications.ariaLabel)}
         aria-expanded={open}
       >
         <Bell className="h-[18px] w-[18px]" />
@@ -138,14 +140,16 @@ export function NotificationsBell() {
       {open && (
         <div className="animate-fade-up absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-xl border border-border bg-surface-elevated shadow-fluent-16">
           <div className="flex items-center justify-between border-b border-border-subtle bg-surface-muted/60 px-3.5 py-2.5">
-            <span className="text-[12px] font-semibold text-text-primary">Notifications</span>
+            <span className="text-[12px] font-semibold text-text-primary">
+              {t(K.shell.notifications.title)}
+            </span>
             {unreadCount > 0 && (
               <button
                 type="button"
                 onClick={markAllRead}
                 className="text-[11px] font-semibold text-brand hover:underline"
               >
-                Mark all read
+                {t(K.shell.notifications.markAllRead)}
               </button>
             )}
           </div>
@@ -166,9 +170,11 @@ export function NotificationsBell() {
             {hasLoaded && !loading && notifications.length === 0 && (
               <div className="flex flex-col items-center justify-center px-4 py-8 text-center">
                 <Bell className="h-8 w-8 text-text-muted/40 mb-2" />
-                <p className="text-xs font-medium text-text-muted">No notifications yet</p>
+                <p className="text-xs font-medium text-text-muted">
+                  {t(K.shell.notifications.empty)}
+                </p>
                 <p className="text-[11px] text-text-muted/70 mt-0.5">
-                  We&apos;ll notify you when important events occur.
+                  {t(K.shell.notifications.emptyHint)}
                 </p>
               </div>
             )}
@@ -194,7 +200,7 @@ export function NotificationsBell() {
                       </p>
                       {actionUrl && (
                         <span className="mt-1 block truncate text-[11px] font-semibold text-brand">
-                          View details →
+                          {t(K.shell.notifications.viewDetails)}
                         </span>
                       )}
                     </div>
@@ -202,7 +208,7 @@ export function NotificationsBell() {
                       suppressHydrationWarning
                       className="shrink-0 font-mono text-[10px] text-text-muted"
                     >
-                      {new Date(n.createdAt).toLocaleDateString()}
+                      {formatDate(n.createdAt)}
                     </span>
                   </>
                 );
@@ -229,7 +235,7 @@ export function NotificationsBell() {
               onClick={() => setOpen(false)}
               className="text-[11px] font-semibold text-brand hover:underline"
             >
-              View all notifications
+              {t(K.shell.notifications.viewAll)}
             </Link>
           </div>
         </div>

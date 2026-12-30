@@ -24,6 +24,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useDemo } from "@/components/demo/DemoContext";
+import { K, type TranslationKey, useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 interface SearchItem {
@@ -47,118 +48,128 @@ interface SearchResults {
   suggestions?: SearchItem[];
 }
 
-const QUICK_NAV: SearchItem[] = [
+interface QuickNavEntry {
+  id: string;
+  titleKey: TranslationKey;
+  subtitleKey: TranslationKey;
+  url: string;
+  type: SearchItem["type"];
+  meta?: string;
+  metaKey?: TranslationKey;
+}
+
+const QUICK_NAV: QuickNavEntry[] = [
   {
     id: "nav-dash",
-    title: "Dashboard",
-    subtitle: "Overview and recent items",
+    titleKey: K.shell.commandPalette.items.dashboard.title,
+    subtitleKey: K.shell.commandPalette.items.dashboard.subtitle,
     url: "/dashboard",
     type: "nav",
-    meta: "Page",
+    metaKey: K.shell.commandPalette.page,
   },
   {
     id: "nav-docs",
-    title: "Documents Library",
-    subtitle: "All stored files and folders",
+    titleKey: K.shell.commandPalette.items.documentsLibrary.title,
+    subtitleKey: K.shell.commandPalette.items.documentsLibrary.subtitle,
     url: "/my-vault/documents/library",
     type: "nav",
-    meta: "Page",
+    metaKey: K.shell.commandPalette.page,
   },
   {
     id: "nav-wealth",
-    title: "Wealth Overview",
-    subtitle: "Net worth, breakdown, and insights",
+    titleKey: K.shell.commandPalette.items.wealthOverview.title,
+    subtitleKey: K.shell.commandPalette.items.wealthOverview.subtitle,
     url: "/my-vault/wealth",
     type: "nav",
-    meta: "Page",
+    metaKey: K.shell.commandPalette.page,
   },
   {
     id: "nav-wealth-accounts",
-    title: "Wealth Accounts & Liabilities",
-    subtitle: "Bank accounts, cards, investments, and loans",
+    titleKey: K.shell.commandPalette.items.wealthAccounts.title,
+    subtitleKey: K.shell.commandPalette.items.wealthAccounts.subtitle,
     url: "/my-vault/wealth/accounts",
     type: "nav",
-    meta: "Page",
+    metaKey: K.shell.commandPalette.page,
   },
   {
     id: "nav-wealth-assets",
-    title: "Fixed & Physical Assets",
-    subtitle: "Property, gold, silver, jewellery, and valuables",
+    titleKey: K.shell.commandPalette.items.wealthAssets.title,
+    subtitleKey: K.shell.commandPalette.items.wealthAssets.subtitle,
     url: "/my-vault/wealth/assets",
     type: "nav",
-    meta: "Page",
+    metaKey: K.shell.commandPalette.page,
   },
   {
     id: "nav-cred",
-    title: "Credentials Vault",
-    subtitle: "Encrypted passwords and logins",
+    titleKey: K.shell.commandPalette.items.credentials.title,
+    subtitleKey: K.shell.commandPalette.items.credentials.subtitle,
     url: "/my-vault/credentials",
     type: "nav",
-    meta: "Page",
+    metaKey: K.shell.commandPalette.page,
   },
   {
     id: "nav-remind",
-    title: "Reminders",
-    subtitle: "Deadlines, renewals, and payments",
+    titleKey: K.shell.commandPalette.items.reminders.title,
+    subtitleKey: K.shell.commandPalette.items.reminders.subtitle,
     url: "/planning-sharing/reminders",
     type: "nav",
-    meta: "Page",
+    metaKey: K.shell.commandPalette.page,
   },
   {
     id: "nav-notes",
-    title: "Notes & Lists",
-    subtitle: "Rich text pages, to-dos, and attachments",
+    titleKey: K.shell.commandPalette.items.notes.title,
+    subtitleKey: K.shell.commandPalette.items.notes.subtitle,
     url: "/my-vault/notes",
     type: "nav",
-    meta: "Page",
+    metaKey: K.shell.commandPalette.page,
   },
   {
     id: "nav-agent",
-    title: "Vaulty Agent",
-    subtitle: "One-click autonomous missions & approvals",
+    titleKey: K.shell.commandPalette.items.agent.title,
+    subtitleKey: K.shell.commandPalette.items.agent.subtitle,
     url: "/ai-assistant/agent",
     type: "nav",
     meta: "AI",
   },
   {
     id: "nav-chat",
-    title: "AI Chat",
-    subtitle: "Conversational cross-module assistant",
+    titleKey: K.shell.commandPalette.items.chat.title,
+    subtitleKey: K.shell.commandPalette.items.chat.subtitle,
     url: "/ai-assistant/chat",
     type: "nav",
     meta: "AI",
   },
   {
     id: "nav-mcp",
-    title: "MCP Access",
-    subtitle: "External AI agent Bearer tokens & config",
+    titleKey: K.shell.commandPalette.items.mcp.title,
+    subtitleKey: K.shell.commandPalette.items.mcp.subtitle,
     url: "/connections/mcp",
     type: "nav",
     meta: "MCP",
   },
   {
     id: "nav-email-sync",
-    title: "Email Sync",
-    subtitle: "Scan Gmail, Outlook, and inbound mail",
+    titleKey: K.shell.commandPalette.items.emailSync.title,
+    subtitleKey: K.shell.commandPalette.items.emailSync.subtitle,
     url: "/connections/email-sync",
     type: "nav",
-    meta: "Page",
+    metaKey: K.shell.commandPalette.page,
   },
   {
     id: "nav-family",
-    title: "Family Sharing",
-    subtitle: "Manage household members and access",
+    titleKey: K.shell.commandPalette.items.family.title,
+    subtitleKey: K.shell.commandPalette.items.family.subtitle,
     url: "/planning-sharing/family",
     type: "nav",
-    meta: "Page",
+    metaKey: K.shell.commandPalette.page,
   },
   {
     id: "nav-settings",
-    title: "Settings & Security",
-    subtitle: "Manage connections and security",
+    titleKey: K.shell.commandPalette.items.settings.title,
+    subtitleKey: K.shell.commandPalette.items.settings.subtitle,
     url: "/settings",
     type: "nav",
-    meta: "Page",
+    metaKey: K.shell.commandPalette.page,
   },
 ];
 
@@ -180,6 +191,7 @@ export function CommandPalette() {
 
   const router = useRouter();
   const demo = useDemo();
+  const { t } = useTranslation();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -265,6 +277,15 @@ export function CommandPalette() {
     };
   }, [query]);
 
+  const quickNavItems: SearchItem[] = QUICK_NAV.map((entry) => ({
+    id: entry.id,
+    title: t(entry.titleKey),
+    subtitle: t(entry.subtitleKey),
+    url: entry.url,
+    type: entry.type,
+    meta: entry.metaKey ? t(entry.metaKey) : entry.meta,
+  }));
+
   const isSearchActive = query.trim().length >= 2;
   const resultItems: SearchItem[] = [
     ...(results.documents || []),
@@ -280,7 +301,7 @@ export function CommandPalette() {
     ? resultItems.length > 0
       ? resultItems
       : suggestions
-    : QUICK_NAV.filter(
+    : quickNavItems.filter(
         (nav) => !query.trim() || nav.title.toLowerCase().includes(query.toLowerCase()),
       );
 
@@ -395,7 +416,7 @@ export function CommandPalette() {
     <dialog
       ref={dialogRef}
       closedby="any"
-      aria-label="Universal Search Command Palette"
+      aria-label={t(K.shell.commandPalette.ariaLabel)}
       onCancel={(e) => {
         e.preventDefault();
         setIsOpen(false);
@@ -419,7 +440,7 @@ export function CommandPalette() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search documents, notes, wealth, transactions, credentials, or pages..."
+            placeholder={t(K.shell.commandPalette.placeholder)}
             className="flex-1 !border-0 !border-none bg-transparent !px-0 !py-1 text-base sm:text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-0 !shadow-none"
           />
           {loading && <Loader2 className="h-4 w-4 text-brand animate-spin shrink-0" />}
@@ -430,7 +451,7 @@ export function CommandPalette() {
                 setQuery("");
                 inputRef.current?.focus();
               }}
-              aria-label="Clear search query"
+              aria-label={t(K.shell.commandPalette.clearSearch)}
               className="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-muted transition-colors"
             >
               <X className="h-4 w-4" />
@@ -444,15 +465,21 @@ export function CommandPalette() {
         <div ref={listRef} className="max-h-[58vh] overflow-y-auto px-2 py-2">
           {flatItems.length === 0 ? (
             <div className="py-12 text-center text-text-muted text-sm">
-              {loading ? "Searching everywhere..." : `No results found for "${query}"`}
+              {loading
+                ? t(K.shell.commandPalette.searching)
+                : t(K.shell.commandPalette.noResults, { query })}
             </div>
           ) : (
             <div className="space-y-0.5">
               {!isSearchActive && (
-                <div className="px-3 py-1.5 section-eyebrow">Quick Navigation</div>
+                <div className="px-3 py-1.5 section-eyebrow">
+                  {t(K.shell.commandPalette.quickNavigation)}
+                </div>
               )}
               {showingSuggestions && (
-                <div className="px-3 py-1.5 section-eyebrow">No exact matches — recent items</div>
+                <div className="px-3 py-1.5 section-eyebrow">
+                  {t(K.shell.commandPalette.noExactMatches)}
+                </div>
               )}
 
               {flatItems.map((item, index) => {
@@ -509,13 +536,13 @@ export function CommandPalette() {
               <kbd className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono">
                 ↓
               </kbd>
-              <span className="text-text-secondary">Navigate</span>
+              <span className="text-text-secondary">{t(K.shell.commandPalette.navigate)}</span>
             </span>
             <span className="flex items-center gap-1.5">
               <kbd className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono">
                 ↵
               </kbd>
-              <span className="text-text-secondary">Open</span>
+              <span className="text-text-secondary">{t(K.shell.commandPalette.open)}</span>
             </span>
           </div>
           <span className="font-mono text-[11px] text-text-muted">Vaulty omnibox</span>

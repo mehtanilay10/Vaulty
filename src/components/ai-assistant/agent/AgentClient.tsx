@@ -31,6 +31,7 @@ import { Card } from "@/components/ui/Card";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Switch } from "@/components/ui/Switch";
+import { K, type TranslationKey, useTranslation } from "@/i18n";
 import {
   AGENT_MISSIONS,
   type AgentActionCard,
@@ -43,6 +44,8 @@ import {
 } from "@/lib/agent/types";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { cn } from "@/lib/utils";
+
+type TFunc = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
 const MermaidChart = dynamic(
   () => import("@/components/ui/MermaidChart").then((m) => m.MermaidChart),
@@ -80,8 +83,9 @@ function CustomMarkdown({ content }: { content: string }) {
 }
 
 function AgentThreadSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div role="status" aria-label="Loading agent runs" className="space-y-4 py-1">
+    <div role="status" aria-label={t(K.agent.loadingRuns)} className="space-y-4 py-1">
       <div className="flex justify-end">
         <Skeleton className="h-10 w-56 rounded-2xl rounded-br-sm sm:w-72" />
       </div>
@@ -118,16 +122,30 @@ interface MissionsPayload {
   runs: MissionRunPayload[];
 }
 
-function missionTitle(missionType: string): string {
-  return AGENT_MISSIONS.find((m) => m.id === missionType)?.title ?? missionType;
+function missionField(
+  t: TFunc,
+  missionType: string,
+  field: "title" | "shortTitle" | "description",
+): string {
+  if (!AGENT_MISSIONS.some((m) => m.id === missionType)) return missionType;
+  return t(`agent.missions.${missionType as AgentMissionId}.${field}`);
 }
 
-function missionShortTitle(missionType: string): string {
-  return AGENT_MISSIONS.find((m) => m.id === missionType)?.shortTitle ?? missionType;
+function missionTitle(t: TFunc, missionType: string): string {
+  return missionField(t, missionType, "title");
+}
+
+function missionShortTitle(t: TFunc, missionType: string): string {
+  return missionField(t, missionType, "shortTitle");
+}
+
+function missionDescription(t: TFunc, mission: (typeof AGENT_MISSIONS)[number]): string {
+  return t(`agent.missions.${mission.id}.description`);
 }
 
 export function AgentClient() {
   const { toast } = useFeedback();
+  const { t, formatDateTime } = useTranslation();
   const [data, setData] = useState<MissionsPayload | null>(null);
   const [runningMission, setRunningMission] = useState<AgentMissionId | null>(null);
   const [activeResult, setActiveResult] = useState<AgentRunResult | null>(null);
@@ -190,16 +208,11 @@ export function AgentClient() {
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ autoApproveLowRisk: next }),
       });
-      if (!res.ok) throw new Error("Failed to save preference.");
-      toast(
-        next
-          ? "Low-risk auto-run enabled for notes, reminders, and tags."
-          : "Confirm-to-execute enabled for all agent write actions.",
-        "info",
-      );
+      if (!res.ok) throw new Error(t(K.agent.prefSaveFailed));
+      toast(next ? t(K.agent.autoRunOn) : t(K.agent.autoRunOff), "info");
     } catch {
       setAutoApproveLowRisk(!next);
-      toast("Could not update execution mode.", "error");
+      toast(t(K.agent.modeUpdateFailed), "error");
     } finally {
       setTogglingAutoApprove(false);
     }
@@ -219,15 +232,15 @@ export function AgentClient() {
       });
       const result = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(result.error || "Mission failed.");
+        throw new Error(result.error || t(K.agent.missionFailed));
       }
       const runResult = result as AgentRunResult;
       setActiveResult(runResult);
       setSelectedRunId(runResult.runId);
-      toast("Agent run completed.", "success");
+      toast(t(K.agent.runDone), "success");
       await loadMissions();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Could not run agent mission.";
+      const message = err instanceof Error ? err.message : t(K.agent.runFailed);
       setError(message);
       toast(message, "error");
     } finally {
@@ -256,14 +269,14 @@ export function AgentClient() {
         htmlFor={compact ? "agent-mode-switch-mobile" : "agent-mode-switch"}
         className="cursor-pointer text-[11.5px] font-medium text-text-secondary select-none"
       >
-        {autoApproveLowRisk ? "Low-risk auto-run" : "Confirm-to-execute"}
+        {autoApproveLowRisk ? t(K.agent.modeAuto) : t(K.agent.modeConfirm)}
       </label>
       <Switch
         id={compact ? "agent-mode-switch-mobile" : "agent-mode-switch"}
         checked={autoApproveLowRisk}
         onChange={(checked) => void handleToggleAutoApprove(checked)}
         disabled={togglingAutoApprove}
-        aria-label="Toggle between Confirm-to-execute and Low-risk auto-run"
+        aria-label={t(K.agent.modeToggleAria)}
       />
     </div>
   );
@@ -283,7 +296,7 @@ export function AgentClient() {
         {params.content ? (
           <CustomMarkdown content={params.content} />
         ) : (
-          <p className="text-sm text-text-muted">No response was recorded for this run.</p>
+          <p className="text-sm text-text-muted">{t(K.agent.noResponse)}</p>
         )}
         <AgentRunMetricsBar metrics={params.metrics ?? null} />
         {params.actions.length > 0 && (
@@ -297,7 +310,7 @@ export function AgentClient() {
         {params.referencedDocs && params.referencedDocs.length > 0 && (
           <div className="mt-3 border-t border-border-subtle pt-2.5">
             <p className="mb-1.5 font-mono text-[11px] font-medium text-text-muted">
-              Sources ({params.referencedDocs.length})
+              {t(K.agent.sources, { n: params.referencedDocs.length })}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {params.referencedDocs.map((doc) => (
@@ -322,7 +335,7 @@ export function AgentClient() {
   const renderSidebarBody = (isMobile = false) => (
     <div className="flex h-full min-h-0 flex-col">
       <div className="shrink-0 space-y-2.5 px-3 pt-3">
-        <p className="section-eyebrow px-1">Runs</p>
+        <p className="section-eyebrow px-1">{t(K.agent.runs)}</p>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto p-3">
@@ -335,9 +348,7 @@ export function AgentClient() {
             </div>
           )}
           {!loading && runs.length === 0 && (
-            <p className="py-6 text-center text-[12px] text-text-muted">
-              No agent runs yet. Launch a workflow to get started!
-            </p>
+            <p className="py-6 text-center text-[12px] text-text-muted">{t(K.agent.noRuns)}</p>
           )}
           {runs.map((run) => (
             <button
@@ -361,7 +372,7 @@ export function AgentClient() {
                     selectedRunId === run.id ? "font-semibold text-brand" : "text-text-secondary",
                   )}
                 >
-                  {missionShortTitle(run.missionType)}
+                  {missionShortTitle(t, run.missionType)}
                 </span>
                 <Badge
                   variant={
@@ -378,7 +389,7 @@ export function AgentClient() {
               </span>
               <span className="mt-0.5 flex items-center gap-1 text-[10.5px] text-text-muted">
                 <Clock className="h-2.5 w-2.5" />
-                {new Date(run.createdAt).toLocaleString()}
+                {formatDateTime(run.createdAt)}
               </span>
             </button>
           ))}
@@ -392,7 +403,7 @@ export function AgentClient() {
       <div className="flex h-[calc(100dvh-11rem)] md:h-[calc(100dvh-7rem)] flex-col overflow-hidden">
         <div className="shrink-0 mb-3 space-y-2">
           <PageHeader
-            title="AI Agent"
+            title={t(K.agent.title)}
             icon={<Bot className="h-5 w-5" strokeWidth={1.5} />}
             actions={
               <div className="flex flex-wrap items-center gap-2">
@@ -404,15 +415,15 @@ export function AgentClient() {
                   className="md:hidden"
                 >
                   <History className="h-3.5 w-3.5 text-brand" />
-                  <span>Runs</span>
+                  <span>{t(K.agent.runs)}</span>
                 </Button>
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => setSidebarOpen(!sidebarOpen)}
                   className="hidden md:flex"
-                  title={sidebarOpen ? "Hide panel" : "Show panel"}
-                  aria-label={sidebarOpen ? "Hide panel" : "Show panel"}
+                  title={sidebarOpen ? t(K.agent.hidePanel) : t(K.agent.showPanel)}
+                  aria-label={sidebarOpen ? t(K.agent.hidePanel) : t(K.agent.showPanel)}
                 >
                   {sidebarOpen ? (
                     <PanelLeftClose className="h-3.5 w-3.5" />
@@ -452,7 +463,9 @@ export function AgentClient() {
                     <div className="max-w-[92%] sm:max-w-[85%] rounded-2xl rounded-bl-sm border border-warning/40 bg-warning-subtle/40 px-3.5 py-2.5 shadow-2xs sm:px-4 sm:py-3">
                       <p className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-text-primary">
                         <Sparkles className="h-3.5 w-3.5 text-brand" />
-                        Pending approvals ({pendingActions.length})
+                        {t(K.agent.pendingApprovals, {
+                          n: pendingActions.length,
+                        })}
                       </p>
                       <AgentActionList
                         actions={pendingActions}
@@ -470,12 +483,10 @@ export function AgentClient() {
                       <Bot className="h-6 w-6" strokeWidth={1.5} />
                     </div>
                     <h3 className="mb-1.5 text-[18px] font-semibold tracking-tight text-text-primary">
-                      Your vault AI agent
+                      {t(K.agent.emptyTitle)}
                     </h3>
                     <p className="max-w-lg text-[13px] leading-relaxed text-text-muted">
-                      Launch a one-click workflow to audit your vault, guard your cashflow, or
-                      prepare renewals — the agent plans, queries your data, and stages actions for
-                      your approval.
+                      {t(K.agent.emptyDesc)}
                     </p>
                     <div className="mt-5 flex max-w-2xl flex-wrap justify-center gap-2">
                       {AGENT_MISSIONS.map((mission) => (
@@ -485,7 +496,7 @@ export function AgentClient() {
                           onClick={() => void handleRunMission(mission.id)}
                           className="rounded-full border border-border-subtle bg-surface px-3.5 py-1.5 text-[11.5px] font-medium text-text-secondary shadow-2xs transition-colors hover:border-brand/40 hover:bg-brand-subtle hover:text-brand"
                         >
-                          {mission.shortTitle}
+                          {missionShortTitle(t, mission.id)}
                         </button>
                       ))}
                     </div>
@@ -496,14 +507,14 @@ export function AgentClient() {
                   <>
                     <div className="flex justify-end">
                       <div className="max-w-[92%] sm:max-w-[85%] rounded-2xl rounded-br-sm bg-brand px-3.5 py-2.5 text-sm text-white shadow-xs sm:px-4 sm:py-3">
-                        {missionTitle(runningMission)}
+                        {missionTitle(t, runningMission)}
                       </div>
                     </div>
                     <div className="flex justify-start">
                       <div className="max-w-[92%] sm:max-w-[85%] rounded-2xl rounded-bl-sm border border-border-subtle bg-surface px-4 py-3 shadow-2xs">
                         <div className="flex items-center gap-2 text-xs text-text-muted">
                           <LoadingSpinner className="h-4 w-4 text-brand" />
-                          <span>Agent is planning and querying vault tools...</span>
+                          <span>{t(K.agent.running)}</span>
                         </div>
                       </div>
                     </div>
@@ -514,7 +525,7 @@ export function AgentClient() {
                   <>
                     <div className="flex justify-end">
                       <div className="max-w-[92%] sm:max-w-[85%] rounded-2xl rounded-br-sm bg-brand px-3.5 py-2.5 text-sm text-white shadow-xs sm:px-4 sm:py-3">
-                        <p className="font-medium">{missionTitle(viewingRun.missionType)}</p>
+                        <p className="font-medium">{missionTitle(t, viewingRun.missionType)}</p>
                         {viewingRun.status !== "COMPLETED" && (
                           <p className="mt-1 flex items-center gap-1.5 text-[11px] font-normal text-white/80">
                             <Badge
@@ -545,7 +556,7 @@ export function AgentClient() {
               </div>
 
               <div className="border-t border-border-subtle bg-surface px-3 py-3 sm:px-4">
-                <p className="section-eyebrow mb-2">Launch a workflow</p>
+                <p className="section-eyebrow mb-2">{t(K.agent.launchWorkflow)}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {AGENT_MISSIONS.map((mission) => {
                     const isRunning = runningMission === mission.id;
@@ -555,14 +566,14 @@ export function AgentClient() {
                         type="button"
                         disabled={Boolean(runningMission)}
                         onClick={() => void handleRunMission(mission.id)}
-                        title={mission.description}
+                        title={missionDescription(t, mission)}
                         className={cn(
                           "inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-3 py-1.5 text-[11.5px] font-medium text-text-secondary shadow-2xs transition-colors hover:border-brand/40 hover:bg-brand-subtle hover:text-brand disabled:cursor-not-allowed disabled:opacity-50",
                           isRunning && "border-brand/40 bg-brand-subtle text-brand",
                         )}
                       >
                         {isRunning && <LoadingSpinner className="h-3 w-3 text-brand" />}
-                        {mission.shortTitle}
+                        {missionShortTitle(t, mission.id)}
                       </button>
                     );
                   })}
@@ -582,14 +593,14 @@ export function AgentClient() {
           <div className="fixed inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col border-r border-border-subtle bg-surface-elevated shadow-fluent-64">
             <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
               <div>
-                <p className="section-eyebrow">AI Agent</p>
-                <h2 className="text-[14px] font-semibold text-text-primary">Runs</h2>
+                <p className="section-eyebrow">{t(K.agent.title)}</p>
+                <h2 className="text-[14px] font-semibold text-text-primary">{t(K.agent.runs)}</h2>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
                 className="rounded p-1.5 text-text-secondary transition-colors hover:bg-surface-muted"
-                aria-label="Close runs panel"
+                aria-label={t(K.agent.closeRuns)}
               >
                 <X className="h-4 w-4" />
               </button>

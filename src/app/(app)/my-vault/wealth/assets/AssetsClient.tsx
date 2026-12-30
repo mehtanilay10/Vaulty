@@ -27,6 +27,7 @@ import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { K, useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 import {
   calculateWealthSummary,
@@ -71,6 +72,7 @@ function getSearchText(asset: WealthAccountDTO): string {
 }
 
 export function AssetsClient({ assets }: AssetsClientProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isAddAssetOpen, setIsAddAssetOpen] = useState(false);
@@ -165,7 +167,7 @@ export function AssetsClient({ assets }: AssetsClientProps) {
   return (
     <div className="space-y-5">
       <div className="space-y-3">
-        <PageHeader title="Fixed & Physical Assets" icon={<Gem className="h-5 w-5" />} />
+        <PageHeader title={t(K.wealth.assetsPage.title)} icon={<Gem className="h-5 w-5" />} />
         <WealthSubNav />
 
         <CommandBar
@@ -175,7 +177,7 @@ export function AssetsClient({ assets }: AssetsClientProps) {
                 type="button"
                 onClick={() => setGroupByCategory((prev) => !prev)}
                 aria-pressed={groupByCategory}
-                title="Group active assets by category"
+                title={t(K.wealth.assetsPage.groupByTitle)}
                 className={cn(
                   "inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium transition-colors",
                   groupByCategory
@@ -184,19 +186,19 @@ export function AssetsClient({ assets }: AssetsClientProps) {
                 )}
               >
                 <Layers className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Group</span>
+                <span className="hidden sm:inline">{t(K.wealth.accountsPage.groupBy)}</span>
               </button>
 
               <div
                 role="group"
-                aria-label="Layout view mode"
+                aria-label={t(K.wealth.accountsPage.layoutAria)}
                 className="inline-flex items-center rounded-md border border-border-subtle bg-surface-muted/60 p-0.5"
               >
                 <button
                   type="button"
                   onClick={() => setViewMode("grid")}
                   aria-pressed={viewMode === "grid"}
-                  title="Grid view"
+                  title={t(K.wealth.accountsPage.gridView)}
                   className={cn(
                     "inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
                     viewMode === "grid"
@@ -205,13 +207,13 @@ export function AssetsClient({ assets }: AssetsClientProps) {
                   )}
                 >
                   <LayoutGrid className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Grid</span>
+                  <span className="hidden sm:inline">{t(K.wealth.accountsPage.gridView)}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setViewMode("list")}
                   aria-pressed={viewMode === "list"}
-                  title="List view"
+                  title={t(K.wealth.accountsPage.listView)}
                   className={cn(
                     "inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
                     viewMode === "list"
@@ -220,7 +222,7 @@ export function AssetsClient({ assets }: AssetsClientProps) {
                   )}
                 >
                   <List className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">List</span>
+                  <span className="hidden sm:inline">{t(K.wealth.accountsPage.listView)}</span>
                 </button>
               </div>
             </div>
@@ -228,7 +230,7 @@ export function AssetsClient({ assets }: AssetsClientProps) {
         >
           {deleteMode ? (
             <CommandBarButton icon={<X className="h-3.5 w-3.5" />} onClick={handleExitDeleteMode}>
-              Cancel Delete
+              {t(K.wealth.assetsPage.cancelDelete)}
             </CommandBarButton>
           ) : (
             <>
@@ -237,14 +239,14 @@ export function AssetsClient({ assets }: AssetsClientProps) {
                 icon={<Plus className="h-3.5 w-3.5 text-white" />}
                 onClick={() => setIsAddAssetOpen(true)}
               >
-                Add asset
+                {t(K.wealth.assetsPage.addAsset)}
               </CommandBarButton>
               <CommandBarDivider />
               <CommandBarButton
                 icon={<ArrowRightLeft className="h-3.5 w-3.5" />}
                 item={{
                   key: "transactions",
-                  label: "Transactions",
+                  label: t(K.nav.transactions),
                   href: "/my-vault/wealth/transactions",
                 }}
               />
@@ -256,7 +258,7 @@ export function AssetsClient({ assets }: AssetsClientProps) {
                     icon={<Trash2 className="h-3.5 w-3.5" />}
                     onClick={() => setDeleteMode(true)}
                   >
-                    Delete
+                    {t(K.common.delete)}
                   </CommandBarButton>
                 </>
               )}
@@ -272,10 +274,14 @@ export function AssetsClient({ assets }: AssetsClientProps) {
             <Card key={tot.currency} className="p-4 sm:p-5">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="section-eyebrow">Estimated asset valuation</span>
-                  <Badge variant="amber">Approximate</Badge>
+                  <span className="section-eyebrow">
+                    {t(K.wealth.assetsPage.estimatedValuation)}
+                  </span>
+                  <Badge variant="amber">{t(K.wealth.assetsPage.approximate)}</Badge>
                   <span className="font-mono text-[11px] text-text-muted">
-                    ({tot.physicalAssetCount} active)
+                    {t(K.wealth.assetsPage.activeCount, {
+                      count: tot.physicalAssetCount,
+                    })}
                   </span>
                 </div>
                 <p className="font-mono text-2xl font-semibold tracking-tight tabular-nums text-text-primary">
@@ -313,11 +319,13 @@ export function AssetsClient({ assets }: AssetsClientProps) {
           <div className="flex items-center gap-3">
             <Trash2 className="h-4 w-4 shrink-0 text-danger" />
             <div>
-              <p className="text-[13px] font-medium text-text-primary">Select assets to delete</p>
+              <p className="text-[13px] font-medium text-text-primary">
+                {t(K.wealth.assetsPage.deleteTitle)}
+              </p>
               <p className="text-[12px] text-text-muted">
                 {selectedIds.size === 0
-                  ? "Click on assets to select them for deletion."
-                  : `${selectedIds.size} asset${selectedIds.size > 1 ? "s" : ""} selected — confirm deletion to proceed.`}
+                  ? t(K.wealth.assetsPage.deleteHintEmpty)
+                  : t(K.wealth.assetsPage.deleteHintSelected, { count: selectedIds.size })}
               </p>
             </div>
           </div>
@@ -325,11 +333,11 @@ export function AssetsClient({ assets }: AssetsClientProps) {
             <Button variant="secondary" size="sm" onClick={handleSelectAll}>
               {allSelected ? (
                 <>
-                  <CheckSquare className="h-3.5 w-3.5" /> Deselect all
+                  <CheckSquare className="h-3.5 w-3.5" /> {t(K.common.deselectAll)}
                 </>
               ) : (
                 <>
-                  <Square className="h-3.5 w-3.5" /> Select all
+                  <Square className="h-3.5 w-3.5" /> {t(K.common.selectAll)}
                 </>
               )}
             </Button>
@@ -340,7 +348,8 @@ export function AssetsClient({ assets }: AssetsClientProps) {
               disabled={selectedIds.size < 1}
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Delete {selectedIds.size > 0 ? `(${selectedIds.size})` : ""}
+              {t(K.common.delete)}
+              {selectedIds.size > 0 ? ` (${selectedIds.size})` : ""}
             </Button>
           </div>
         </div>
@@ -355,15 +364,15 @@ export function AssetsClient({ assets }: AssetsClientProps) {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search property, gold, jewellery, vehicles, or notes..."
-              aria-label="Search fixed and physical assets"
+              placeholder={t(K.wealth.assetsPage.searchPlaceholder)}
+              aria-label={t(K.wealth.assetsPage.searchAria)}
               className="w-full pl-9 pr-10"
             />
             {hasQuery && (
               <button
                 type="button"
                 onClick={() => setQuery("")}
-                aria-label="Clear asset search"
+                aria-label={t(K.wealth.assetsPage.clearSearchAria)}
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
               >
                 <X className="h-3.5 w-3.5" />
@@ -375,9 +384,9 @@ export function AssetsClient({ assets }: AssetsClientProps) {
             <div className="inline-flex items-center rounded-lg border border-border-subtle bg-surface-muted/50 p-0.5 text-xs">
               {(
                 [
-                  { id: "ALL", label: "All" },
-                  { id: "ACTIVE", label: "Active" },
-                  { id: "OTHER", label: "Inactive" },
+                  { id: "ALL", labelKey: K.common.all },
+                  { id: "ACTIVE", labelKey: K.wealth.status.active },
+                  { id: "OTHER", labelKey: K.wealth.assetsPage.statusOther },
                 ] as const
               ).map((opt) => (
                 <button
@@ -391,13 +400,16 @@ export function AssetsClient({ assets }: AssetsClientProps) {
                       : "text-text-muted hover:text-text-primary",
                   )}
                 >
-                  {opt.label}
+                  {t(opt.labelKey)}
                 </button>
               ))}
             </div>
 
             <p className="shrink-0 font-mono text-[11px] tabular-nums text-text-muted">
-              Showing {filteredAssets.length} of {assets.length}
+              {t(K.common.showingCount, {
+                shown: filteredAssets.length,
+                total: assets.length,
+              })}
             </p>
           </div>
         </div>
@@ -414,7 +426,7 @@ export function AssetsClient({ assets }: AssetsClientProps) {
                   : "border-border-subtle bg-surface text-text-muted hover:text-text-primary",
               )}
             >
-              All types ({assets.length})
+              {t(K.wealth.assetsPage.allTypes, { count: assets.length })}
             </button>
             {availableTypeChips.map((chip) => (
               <button
@@ -438,8 +450,8 @@ export function AssetsClient({ assets }: AssetsClientProps) {
       <section className="space-y-3">
         <SectionHeader
           icon={<Gem className="h-4 w-4" />}
-          title="Your fixed & physical assets"
-          description="Tracked separately from financial accounts and exact net worth."
+          title={t(K.wealth.assetsPage.sectionTitle)}
+          description={t(K.wealth.assetsPage.sectionDesc)}
           count={filteredAssets.length}
         />
 
@@ -457,12 +469,12 @@ export function AssetsClient({ assets }: AssetsClientProps) {
           <div className="card p-0">
             <EmptyState
               icon={<Search className="h-6 w-6" />}
-              title="No matching physical assets"
-              description="Try clearing your search or status filter."
+              title={t(K.wealth.assetsPage.noMatching)}
+              description={t(K.wealth.assetsPage.noMatchingHint)}
               action={
                 <Button variant="secondary" onClick={resetAllFilters}>
                   <X className="h-4 w-4" />
-                  Reset filters
+                  {t(K.common.resetFilters)}
                 </Button>
               }
             />

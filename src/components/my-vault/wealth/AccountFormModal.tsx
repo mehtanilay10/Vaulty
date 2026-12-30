@@ -8,9 +8,10 @@ import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { type MultiSelectOption, MultiSelectPills } from "@/components/ui/MultiSelectPills";
+import { MultiSelectPills } from "@/components/ui/MultiSelectPills";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import { K, useTranslation } from "@/i18n";
 import {
   CURRENCY_OPTIONS,
   DEFAULT_EXPIRY_NOTIFY_DAYS,
@@ -21,55 +22,138 @@ import {
 import { csrfHeaders } from "@/lib/csrf-client";
 import { getCurrencySymbol, isValidVoucherPin, normalizeWealthAccountType } from "@/lib/wealth";
 import type { WealthAccountDTO } from "@/types";
-const PAYMENT_REMINDER_OPTIONS: MultiSelectOption[] = [
-  { value: 0, label: "On due date", hint: "Day 0 (Due date itself)" },
-  { value: 1, label: "1 day before", hint: "24 hours before" },
-  { value: 3, label: "3 days before" },
-  { value: 7, label: "1 week before", hint: "7 days before" },
-  { value: 14, label: "2 weeks before", hint: "14 days before" },
-];
 
-const EXPIRY_REMINDER_OPTIONS: MultiSelectOption[] = [
-  { value: 0, label: "On expiry date", hint: "Day 0 (Expiry date itself)" },
-  { value: 1, label: "1 day before", hint: "Final notice" },
-  { value: 7, label: "1 week before", hint: "7 days before" },
-  { value: 15, label: "15 days before" },
-  { value: 30, label: "1 month before", hint: "30 days before" },
-  { value: 60, label: "2 months before", hint: "60 days before" },
-];
+const PAYMENT_REMINDER_OPTIONS = [
+  {
+    value: 0,
+    labelKey: K.wealth.accountForm.paymentReminders.onDueDate.label,
+    hintKey: K.wealth.accountForm.paymentReminders.onDueDate.hint,
+  },
+  {
+    value: 1,
+    labelKey: K.wealth.accountForm.paymentReminders.d1.label,
+    hintKey: K.wealth.accountForm.paymentReminders.d1.hint,
+  },
+  { value: 3, labelKey: K.wealth.accountForm.paymentReminders.d3.label },
+  {
+    value: 7,
+    labelKey: K.wealth.accountForm.paymentReminders.d7.label,
+    hintKey: K.wealth.accountForm.paymentReminders.d7.hint,
+  },
+  {
+    value: 14,
+    labelKey: K.wealth.accountForm.paymentReminders.d14.label,
+    hintKey: K.wealth.accountForm.paymentReminders.d14.hint,
+  },
+] as const;
 
-const COMMON_TAG_SUGGESTIONS: MultiSelectOption[] = [
-  { value: "family", label: "family" },
-  { value: "personal", label: "personal" },
-  { value: "salary", label: "salary" },
-  { value: "emergency", label: "emergency" },
-  { value: "tax-saving", label: "tax-saving" },
-  { value: "retirement", label: "retirement" },
-  { value: "investments", label: "investments" },
-];
+const EXPIRY_REMINDER_OPTIONS = [
+  {
+    value: 0,
+    labelKey: K.wealth.accountForm.expiryReminders.onExpiryDate.label,
+    hintKey: K.wealth.accountForm.expiryReminders.onExpiryDate.hint,
+  },
+  {
+    value: 1,
+    labelKey: K.wealth.accountForm.expiryReminders.d1.label,
+    hintKey: K.wealth.accountForm.expiryReminders.d1.hint,
+  },
+  {
+    value: 7,
+    labelKey: K.wealth.accountForm.expiryReminders.d7.label,
+    hintKey: K.wealth.accountForm.expiryReminders.d7.hint,
+  },
+  { value: 15, labelKey: K.wealth.accountForm.expiryReminders.d15.label },
+  {
+    value: 30,
+    labelKey: K.wealth.accountForm.expiryReminders.d30.label,
+    hintKey: K.wealth.accountForm.expiryReminders.d30.hint,
+  },
+  {
+    value: 60,
+    labelKey: K.wealth.accountForm.expiryReminders.d60.label,
+    hintKey: K.wealth.accountForm.expiryReminders.d60.hint,
+  },
+] as const;
+
+const COMMON_TAG_SUGGESTIONS = [
+  "family",
+  "personal",
+  "salary",
+  "emergency",
+  "tax-saving",
+  "retirement",
+  "investments",
+] as const;
+
+const ACCOUNT_TAG_LABEL_KEYS: Record<
+  string,
+  | typeof K.wealth.accountForm.tagLabels.family
+  | typeof K.wealth.accountForm.tagLabels.personal
+  | typeof K.wealth.accountForm.tagLabels.salary
+  | typeof K.wealth.accountForm.tagLabels.emergency
+  | (typeof K.wealth.accountForm.tagLabels)["tax-saving"]
+  | typeof K.wealth.accountForm.tagLabels.retirement
+  | typeof K.wealth.accountForm.tagLabels.investments
+> = {
+  family: K.wealth.accountForm.tagLabels.family,
+  personal: K.wealth.accountForm.tagLabels.personal,
+  salary: K.wealth.accountForm.tagLabels.salary,
+  emergency: K.wealth.accountForm.tagLabels.emergency,
+  "tax-saving": K.wealth.accountForm.tagLabels["tax-saving"],
+  retirement: K.wealth.accountForm.tagLabels.retirement,
+  investments: K.wealth.accountForm.tagLabels.investments,
+};
 
 const ACCOUNT_TYPES = [
-  ["SAVINGS_ACCOUNT", "Savings Account"],
-  ["CURRENT_ACCOUNT", "Current Account"],
-  ["CREDIT_CARD", "Credit Card"],
-  ["MUTUAL_FUND", "Mutual Fund"],
-  ["STOCK_PORTFOLIO", "Stock Portfolio"],
-  ["LOAN", "Loan"],
-  ["PPF", "PPF"],
-  ["PF", "PF"],
-  ["GIFT_CARD", "Gift Card / Voucher"],
-  ["FIXED_DEPOSIT", "Fixed Deposit"],
-  ["RECURRING_DEPOSIT", "Recurring Deposit"],
-  ["CASH", "Cash"],
-  ["OTHER", "Other"],
+  "SAVINGS_ACCOUNT",
+  "CURRENT_ACCOUNT",
+  "CREDIT_CARD",
+  "MUTUAL_FUND",
+  "STOCK_PORTFOLIO",
+  "LOAN",
+  "PPF",
+  "PF",
+  "GIFT_CARD",
+  "FIXED_DEPOSIT",
+  "RECURRING_DEPOSIT",
+  "CASH",
+  "OTHER",
 ] as const;
 
-const ACCOUNT_STATUSES = [
-  ["ACTIVE", "Active"],
-  ["INACTIVE", "Inactive"],
-  ["CLOSED", "Closed"],
-  ["FROZEN", "Frozen"],
-] as const;
+type AccountTypeValue = (typeof ACCOUNT_TYPES)[number];
+
+const ACCOUNT_TYPE_KEYS: Record<AccountTypeValue, `wealth.accountForm.types.${AccountTypeValue}`> =
+  {
+    SAVINGS_ACCOUNT: K.wealth.accountForm.types.SAVINGS_ACCOUNT,
+    CURRENT_ACCOUNT: K.wealth.accountForm.types.CURRENT_ACCOUNT,
+    CREDIT_CARD: K.wealth.accountForm.types.CREDIT_CARD,
+    MUTUAL_FUND: K.wealth.accountForm.types.MUTUAL_FUND,
+    STOCK_PORTFOLIO: K.wealth.accountForm.types.STOCK_PORTFOLIO,
+    LOAN: K.wealth.accountForm.types.LOAN,
+    PPF: K.wealth.accountForm.types.PPF,
+    PF: K.wealth.accountForm.types.PF,
+    GIFT_CARD: K.wealth.accountForm.types.GIFT_CARD,
+    FIXED_DEPOSIT: K.wealth.accountForm.types.FIXED_DEPOSIT,
+    RECURRING_DEPOSIT: K.wealth.accountForm.types.RECURRING_DEPOSIT,
+    CASH: K.wealth.accountForm.types.CASH,
+    OTHER: K.wealth.accountForm.types.OTHER,
+  };
+
+const ACCOUNT_STATUSES = ["ACTIVE", "INACTIVE", "CLOSED", "FROZEN"] as const;
+
+const ACCOUNT_STATUS_KEYS: Record<
+  (typeof ACCOUNT_STATUSES)[number],
+  | typeof K.wealth.status.active
+  | typeof K.wealth.status.inactive
+  | typeof K.wealth.status.closed
+  | typeof K.wealth.status.frozen
+> = {
+  ACTIVE: K.wealth.status.active,
+  INACTIVE: K.wealth.status.inactive,
+  CLOSED: K.wealth.status.closed,
+  FROZEN: K.wealth.status.frozen,
+};
 
 const INVESTMENT_TYPES = ["MUTUAL_FUND", "STOCK_PORTFOLIO"];
 const BANK_TYPES = ["SAVINGS_ACCOUNT", "CURRENT_ACCOUNT"];
@@ -250,6 +334,7 @@ export function AccountFormModal({
   account?: Partial<WealthAccountDTO> | null;
   onSaved?: () => void;
 }) {
+  const { t } = useTranslation();
   const [form, setForm] = useState<AccountFormState>(() => buildForm(account || undefined));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -286,19 +371,17 @@ export function AccountFormModal({
     event?.preventDefault();
 
     if (!form.name.trim()) {
-      setError("Account name is required.");
+      setError(t(K.wealth.accountForm.nameRequired));
       return;
     }
 
     if (form.startDate && form.endDate && form.endDate < form.startDate) {
-      setError("End date cannot be earlier than start date.");
+      setError(t(K.wealth.accountForm.dateOrderError));
       return;
     }
 
     if (isGiftCard && form.pin.trim() && !isValidVoucherPin(form.pin)) {
-      setError(
-        "PIN must be between 4 and 32 characters (letters, numbers, hyphens, or underscores).",
-      );
+      setError(t(K.wealth.accountForm.pinError));
       return;
     }
 
@@ -322,13 +405,13 @@ export function AccountFormModal({
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Failed to save account.");
+        throw new Error(data.error || t(K.wealth.accountForm.saveFailed));
       }
 
       onClose();
       onSaved?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save account.");
+      setError(err instanceof Error ? err.message : t(K.wealth.accountForm.saveFailed));
     } finally {
       setLoading(false);
     }
@@ -338,27 +421,25 @@ export function AccountFormModal({
     <Blade
       open={isOpen}
       onClose={onClose}
-      title={isEditing ? "Edit Wealth Account" : "Add Wealth Account"}
-      description={
-        isEditing
-          ? "Update the details for this account."
-          : "Add a bank account, card, investment, or loan to your net worth."
-      }
+      title={isEditing ? t(K.wealth.accountForm.editTitle) : t(K.wealth.accountForm.addTitle)}
+      description={isEditing ? t(K.wealth.accountForm.editDesc) : t(K.wealth.accountForm.addDesc)}
       icon={<Wallet className="h-4 w-4" />}
       size="lg"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={loading}>
             <X className="w-4 h-4" />
-            Cancel
+            {t(K.common.cancel)}
           </Button>
           <Button onClick={handleSubmit} disabled={loading || !form.name.trim()}>
             {loading ? (
-              "Saving..."
+              t(K.common.saving)
             ) : (
               <>
                 <Check className="w-4 h-4" />
-                {isEditing ? "Save Changes" : "Add Account"}
+                {isEditing
+                  ? t(K.wealth.modals.assetForm.saveChanges)
+                  : t(K.wealth.accountForm.addAccountBtn)}
               </>
             )}
           </Button>
@@ -375,22 +456,22 @@ export function AccountFormModal({
 
         <FieldSection
           icon={<Wallet className="h-4 w-4" />}
-          title="Account details"
-          description="The essentials used to calculate your net worth."
+          title={t(K.wealth.accountForm.detailsTitle)}
+          description={t(K.wealth.accountForm.detailsDesc)}
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label className="mb-1.5 block">
-                Account Type <span className="text-danger">*</span>
+                {t(K.wealth.accountForm.accountTypeLabel)} <span className="text-danger">*</span>
               </Label>
               <Select
                 value={form.type}
                 onChange={(event) => update("type", event.target.value)}
                 className="h-10 w-full"
               >
-                {ACCOUNT_TYPES.map(([value, label]) => (
+                {ACCOUNT_TYPES.map((value) => (
                   <option key={value} value={value}>
-                    {label}
+                    {t(ACCOUNT_TYPE_KEYS[value as AccountTypeValue] ?? ACCOUNT_TYPE_KEYS.OTHER)}
                   </option>
                 ))}
               </Select>
@@ -398,29 +479,29 @@ export function AccountFormModal({
 
             <div>
               <Label className="mb-1.5 block">
-                Account Name <span className="text-danger">*</span>
+                {t(K.wealth.accountForm.accountNameLabel)} <span className="text-danger">*</span>
               </Label>
               <Input
                 value={form.name}
                 onChange={(event) => update("name", event.target.value)}
-                placeholder="e.g. HDFC Savings"
+                placeholder={t(K.wealth.accountForm.namePlaceholder)}
                 className="h-10"
                 autoFocus
               />
             </div>
 
             <div>
-              <Label className="mb-1.5 block">Provider</Label>
+              <Label className="mb-1.5 block">{t(K.wealth.accountForm.providerLabel)}</Label>
               <Input
                 value={form.provider}
                 onChange={(event) => update("provider", event.target.value)}
-                placeholder="e.g. HDFC Bank, Zerodha"
+                placeholder={t(K.wealth.accountForm.providerPlaceholder)}
                 className="h-10"
               />
             </div>
 
             <div>
-              <Label className="mb-1.5 block">Currency</Label>
+              <Label className="mb-1.5 block">{t(K.wealth.accountForm.currencyLabel)}</Label>
               <Select
                 value={form.currency}
                 onChange={(event) => update("currency", event.target.value)}
@@ -436,7 +517,9 @@ export function AccountFormModal({
 
             <div className="sm:col-span-2">
               <Label className="mb-1.5 block">
-                {isCreditCard || isLoan ? "Outstanding Balance" : "Current Balance"}
+                {isCreditCard || isLoan
+                  ? t(K.wealth.accountForm.balanceOutstanding)
+                  : t(K.wealth.accountForm.balanceCurrent)}
               </Label>
               <div className="relative">
                 <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-text-muted">
@@ -453,10 +536,10 @@ export function AccountFormModal({
               </div>
               <p className="mt-1.5 text-xs text-text-muted">
                 {isCreditCard || isLoan
-                  ? "Enter the amount owed as a positive number."
+                  ? t(K.wealth.accountForm.balanceHintOwed)
                   : isFixedDeposit
-                    ? "Enter the deposit principal / current balance."
-                    : "Enter the current available balance."}
+                    ? t(K.wealth.accountForm.balanceHintDeposit)
+                    : t(K.wealth.accountForm.balanceHintAvailable)}
               </p>
             </div>
           </div>
@@ -464,31 +547,31 @@ export function AccountFormModal({
 
         <FieldSection
           icon={<Info className="h-4 w-4" />}
-          title="Additional details"
-          description="Optional information to keep this account organized."
+          title={t(K.wealth.accountForm.additionalTitle)}
+          description={t(K.wealth.accountForm.additionalDesc)}
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <Label className="mb-1.5 block">Status</Label>
+              <Label className="mb-1.5 block">{t(K.wealth.accountForm.statusLabel)}</Label>
               <Select
                 value={form.status}
                 onChange={(event) => update("status", event.target.value)}
                 className="h-10 w-full"
               >
-                {ACCOUNT_STATUSES.map(([value, label]) => (
+                {ACCOUNT_STATUSES.map((value) => (
                   <option key={value} value={value}>
-                    {label}
+                    {t(ACCOUNT_STATUS_KEYS[value])}
                   </option>
                 ))}
               </Select>
             </div>
 
             <div>
-              <Label className="mb-1.5 block">Category</Label>
+              <Label className="mb-1.5 block">{t(K.common.category)}</Label>
               <Input
                 value={form.category}
                 onChange={(event) => update("category", event.target.value)}
-                placeholder="e.g. Emergency fund"
+                placeholder={t(K.wealth.accountForm.categoryPlaceholder)}
                 className="h-10"
               />
             </div>
@@ -497,15 +580,15 @@ export function AccountFormModal({
               <div>
                 <Label className="mb-1.5 block">
                   {isPf
-                    ? "Account Number / UAN"
+                    ? t(K.wealth.accountForm.accountNumberUan)
                     : isGiftCard
-                      ? "Card / Code Number"
-                      : "Account Number"}
+                      ? t(K.wealth.accountForm.cardCodeNumber)
+                      : t(K.wealth.accountForm.accountNumberLabel)}
                 </Label>
                 <Input
                   value={form.accountNumber}
                   onChange={(event) => update("accountNumber", event.target.value)}
-                  placeholder="Optional"
+                  placeholder={t(K.common.optional)}
                   className="h-10"
                 />
               </div>
@@ -513,11 +596,11 @@ export function AccountFormModal({
 
             {hasBranchName && (
               <div>
-                <Label className="mb-1.5 block">Branch Name</Label>
+                <Label className="mb-1.5 block">{t(K.wealth.accountForm.branchLabel)}</Label>
                 <Input
                   value={form.branchName}
                   onChange={(event) => update("branchName", event.target.value)}
-                  placeholder="Optional"
+                  placeholder={t(K.common.optional)}
                   className="h-10"
                 />
               </div>
@@ -526,7 +609,7 @@ export function AccountFormModal({
             {isCreditCard && (
               <>
                 <div>
-                  <Label className="mb-1.5 block">Credit Limit</Label>
+                  <Label className="mb-1.5 block">{t(K.wealth.accountForm.creditLimitLabel)}</Label>
                   <Input
                     type="number"
                     step="0.01"
@@ -537,23 +620,25 @@ export function AccountFormModal({
                   />
                 </div>
                 <div>
-                  <Label className="mb-1.5 block">Billing Cycle</Label>
+                  <Label className="mb-1.5 block">
+                    {t(K.wealth.accountForm.billingCycleLabel)}
+                  </Label>
                   <Input
                     value={form.billingCycle}
                     onChange={(event) => update("billingCycle", event.target.value)}
-                    placeholder="e.g. 1st - 30th"
+                    placeholder={t(K.wealth.accountForm.billingCyclePlaceholder)}
                     className="h-10"
                   />
                 </div>
                 <div>
-                  <Label className="mb-1.5 block">Due Day</Label>
+                  <Label className="mb-1.5 block">{t(K.wealth.accountForm.dueDayLabel)}</Label>
                   <Input
                     type="number"
                     min={1}
                     max={31}
                     value={form.dueDate}
                     onChange={(event) => update("dueDate", event.target.value)}
-                    placeholder="e.g. 15"
+                    placeholder={t(K.wealth.accountForm.dueDayPlaceholder)}
                     className="h-10"
                   />
                 </div>
@@ -563,29 +648,29 @@ export function AccountFormModal({
             {isInvestment && (
               <>
                 <div>
-                  <Label className="mb-1.5 block">ISIN</Label>
+                  <Label className="mb-1.5 block">{t(K.wealth.accountForm.isinLabel)}</Label>
                   <Input
                     value={form.isin}
                     onChange={(event) => update("isin", event.target.value)}
-                    placeholder="Optional"
+                    placeholder={t(K.common.optional)}
                     className="h-10"
                   />
                 </div>
                 <div>
-                  <Label className="mb-1.5 block">Broker</Label>
+                  <Label className="mb-1.5 block">{t(K.wealth.accountForm.brokerLabel)}</Label>
                   <Input
                     value={form.broker}
                     onChange={(event) => update("broker", event.target.value)}
-                    placeholder="e.g. Zerodha"
+                    placeholder={t(K.wealth.accountForm.brokerPlaceholder)}
                     className="h-10"
                   />
                 </div>
                 <div>
-                  <Label className="mb-1.5 block">Demat Account</Label>
+                  <Label className="mb-1.5 block">{t(K.wealth.accountForm.dematLabel)}</Label>
                   <Input
                     value={form.dematAccount}
                     onChange={(event) => update("dematAccount", event.target.value)}
-                    placeholder="Optional"
+                    placeholder={t(K.common.optional)}
                     className="h-10"
                   />
                 </div>
@@ -594,11 +679,11 @@ export function AccountFormModal({
 
             {isLoan && (
               <div>
-                <Label className="mb-1.5 block">Loan Type</Label>
+                <Label className="mb-1.5 block">{t(K.wealth.accountForm.loanTypeLabel)}</Label>
                 <Input
                   value={form.loanType}
                   onChange={(event) => update("loanType", event.target.value)}
-                  placeholder="e.g. Home loan"
+                  placeholder={t(K.wealth.accountForm.loanTypePlaceholder)}
                   className="h-10"
                 />
               </div>
@@ -608,7 +693,9 @@ export function AccountFormModal({
               <>
                 <div>
                   <Label className="mb-1.5 block">
-                    {isRecurringDeposit ? "Monthly Installment" : "EMI Amount"}
+                    {isRecurringDeposit
+                      ? t(K.wealth.accountForm.monthlyInstallment)
+                      : t(K.wealth.accountForm.emiAmount)}
                   </Label>
                   <Input
                     type="number"
@@ -621,13 +708,17 @@ export function AccountFormModal({
                   />
                 </div>
                 <div>
-                  <Label className="mb-1.5 block">Tenure (months)</Label>
+                  <Label className="mb-1.5 block">{t(K.wealth.accountForm.tenureLabel)}</Label>
                   <Input
                     type="number"
                     min={0}
                     value={form.tenureMonths}
                     onChange={(event) => update("tenureMonths", event.target.value)}
-                    placeholder={isRecurringDeposit ? "e.g. 24" : "e.g. 240"}
+                    placeholder={
+                      isRecurringDeposit
+                        ? t(K.wealth.accountForm.tenurePlaceholderRD)
+                        : t(K.wealth.accountForm.tenurePlaceholderLoan)
+                    }
                     className="h-10"
                   />
                 </div>
@@ -636,14 +727,14 @@ export function AccountFormModal({
 
             {isLoan && (
               <div>
-                <Label className="mb-1.5 block">EMI Due Day</Label>
+                <Label className="mb-1.5 block">{t(K.wealth.accountForm.emiDueDay)}</Label>
                 <Input
                   type="number"
                   min={1}
                   max={31}
                   value={form.dueDate}
                   onChange={(event) => update("dueDate", event.target.value)}
-                  placeholder="e.g. 5"
+                  placeholder={t(K.wealth.accountForm.emiDueDayPlaceholder)}
                   className="h-10"
                 />
               </div>
@@ -652,7 +743,9 @@ export function AccountFormModal({
             {(isLoan || hasMaturityEndDate) && (
               <>
                 <div>
-                  <Label className="mb-1.5 block">Interest Rate (%)</Label>
+                  <Label className="mb-1.5 block">
+                    {t(K.wealth.accountForm.interestRateLabel)}
+                  </Label>
                   <Input
                     type="number"
                     step="0.01"
@@ -660,12 +753,12 @@ export function AccountFormModal({
                     max={100}
                     value={form.interestRate}
                     onChange={(event) => update("interestRate", event.target.value)}
-                    placeholder="e.g. 7.5"
+                    placeholder={t(K.wealth.accountForm.interestRatePlaceholder)}
                     className="h-10"
                   />
                 </div>
                 <div>
-                  <Label className="mb-1.5 block">Start Date</Label>
+                  <Label className="mb-1.5 block">{t(K.wealth.accountForm.startDateLabel)}</Label>
                   <Input
                     type="date"
                     value={form.startDate}
@@ -674,7 +767,7 @@ export function AccountFormModal({
                   />
                 </div>
                 <div>
-                  <Label className="mb-1.5 block">End Date</Label>
+                  <Label className="mb-1.5 block">{t(K.wealth.accountForm.endDateLabel)}</Label>
                   <Input
                     type="date"
                     value={form.endDate}
@@ -687,7 +780,9 @@ export function AccountFormModal({
 
             {(isFixedDeposit || isRecurringDeposit) && (
               <div>
-                <Label className="mb-1.5 block">Maturity Amount</Label>
+                <Label className="mb-1.5 block">
+                  {t(K.wealth.accountForm.maturityAmountLabel)}
+                </Label>
                 <Input
                   type="number"
                   step="0.01"
@@ -702,7 +797,7 @@ export function AccountFormModal({
 
             {isGiftCard && (
               <div>
-                <Label className="mb-1.5 block">PIN (Optional)</Label>
+                <Label className="mb-1.5 block">{t(K.wealth.accountForm.pinLabel)}</Label>
                 <div className="relative">
                   <Input
                     type={showPin ? "text" : "password"}
@@ -714,8 +809,8 @@ export function AccountFormModal({
                     autoComplete="off"
                     placeholder={
                       isEditing && account?.pin === undefined && !pinDirty
-                        ? "Leave blank to keep existing PIN"
-                        : "e.g. 123456"
+                        ? t(K.wealth.accountForm.pinKeepPlaceholder)
+                        : t(K.wealth.accountForm.pinPlaceholder)
                     }
                     className="h-10 pr-10 font-mono"
                   />
@@ -723,7 +818,9 @@ export function AccountFormModal({
                     type="button"
                     onClick={() => setShowPin((prev) => !prev)}
                     className="absolute inset-y-0 right-2 flex items-center rounded p-1 text-text-muted transition-colors hover:text-text-primary"
-                    aria-label={showPin ? "Hide PIN" : "Show PIN"}
+                    aria-label={
+                      showPin ? t(K.wealth.accountForm.hidePin) : t(K.wealth.accountForm.showPin)
+                    }
                   >
                     {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -733,7 +830,7 @@ export function AccountFormModal({
 
             {hasExpiryDate && (
               <div>
-                <Label className="mb-1.5 block">Expiry Date</Label>
+                <Label className="mb-1.5 block">{t(K.wealth.accountForm.expiryDateLabel)}</Label>
                 <Input
                   type="date"
                   value={form.expiryDate}
@@ -748,42 +845,53 @@ export function AccountFormModal({
         {(hasPaymentDue || hasExpiryOrMaturityReminders) && (
           <FieldSection
             icon={<Info className="h-4 w-4" />}
-            title="Reminder notifications"
-            description="Customize when you receive notifications for this account."
+            title={t(K.wealth.accountForm.remindersTitle)}
+            description={t(K.wealth.accountForm.remindersDesc)}
           >
             <div className="space-y-4">
               {hasPaymentDue && (
                 <div>
-                  <Label className="mb-1.5 block">Payment Reminder Schedule</Label>
+                  <Label className="mb-1.5 block">
+                    {t(K.wealth.accountForm.paymentScheduleLabel)}
+                  </Label>
                   <MultiSelectPills
-                    options={PAYMENT_REMINDER_OPTIONS}
+                    options={PAYMENT_REMINDER_OPTIONS.map((opt) => ({
+                      value: opt.value,
+                      label: t(opt.labelKey),
+                      hint: "hintKey" in opt ? t(opt.hintKey) : undefined,
+                    }))}
                     value={form.paymentNotifyDaysBefore}
                     onChange={(vals) => update("paymentNotifyDaysBefore", vals as number[])}
-                    placeholder="Select reminder schedule..."
+                    placeholder={t(K.wealth.accountForm.paymentSchedulePlaceholder)}
                     badgeClassName="bg-primary/10 text-primary border-primary/20"
                   />
                   <p className="mt-1.5 text-xs text-text-muted">
-                    Choose when to be notified. &quot;On due date&quot; alerts you on the due date
-                    itself.
+                    {t(K.wealth.accountForm.paymentScheduleHint)}
                   </p>
                 </div>
               )}
               {hasExpiryOrMaturityReminders && (
                 <div>
                   <Label className="mb-1.5 block">
-                    {hasMaturityEndDate ? "Maturity Reminder Schedule" : "Expiry Reminder Schedule"}
+                    {hasMaturityEndDate
+                      ? t(K.wealth.accountForm.maturityScheduleLabel)
+                      : t(K.wealth.accountForm.expiryScheduleLabel)}
                   </Label>
                   <MultiSelectPills
-                    options={EXPIRY_REMINDER_OPTIONS}
+                    options={EXPIRY_REMINDER_OPTIONS.map((opt) => ({
+                      value: opt.value,
+                      label: t(opt.labelKey),
+                      hint: "hintKey" in opt ? t(opt.hintKey) : undefined,
+                    }))}
                     value={form.expiryNotifyDaysBefore}
                     onChange={(vals) => update("expiryNotifyDaysBefore", vals as number[])}
-                    placeholder="Select expiry reminders..."
+                    placeholder={t(K.wealth.accountForm.expirySchedulePlaceholder)}
                     badgeClassName="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20"
                   />
                   <p className="mt-1.5 text-xs text-text-muted">
                     {hasMaturityEndDate
-                      ? "Choose when to be notified before the account end date."
-                      : "Choose when to be notified before account expiry."}
+                      ? t(K.wealth.accountForm.maturityHint)
+                      : t(K.wealth.accountForm.expiryHint)}
                   </p>
                 </div>
               )}
@@ -791,27 +899,28 @@ export function AccountFormModal({
           </FieldSection>
         )}
 
-        <FieldSection icon={<Tags className="h-4 w-4" />} title="Tags & Notes">
+        <FieldSection icon={<Tags className="h-4 w-4" />} title={t(K.wealth.accountForm.tagsTitle)}>
           <div className="space-y-3">
             <div>
-              <Label className="mb-1.5 block">Tags</Label>
+              <Label className="mb-1.5 block">{t(K.wealth.accountForm.tagsLabel)}</Label>
               <MultiSelectPills
-                options={COMMON_TAG_SUGGESTIONS}
+                options={COMMON_TAG_SUGGESTIONS.map((value) => ({
+                  value,
+                  label: ACCOUNT_TAG_LABEL_KEYS[value] ? t(ACCOUNT_TAG_LABEL_KEYS[value]) : value,
+                }))}
                 value={form.tags}
                 onChange={(vals) => update("tags", vals as string[])}
                 allowCustom
-                placeholder="Select or type tags and press Enter..."
+                placeholder={t(K.wealth.accountForm.tagsPlaceholder)}
               />
-              <p className="mt-1.5 text-xs text-text-muted">
-                Pick from suggestions or type custom tags and press Enter or comma.
-              </p>
+              <p className="mt-1.5 text-xs text-text-muted">{t(K.wealth.accountForm.tagsHint)}</p>
             </div>
             <div>
-              <Label className="mb-1.5 block">Notes</Label>
+              <Label className="mb-1.5 block">{t(K.common.notes)}</Label>
               <Textarea
                 value={form.notes}
                 onChange={(event) => update("notes", event.target.value)}
-                placeholder="Anything you want to remember about this account"
+                placeholder={t(K.wealth.accountForm.notesPlaceholder)}
                 className="h-32 w-full"
               />
             </div>

@@ -98,10 +98,8 @@ export async function sendFamilyInvitationEmail(
       `,
     });
     return true;
-  } catch (error) {
-    const safeMessage =
-      error instanceof Error ? error.message.replace(/[\r\n\t\x00-\x1f\x7f]/g, " ") : "unknown";
-    console.error("Failed to send family invitation email:", safeMessage);
+  } catch {
+    console.error("Failed to send family invitation email.");
     return false;
   }
 }

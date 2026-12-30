@@ -4,6 +4,7 @@ import { Gem, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { K, useTranslation } from "@/i18n";
 import { formatCurrency } from "@/lib/wealth";
 
 interface WealthSummaryCardProps {
@@ -25,6 +26,7 @@ export function WealthSummaryCard({
   totalPhysicalAssets = 0,
   physicalAssetCount = 0,
 }: WealthSummaryCardProps) {
+  const { t } = useTranslation();
   const format = (amount: number) => formatCurrency(amount, currency);
   const grossVolume = Math.max(totalAssets + totalLiabilities, 0);
   const assetRatio = grossVolume > 0 ? Math.round((totalAssets / grossVolume) * 100) : 100;
@@ -40,9 +42,13 @@ export function WealthSummaryCard({
               <Wallet className="h-4 w-4" strokeWidth={1.6} />
             </span>
             <div>
-              <p className="text-xs font-medium text-text-muted">Financial net worth</p>
+              <p className="text-xs font-medium text-text-muted">
+                {t(K.wealth.summary.netWorthLabel)}
+              </p>
               <p className="font-mono text-[11px] tabular-nums text-text-muted">
-                {accountCount} active {accountCount === 1 ? "account" : "accounts"}
+                {accountCount === 1
+                  ? t(K.wealth.summary.activeAccountsOne, { count: accountCount })
+                  : t(K.wealth.summary.activeAccountsOther, { count: accountCount })}
               </p>
             </div>
           </div>
@@ -59,9 +65,12 @@ export function WealthSummaryCard({
 
         <div className="space-y-1.5 border-t border-border-subtle pt-3">
           <div className="flex items-center justify-between font-mono text-[11px] tabular-nums text-text-muted">
-            <span>Balance sheet mix</span>
+            <span>{t(K.wealth.summary.balanceSheetMix)}</span>
             <span className="text-text-secondary">
-              {assetRatio}% assets · {100 - assetRatio}% debt
+              {t(K.wealth.summary.mixRatio, {
+                assets: assetRatio,
+                debt: 100 - assetRatio,
+              })}
             </span>
           </div>
           <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
@@ -87,7 +96,9 @@ export function WealthSummaryCard({
       >
         <Card className="flex flex-col justify-between p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-text-muted">Financial assets</span>
+            <span className="text-xs font-medium text-text-muted">
+              {t(K.wealth.summary.financialAssets)}
+            </span>
             <span className="flex h-7 w-7 items-center justify-center rounded-md bg-success-subtle text-success">
               <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.75} />
             </span>
@@ -96,13 +107,15 @@ export function WealthSummaryCard({
             <p className="font-mono text-xl font-medium tracking-tight tabular-nums text-success">
               {format(totalAssets)}
             </p>
-            <p className="mt-1 text-[11px] text-text-muted">Liquid, deposits &amp; investments</p>
+            <p className="mt-1 text-[11px] text-text-muted">{t(K.wealth.summary.assetsHint)}</p>
           </div>
         </Card>
 
         <Card className="flex flex-col justify-between p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-text-muted">Liabilities</span>
+            <span className="text-xs font-medium text-text-muted">
+              {t(K.wealth.summary.liabilitiesLabel)}
+            </span>
             <span className="flex h-7 w-7 items-center justify-center rounded-md bg-danger-subtle text-danger">
               <TrendingDown className="h-3.5 w-3.5" strokeWidth={1.75} />
             </span>
@@ -111,7 +124,9 @@ export function WealthSummaryCard({
             <p className="font-mono text-xl font-medium tracking-tight tabular-nums text-danger">
               {format(totalLiabilities)}
             </p>
-            <p className="mt-1 text-[11px] text-text-muted">Credit cards &amp; loans</p>
+            <p className="mt-1 text-[11px] text-text-muted">
+              {t(K.wealth.summary.liabilitiesHint)}
+            </p>
           </div>
         </Card>
 
@@ -119,8 +134,10 @@ export function WealthSummaryCard({
           <Card className="flex flex-col justify-between p-5 sm:col-span-2 xl:col-span-1">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs font-medium text-text-muted">Physical assets</span>
-                <Badge variant="amber">Approx.</Badge>
+                <span className="text-xs font-medium text-text-muted">
+                  {t(K.wealth.summary.physicalAssets)}
+                </span>
+                <Badge variant="amber">{t(K.wealth.summary.approx)}</Badge>
               </div>
               <span className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400">
                 <Gem className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -131,8 +148,9 @@ export function WealthSummaryCard({
                 {format(totalPhysicalAssets)}
               </p>
               <p className="mt-1 text-[11px] text-text-muted">
-                {physicalAssetCount} {physicalAssetCount === 1 ? "asset" : "assets"} · separate from
-                net worth
+                {physicalAssetCount === 1
+                  ? t(K.wealth.summary.physicalCountOne, { count: physicalAssetCount })
+                  : t(K.wealth.summary.physicalCountOther, { count: physicalAssetCount })}
               </p>
             </div>
           </Card>

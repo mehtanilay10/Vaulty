@@ -1,6 +1,11 @@
+"use client";
+
 import Link from "next/link";
 
+import { K, useTranslation } from "@/i18n";
+
 export function SignInButton() {
+  const { t } = useTranslation();
   return (
     <Link
       href="/auth/signin"
@@ -24,7 +29,7 @@ export function SignInButton() {
           fill="#EA4335"
         />
       </svg>
-      Sign In
+      {t(K.auth.signInTitle)}
     </Link>
   );
 }

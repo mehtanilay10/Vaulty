@@ -11,24 +11,45 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { isLiabilityType } from "@/lib/wealth";
 import type { WealthTransactionDTO } from "@/types";
 
 const TRANSACTION_TYPES = [
-  ["DEPOSIT", "Deposit"],
-  ["WITHDRAWAL", "Withdrawal"],
-  ["PURCHASE", "Purchase"],
-  ["SALE", "Sale"],
-  ["INTEREST", "Interest"],
-  ["DIVIDEND", "Dividend"],
-  ["FEE", "Fee"],
-  ["PAYMENT", "Payment"],
-  ["REFUND", "Refund"],
-  ["TRANSFER_IN", "Transfer In"],
-  ["TRANSFER_OUT", "Transfer Out"],
-  ["ADJUSTMENT", "Adjustment"],
+  "DEPOSIT",
+  "WITHDRAWAL",
+  "PURCHASE",
+  "SALE",
+  "INTEREST",
+  "DIVIDEND",
+  "FEE",
+  "PAYMENT",
+  "REFUND",
+  "TRANSFER_IN",
+  "TRANSFER_OUT",
+  "ADJUSTMENT",
 ] as const;
+
+type TransactionType = (typeof TRANSACTION_TYPES)[number];
+
+const TRANSACTION_TYPE_KEYS: Record<
+  TransactionType,
+  `wealth.modals.transactionForm.types.${TransactionType}`
+> = {
+  DEPOSIT: K.wealth.modals.transactionForm.types.DEPOSIT,
+  WITHDRAWAL: K.wealth.modals.transactionForm.types.WITHDRAWAL,
+  PURCHASE: K.wealth.modals.transactionForm.types.PURCHASE,
+  SALE: K.wealth.modals.transactionForm.types.SALE,
+  INTEREST: K.wealth.modals.transactionForm.types.INTEREST,
+  DIVIDEND: K.wealth.modals.transactionForm.types.DIVIDEND,
+  FEE: K.wealth.modals.transactionForm.types.FEE,
+  PAYMENT: K.wealth.modals.transactionForm.types.PAYMENT,
+  REFUND: K.wealth.modals.transactionForm.types.REFUND,
+  TRANSFER_IN: K.wealth.modals.transactionForm.types.TRANSFER_IN,
+  TRANSFER_OUT: K.wealth.modals.transactionForm.types.TRANSFER_OUT,
+  ADJUSTMENT: K.wealth.modals.transactionForm.types.ADJUSTMENT,
+};
 
 interface TransactionFormState {
   type: string;
@@ -110,6 +131,7 @@ export function TransactionFormModal({
   onSaved?: () => void;
   transaction?: WealthTransactionDTO | null;
 }) {
+  const { t } = useTranslation();
   const [form, setForm] = useState<TransactionFormState>({
     type: getDefaultType(accountType),
     amount: "",
@@ -167,12 +189,12 @@ export function TransactionFormModal({
 
     const amount = Number(form.amount);
     if (!form.amount || !Number.isFinite(amount) || amount === 0) {
-      setError("Enter a non-zero amount.");
+      setError(t(K.wealth.modals.transactionForm.amountRequired));
       return;
     }
 
     if (!form.description.trim()) {
-      setError("Description is required.");
+      setError(t(K.wealth.modals.transactionForm.descriptionRequired));
       return;
     }
 
@@ -197,14 +219,19 @@ export function TransactionFormModal({
       const data = await res.json();
       if (!res.ok) {
         throw new Error(
-          data.error || (isEdit ? "Failed to update transaction." : "Failed to add transaction."),
+          data.error ||
+            t(
+              isEdit
+                ? K.wealth.modals.transactionForm.updateFailed
+                : K.wealth.modals.transactionForm.addFailed,
+            ),
         );
       }
 
       onClose();
       onSaved?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to add transaction.");
+      setError(err instanceof Error ? err.message : t(K.wealth.modals.transactionForm.addFailed));
     } finally {
       setLoading(false);
     }
@@ -214,9 +241,15 @@ export function TransactionFormModal({
     <Blade
       open={isOpen}
       onClose={onClose}
-      title={isEdit ? "Edit Transaction" : "Add Transaction"}
+      title={
+        isEdit
+          ? t(K.wealth.modals.transactionForm.editTitle)
+          : t(K.wealth.modals.transactionForm.addTitle)
+      }
       description={
-        isEdit ? "Update this transaction." : "Record money moving in, out, or between balances."
+        isEdit
+          ? t(K.wealth.modals.transactionForm.editDesc)
+          : t(K.wealth.modals.transactionForm.addDesc)
       }
       icon={<ArrowLeftRight className="h-4 w-4" />}
       size="md"
@@ -224,15 +257,17 @@ export function TransactionFormModal({
         <>
           <Button variant="secondary" onClick={onClose} disabled={loading}>
             <X className="w-4 h-4" />
-            Cancel
+            {t(K.common.cancel)}
           </Button>
           <Button onClick={handleSubmit} disabled={loading}>
             {loading ? (
-              "Saving..."
+              t(K.common.saving)
             ) : (
               <>
                 <Check className="h-4 w-4" />
-                {isEdit ? "Update Transaction" : "Add Transaction"}
+                {isEdit
+                  ? t(K.wealth.modals.transactionForm.updateConfirm)
+                  : t(K.wealth.modals.transactionForm.addTitle)}
               </>
             )}
           </Button>
@@ -249,29 +284,29 @@ export function TransactionFormModal({
 
         <FieldSection
           icon={<ArrowLeftRight className="h-4 w-4" />}
-          title="Transaction details"
-          description="The amount and direction of this transaction."
+          title={t(K.wealth.modals.transactionForm.detailsTitle)}
+          description={t(K.wealth.modals.transactionForm.detailsDesc)}
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label className="mb-1.5 block">
-                Type <span className="text-danger">*</span>
+                {t(K.common.type)} <span className="text-danger">*</span>
               </Label>
               <Select
                 value={form.type}
                 onChange={(event) => update("type", event.target.value)}
                 className="h-10 w-full"
               >
-                {TRANSACTION_TYPES.map(([value, label]) => (
+                {TRANSACTION_TYPES.map((value) => (
                   <option key={value} value={value}>
-                    {label}
+                    {t(TRANSACTION_TYPE_KEYS[value])}
                   </option>
                 ))}
               </Select>
             </div>
 
             <div>
-              <Label className="mb-1.5 block">Date</Label>
+              <Label className="mb-1.5 block">{t(K.common.date)}</Label>
               <Input
                 type="date"
                 value={form.date}
@@ -282,7 +317,7 @@ export function TransactionFormModal({
 
             <div className="sm:col-span-2">
               <Label className="mb-1.5 block">
-                Amount <span className="text-danger">*</span>
+                {t(K.common.amount)} <span className="text-danger">*</span>
               </Label>
               <div className="relative">
                 <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-text-muted">
@@ -300,19 +335,19 @@ export function TransactionFormModal({
               </div>
               <p className="mt-1.5 text-xs text-text-muted">
                 {isAdjustment
-                  ? "Use a positive or negative amount to correct the balance."
-                  : "Enter a positive amount. The transaction type sets the direction."}
+                  ? t(K.wealth.modals.transactionForm.adjustmentHint)
+                  : t(K.wealth.modals.transactionForm.amountHint)}
               </p>
             </div>
 
             <div className="sm:col-span-2">
               <Label className="mb-1.5 block">
-                Description <span className="text-danger">*</span>
+                {t(K.common.description)} <span className="text-danger">*</span>
               </Label>
               <Input
                 value={form.description}
                 onChange={(event) => update("description", event.target.value)}
-                placeholder="e.g. Monthly salary"
+                placeholder={t(K.wealth.modals.transactionForm.descPlaceholder)}
                 className="h-10"
               />
             </div>
@@ -321,26 +356,28 @@ export function TransactionFormModal({
 
         <FieldSection
           icon={<Info className="h-4 w-4" />}
-          title="Categorization"
-          description="Optional details to make this transaction easier to find."
+          title={t(K.wealth.modals.transactionForm.categorizationTitle)}
+          description={t(K.wealth.modals.transactionForm.categorizationDesc)}
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <Label className="mb-1.5 block">Category</Label>
+              <Label className="mb-1.5 block">{t(K.common.category)}</Label>
               <Input
                 value={form.category}
                 onChange={(event) => update("category", event.target.value)}
-                placeholder="e.g. Salary, Rent"
+                placeholder={t(K.wealth.modals.transactionForm.categoryPlaceholder)}
                 className="h-10"
               />
             </div>
 
             <div>
-              <Label className="mb-1.5 block">Reference Number</Label>
+              <Label className="mb-1.5 block">
+                {t(K.wealth.modals.transactionForm.referenceLabel)}
+              </Label>
               <Input
                 value={form.referenceNumber}
                 onChange={(event) => update("referenceNumber", event.target.value)}
-                placeholder="Optional"
+                placeholder={t(K.common.optional)}
                 className="h-10"
               />
             </div>
@@ -348,32 +385,34 @@ export function TransactionFormModal({
 
           <p className="mt-3 text-xs text-text-muted">
             {liability
-              ? "Purchases, fees, and interest increase the outstanding balance. Payments and refunds reduce it."
-              : "Deposits, interest, refunds, and transfers in increase the balance. Withdrawals, purchases, fees, and transfers out reduce it."}
+              ? t(K.wealth.modals.transactionForm.liabilityHint)
+              : t(K.wealth.modals.transactionForm.assetHint)}
           </p>
         </FieldSection>
 
         <FieldSection
           icon={<FileText className="h-4 w-4" />}
-          title="Notes & Document"
-          description="Attach an invoice, receipt, or statement stored in Documents."
+          title={t(K.wealth.modals.transactionForm.notesDocTitle)}
+          description={t(K.wealth.modals.transactionForm.notesDocDesc)}
         >
           <div className="space-y-4">
             <div>
-              <Label className="mb-1.5 block">Linked Document</Label>
+              <Label className="mb-1.5 block">
+                {t(K.wealth.modals.transactionForm.linkedDocLabel)}
+              </Label>
               <DocumentLinkPicker
                 value={form.documentId}
                 selectedDocument={transaction?.document ?? null}
                 onChange={(docId) => setForm((current) => ({ ...current, documentId: docId }))}
-                placeholder="Search receipt, invoice, or statement..."
+                placeholder={t(K.wealth.modals.transactionForm.docPickerPlaceholder)}
               />
             </div>
             <div>
-              <Label className="mb-1.5 block">Notes</Label>
+              <Label className="mb-1.5 block">{t(K.common.notes)}</Label>
               <Textarea
                 value={form.notes}
                 onChange={(event) => update("notes", event.target.value)}
-                placeholder="Optional notes about this transaction"
+                placeholder={t(K.wealth.modals.transactionForm.notesPlaceholder)}
               />
             </div>
           </div>

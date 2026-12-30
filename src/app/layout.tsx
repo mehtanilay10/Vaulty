@@ -8,6 +8,8 @@ import { FeedbackProvider } from "@/components/providers/FeedbackProvider";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { SiteFooter } from "@/components/shell/SiteFooter";
+import { I18nProvider, locales } from "@/i18n";
+import { getRequestLocale } from "@/i18n/server";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -52,10 +54,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getRequestLocale();
   return (
     <html
-      lang="en"
+      lang={locale}
+      dir={locales[locale].dir}
       suppressHydrationWarning
       className={`h-full antialiased ${plusJakarta.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
     >
@@ -66,14 +70,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
         <ThemeProvider>
-          <SessionProvider>
-            <FeedbackProvider>
-              <div className="flex min-h-screen flex-col">
-                <div className="flex-1">{children}</div>
-                <SiteFooter />
-              </div>
-            </FeedbackProvider>
-          </SessionProvider>
+          <I18nProvider initialLocale={locale}>
+            <SessionProvider>
+              <FeedbackProvider>
+                <div className="flex min-h-screen flex-col">
+                  <div className="flex-1">{children}</div>
+                  <SiteFooter />
+                </div>
+              </FeedbackProvider>
+            </SessionProvider>
+          </I18nProvider>
         </ThemeProvider>
         <Analytics />
       </body>

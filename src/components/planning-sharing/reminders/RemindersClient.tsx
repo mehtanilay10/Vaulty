@@ -41,11 +41,12 @@ import { DocumentLinkPicker } from "@/components/ui/DocumentLinkPicker";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { type MultiSelectOption, MultiSelectPills } from "@/components/ui/MultiSelectPills";
+import { MultiSelectPills } from "@/components/ui/MultiSelectPills";
 import { Select } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
 import { Switch } from "@/components/ui/Switch";
 import { Textarea } from "@/components/ui/Textarea";
+import { K, type TFunc, type TranslationKey, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { cn } from "@/lib/utils";
 import type { LinkedDocumentDTO } from "@/types";
@@ -76,19 +77,19 @@ interface WealthAccountOption {
   type: string;
 }
 
-const categoryLabels: Record<Category, string> = {
-  DOCUMENT: "Document expiry",
-  PAYMENT: "Payment",
-  INSURANCE: "Insurance",
-  SUBSCRIPTION: "Subscription",
-  PERSONAL: "Personal",
+const categoryLabelKeys: Record<Category, TranslationKey> = {
+  DOCUMENT: K.reminders.catDocument,
+  PAYMENT: K.reminders.catPayment,
+  INSURANCE: K.reminders.catInsurance,
+  SUBSCRIPTION: K.reminders.catSubscription,
+  PERSONAL: K.reminders.catPersonal,
 };
-const recurrenceLabels: Record<Recurrence, string> = {
-  NONE: "Does not repeat",
-  DAILY: "Daily",
-  WEEKLY: "Weekly",
-  MONTHLY: "Monthly",
-  YEARLY: "Yearly",
+const recurrenceLabelKeys: Record<Recurrence, TranslationKey> = {
+  NONE: K.reminders.recNone,
+  DAILY: K.reminders.recDaily,
+  WEEKLY: K.reminders.recWeekly,
+  MONTHLY: K.reminders.recMonthly,
+  YEARLY: K.reminders.recYearly,
 };
 const categoryVisuals: Record<Category, { icon: React.ElementType; tone: string }> = {
   DOCUMENT: { icon: FileText, tone: "bg-info-subtle text-info" },
@@ -106,12 +107,15 @@ function dayDistance(date: string) {
   return Math.round((b - a) / 86400000);
 }
 
-function dueLabel(date: string) {
+function dueLabel(date: string, t: TFunc) {
   const days = dayDistance(date);
-  if (days < 0) return `${Math.abs(days)} day${days === -1 ? "" : "s"} overdue`;
-  if (days === 0) return "Due today";
-  if (days === 1) return "Due tomorrow";
-  return `In ${days} days`;
+  if (days < 0)
+    return t(days === -1 ? K.reminders.overdueOne : K.reminders.overdueMany, {
+      n: Math.abs(days),
+    });
+  if (days === 0) return t(K.reminders.dueToday);
+  if (days === 1) return t(K.reminders.dueTomorrow);
+  return t(K.reminders.inDays, { n: days });
 }
 
 function PreferenceRow({
@@ -166,6 +170,7 @@ function ReminderRow({
   onDelete: (item: Reminder) => void;
   onEdit: (item: Reminder) => void;
 }) {
+  const { t, formatDate } = useTranslation();
   const days = dayDistance(item.dueAt);
   const visual = categoryVisuals[item.category];
   const Icon = visual.icon;
@@ -185,7 +190,7 @@ function ReminderRow({
         type="button"
         onClick={() => !completed && onComplete(item)}
         disabled={completed}
-        aria-label={`Complete ${item.title}`}
+        aria-label={t(K.reminders.completeAria, { title: item.title })}
         className="mt-1.5 rounded-full text-text-muted transition-colors hover:text-success disabled:cursor-default"
       >
         {completed ? <Check className="h-5 w-5 text-success" /> : <Circle className="h-5 w-5" />}
@@ -205,42 +210,44 @@ function ReminderRow({
           </p>
           {!completed && (
             <Badge variant={days < 0 ? "danger" : days <= 3 ? "warning" : "default"}>
-              {dueLabel(item.dueAt)}
+              {dueLabel(item.dueAt, t)}
             </Badge>
           )}
           {isFromDocument && (
             <Badge variant="info" className="text-[10px]">
-              From document
+              {t(K.reminders.fromDocument)}
             </Badge>
           )}
         </div>
         {item.description && (
           <p className="mt-0.5 text-xs text-text-muted">
-            {isFromDocument && documentName ? `Extracted from ${documentName}` : item.description}
+            {isFromDocument && documentName
+              ? t(K.reminders.extractedFrom, { name: documentName })
+              : item.description}
           </p>
         )}
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-text-muted">
-          <span>{categoryLabels[item.category]}</span>
+          <span>{t(categoryLabelKeys[item.category])}</span>
           <span className="inline-flex items-center gap-1">
             <CalendarClock className="h-3 w-3" />
-            {new Date(item.dueAt).toLocaleDateString()}
+            {formatDate(item.dueAt)}
           </span>
           {item.recurrence !== "NONE" && (
             <span className="inline-flex items-center gap-1">
               <Repeat2 className="h-3 w-3" />
-              {recurrenceLabels[item.recurrence]}
+              {t(recurrenceLabelKeys[item.recurrence])}
             </span>
           )}
           {item.notifyByEmail && (
             <span className="inline-flex items-center gap-1">
               <Mail className="h-3 w-3" />
-              Email
+              {t(K.reminders.emailChannel)}
             </span>
           )}
           {item.notifyInApp && (
             <span className="inline-flex items-center gap-1">
               <Smartphone className="h-3 w-3" />
-              In-app
+              {t(K.reminders.inAppChannel)}
             </span>
           )}
         </div>
@@ -273,7 +280,7 @@ function ReminderRow({
             <button
               type="button"
               onClick={() => onSnooze(item, 1)}
-              title="Snooze for 1 day"
+              title={t(K.reminders.snooze1d)}
               className="rounded-md border border-border-subtle bg-surface px-2 py-1 text-[11px] font-medium text-text-secondary transition-colors hover:border-border-strong hover:bg-surface-muted hover:text-text-primary"
             >
               +1d
@@ -281,7 +288,7 @@ function ReminderRow({
             <button
               type="button"
               onClick={() => onSnooze(item, 7)}
-              title="Snooze for 1 week"
+              title={t(K.reminders.snooze1w)}
               className="rounded-md border border-border-subtle bg-surface px-2 py-1 text-[11px] font-medium text-text-secondary transition-colors hover:border-border-strong hover:bg-surface-muted hover:text-text-primary"
             >
               +1w
@@ -292,18 +299,18 @@ function ReminderRow({
           <button
             type="button"
             onClick={() => onComplete(item)}
-            title="Mark complete"
-            aria-label={`Mark ${item.title} complete`}
+            title={t(K.reminders.markComplete)}
+            aria-label={t(K.reminders.completeAria, { title: item.title })}
             className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-2 py-1 text-[11px] font-medium text-text-secondary transition-colors hover:border-success/40 hover:bg-success-subtle hover:text-success sm:hidden"
           >
-            Done
+            {t(K.reminders.done)}
           </button>
         )}
         {!completed && (
           <button
             type="button"
             onClick={() => onEdit(item)}
-            aria-label={`Edit ${item.title}`}
+            aria-label={t(K.reminders.editAria, { title: item.title })}
             className="rounded-lg p-1.5 text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
           >
             <Edit className="h-4 w-4" />
@@ -312,7 +319,7 @@ function ReminderRow({
         <button
           type="button"
           onClick={() => onDelete(item)}
-          aria-label={`Delete ${item.title}`}
+          aria-label={t(K.reminders.deleteAria, { title: item.title })}
           className="rounded-lg p-1.5 text-text-muted transition-colors hover:bg-danger-subtle hover:text-danger"
         >
           <Trash2 className="h-4 w-4" />
@@ -322,13 +329,17 @@ function ReminderRow({
   );
 }
 
-const REMINDER_NOTIFY_OPTIONS: MultiSelectOption[] = [
-  { value: 0, label: "On due date", hint: "Day 0 (Due date itself)" },
-  { value: 1, label: "1 day before", hint: "24 hours before" },
-  { value: 3, label: "3 days before" },
-  { value: 7, label: "1 week before", hint: "7 days before" },
-  { value: 14, label: "2 weeks before", hint: "14 days before" },
-  { value: 30, label: "1 month before", hint: "30 days before" },
+const REMINDER_NOTIFY_OPTIONS: {
+  value: number;
+  labelKey: TranslationKey;
+  hintKey?: TranslationKey;
+}[] = [
+  { value: 0, labelKey: K.reminders.opt0, hintKey: K.reminders.opt0Hint },
+  { value: 1, labelKey: K.reminders.opt1, hintKey: K.reminders.opt1Hint },
+  { value: 3, labelKey: K.reminders.opt3 },
+  { value: 7, labelKey: K.reminders.opt7, hintKey: K.reminders.opt7Hint },
+  { value: 14, labelKey: K.reminders.opt14, hintKey: K.reminders.opt14Hint },
+  { value: 30, labelKey: K.reminders.opt30, hintKey: K.reminders.opt30Hint },
 ];
 
 export function RemindersClient({
@@ -340,6 +351,7 @@ export function RemindersClient({
   initialView?: "list" | "calendar";
   hasFamilyReminders?: boolean;
 } = {}) {
+  const { t } = useTranslation();
   const { toast, confirmAction } = useFeedback();
   const searchParams = useSearchParams();
   const [viewMode, setViewMode] = useState<"list" | "calendar">(initialView);
@@ -430,19 +442,22 @@ export function RemindersClient({
     };
   }, [showForm, documentId, linkedDocument]);
 
-  const load = useCallback(async (isInitial = false) => {
-    if (isInitial) setLoading(true);
-    try {
-      const response = await fetch("/api/reminders", { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not load reminders.");
-      setItems(data.reminders || []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load reminders.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const load = useCallback(
+    async (isInitial = false) => {
+      if (isInitial) setLoading(true);
+      try {
+        const response = await fetch("/api/reminders", { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || t(K.reminders.loadFailed));
+        setItems(data.reminders || []);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : t(K.reminders.loadFailed));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [t],
+  );
 
   useEffect(() => {
     if (!initialReminders) {
@@ -494,7 +509,7 @@ export function RemindersClient({
     setSaving(true);
     setError("");
     try {
-      if (!dueAt) throw new Error("Choose a due date.");
+      if (!dueAt) throw new Error(t(K.reminders.chooseDueDate));
       const isEdit = editingId !== null;
       const response = await fetch("/api/reminders", {
         method: isEdit ? "PATCH" : "POST",
@@ -531,7 +546,7 @@ export function RemindersClient({
       const data = await response.json();
       if (!response.ok)
         throw new Error(
-          data.error || (isEdit ? "Could not update reminder." : "Could not create reminder."),
+          data.error || (isEdit ? t(K.reminders.updateFailed) : t(K.reminders.createFailed)),
         );
       setShowForm(false);
       resetForm();
@@ -541,8 +556,8 @@ export function RemindersClient({
         err instanceof Error
           ? err.message
           : editingId
-            ? "Could not update reminder."
-            : "Could not create reminder.",
+            ? t(K.reminders.updateFailed)
+            : t(K.reminders.createFailed),
       );
     } finally {
       setSaving(false);
@@ -582,21 +597,21 @@ export function RemindersClient({
     });
     if (response.ok) {
       toast(
-        addDays === 1 ? "Reminder snoozed by 1 day." : `Reminder snoozed by ${addDays} days.`,
+        addDays === 1 ? t(K.reminders.snoozed1) : t(K.reminders.snoozedN, { n: addDays }),
         "success",
       );
       await load();
     } else {
-      toast("Failed to snooze reminder.", "error");
+      toast(t(K.reminders.snoozeFailed), "error");
     }
   };
 
   const deleteReminder = async (item: Reminder) => {
     if (
       !(await confirmAction({
-        title: "Delete reminder?",
-        description: `“${item.title}” will be removed. This cannot be undone.`,
-        confirmLabel: "Delete reminder",
+        title: t(K.reminders.deleteTitle),
+        description: t(K.reminders.deleteDesc, { title: item.title }),
+        confirmLabel: t(K.reminders.deleteConfirm),
         tone: "danger",
       }))
     )
@@ -623,7 +638,7 @@ export function RemindersClient({
   return (
     <>
       <div className="space-y-3">
-        <PageHeader title="Reminders" icon={<BellRing className="h-5 w-5" />} />
+        <PageHeader title={t(K.reminders.title)} icon={<BellRing className="h-5 w-5" />} />
 
         <CommandBar
           farItems={
@@ -639,7 +654,7 @@ export function RemindersClient({
                 )}
               >
                 <List className="h-3.5 w-3.5" />
-                List
+                {t(K.reminders.listView)}
               </button>
               <button
                 type="button"
@@ -652,7 +667,7 @@ export function RemindersClient({
                 )}
               >
                 <Calendar className="h-3.5 w-3.5" />
-                Calendar
+                {t(K.reminders.calendarView)}
               </button>
             </div>
           }
@@ -666,7 +681,7 @@ export function RemindersClient({
               setShowForm(true);
             }}
           >
-            Add reminder
+            {t(K.reminders.addReminder)}
           </CommandBarButton>
           {hasFamilyReminders && (
             <>
@@ -675,7 +690,7 @@ export function RemindersClient({
                 icon={<Users className="h-3.5 w-3.5" />}
                 item={{
                   key: "family-reminders",
-                  label: "Family Reminders",
+                  label: t(K.reminders.familyReminders),
                   href: "/planning-sharing/family/reminders",
                 }}
               />
@@ -692,30 +707,33 @@ export function RemindersClient({
         <div className="mt-6 space-y-6">
           {error && !showForm && <Alert variant="danger">{error}</Alert>}
 
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Reminder overview">
+          <section
+            className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+            aria-label={t(K.reminders.overviewAria)}
+          >
             <StatCard
-              label="Active reminders"
+              label={t(K.reminders.statActive)}
               value={activeItems.length}
               icon={<CalendarClock className="h-4 w-4" />}
-              hint="Scheduled"
+              hint={t(K.reminders.statActiveHint)}
               tone="brand"
             />
             <StatCard
-              label="Due in 7 days"
+              label={t(K.reminders.statDue7)}
               value={
                 activeItems.filter(
                   (item) => dayDistance(item.dueAt) >= 0 && dayDistance(item.dueAt) <= 7,
                 ).length
               }
               icon={<Clock3 className="h-4 w-4" />}
-              hint="This week"
+              hint={t(K.reminders.statDue7Hint)}
               tone="warning"
             />
             <StatCard
-              label="Email notifications"
+              label={t(K.reminders.statEmail)}
               value={activeItems.filter((item) => item.notifyByEmail).length}
               icon={<BellRing className="h-4 w-4" />}
-              hint="Enabled"
+              hint={t(K.reminders.statEmailHint)}
               tone="success"
             />
           </section>
@@ -724,16 +742,18 @@ export function RemindersClient({
             <Card className="overflow-hidden p-0">
               <div className="flex flex-col gap-3 border-b border-border-subtle px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h2 className="text-sm font-semibold text-text-primary">Your reminders</h2>
+                  <h2 className="text-sm font-semibold text-text-primary">
+                    {t(K.reminders.yourReminders)}
+                  </h2>
                   <p className="mt-0.5 text-xs text-text-muted">
                     {view === "upcoming"
-                      ? "Active and scheduled reminders"
-                      : "Reminders you have completed"}
+                      ? t(K.reminders.upcomingDesc)
+                      : t(K.reminders.completedDesc)}
                   </p>
                 </div>
                 <div
                   role="tablist"
-                  aria-label="Reminder view"
+                  aria-label={t(K.reminders.viewAria)}
                   className="inline-flex items-center self-start rounded-lg border border-border-subtle bg-surface-muted/60 p-0.5 sm:self-auto"
                 >
                   <button
@@ -748,7 +768,7 @@ export function RemindersClient({
                         : "text-text-muted hover:text-text-primary",
                     )}
                   >
-                    Upcoming
+                    {t(K.reminders.tabUpcoming)}
                     <span className="rounded-full bg-surface-muted px-1.5 text-[10px] text-text-muted">
                       {activeItems.length}
                     </span>
@@ -765,7 +785,7 @@ export function RemindersClient({
                         : "text-text-muted hover:text-text-primary",
                     )}
                   >
-                    Completed
+                    {t(K.reminders.tabCompleted)}
                     <span className="rounded-full bg-surface-muted px-1.5 text-[10px] text-text-muted">
                       {completedItems.length}
                     </span>
@@ -808,12 +828,14 @@ export function RemindersClient({
                     )
                   }
                   title={
-                    view === "upcoming" ? "Nothing on your list yet" : "No completed reminders"
+                    view === "upcoming"
+                      ? t(K.reminders.emptyUpcomingTitle)
+                      : t(K.reminders.emptyCompletedTitle)
                   }
                   description={
                     view === "upcoming"
-                      ? "Add a reminder for a renewal, payment or important date."
-                      : "Reminders you complete will appear here."
+                      ? t(K.reminders.emptyUpcomingDesc)
+                      : t(K.reminders.emptyCompletedDesc)
                   }
                   action={
                     view === "upcoming" ? (
@@ -824,7 +846,7 @@ export function RemindersClient({
                           setShowForm(true);
                         }}
                       >
-                        <Plus className="h-4 w-4" /> Add reminder
+                        <Plus className="h-4 w-4" /> {t(K.reminders.addReminder)}
                       </Button>
                     ) : undefined
                   }
@@ -840,17 +862,17 @@ export function RemindersClient({
                   </span>
                   <div>
                     <h2 className="text-[13px] font-semibold text-text-primary">
-                      Notification channels
+                      {t(K.reminders.notifChannels)}
                     </h2>
-                    <p className="text-[11px] text-text-muted">Managed centrally in settings.</p>
+                    <p className="text-[11px] text-text-muted">{t(K.reminders.managedCentrally)}</p>
                   </div>
                 </div>
                 <p className="mt-3 text-xs leading-relaxed text-text-muted">
-                  Configure delivery channels (email, in-app, browser push) in{" "}
+                  {t(K.reminders.channelsDescPre)}
                   <Link href="/settings" className="font-semibold text-brand hover:underline">
-                    Settings &rarr; Notification preferences
+                    {t(K.reminders.channelsDescLink)}
                   </Link>
-                  .
+                  {t(K.reminders.channelsDescPost)}
                 </p>
               </Card>
 
@@ -859,13 +881,10 @@ export function RemindersClient({
                   <BellRing className="mt-0.5 h-4 w-4 shrink-0 text-text-muted" />
                   <div>
                     <h3 className="text-[13px] font-semibold text-text-primary">
-                      How reminders are delivered
+                      {t(K.reminders.deliveryTitle)}
                     </h3>
                     <p className="mt-1 text-[11px] leading-relaxed text-text-muted">
-                      Vaulty checks scheduled reminders daily. In-app alerts appear in your
-                      notification centre; email alerts are sent to your account email when
-                      configured. Document expiry and credit-card due-date alerts are generated
-                      automatically.
+                      {t(K.reminders.deliveryDesc)}
                     </p>
                   </div>
                 </div>
@@ -878,45 +897,46 @@ export function RemindersClient({
       <Blade
         open={showForm}
         onClose={() => setShowForm(false)}
-        title={editingId ? "Edit reminder" : "Create reminder"}
-        description={
-          editingId
-            ? "Update your reminder details."
-            : "Set a date and choose when Vaulty should notify you."
-        }
+        title={editingId ? t(K.reminders.bladeEditTitle) : t(K.reminders.bladeCreateTitle)}
+        description={editingId ? t(K.reminders.bladeEditDesc) : t(K.reminders.bladeCreateDesc)}
         icon={<BellRing className="h-4 w-4" />}
         size="lg"
         footer={
           <>
             <Button type="button" variant="secondary" onClick={() => setShowForm(false)}>
-              Cancel
+              {t(K.reminders.cancel)}
             </Button>
             <Button
               type="submit"
               form="reminder-form"
               disabled={saving || (!notifyInApp && !notifyByEmail)}
             >
-              {saving ? "Saving…" : editingId ? "Save changes" : "Create reminder"}
+              {saving
+                ? t(K.reminders.saving)
+                : editingId
+                  ? t(K.reminders.saveChanges)
+                  : t(K.reminders.createReminderBtn)}
             </Button>
           </>
         }
       >
         <form id="reminder-form" onSubmit={createReminder} className="space-y-5">
           <div>
-            <Label htmlFor="reminder-title">Title</Label>
+            <Label htmlFor="reminder-title">{t(K.reminders.titleLabel)}</Label>
             <Input
               id="reminder-title"
               required
               maxLength={120}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Renew health insurance"
+              placeholder={t(K.reminders.titlePlaceholder)}
             />
           </div>
 
           <div>
             <Label htmlFor="reminder-description">
-              Description <span className="font-normal text-text-muted">(optional)</span>
+              {t(K.reminders.descLabel)}{" "}
+              <span className="font-normal text-text-muted">{t(K.reminders.optional)}</span>
             </Label>
             <Textarea
               id="reminder-description"
@@ -924,28 +944,28 @@ export function RemindersClient({
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
               maxLength={2000}
-              placeholder="Add a note or reference"
+              placeholder={t(K.reminders.descPlaceholder)}
               className="resize-y"
             />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <Label htmlFor="reminder-type">Type</Label>
+              <Label htmlFor="reminder-type">{t(K.reminders.typeLabel)}</Label>
               <Select
                 id="reminder-type"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as Category)}
               >
-                {Object.entries(categoryLabels).map(([value, label]) => (
+                {Object.entries(categoryLabelKeys).map(([value, labelKey]) => (
                   <option key={value} value={value}>
-                    {label}
+                    {t(labelKey)}
                   </option>
                 ))}
               </Select>
             </div>
             <div>
-              <Label htmlFor="reminder-due">Due date</Label>
+              <Label htmlFor="reminder-due">{t(K.reminders.dueDateLabel)}</Label>
               <Input
                 id="reminder-due"
                 required
@@ -957,15 +977,15 @@ export function RemindersClient({
           </div>
 
           <div>
-            <Label htmlFor="reminder-repeat">Repeat</Label>
+            <Label htmlFor="reminder-repeat">{t(K.reminders.repeatLabel)}</Label>
             <Select
               id="reminder-repeat"
               value={recurrence}
               onChange={(e) => setRecurrence(e.target.value as Recurrence)}
             >
-              {Object.entries(recurrenceLabels).map(([value, label]) => (
+              {Object.entries(recurrenceLabelKeys).map(([value, labelKey]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {t(labelKey)}
                 </option>
               ))}
             </Select>
@@ -974,7 +994,8 @@ export function RemindersClient({
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <Label className="mb-1.5 block">
-                Linked document <span className="font-normal text-text-muted">(optional)</span>
+                {t(K.reminders.linkedDoc)}{" "}
+                <span className="font-normal text-text-muted">{t(K.reminders.optional)}</span>
               </Label>
               <DocumentLinkPicker
                 value={documentId}
@@ -983,20 +1004,20 @@ export function RemindersClient({
                   setDocumentId(docId);
                   setLinkedDocument(doc ?? null);
                 }}
-                placeholder="Search policy, bill, or ID..."
+                placeholder={t(K.reminders.docPickerPlaceholder)}
               />
             </div>
             <div>
               <Label htmlFor="reminder-wealth-account" className="mb-1.5 block">
-                Linked wealth account{" "}
-                <span className="font-normal text-text-muted">(optional)</span>
+                {t(K.reminders.linkedAccount)}{" "}
+                <span className="font-normal text-text-muted">{t(K.reminders.optional)}</span>
               </Label>
               <Select
                 id="reminder-wealth-account"
                 value={wealthAccountId}
                 onChange={(e) => setWealthAccountId(e.target.value)}
               >
-                <option value="">None</option>
+                <option value="">{t(K.reminders.none)}</option>
                 {wealthAccounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
                     {acc.name}
@@ -1008,35 +1029,37 @@ export function RemindersClient({
 
           <div>
             <Label htmlFor="reminder-notify-schedule" className="mb-1.5 block">
-              Notify me
+              {t(K.reminders.notifyMe)}
             </Label>
             <MultiSelectPills
               id="reminder-notify-schedule"
-              options={REMINDER_NOTIFY_OPTIONS}
+              options={REMINDER_NOTIFY_OPTIONS.map((opt) => ({
+                value: opt.value,
+                label: t(opt.labelKey),
+                hint: opt.hintKey ? t(opt.hintKey) : undefined,
+              }))}
               value={notifyDaysBefore}
               onChange={(vals) => setNotifyDaysBefore(vals as number[])}
-              placeholder="Select reminder schedule..."
+              placeholder={t(K.reminders.notifyPlaceholder)}
               badgeClassName="bg-brand-subtle text-brand border-brand/25"
             />
-            <p className="mt-1.5 text-[11px] text-text-muted">
-              Choose when to be notified. &quot;On due date&quot; alerts you on the due date itself.
-            </p>
+            <p className="mt-1.5 text-[11px] text-text-muted">{t(K.reminders.notifyHint)}</p>
           </div>
 
           <div>
-            <Label>Channels</Label>
+            <Label>{t(K.reminders.channelsLabel)}</Label>
             <div className="space-y-2">
               <PreferenceRow
                 icon={<Smartphone className="h-3.5 w-3.5" />}
-                title="In-app notification"
-                description="Shown in your notification centre."
+                title={t(K.reminders.inAppTitle)}
+                description={t(K.reminders.inAppDesc)}
                 checked={notifyInApp}
                 onChange={setNotifyInApp}
               />
               <PreferenceRow
                 icon={<Mail className="h-3.5 w-3.5" />}
-                title="Email notification"
-                description="Sent to your account email."
+                title={t(K.reminders.emailTitle)}
+                description={t(K.reminders.emailDesc)}
                 checked={notifyByEmail}
                 onChange={setNotifyByEmail}
               />

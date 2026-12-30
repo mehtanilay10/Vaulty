@@ -16,6 +16,7 @@ import { useState } from "react";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { K, useTranslation } from "@/i18n";
 import type {
   AgentActionCard,
   AgentPlanItem,
@@ -33,6 +34,7 @@ export function AgentStepsTrace({
   defaultExpanded?: boolean;
 }) {
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const { t } = useTranslation();
 
   if (!steps || steps.length === 0) return null;
 
@@ -46,7 +48,9 @@ export function AgentStepsTrace({
         <span className="inline-flex items-center gap-1.5">
           <Cpu className="h-3.5 w-3.5 text-brand" />
           <span>
-            Agent executed {steps.length} tool step{steps.length === 1 ? "" : "s"}
+            {steps.length === 1
+              ? t(K.agent.stepsExecutedOne, { n: steps.length })
+              : t(K.agent.stepsExecutedMany, { n: steps.length })}
           </span>
         </span>
         {expanded ? (
@@ -80,6 +84,7 @@ export function AgentStepsTrace({
 
 export function AgentPlanCard({ plan }: { plan?: AgentPlanItem[] | null }) {
   const [expanded, setExpanded] = useState(true);
+  const { t } = useTranslation();
 
   if (!plan || plan.length === 0) return null;
 
@@ -93,7 +98,9 @@ export function AgentPlanCard({ plan }: { plan?: AgentPlanItem[] | null }) {
         <span className="inline-flex items-center gap-1.5">
           <ListOrdered className="h-3.5 w-3.5 text-brand" />
           <span>
-            Agent plan — {plan.length} step{plan.length === 1 ? "" : "s"}
+            {plan.length === 1
+              ? t(K.agent.planStepsOne, { n: plan.length })
+              : t(K.agent.planStepsMany, { n: plan.length })}
           </span>
         </span>
         {expanded ? (
@@ -123,23 +130,24 @@ export function AgentPlanCard({ plan }: { plan?: AgentPlanItem[] | null }) {
 }
 
 export function AgentRunMetricsBar({ metrics }: { metrics?: AgentRunMetrics | null }) {
+  const { t } = useTranslation();
   if (!metrics) return null;
 
   const chips: Array<{ label: string; value: string | number }> = [
-    { label: "tool calls", value: metrics.toolsUsed },
-    { label: "actions proposed", value: metrics.writeActionsProposed },
-    { label: "actions executed", value: metrics.writeActionsExecuted },
-    { label: "docs referenced", value: metrics.documentsReferenced },
+    { label: t(K.agent.chipToolCalls), value: metrics.toolsUsed },
+    { label: t(K.agent.chipActionsProposed), value: metrics.writeActionsProposed },
+    { label: t(K.agent.chipActionsExecuted), value: metrics.writeActionsExecuted },
+    { label: t(K.agent.chipDocsReferenced), value: metrics.documentsReferenced },
   ];
   if (metrics.memoriesRecalled > 0) {
-    chips.push({ label: "memories used", value: metrics.memoriesRecalled });
+    chips.push({ label: t(K.agent.chipMemories), value: metrics.memoriesRecalled });
   }
 
   return (
     <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-border-subtle pt-2.5">
       <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-text-muted">
         <Sparkles className="h-3 w-3 text-brand" />
-        Run impact
+        {t(K.agent.runImpact)}
       </span>
       {chips.map((chip) => (
         <span
@@ -164,6 +172,7 @@ export function AgentActionList({
   onActionUpdated?: (updated: AgentActionCard) => void;
 }) {
   const { toast } = useFeedback();
+  const { t } = useTranslation();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [localState, setLocalState] = useState<Record<string, AgentActionCard>>({});
 
@@ -180,7 +189,7 @@ export function AgentActionList({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || "Failed to update agent action.");
+        throw new Error(data.error || t(K.agent.actionUpdateFailed));
       }
       const updated = (data.action || {
         ...action,
@@ -189,11 +198,13 @@ export function AgentActionList({
       setLocalState((prev) => ({ ...prev, [action.id]: updated }));
       onActionUpdated?.(updated);
       toast(
-        decision === "approve" ? `Executed: ${updated.title}` : `Dismissed: ${updated.title}`,
+        decision === "approve"
+          ? t(K.agent.executedToast, { title: updated.title })
+          : t(K.agent.dismissedToast, { title: updated.title }),
         decision === "approve" ? "success" : "info",
       );
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Could not process action.", "error");
+      toast(err instanceof Error ? err.message : t(K.agent.actionFailed), "error");
     } finally {
       setBusyId(null);
     }
@@ -204,11 +215,11 @@ export function AgentActionList({
       <div className="flex items-center justify-between gap-2">
         <p className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-text-muted">
           <Sparkles className="h-3 w-3 text-brand" />
-          Proposed Actions ({actions.length})
+          {t(K.agent.proposedActions, { n: actions.length })}
         </p>
         <span className="inline-flex items-center gap-1 text-[10.5px] text-text-muted">
           <ShieldCheck className="h-3 w-3 text-success" />
-          Human-in-the-loop
+          {t(K.agent.humanLoop)}
         </span>
       </div>
 
@@ -247,17 +258,17 @@ export function AgentActionList({
                             : "default"
                       }
                     >
-                      {action.risk} risk
+                      {t(K.agent.riskBadge, { risk: action.risk })}
                     </Badge>
                     {isExecuted && (
                       <Badge variant="success">
-                        <CheckCircle2 className="mr-1 h-3 w-3" /> Executed
+                        <CheckCircle2 className="mr-1 h-3 w-3" /> {t(K.agent.executed)}
                       </Badge>
                     )}
-                    {isRejected && <Badge variant="default">Dismissed</Badge>}
+                    {isRejected && <Badge variant="default">{t(K.agent.dismissed)}</Badge>}
                     {isPending && (
                       <Badge variant="warning">
-                        <Clock className="mr-1 h-3 w-3" /> Needs approval
+                        <Clock className="mr-1 h-3 w-3" /> {t(K.agent.needsApproval)}
                       </Badge>
                     )}
                   </div>
@@ -273,14 +284,14 @@ export function AgentActionList({
                       className="flex-1 sm:flex-initial"
                       onClick={() => handleDecision(action, "approve")}
                     >
-                      {isBusy ? "Running..." : "Approve & Run"}
+                      {isBusy ? t(K.agent.runningBtn) : t(K.agent.approveRun)}
                     </Button>
                     <Button
                       size="sm"
                       variant="ghost"
                       disabled={isBusy}
                       onClick={() => handleDecision(action, "reject")}
-                      aria-label={`Dismiss ${action.title}`}
+                      aria-label={t(K.agent.dismissAria, { title: action.title })}
                     >
                       <XCircle className="h-4 w-4" />
                     </Button>

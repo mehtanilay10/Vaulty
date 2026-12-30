@@ -24,7 +24,13 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { deriveKey, generateSalt, validateMasterPassword } from "@/lib/crypto";
+import { K, useTranslation } from "@/i18n";
+import {
+  deriveKey,
+  generateSalt,
+  masterPasswordRuleKeys,
+  validateMasterPassword,
+} from "@/lib/crypto";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { getStoredPinHash, storeWrappedVaultKey, wrapCryptoKey } from "@/lib/key-wrap";
 import { cn } from "@/lib/utils";
@@ -41,12 +47,7 @@ interface OnboardingWizardProps {
   accountCount: number;
 }
 
-const STEPS = [
-  { id: "welcome", label: "Welcome" },
-  { id: "vault", label: "Vault security" },
-  { id: "app-lock", label: "App Lock" },
-  { id: "finish", label: "You\u2019re in" },
-] as const;
+const STEPS = [{ id: "welcome" }, { id: "vault" }, { id: "appLock" }, { id: "finish" }] as const;
 
 const PASSKEY_STORAGE_KEY = "vaulty_app_lock_passkey_id";
 
@@ -63,6 +64,7 @@ export function OnboardingWizard({
 }: OnboardingWizardProps) {
   const router = useRouter();
   const appLock = useAppLock();
+  const { t } = useTranslation();
 
   const [stepIndex, setStepIndex] = useState(0);
   const stepRestored = useRef(false);
@@ -128,12 +130,12 @@ export function OnboardingWizard({
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ completed: true }),
       });
-      if (!res.ok) throw new Error("Failed to finish onboarding");
+      if (!res.ok) throw new Error(t(K.onboarding.finish.failedFinish));
       sessionStorage.removeItem("vaulty_onboarding_step");
       router.push("/dashboard");
       router.refresh();
     } catch {
-      setFinishError("Could not finish setup. Please try again.");
+      setFinishError(t(K.onboarding.finish.finishError));
       setFinishing(false);
     }
   };
@@ -144,11 +146,13 @@ export function OnboardingWizard({
 
     const validation = validateMasterPassword(masterPassword);
     if (!validation.isValid) {
-      setVaultErrors(validation.errors);
+      setVaultErrors(
+        masterPasswordRuleKeys(masterPassword).map((key) => t(`common.passwordRules.${key}`)),
+      );
       return;
     }
     if (masterPassword !== confirmPassword) {
-      setVaultErrors(["Passwords do not match"]);
+      setVaultErrors([t(K.onboarding.vault.passwordsDoNotMatch)]);
       return;
     }
 
@@ -162,13 +166,13 @@ export function OnboardingWizard({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
-        throw new Error(data?.error || "Failed to create vault");
+        throw new Error(data?.error || t(K.onboarding.vault.failedCreate));
       }
       vaultKeyRef.current = await deriveKey(masterPassword, salt);
       setHasVault(true);
       goNext();
     } catch (error) {
-      setVaultErrors([error instanceof Error ? error.message : "Failed to create vault"]);
+      setVaultErrors([error instanceof Error ? error.message : t(K.onboarding.vault.failedCreate)]);
     } finally {
       setVaultSubmitting(false);
     }
@@ -195,12 +199,12 @@ export function OnboardingWizard({
     e.preventDefault();
     setAppLockError("");
 
-    if (!/^\d{4,6}$/.test(pin)) {
-      setAppLockError("PIN must be 4\u20136 digits.");
+    if (!/^\d{4}$/.test(pin)) {
+      setAppLockError(t(K.onboarding.appLock.pinDigitsError));
       return;
     }
     if (pin !== pinConfirm) {
-      setAppLockError("PINs do not match.");
+      setAppLockError(t(K.onboarding.appLock.pinsDoNotMatch));
       return;
     }
 
@@ -211,7 +215,9 @@ export function OnboardingWizard({
       setAppLockDone(true);
       goNext();
     } catch (error) {
-      setAppLockError(error instanceof Error ? error.message : "Failed to set PIN");
+      setAppLockError(
+        error instanceof Error ? error.message : t(K.onboarding.appLock.failedSetPin),
+      );
     } finally {
       setAppLockSubmitting(false);
     }
@@ -226,7 +232,9 @@ export function OnboardingWizard({
       setAppLockDone(true);
       goNext();
     } catch (error) {
-      setAppLockError(error instanceof Error ? error.message : "Failed to create passkey");
+      setAppLockError(
+        error instanceof Error ? error.message : t(K.onboarding.appLock.failedPasskey),
+      );
     } finally {
       setAppLockSubmitting(false);
     }
@@ -244,7 +252,7 @@ export function OnboardingWizard({
     }
   };
 
-  const firstName = (userName || userEmail || "there").split(" ")[0];
+  const firstName = (userName || userEmail || t(K.onboarding.welcome.guest)).split(" ")[0];
   const currentStep = STEPS[stepIndex];
 
   return (
@@ -266,7 +274,7 @@ export function OnboardingWizard({
                   i === stepIndex ? "text-text-primary" : "text-text-muted",
                 )}
               >
-                {s.label}
+                {t(`onboarding.steps.${s.id}`)}
               </span>
             </div>
           ))}
@@ -281,19 +289,26 @@ export function OnboardingWizard({
               </div>
               <div className="space-y-2">
                 <h1 className="font-serif text-2xl font-semibold text-text-primary">
-                  Welcome{firstName ? `, ${firstName}` : ""}
+                  {firstName
+                    ? t(K.onboarding.welcome.greeting, { name: firstName })
+                    : t(K.onboarding.welcome.title)}
                 </h1>
                 <p className="mx-auto max-w-md text-sm leading-relaxed text-text-secondary">
-                  Vaulty is your private space for documents, passwords, finances, notes, and
-                  reminders — encrypted on your device, organized in one place.
+                  {t(K.onboarding.welcome.subtitle)}
                 </p>
               </div>
               <ul className="mx-auto max-w-sm space-y-2.5 text-left">
                 {[
-                  { icon: FileText, text: "Scan & archive documents with AI summaries" },
-                  { icon: KeyRound, text: "Zero-knowledge password & 2FA vault" },
-                  { icon: Wallet, text: "Multi-currency wealth & asset tracking" },
-                  { icon: Mail, text: "Auto-import transactions from email" },
+                  {
+                    icon: FileText,
+                    text: t(K.onboarding.welcome.points.documents),
+                  },
+                  {
+                    icon: KeyRound,
+                    text: t(K.onboarding.welcome.points.credentials),
+                  },
+                  { icon: Wallet, text: t(K.onboarding.welcome.points.wealth) },
+                  { icon: Mail, text: t(K.onboarding.welcome.points.email) },
                 ].map(({ icon: Icon, text }) => (
                   <li
                     key={text}
@@ -307,7 +322,7 @@ export function OnboardingWizard({
                 ))}
               </ul>
               <Button className="w-full" onClick={goNext}>
-                Set up my vault
+                {t(K.onboarding.welcome.cta)}
                 <ChevronRight className="h-4 w-4" />
               </Button>
               <button
@@ -316,7 +331,7 @@ export function OnboardingWizard({
                 disabled={finishing}
                 className="text-xs font-medium text-text-muted hover:text-text-primary"
               >
-                {finishing ? "Finishing…" : "Skip setup for now"}
+                {finishing ? t(K.onboarding.welcome.finishing) : t(K.onboarding.welcome.skip)}
               </button>
             </div>
           )}
@@ -330,13 +345,11 @@ export function OnboardingWizard({
                     <Lock className="h-4.5 w-4.5" />
                   </span>
                   <h2 className="font-serif text-xl font-semibold text-text-primary">
-                    Create your master password
+                    {t(K.onboarding.vault.title)}
                   </h2>
                 </div>
                 <p className="pl-11 text-[13px] leading-relaxed text-text-secondary">
-                  This encrypts your credentials vault. It never leaves your device — we can&apos;t
-                  recover it, so store it somewhere safe. You can add a recovery key later in
-                  Settings.
+                  {t(K.onboarding.vault.subtitle)}
                 </p>
               </div>
 
@@ -344,21 +357,23 @@ export function OnboardingWizard({
                 <div className="flex items-start gap-3 rounded-xl border border-success/25 bg-success-subtle/50 p-4">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                   <p className="text-[13px] text-text-secondary">
-                    Your credential vault is already set up. You can manage it anytime from{" "}
-                    <span className="font-medium text-text-primary">Credentials</span>.
+                    {t(K.onboarding.vault.alreadySetUp)}{" "}
+                    <span className="font-medium text-text-primary">{t(K.nav.credentials)}</span>.
                   </p>
                 </div>
               ) : (
                 <form onSubmit={handleVaultSubmit} className="space-y-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="ob-master-password">Master password</Label>
+                    <Label htmlFor="ob-master-password">
+                      {t(K.onboarding.vault.masterPassword)}
+                    </Label>
                     <div className="relative">
                       <Input
                         id="ob-master-password"
                         type={showPassword ? "text" : "password"}
                         value={masterPassword}
                         onChange={(e) => setMasterPassword(e.target.value)}
-                        placeholder="Minimum 8 characters"
+                        placeholder={t(K.onboarding.vault.passwordPlaceholder)}
                         className="pr-10"
                         autoFocus
                       />
@@ -376,14 +391,16 @@ export function OnboardingWizard({
                     </div>
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="ob-confirm-password">Confirm password</Label>
+                    <Label htmlFor="ob-confirm-password">
+                      {t(K.onboarding.vault.confirmPassword)}
+                    </Label>
                     <div className="relative">
                       <Input
                         id="ob-confirm-password"
                         type={showConfirm ? "text" : "password"}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Repeat your master password"
+                        placeholder={t(K.onboarding.vault.confirmPlaceholder)}
                         className="pr-10"
                       />
                       <button
@@ -414,11 +431,13 @@ export function OnboardingWizard({
                       onClick={goBack}
                       className="text-xs font-medium text-text-muted hover:text-text-primary"
                     >
-                      Back
+                      {t(K.common.back)}
                     </button>
                     <Button type="submit" disabled={vaultSubmitting}>
                       {vaultSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                      {vaultSubmitting ? "Creating…" : "Create vault"}
+                      {vaultSubmitting
+                        ? t(K.onboarding.vault.creating)
+                        : t(K.onboarding.vault.create)}
                     </Button>
                   </div>
                 </form>
@@ -427,7 +446,7 @@ export function OnboardingWizard({
               {hasVault && (
                 <div className="flex justify-end">
                   <Button onClick={goNext}>
-                    Continue
+                    {t(K.onboarding.vault.continue)}
                     <ChevronRight className="h-4 w-4" />
                   </Button>
                 </div>
@@ -436,7 +455,7 @@ export function OnboardingWizard({
           )}
 
           {/* Step: App Lock */}
-          {currentStep.id === "app-lock" && (
+          {currentStep.id === "appLock" && (
             <div className="space-y-6">
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2.5">
@@ -444,12 +463,11 @@ export function OnboardingWizard({
                     <ShieldCheck className="h-4.5 w-4.5" />
                   </span>
                   <h2 className="font-serif text-xl font-semibold text-text-primary">
-                    Lock Vaulty on this device
+                    {t(K.onboarding.appLock.title)}
                   </h2>
                 </div>
                 <p className="pl-11 text-[13px] leading-relaxed text-text-secondary">
-                  App Lock asks for a quick PIN or passkey when you return after 5 minutes of
-                  inactivity — your session stays signed in underneath.
+                  {t(K.onboarding.appLock.subtitle)}
                 </p>
               </div>
 
@@ -457,7 +475,7 @@ export function OnboardingWizard({
                 <div className="flex items-start gap-3 rounded-xl border border-success/25 bg-success-subtle/50 p-4">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                   <p className="text-[13px] text-text-secondary">
-                    App Lock is already set up on this account. You can change it anytime in{" "}
+                    {t(K.onboarding.appLock.alreadySetUp)}{" "}
                     <span className="font-medium text-text-primary">Settings → Security</span>.
                   </p>
                 </div>
@@ -476,10 +494,10 @@ export function OnboardingWizard({
                     >
                       <Smartphone className="h-5 w-5 text-brand" />
                       <span className="text-[13px] font-semibold text-text-primary">
-                        4–6 digit PIN
+                        {t(K.onboarding.appLock.pinOption)}
                       </span>
                       <span className="text-[11.5px] text-text-muted">
-                        Quick numeric unlock, synced across your devices
+                        {t(K.onboarding.appLock.pinOptionHint)}
                       </span>
                     </button>
                     {appLock.isWebAuthnAvailable && (
@@ -495,10 +513,10 @@ export function OnboardingWizard({
                       >
                         <KeyRound className="h-5 w-5 text-brand" />
                         <span className="text-[13px] font-semibold text-text-primary">
-                          Device passkey
+                          {t(K.onboarding.appLock.passkeyOption)}
                         </span>
                         <span className="text-[11.5px] text-text-muted">
-                          Fingerprint or face unlock on this device
+                          {t(K.onboarding.appLock.passkeyOptionHint)}
                         </span>
                       </button>
                     )}
@@ -508,26 +526,28 @@ export function OnboardingWizard({
                     <form onSubmit={handlePinSubmit} className="space-y-4">
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1.5">
-                          <Label htmlFor="ob-pin">PIN</Label>
+                          <Label htmlFor="ob-pin">{t(K.onboarding.appLock.pinLabel)}</Label>
                           <Input
                             id="ob-pin"
                             type="password"
                             inputMode="numeric"
                             autoComplete="new-password"
-                            maxLength={6}
+                            maxLength={4}
                             value={pin}
                             onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, ""))}
                             placeholder="••••"
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <Label htmlFor="ob-pin-confirm">Confirm PIN</Label>
+                          <Label htmlFor="ob-pin-confirm">
+                            {t(K.onboarding.appLock.confirmPinLabel)}
+                          </Label>
                           <Input
                             id="ob-pin-confirm"
                             type="password"
                             inputMode="numeric"
                             autoComplete="new-password"
-                            maxLength={6}
+                            maxLength={4}
                             value={pinConfirm}
                             onChange={(e) => setPinConfirm(e.target.value.replace(/[^0-9]/g, ""))}
                             placeholder="••••"
@@ -536,7 +556,9 @@ export function OnboardingWizard({
                       </div>
                       <Button type="submit" disabled={appLockSubmitting} className="w-full">
                         {appLockSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                        {appLockSubmitting ? "Setting up…" : "Enable App Lock"}
+                        {appLockSubmitting
+                          ? t(K.onboarding.appLock.settingUp)
+                          : t(K.onboarding.appLock.enable)}
                       </Button>
                     </form>
                   )}
@@ -548,7 +570,9 @@ export function OnboardingWizard({
                       disabled={appLockSubmitting}
                     >
                       {appLockSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                      {appLockSubmitting ? "Waiting for authenticator…" : "Create passkey"}
+                      {appLockSubmitting
+                        ? t(K.onboarding.appLock.waitingPasskey)
+                        : t(K.onboarding.appLock.createPasskey)}
                     </Button>
                   )}
 
@@ -562,7 +586,7 @@ export function OnboardingWizard({
                   onClick={goBack}
                   className="text-xs font-medium text-text-muted hover:text-text-primary"
                 >
-                  Back
+                  {t(K.common.back)}
                 </button>
                 <div className="flex items-center gap-4">
                   {!appLockAlreadyConfigured && (
@@ -574,12 +598,12 @@ export function OnboardingWizard({
                       }}
                       className="text-xs font-medium text-text-muted hover:text-text-primary"
                     >
-                      Skip for now
+                      {t(K.onboarding.appLock.skip)}
                     </button>
                   )}
                   {appLockAlreadyConfigured && (
                     <Button onClick={goNext}>
-                      Continue
+                      {t(K.onboarding.vault.continue)}
                       <ChevronRight className="h-4 w-4" />
                     </Button>
                   )}
@@ -596,17 +620,16 @@ export function OnboardingWizard({
                   <CheckCircle2 className="h-7 w-7" />
                 </div>
                 <h2 className="font-serif text-xl font-semibold text-text-primary">
-                  You&apos;re all set
+                  {t(K.onboarding.finish.title)}
                 </h2>
                 <p className="mx-auto max-w-md text-[13px] leading-relaxed text-text-secondary">
-                  Your workspace is ready. Connect Google Drive now so documents sync automatically
-                  — or jump straight in and set things up from your dashboard.
+                  {t(K.onboarding.finish.subtitle)}
                 </p>
               </div>
 
               {driveConnectError && (
                 <Alert variant="danger">
-                  Google Drive connection failed ({driveConnectError}). You can retry from Settings.
+                  {t(K.onboarding.finish.driveError, { error: driveConnectError })}
                 </Alert>
               )}
 
@@ -620,8 +643,8 @@ export function OnboardingWizard({
                       <p className="text-[13px] font-semibold text-text-primary">Google Drive</p>
                       <p className="text-[11.5px] text-text-muted">
                         {driveConnected
-                          ? "Connected — documents will sync automatically"
-                          : "Store and scan documents in your Drive"}
+                          ? t(K.onboarding.finish.driveConnected)
+                          : t(K.onboarding.finish.driveDisconnected)}
                       </p>
                     </div>
                   </div>
@@ -635,7 +658,7 @@ export function OnboardingWizard({
                       disabled={driveConnecting}
                     >
                       {driveConnecting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                      Connect
+                      {t(K.onboarding.finish.connect)}
                     </Button>
                   )}
                 </div>
@@ -645,21 +668,21 @@ export function OnboardingWizard({
                 {[
                   {
                     icon: FileText,
-                    title: "Upload a document",
+                    title: t(K.onboarding.finish.checklist.uploadDocument),
                     done: documentCount > 0,
-                    hint: "Scan or import your first file",
+                    hint: t(K.onboarding.finish.checklist.uploadHint),
                   },
                   {
                     icon: Wallet,
-                    title: "Add a wealth account",
+                    title: t(K.onboarding.finish.checklist.addWealth),
                     done: accountCount > 0,
-                    hint: "Start tracking net worth",
+                    hint: t(K.onboarding.finish.checklist.addWealthHint),
                   },
                   {
                     icon: Mail,
-                    title: "Sync email",
+                    title: t(K.onboarding.finish.checklist.syncEmail),
                     done: hasEmailSync,
-                    hint: "Auto-import transactions & bills",
+                    hint: t(K.onboarding.finish.checklist.syncEmailHint),
                   },
                 ].map(({ icon: Icon, title, done, hint }) => (
                   <div
@@ -698,16 +721,16 @@ export function OnboardingWizard({
                   onClick={goBack}
                   className="text-xs font-medium text-text-muted hover:text-text-primary"
                 >
-                  Back
+                  {t(K.common.back)}
                 </button>
                 <Button onClick={completeOnboarding} disabled={finishing}>
                   {finishing && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {finishing ? "Opening…" : "Open my vault"}
+                  {finishing ? t(K.onboarding.finish.opening) : t(K.onboarding.finish.openVault)}
                   {!finishing && <ChevronRight className="h-4 w-4" />}
                 </Button>
               </div>
               <p className="text-center text-[11px] text-text-muted">
-                You can revisit these steps anytime from the dashboard checklist.
+                {t(K.onboarding.finish.helper)}
               </p>
             </div>
           )}

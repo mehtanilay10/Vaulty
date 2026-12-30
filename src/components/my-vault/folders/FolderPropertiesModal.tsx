@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useDemo } from "@/components/demo/DemoContext";
 import { Blade } from "@/components/ui/Blade";
 import { UserAvatar } from "@/components/ui/UserAvatar";
+import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import type { FolderWithCounts, User } from "@/types";
 
@@ -23,6 +24,7 @@ export function FolderPropertiesModal({
   isOwner: boolean;
   onFolderUpdated?: () => void;
 }) {
+  const { t, formatDate } = useTranslation();
   const router = useRouter();
   const demo = useDemo();
   const [activeTab, setActiveTab] = useState<"general" | "sharing">("general");
@@ -78,12 +80,12 @@ export function FolderPropertiesModal({
         body: JSON.stringify({ name: folderName.trim() }),
       });
 
-      if (!res.ok) throw new Error("Failed to rename folder.");
+      if (!res.ok) throw new Error(t(K.folders.properties.renameFailed));
 
-      setSuccessMsg("Folder renamed successfully.");
+      setSuccessMsg(t(K.folders.properties.renamed));
       if (onFolderUpdated) onFolderUpdated();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Rename failed.";
+      const message = err instanceof Error ? err.message : t(K.folders.properties.renameFallback);
       setError(message);
     }
   };
@@ -97,7 +99,7 @@ export function FolderPropertiesModal({
         headers: csrfHeaders(),
       });
 
-      if (!res.ok) throw new Error("Failed to delete folder.");
+      if (!res.ok) throw new Error(t(K.folders.properties.deleteFailed));
 
       onClose();
       if (demo.isDemo) {
@@ -107,7 +109,7 @@ export function FolderPropertiesModal({
         router.refresh();
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to delete folder.";
+      const message = err instanceof Error ? err.message : t(K.folders.properties.deleteFailed);
       setError(message);
       setIsDeleting(false);
     }
@@ -123,14 +125,14 @@ export function FolderPropertiesModal({
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Sharing failed.");
+      if (!res.ok) throw new Error(data.error || t(K.folders.properties.shareFailed));
 
       setUserQuery("");
       setSearchResults([]);
-      setSuccessMsg("Folder shared successfully.");
+      setSuccessMsg(t(K.folders.properties.shared));
       if (onFolderUpdated) onFolderUpdated();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to share folder.";
+      const message = err instanceof Error ? err.message : t(K.folders.properties.shareFallback);
       setError(message);
     }
   };
@@ -143,12 +145,12 @@ export function FolderPropertiesModal({
         headers: csrfHeaders(),
       });
 
-      if (!res.ok) throw new Error("Failed to revoke share.");
+      if (!res.ok) throw new Error(t(K.folders.properties.revokeFailed));
 
-      setSuccessMsg("Share access revoked.");
+      setSuccessMsg(t(K.folders.properties.revoked));
       if (onFolderUpdated) onFolderUpdated();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Revoke failed.";
+      const message = err instanceof Error ? err.message : t(K.folders.properties.revokeFallback);
       setError(message);
     }
   };
@@ -160,7 +162,7 @@ export function FolderPropertiesModal({
       open={isOpen}
       onClose={onClose}
       title={folder.name}
-      description="Folder settings & permissions"
+      description={t(K.folders.properties.desc)}
       icon={<Folder className="h-4 w-4" />}
       size="lg"
       subheader={
@@ -173,7 +175,7 @@ export function FolderPropertiesModal({
                 : "border-transparent text-text-muted hover:text-text-primary"
             }`}
           >
-            General &amp; Actions
+            {t(K.folders.properties.tabGeneral)}
           </button>
           <button
             onClick={() => setActiveTab("sharing")}
@@ -184,7 +186,7 @@ export function FolderPropertiesModal({
             }`}
           >
             <Users className="w-3.5 h-3.5" />
-            <span>Folder Sharing ({shares.length})</span>
+            <span>{t(K.folders.properties.tabSharing, { n: shares.length })}</span>
           </button>
         </div>
       }
@@ -207,7 +209,9 @@ export function FolderPropertiesModal({
         {activeTab === "general" && (
           <div className="space-y-6">
             <form onSubmit={handleRename} className="space-y-3">
-              <label className="block text-xs font-semibold text-text-secondary">Folder Name</label>
+              <label className="block text-xs font-semibold text-text-secondary">
+                {t(K.folders.properties.folderName)}
+              </label>
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -218,7 +222,7 @@ export function FolderPropertiesModal({
                 />
                 {isOwner && (
                   <button type="submit" className="btn btn-primary px-4 py-2.5 text-xs">
-                    Save
+                    {t(K.folders.properties.save)}
                   </button>
                 )}
               </div>
@@ -226,21 +230,21 @@ export function FolderPropertiesModal({
 
             <div className="p-4 rounded-2xl bg-surface-muted border border-border-subtle text-xs text-text-secondary space-y-2">
               <div className="flex justify-between">
-                <span>Owner:</span>
+                <span>{t(K.folders.properties.owner)}</span>
                 <span className="text-text-primary font-medium">
-                  {folder.owner?.name || folder.owner?.email || "You"}
+                  {folder.owner?.name || folder.owner?.email || t(K.folders.properties.you)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span>Created:</span>
-                <span className="text-text-primary">
-                  {new Date(folder.createdAt).toLocaleDateString()}
-                </span>
+                <span>{t(K.folders.properties.created)}</span>
+                <span className="text-text-primary">{formatDate(folder.createdAt)}</span>
               </div>
               <div className="flex justify-between">
-                <span>Your Permission:</span>
+                <span>{t(K.folders.properties.yourPermission)}</span>
                 <span className="text-brand font-semibold uppercase">
-                  {isOwner ? "Owner" : "Read Only"}
+                  {isOwner
+                    ? t(K.folders.properties.permOwner)
+                    : t(K.folders.properties.permReadOnly)}
                 </span>
               </div>
             </div>
@@ -253,17 +257,16 @@ export function FolderPropertiesModal({
                     className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-danger-subtle hover:bg-danger-subtle border border-danger/20 text-danger font-medium text-xs transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
-                    <span>Delete Folder &amp; All Contained Files</span>
+                    <span>{t(K.folders.properties.deleteFolderBtn)}</span>
                   </button>
                 ) : (
                   <div className="p-4 rounded-2xl bg-danger-subtle border border-danger/20 space-y-3">
                     <div className="flex items-center gap-2 text-danger font-semibold text-xs">
                       <AlertTriangle className="w-4 h-4" />
-                      <span>Confirm Destructive Deletion</span>
+                      <span>{t(K.folders.properties.confirmDeleteTitle)}</span>
                     </div>
                     <p className="text-[11px] text-text-secondary leading-relaxed">
-                      Deleting &quot;{folder.name}&quot; will permanently remove this folder, all
-                      nested subfolders, and all contained files. This action cannot be undone.
+                      {t(K.folders.properties.confirmDeleteDesc, { name: folder.name })}
                     </p>
                     <div className="flex items-center gap-2 pt-1">
                       <button
@@ -271,7 +274,7 @@ export function FolderPropertiesModal({
                         className="flex-1 py-2 rounded-xl bg-surface-muted text-text-secondary text-xs font-medium hover:bg-surface-muted transition-colors flex items-center justify-center gap-1.5"
                       >
                         <X className="w-3.5 h-3.5" />
-                        Cancel
+                        {t(K.folders.properties.cancel)}
                       </button>
                       <button
                         onClick={handleDeleteFolder}
@@ -279,11 +282,11 @@ export function FolderPropertiesModal({
                         className="flex-1 py-2 rounded-xl bg-danger hover:bg-danger text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
                       >
                         {isDeleting ? (
-                          "Deleting..."
+                          t(K.folders.properties.deleting)
                         ) : (
                           <>
                             <Trash2 className="w-3.5 h-3.5" />
-                            Permanently Delete
+                            {t(K.folders.properties.permanentlyDelete)}
                           </>
                         )}
                       </button>
@@ -299,17 +302,16 @@ export function FolderPropertiesModal({
           <div className="space-y-6">
             {!isOwner ? (
               <div className="p-4 rounded-2xl bg-surface-muted border border-border-subtle text-xs text-text-secondary space-y-1">
-                <p className="font-semibold text-text-primary">Shared Access Notice</p>
-                <p>
-                  You have Read-Only access to this folder. Only the folder owner can modify sharing
-                  settings.
+                <p className="font-semibold text-text-primary">
+                  {t(K.folders.properties.sharedNoticeTitle)}
                 </p>
+                <p>{t(K.folders.properties.sharedNoticeDesc)}</p>
               </div>
             ) : (
               <>
                 <div className="space-y-2">
                   <label className="block text-xs font-semibold text-text-secondary">
-                    Share with Registered User
+                    {t(K.folders.properties.shareWithUser)}
                   </label>
                   <div className="relative">
                     <Search className="w-4 h-4 text-text-muted absolute left-3.5 top-3 pointer-events-none" />
@@ -317,7 +319,7 @@ export function FolderPropertiesModal({
                       type="text"
                       value={userQuery}
                       onChange={(e) => setUserQuery(e.target.value)}
-                      placeholder="Search user by email or name..."
+                      placeholder={t(K.folders.properties.searchPlaceholder)}
                       className="input w-full pl-10 pr-4 py-2.5 text-sm placeholder:text-text-muted"
                     />
                   </div>
@@ -333,7 +335,7 @@ export function FolderPropertiesModal({
                             <UserAvatar src={u.image} name={u.name} email={u.email} size="sm" />
                             <div className="truncate text-xs">
                               <p className="font-semibold text-text-primary truncate">
-                                {u.name || "User"}
+                                {u.name || t(K.folders.properties.userFallback)}
                               </p>
                               <p className="text-text-muted truncate">{u.email}</p>
                             </div>
@@ -344,7 +346,7 @@ export function FolderPropertiesModal({
                             className="px-3 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-medium flex items-center gap-1 transition-colors shrink-0 cursor-pointer"
                           >
                             <UserPlus className="w-3.5 h-3.5" />
-                            <span>Share</span>
+                            <span>{t(K.folders.properties.share)}</span>
                           </button>
                         </div>
                       ))}
@@ -354,12 +356,12 @@ export function FolderPropertiesModal({
 
                 <div className="space-y-3">
                   <h3 className="text-xs font-semibold text-text-secondary">
-                    Users with Access ({shares.length})
+                    {t(K.folders.properties.usersWithAccess, { n: shares.length })}
                   </h3>
 
                   {shares.length === 0 ? (
                     <p className="text-xs text-text-muted italic">
-                      This folder is currently private and not shared with anyone.
+                      {t(K.folders.properties.privateFolder)}
                     </p>
                   ) : (
                     <div className="space-y-2">
@@ -377,7 +379,7 @@ export function FolderPropertiesModal({
                             />
                             <div className="truncate">
                               <p className="font-semibold text-text-primary truncate">
-                                {share.sharedWith?.name || "User"}
+                                {share.sharedWith?.name || t(K.folders.properties.userFallback)}
                               </p>
                               <p className="text-text-muted truncate">{share.sharedWith?.email}</p>
                             </div>
@@ -394,7 +396,7 @@ export function FolderPropertiesModal({
                               disabled={!share.sharedWith?.id}
                               className="text-danger hover:text-danger font-medium text-xs hover:underline cursor-pointer"
                             >
-                              Revoke
+                              {t(K.folders.properties.revoke)}
                             </button>
                           </div>
                         </div>

@@ -29,6 +29,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { FolderTreeSelect } from "@/components/ui/FolderTreeSelect";
 import { Select } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
+import { K, type TranslationKey, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { formatCurrency } from "@/lib/wealth";
 
@@ -140,8 +141,8 @@ interface Props {
     documents: number;
     reminders: number;
   };
-  initialMessage?: string;
-  initialError?: string;
+  initialMessage?: TranslationKey;
+  initialError?: TranslationKey;
   readOnlyDemo?: boolean;
 }
 
@@ -175,6 +176,7 @@ export function EmailSyncClient({
   const demo = useDemo();
   const isReadOnlyDemo = Boolean(readOnlyDemo || demo.isDemo);
   const { confirmAction } = useFeedback();
+  const { t, formatDate, formatDateTime } = useTranslation();
   const [copiedInbound, setCopiedInbound] = useState(false);
 
   // Active Tab
@@ -200,8 +202,8 @@ export function EmailSyncClient({
   const [outlookBusy, setOutlookBusy] = useState<"connect" | "sync" | "disconnect" | null>(null);
 
   // Status & Feedback
-  const [message, setMessage] = useState(initialMessage || "");
-  const [error, setError] = useState(initialError || "");
+  const [message, setMessage] = useState(initialMessage ? t(initialMessage) : "");
+  const [error, setError] = useState(initialError ? t(initialError) : "");
 
   // Transactions State
   const [transactions, setTransactions] = useState<TransactionCandidate[]>([]);
@@ -234,7 +236,7 @@ export function EmailSyncClient({
       const response = await fetch("/api/integrations/gmail/imports?status=PENDING", {
         cache: "no-store",
       });
-      if (!response.ok) throw new Error("Failed to load transactions.");
+      if (!response.ok) throw new Error(t(K.emailSync.loadTxFailed));
       const data = await response.json();
       const list: TransactionCandidate[] = data.imports || [];
       setTransactions(list);
@@ -252,7 +254,7 @@ export function EmailSyncClient({
     } finally {
       setTxLoading(false);
     }
-  }, [accounts]);
+  }, [accounts, t]);
 
   // Load Documents
   const loadDocuments = useCallback(async () => {
@@ -261,7 +263,7 @@ export function EmailSyncClient({
       const response = await fetch("/api/integrations/email/documents?status=PENDING", {
         cache: "no-store",
       });
-      if (!response.ok) throw new Error("Failed to load documents.");
+      if (!response.ok) throw new Error(t(K.emailSync.loadDocsFailed));
       const data = await response.json();
       const list: DocumentCandidate[] = data.documents || [];
       setDocuments(list);
@@ -270,7 +272,7 @@ export function EmailSyncClient({
     } finally {
       setDocLoading(false);
     }
-  }, []);
+  }, [t]);
 
   // Load Reminders
   const loadReminders = useCallback(async () => {
@@ -279,7 +281,7 @@ export function EmailSyncClient({
       const response = await fetch("/api/integrations/email/reminders?status=PENDING", {
         cache: "no-store",
       });
-      if (!response.ok) throw new Error("Failed to load reminders.");
+      if (!response.ok) throw new Error(t(K.emailSync.loadRemsFailed));
       const data = await response.json();
       const list: ReminderCandidate[] = data.reminders || [];
       setReminders(list);
@@ -288,7 +290,7 @@ export function EmailSyncClient({
     } finally {
       setRemLoading(false);
     }
-  }, []);
+  }, [t]);
 
   // Initial Load
   useEffect(() => {
@@ -316,10 +318,10 @@ export function EmailSyncClient({
       const response = await fetch("/api/integrations/gmail/connect", { cache: "no-store" });
       const data = await response.json();
       if (!response.ok || !data.authUrl)
-        throw new Error(data.error || "Could not start Google authorization.");
+        throw new Error(data.error || t(K.emailSync.startGoogleAuth));
       window.location.assign(data.authUrl);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not connect Gmail.");
+      setError(cause instanceof Error ? cause.message : t(K.emailSync.connectGmailFailed));
       setGmailBusy(null);
     }
   };
@@ -339,14 +341,20 @@ export function EmailSyncClient({
         }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Gmail sync failed.");
+      if (!response.ok) throw new Error(data.error || t(K.emailSync.gmailSyncFailed));
       setGmailHasMore(Boolean(data.hasMore));
       setMessage(
-        `Gmail scan complete: examined ${data.messagesExamined} emails. Found ${data.added || 0} transaction(s), ${data.documentsCount || 0} document(s), and ${data.remindersCount || 0} reminder(s).`,
+        t(K.emailSync.scanComplete, {
+          provider: "Gmail",
+          examined: data.messagesExamined,
+          tx: data.added || 0,
+          docs: data.documentsCount || 0,
+          rems: data.remindersCount || 0,
+        }),
       );
       await Promise.all([loadTransactions(), loadDocuments(), loadReminders()]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Gmail sync failed.");
+      setError(cause instanceof Error ? cause.message : t(K.emailSync.gmailSyncFailed));
     } finally {
       setGmailBusy(null);
     }
@@ -356,10 +364,9 @@ export function EmailSyncClient({
     if (isReadOnlyDemo) return;
     if (
       !(await confirmAction({
-        title: "Disconnect Gmail?",
-        description:
-          "Vaulty will stop scanning this inbox. Any transactions, documents, and reminders already imported will remain.",
-        confirmLabel: "Disconnect",
+        title: t(K.emailSync.disconnectGmailTitle),
+        description: t(K.emailSync.disconnectDesc),
+        confirmLabel: t(K.emailSync.disconnectLabel),
       }))
     ) {
       return;
@@ -372,12 +379,16 @@ export function EmailSyncClient({
         method: "POST",
         headers: csrfHeaders(),
       });
-      if (!response.ok) throw new Error("Could not disconnect Gmail.");
+      if (!response.ok) throw new Error(t(K.emailSync.disconnectFailed, { provider: "Gmail" }));
       setGmailConnection(null);
       setGmailHasMore(false);
-      setMessage("Gmail inbox disconnected.");
+      setMessage(t(K.emailSync.disconnectedMsg, { provider: t(K.emailSync.gmailDisconnected) }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not disconnect Gmail.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : t(K.emailSync.disconnectFailed, { provider: "Gmail" }),
+      );
     } finally {
       setGmailBusy(null);
     }
@@ -392,10 +403,10 @@ export function EmailSyncClient({
       const response = await fetch("/api/integrations/outlook/connect", { cache: "no-store" });
       const data = await response.json();
       if (!response.ok || !data.authUrl)
-        throw new Error(data.error || "Could not start Microsoft authorization.");
+        throw new Error(data.error || t(K.emailSync.startMicrosoftAuth));
       window.location.assign(data.authUrl);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not connect Outlook.");
+      setError(cause instanceof Error ? cause.message : t(K.emailSync.connectOutlookFailed));
       setOutlookBusy(null);
     }
   };
@@ -415,14 +426,20 @@ export function EmailSyncClient({
         }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Outlook sync failed.");
+      if (!response.ok) throw new Error(data.error || t(K.emailSync.outlookSyncFailed));
       setOutlookHasMore(Boolean(data.hasMore));
       setMessage(
-        `Outlook scan complete: examined ${data.messagesExamined} emails. Found ${data.added || 0} transaction(s), ${data.documentsCount || 0} document(s), and ${data.remindersCount || 0} reminder(s).`,
+        t(K.emailSync.scanComplete, {
+          provider: "Outlook",
+          examined: data.messagesExamined,
+          tx: data.added || 0,
+          docs: data.documentsCount || 0,
+          rems: data.remindersCount || 0,
+        }),
       );
       await Promise.all([loadTransactions(), loadDocuments(), loadReminders()]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Outlook sync failed.");
+      setError(cause instanceof Error ? cause.message : t(K.emailSync.outlookSyncFailed));
     } finally {
       setOutlookBusy(null);
     }
@@ -432,10 +449,9 @@ export function EmailSyncClient({
     if (isReadOnlyDemo) return;
     if (
       !(await confirmAction({
-        title: "Disconnect Outlook?",
-        description:
-          "Vaulty will stop scanning this inbox. Any transactions, documents, and reminders already imported will remain.",
-        confirmLabel: "Disconnect",
+        title: t(K.emailSync.disconnectOutlookTitle),
+        description: t(K.emailSync.disconnectDesc),
+        confirmLabel: t(K.emailSync.disconnectLabel),
       }))
     ) {
       return;
@@ -448,12 +464,16 @@ export function EmailSyncClient({
         method: "POST",
         headers: csrfHeaders(),
       });
-      if (!response.ok) throw new Error("Could not disconnect Outlook.");
+      if (!response.ok) throw new Error(t(K.emailSync.disconnectFailed, { provider: "Outlook" }));
       setOutlookConnection(null);
       setOutlookHasMore(false);
-      setMessage("Outlook inbox disconnected.");
+      setMessage(t(K.emailSync.disconnectedMsg, { provider: t(K.emailSync.outlookDisconnected) }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not disconnect Outlook.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : t(K.emailSync.disconnectFailed, { provider: "Outlook" }),
+      );
     } finally {
       setOutlookBusy(null);
     }
@@ -464,7 +484,7 @@ export function EmailSyncClient({
     if (isReadOnlyDemo) return;
     const accountId = selectedAccounts[candidate.id];
     if (!accountId) {
-      setError("Please select a wealth account for this transaction.");
+      setError(t(K.emailSync.assignAccountError));
       return;
     }
     setError("");
@@ -477,11 +497,11 @@ export function EmailSyncClient({
           items: [{ candidateId: candidate.id, accountId }],
         }),
       });
-      if (!response.ok) throw new Error("Failed to commit transaction.");
+      if (!response.ok) throw new Error(t(K.emailSync.commitTxFailed));
       setTransactions((prev) => prev.filter((item) => item.id !== candidate.id));
-      setMessage(`Imported transaction into wealth account.`);
+      setMessage(t(K.emailSync.importedTx));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Import failed.");
+      setError(err instanceof Error ? err.message : t(K.emailSync.importFailed));
     } finally {
       setTxActingId(null);
     }
@@ -497,10 +517,10 @@ export function EmailSyncClient({
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ candidateId, status: "DISMISSED" }),
       });
-      if (!response.ok) throw new Error("Failed to dismiss transaction.");
+      if (!response.ok) throw new Error(t(K.emailSync.dismissTxFailed));
       setTransactions((prev) => prev.filter((item) => item.id !== candidateId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Dismiss failed.");
+      setError(err instanceof Error ? err.message : t(K.emailSync.dismissFailed));
     } finally {
       setTxActingId(null);
     }
@@ -510,9 +530,7 @@ export function EmailSyncClient({
     if (isReadOnlyDemo) return;
     const eligible = transactions.filter((t) => Boolean(selectedAccounts[t.id]));
     if (eligible.length === 0) {
-      setError(
-        "Please select destination wealth accounts for the transactions you want to import.",
-      );
+      setError(t(K.emailSync.selectAccountError));
       return;
     }
     setError("");
@@ -527,12 +545,12 @@ export function EmailSyncClient({
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ items }),
       });
-      if (!response.ok) throw new Error("Bulk transaction import failed.");
+      if (!response.ok) throw new Error(t(K.emailSync.bulkTxFailed));
       const committedIds = new Set(items.map((i) => i.candidateId));
       setTransactions((prev) => prev.filter((item) => !committedIds.has(item.id)));
-      setMessage(`Imported ${items.length} transaction(s) into wealth.`);
+      setMessage(t(K.emailSync.importedTxs, { n: items.length }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Bulk import failed.");
+      setError(err instanceof Error ? err.message : t(K.emailSync.bulkImportFailed));
     } finally {
       setTxBulkBusy(null);
     }
@@ -563,7 +581,9 @@ export function EmailSyncClient({
     const unassigned = candidates.find((t) => !selectedAccounts[t.id]);
     if (unassigned) {
       setError(
-        `Please assign a destination wealth account for "${unassigned.description || unassigned.bankName || "transaction"}".`,
+        t(K.emailSync.assignAccountFor, {
+          name: unassigned.description || unassigned.bankName || t(K.emailSync.transactionFallback),
+        }),
       );
       return;
     }
@@ -580,7 +600,7 @@ export function EmailSyncClient({
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ items }),
       });
-      if (!response.ok) throw new Error("Bulk transaction import failed.");
+      if (!response.ok) throw new Error(t(K.emailSync.bulkTxFailed));
       const committedIds = new Set(items.map((i) => i.candidateId));
       setTransactions((prev) => prev.filter((item) => !committedIds.has(item.id)));
       setSelectedTxIds((prev) => {
@@ -588,9 +608,9 @@ export function EmailSyncClient({
         committedIds.forEach((id) => next.delete(id));
         return next;
       });
-      setMessage(`Imported ${items.length} transaction(s) into wealth.`);
+      setMessage(t(K.emailSync.importedTxs, { n: items.length }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Bulk import failed.");
+      setError(err instanceof Error ? err.message : t(K.emailSync.bulkImportFailed));
     } finally {
       setTxBulkBusy(null);
     }
@@ -608,13 +628,13 @@ export function EmailSyncClient({
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ candidateIds: ids, status: "DISMISSED" }),
       });
-      if (!response.ok) throw new Error("Bulk transaction dismissal failed.");
+      if (!response.ok) throw new Error(t(K.emailSync.bulkTxDismissFailed));
       const dismissedIds = new Set(ids);
       setTransactions((prev) => prev.filter((item) => !dismissedIds.has(item.id)));
       setSelectedTxIds(new Set());
-      setMessage(`Dismissed ${ids.length} transaction(s).`);
+      setMessage(t(K.emailSync.dismissedTxs, { n: ids.length }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Bulk dismissal failed.");
+      setError(err instanceof Error ? err.message : t(K.emailSync.bulkTxDismissFailed));
     } finally {
       setTxBulkBusy(null);
     }
@@ -632,11 +652,11 @@ export function EmailSyncClient({
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ id: doc.id, folderId }),
       });
-      if (!response.ok) throw new Error("Failed to import document.");
+      if (!response.ok) throw new Error(t(K.emailSync.importDocFailed));
       setDocuments((prev) => prev.filter((item) => item.id !== doc.id));
-      setMessage(`Imported "${doc.documentTitle}" to Document Vault.`);
+      setMessage(t(K.emailSync.importedDoc, { title: doc.documentTitle }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Document import failed.");
+      setError(err instanceof Error ? err.message : t(K.emailSync.docImportFailed));
     } finally {
       setDocActingId(null);
     }
@@ -652,10 +672,10 @@ export function EmailSyncClient({
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ id }),
       });
-      if (!response.ok) throw new Error("Failed to dismiss document.");
+      if (!response.ok) throw new Error(t(K.emailSync.dismissDocFailed));
       setDocuments((prev) => prev.filter((item) => item.id !== id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Document dismiss failed.");
+      setError(err instanceof Error ? err.message : t(K.emailSync.docDismissFailed));
     } finally {
       setDocActingId(null);
     }
@@ -672,12 +692,12 @@ export function EmailSyncClient({
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ all: true }),
       });
-      if (!response.ok) throw new Error("Failed to import all documents.");
+      if (!response.ok) throw new Error(t(K.emailSync.importAllDocsFailed));
       const data = await response.json();
       setDocuments([]);
-      setMessage(`Successfully imported ${data.count} document(s) to Document Vault.`);
+      setMessage(t(K.emailSync.importedDocsCount, { n: data.count }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Bulk document import failed.");
+      setError(err instanceof Error ? err.message : t(K.emailSync.bulkDocImportFailed));
     } finally {
       setDocBulkBusy(null);
     }
@@ -715,17 +735,15 @@ export function EmailSyncClient({
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to import selected documents.");
+        throw new Error(data.error || t(K.emailSync.importSelectedDocsFailed));
       }
       const data = await response.json();
       const importedIds = new Set(ids);
       setDocuments((prev) => prev.filter((d) => !importedIds.has(d.id)));
       setSelectedDocIds(new Set());
-      setMessage(
-        `Successfully imported ${data.count || ids.length} document(s) to Google Drive and Vault.`,
-      );
+      setMessage(t(K.emailSync.importedDocsDrive, { n: data.count || ids.length }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Bulk document import failed.");
+      setError(err instanceof Error ? err.message : t(K.emailSync.bulkDocImportFailed));
     } finally {
       setDocBulkBusy(null);
     }
@@ -743,13 +761,13 @@ export function EmailSyncClient({
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ ids }),
       });
-      if (!response.ok) throw new Error("Failed to dismiss selected documents.");
+      if (!response.ok) throw new Error(t(K.emailSync.dismissSelectedDocsFailed));
       const dismissedIds = new Set(ids);
       setDocuments((prev) => prev.filter((d) => !dismissedIds.has(d.id)));
       setSelectedDocIds(new Set());
-      setMessage(`Dismissed ${ids.length} document(s).`);
+      setMessage(t(K.emailSync.dismissedDocs, { n: ids.length }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Bulk document dismiss failed.");
+      setError(err instanceof Error ? err.message : t(K.emailSync.bulkDocDismissFailed));
     } finally {
       setDocBulkBusy(null);
     }
@@ -785,14 +803,14 @@ export function EmailSyncClient({
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ ids }),
       });
-      if (!response.ok) throw new Error("Failed to add selected reminders.");
+      if (!response.ok) throw new Error(t(K.emailSync.importSelectedRemFailed));
       const data = await response.json();
       const importedIds = new Set(ids);
       setReminders((prev) => prev.filter((r) => !importedIds.has(r.id)));
       setSelectedRemIds(new Set());
-      setMessage(`Added ${data.count || ids.length} reminder(s) to Reminders.`);
+      setMessage(t(K.emailSync.addedReminders, { n: data.count || ids.length }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Bulk reminder import failed.");
+      setError(err instanceof Error ? err.message : t(K.emailSync.bulkRemImportFailed));
     } finally {
       setRemBulkBusy(null);
     }
@@ -810,13 +828,13 @@ export function EmailSyncClient({
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ ids }),
       });
-      if (!response.ok) throw new Error("Failed to dismiss selected reminders.");
+      if (!response.ok) throw new Error(t(K.emailSync.dismissSelectedRemFailed));
       const dismissedIds = new Set(ids);
       setReminders((prev) => prev.filter((r) => !dismissedIds.has(r.id)));
       setSelectedRemIds(new Set());
-      setMessage(`Dismissed ${ids.length} reminder(s).`);
+      setMessage(t(K.emailSync.dismissedReminders, { n: ids.length }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Bulk reminder dismiss failed.");
+      setError(err instanceof Error ? err.message : t(K.emailSync.bulkRemDismissFailed));
     } finally {
       setRemBulkBusy(null);
     }
@@ -831,11 +849,11 @@ export function EmailSyncClient({
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ id: rem.id }),
       });
-      if (!response.ok) throw new Error("Failed to add reminder.");
+      if (!response.ok) throw new Error(t(K.emailSync.addRemFailed));
       setReminders((prev) => prev.filter((item) => item.id !== rem.id));
-      setMessage(`Added reminder "${rem.title}" to Reminders.`);
+      setMessage(t(K.emailSync.addedReminder, { title: rem.title }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Reminder import failed.");
+      setError(err instanceof Error ? err.message : t(K.emailSync.remImportFailed));
     } finally {
       setRemActingId(null);
     }
@@ -851,10 +869,10 @@ export function EmailSyncClient({
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ id }),
       });
-      if (!response.ok) throw new Error("Failed to dismiss reminder.");
+      if (!response.ok) throw new Error(t(K.emailSync.dismissRemFailed));
       setReminders((prev) => prev.filter((item) => item.id !== id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Reminder dismiss failed.");
+      setError(err instanceof Error ? err.message : t(K.emailSync.remDismissFailed));
     } finally {
       setRemActingId(null);
     }
@@ -871,12 +889,12 @@ export function EmailSyncClient({
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ all: true }),
       });
-      if (!response.ok) throw new Error("Failed to import all reminders.");
+      if (!response.ok) throw new Error(t(K.emailSync.importAllRemFailed));
       const data = await response.json();
       setReminders([]);
-      setMessage(`Successfully added ${data.count} reminder(s) to your calendar.`);
+      setMessage(t(K.emailSync.addedRemindersCalendar, { n: data.count }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Bulk reminder import failed.");
+      setError(err instanceof Error ? err.message : t(K.emailSync.bulkRemImportFailed));
     } finally {
       setRemBulkBusy(null);
     }
@@ -887,11 +905,7 @@ export function EmailSyncClient({
       {isReadOnlyDemo && (
         <Alert variant="info">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span>
-              Interactive preview: Email inbox OAuth connections, scanning, and import actions are
-              disabled in demo mode. Sign in with your private vault to connect Gmail, Outlook, or
-              inbound forwarding.
-            </span>
+            <span>{t(K.emailSync.demoNotice)}</span>
           </div>
         </Alert>
       )}
@@ -910,7 +924,7 @@ export function EmailSyncClient({
       <div className="space-y-3">
         <h2 className="text-base font-semibold text-text-primary flex items-center gap-2">
           <Mail className="h-4.5 w-4.5 text-indigo-500" />
-          Connected Inboxes
+          {t(K.emailSync.connectedInboxes)}
         </h2>
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -922,25 +936,29 @@ export function EmailSyncClient({
                   G
                 </div>
                 <div>
-                  <h3 className="font-semibold text-sm text-text-primary">Google Gmail</h3>
+                  <h3 className="font-semibold text-sm text-text-primary">
+                    {t(K.emailSync.gmailName)}
+                  </h3>
                   <p className="text-xs text-text-muted">
-                    {gmailConnection ? gmailConnection.emailAddress : "Read-only access"}
+                    {gmailConnection ? gmailConnection.emailAddress : t(K.emailSync.readOnlyAccess)}
                   </p>
                 </div>
               </div>
               <Badge variant={gmailConnection?.status === "CONNECTED" ? "success" : "default"}>
-                {gmailConnection?.status === "CONNECTED" ? "Connected" : "Not connected"}
+                {gmailConnection?.status === "CONNECTED"
+                  ? t(K.emailSync.connected)
+                  : t(K.emailSync.notConnected)}
               </Badge>
             </div>
 
             {gmailConnection?.status === "CONNECTED" ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-xs text-text-muted border-t border-border-subtle pt-3">
-                  <span>Last synced:</span>
+                  <span>{t(K.emailSync.lastSynced)}</span>
                   <span className="font-medium text-text-secondary">
                     {gmailConnection.lastSyncedAt
-                      ? new Date(gmailConnection.lastSyncedAt).toLocaleString()
-                      : "Never"}
+                      ? formatDateTime(gmailConnection.lastSyncedAt)
+                      : t(K.emailSync.neverSynced)}
                   </span>
                 </div>
 
@@ -951,13 +969,11 @@ export function EmailSyncClient({
                     disabled={isReadOnlyDemo || Boolean(gmailBusy)}
                     className="text-xs h-8"
                   >
-                    <option value="2">Last 2 days</option>
-                    <option value="7">Last 7 days</option>
-                    <option value="14">Last 14 days</option>
-                    <option value="30">Last 30 days</option>
-                    <option value="60">Last 60 days</option>
-                    <option value="90">Last 90 days</option>
-                    <option value="180">Last 180 days</option>
+                    {[2, 7, 14, 30, 60, 90, 180].map((days) => (
+                      <option key={days} value={days}>
+                        {t(K.emailSync.lastNDays, { n: days })}
+                      </option>
+                    ))}
                   </Select>
 
                   <Button
@@ -972,7 +988,7 @@ export function EmailSyncClient({
                     ) : (
                       <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
                     )}
-                    {gmailHasMore ? "Scan Next Batch" : "Scan Inbox"}
+                    {gmailHasMore ? t(K.emailSync.scanNextBatch) : t(K.emailSync.scanInbox)}
                   </Button>
 
                   <Button
@@ -996,7 +1012,7 @@ export function EmailSyncClient({
                   {gmailBusy === "connect" && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
                   )}
-                  Connect Gmail
+                  {t(K.emailSync.connectGmail)}
                 </Button>
               </div>
             )}
@@ -1010,25 +1026,31 @@ export function EmailSyncClient({
                   O
                 </div>
                 <div>
-                  <h3 className="font-semibold text-sm text-text-primary">Microsoft Outlook</h3>
+                  <h3 className="font-semibold text-sm text-text-primary">
+                    {t(K.emailSync.outlookName)}
+                  </h3>
                   <p className="text-xs text-text-muted">
-                    {outlookConnection ? outlookConnection.emailAddress : "Read-only access"}
+                    {outlookConnection
+                      ? outlookConnection.emailAddress
+                      : t(K.emailSync.readOnlyAccess)}
                   </p>
                 </div>
               </div>
               <Badge variant={outlookConnection?.status === "CONNECTED" ? "success" : "default"}>
-                {outlookConnection?.status === "CONNECTED" ? "Connected" : "Not connected"}
+                {outlookConnection?.status === "CONNECTED"
+                  ? t(K.emailSync.connected)
+                  : t(K.emailSync.notConnected)}
               </Badge>
             </div>
 
             {outlookConnection?.status === "CONNECTED" ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-xs text-text-muted border-t border-border-subtle pt-3">
-                  <span>Last synced:</span>
+                  <span>{t(K.emailSync.lastSynced)}</span>
                   <span className="font-medium text-text-secondary">
                     {outlookConnection.lastSyncedAt
-                      ? new Date(outlookConnection.lastSyncedAt).toLocaleString()
-                      : "Never"}
+                      ? formatDateTime(outlookConnection.lastSyncedAt)
+                      : t(K.emailSync.neverSynced)}
                   </span>
                 </div>
 
@@ -1039,13 +1061,11 @@ export function EmailSyncClient({
                     disabled={isReadOnlyDemo || Boolean(outlookBusy)}
                     className="text-xs h-8"
                   >
-                    <option value="2">Last 2 days</option>
-                    <option value="7">Last 7 days</option>
-                    <option value="14">Last 14 days</option>
-                    <option value="30">Last 30 days</option>
-                    <option value="60">Last 60 days</option>
-                    <option value="90">Last 90 days</option>
-                    <option value="180">Last 180 days</option>
+                    {[2, 7, 14, 30, 60, 90, 180].map((days) => (
+                      <option key={days} value={days}>
+                        {t(K.emailSync.lastNDays, { n: days })}
+                      </option>
+                    ))}
                   </Select>
 
                   <Button
@@ -1060,7 +1080,7 @@ export function EmailSyncClient({
                     ) : (
                       <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
                     )}
-                    {outlookHasMore ? "Scan Next Batch" : "Scan Inbox"}
+                    {outlookHasMore ? t(K.emailSync.scanNextBatch) : t(K.emailSync.scanInbox)}
                   </Button>
 
                   <Button
@@ -1084,7 +1104,7 @@ export function EmailSyncClient({
                   {outlookBusy === "connect" && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
                   )}
-                  Connect Outlook
+                  {t(K.emailSync.connectOutlook)}
                 </Button>
               </div>
             )}
@@ -1099,27 +1119,28 @@ export function EmailSyncClient({
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <h3 className="font-semibold text-sm text-text-primary">Inbound Forwarding</h3>
+                    <h3 className="font-semibold text-sm text-text-primary">
+                      {t(K.emailSync.inboundTitle)}
+                    </h3>
                     <Badge
                       variant="violet"
                       className="text-[10px] py-0 px-1.5 border-violet-500/30 text-violet-600 dark:text-violet-400"
                     >
-                      Privacy First
+                      {t(K.emailSync.privacyFirst)}
                     </Badge>
                   </div>
-                  <p className="text-xs text-text-muted">No mailbox OAuth required</p>
+                  <p className="text-xs text-text-muted">{t(K.emailSync.noOauth)}</p>
                 </div>
               </div>
               <Badge variant={initialInboundConfig?.enabled ? "success" : "default"}>
-                {initialInboundConfig?.enabled ? "Active" : "Disabled"}
+                {initialInboundConfig?.enabled
+                  ? t(K.emailSync.activeBadge)
+                  : t(K.emailSync.disabledBadge)}
               </Badge>
             </div>
 
             <div className="space-y-3">
-              <p className="text-xs text-text-muted">
-                Forward bank statements, insurance policies, or bills directly to Vaulty for
-                automatic decryption and staging:
-              </p>
+              <p className="text-xs text-text-muted">{t(K.emailSync.forwardingDesc)}</p>
 
               <div className="flex items-center gap-2 bg-surface-raised border border-border-subtle rounded-lg px-2.5 py-1.5">
                 <code className="text-xs font-mono text-text-primary select-all flex-1 truncate">
@@ -1142,18 +1163,15 @@ export function EmailSyncClient({
                   {copiedInbound ? (
                     <>
                       <Check className="h-3.5 w-3.5 text-emerald-500 mr-1" />
-                      Copied
+                      {t(K.emailSync.copied)}
                     </>
                   ) : (
-                    "Copy"
+                    t(K.emailSync.copy)
                   )}
                 </Button>
               </div>
 
-              <p className="text-[11px] text-text-muted italic">
-                💡 Password-protected statements are automatically unlocked using your saved PDF
-                password rules.
-              </p>
+              <p className="text-[11px] text-text-muted italic">💡 {t(K.emailSync.pdfHint)}</p>
             </div>
           </Card>
         </div>
@@ -1162,24 +1180,24 @@ export function EmailSyncClient({
       {/* Discovery Stats */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard
-          label="Pending Transactions"
+          label={t(K.emailSync.statTx)}
           value={transactions.length}
           icon={<Wallet className="h-4.5 w-4.5" />}
-          hint="Awaiting account approval"
+          hint={t(K.emailSync.statTxHint)}
           tone="emerald"
         />
         <StatCard
-          label="Discovered Documents"
+          label={t(K.emailSync.statDocs)}
           value={documents.length}
           icon={<FileText className="h-4.5 w-4.5" />}
-          hint="Invoices, policies, tax docs"
+          hint={t(K.emailSync.statDocsHint)}
           tone="brand"
         />
         <StatCard
-          label="Due Date Reminders"
+          label={t(K.emailSync.statRems)}
           value={reminders.length}
           icon={<BellRing className="h-4.5 w-4.5" />}
-          hint="Bill payments & renewals"
+          hint={t(K.emailSync.statRemsHint)}
           tone="amber"
         />
       </div>
@@ -1197,7 +1215,7 @@ export function EmailSyncClient({
             }`}
           >
             <Wallet className="h-4 w-4" />
-            Transactions
+            {t(K.emailSync.tabTransactions)}
             {transactions.length > 0 && (
               <span className="ml-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                 {transactions.length}
@@ -1215,7 +1233,7 @@ export function EmailSyncClient({
             }`}
           >
             <FileText className="h-4 w-4" />
-            Important Documents
+            {t(K.emailSync.tabDocuments)}
             {documents.length > 0 && (
               <span className="ml-1 rounded-full bg-blue-500/15 px-2 py-0.5 text-xs font-semibold text-blue-600 dark:text-blue-400">
                 {documents.length}
@@ -1233,7 +1251,7 @@ export function EmailSyncClient({
             }`}
           >
             <BellRing className="h-4 w-4" />
-            Reminders & Due Dates
+            {t(K.emailSync.tabReminders)}
             {reminders.length > 0 && (
               <span className="ml-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
                 {reminders.length}
@@ -1252,13 +1270,13 @@ export function EmailSyncClient({
                   onChange={toggleSelectAllTx}
                   disabled={isReadOnlyDemo || transactions.length === 0}
                 />
-                <span>Select all ({transactions.length})</span>
+                <span>{t(K.emailSync.selectAll, { n: transactions.length })}</span>
               </label>
 
               {selectedTxIds.size > 0 ? (
                 <div className="flex flex-wrap items-center gap-2 animate-in fade-in duration-150">
                   <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-md">
-                    {selectedTxIds.size} selected
+                    {t(K.emailSync.selectedCount, { n: selectedTxIds.size })}
                   </span>
                   <Button
                     variant="primary"
@@ -1269,7 +1287,7 @@ export function EmailSyncClient({
                     {txBulkBusy === "commit" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
                     )}
-                    Import Selected ({selectedTxIds.size})
+                    {t(K.emailSync.importSelected, { n: selectedTxIds.size })}
                   </Button>
                   <Button
                     variant="secondary"
@@ -1280,7 +1298,7 @@ export function EmailSyncClient({
                     {txBulkBusy === "dismiss" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
                     )}
-                    Dismiss Selected
+                    {t(K.emailSync.dismissSelected)}
                   </Button>
                   <Button
                     variant="ghost"
@@ -1288,7 +1306,7 @@ export function EmailSyncClient({
                     onClick={() => setSelectedTxIds(new Set())}
                     disabled={isReadOnlyDemo || Boolean(txBulkBusy)}
                   >
-                    Clear
+                    {t(K.emailSync.clear)}
                   </Button>
                 </div>
               ) : (
@@ -1302,7 +1320,7 @@ export function EmailSyncClient({
                     {txBulkBusy === "commit" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
                     )}
-                    Import All Assigned
+                    {t(K.emailSync.importAllAssigned)}
                   </Button>
                 )
               )}
@@ -1311,29 +1329,29 @@ export function EmailSyncClient({
             {txLoading ? (
               <div className="card p-8 flex items-center justify-center text-text-muted">
                 <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                Loading transaction discoveries...
+                {t(K.emailSync.loadingTransactions)}
               </div>
             ) : transactions.length === 0 ? (
               <EmptyState
                 icon={<Inbox className="h-6 w-6" />}
-                title="No pending transactions"
-                description="Scan your connected inboxes to discover new bank alerts and transaction emails."
+                title={t(K.emailSync.emptyTxTitle)}
+                description={t(K.emailSync.emptyTxDesc)}
               />
             ) : (
               <div className="space-y-3">
-                {transactions.map((t) => {
-                  const isActing = txActingId === t.id;
-                  const isSelected = selectedTxIds.has(t.id);
+                {transactions.map((tx) => {
+                  const isActing = txActingId === tx.id;
+                  const isSelected = selectedTxIds.has(tx.id);
                   const isCredit =
-                    t.type === "DEPOSIT" ||
-                    t.type === "TRANSFER_IN" ||
-                    t.type === "INTEREST" ||
-                    t.type === "DIVIDEND" ||
-                    t.type === "REFUND";
+                    tx.type === "DEPOSIT" ||
+                    tx.type === "TRANSFER_IN" ||
+                    tx.type === "INTEREST" ||
+                    tx.type === "DIVIDEND" ||
+                    tx.type === "REFUND";
 
                   return (
                     <Card
-                      key={t.id}
+                      key={tx.id}
                       className={`feed-item p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${
                         isSelected ? "border-brand ring-1 ring-brand/20 bg-brand/5" : ""
                       }`}
@@ -1341,10 +1359,12 @@ export function EmailSyncClient({
                       <div className="flex items-start gap-3 flex-1 min-w-0">
                         <Checkbox
                           checked={isSelected}
-                          onChange={() => toggleSelectTx(t.id)}
+                          onChange={() => toggleSelectTx(tx.id)}
                           disabled={isReadOnlyDemo}
                           className="mt-2.5 shrink-0"
-                          aria-label={`Select ${t.description || "transaction"}`}
+                          aria-label={t(K.emailSync.selectAria, {
+                            name: tx.description || t(K.emailSync.transactionFallback),
+                          })}
                         />
 
                         <div
@@ -1364,23 +1384,26 @@ export function EmailSyncClient({
                         <div className="space-y-1 min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-semibold text-sm text-text-primary truncate">
-                              {t.description || t.merchant || t.bankName || "Transaction"}
+                              {tx.description ||
+                                tx.merchant ||
+                                tx.bankName ||
+                                t(K.emailSync.transactionFallback)}
                             </span>
-                            <Badge variant="default">{t.type}</Badge>
-                            <span className="text-xs text-text-muted">
-                              {new Date(t.date).toLocaleDateString()}
-                            </span>
+                            <Badge variant="default">{tx.type}</Badge>
+                            <span className="text-xs text-text-muted">{formatDate(tx.date)}</span>
                           </div>
 
                           <p className="text-xs text-text-muted truncate">
-                            {t.bankName ? `${t.bankName} • ` : ""}
-                            {t.fromAddress}
-                            {t.referenceNumber ? ` • Ref: ${t.referenceNumber}` : ""}
+                            {tx.bankName ? `${tx.bankName} • ` : ""}
+                            {tx.fromAddress}
+                            {tx.referenceNumber
+                              ? ` • ${t(K.emailSync.refLabel, { ref: tx.referenceNumber })}`
+                              : ""}
                           </p>
 
-                          {t.aiReason && (
+                          {tx.aiReason && (
                             <p className="text-[11px] text-text-muted italic truncate">
-                              AI: {t.aiReason} ({(Number(t.aiConfidence || 0) * 100).toFixed(0)}%)
+                              AI: {tx.aiReason} ({(Number(tx.aiConfidence || 0) * 100).toFixed(0)}%)
                             </p>
                           )}
                         </div>
@@ -1395,21 +1418,21 @@ export function EmailSyncClient({
                           }`}
                         >
                           {isCredit ? "+" : "-"}
-                          {formatCurrency(Number(t.amount), t.currency)}
+                          {formatCurrency(Number(tx.amount), tx.currency)}
                         </span>
 
                         <Select
-                          value={selectedAccounts[t.id] || ""}
+                          value={selectedAccounts[tx.id] || ""}
                           disabled={isReadOnlyDemo}
                           onChange={(e) =>
                             setSelectedAccounts((prev) => ({
                               ...prev,
-                              [t.id]: e.target.value,
+                              [tx.id]: e.target.value,
                             }))
                           }
                           className="text-xs h-8 w-40"
                         >
-                          <option value="">Select account...</option>
+                          <option value="">{t(K.emailSync.selectAccountPlaceholder)}</option>
                           {accounts.map((a) => (
                             <option key={a.id} value={a.id}>
                               {a.name} ({a.currency})
@@ -1420,29 +1443,29 @@ export function EmailSyncClient({
                         <Button
                           variant="secondary"
                           size="sm"
-                          onClick={() => handleCommitTransaction(t)}
+                          onClick={() => handleCommitTransaction(tx)}
                           disabled={isReadOnlyDemo || isActing}
                           className="h-8 gap-1.5 text-xs font-medium"
-                          title="Import into account"
+                          title={t(K.emailSync.importTitle)}
                         >
                           {isActing ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
                             <Check className="h-3.5 w-3.5 text-emerald-600" />
                           )}
-                          Import
+                          {t(K.emailSync.importBtn)}
                         </Button>
 
                         <Button
                           variant="secondary"
                           size="sm"
-                          onClick={() => handleDismissTransaction(t.id)}
+                          onClick={() => handleDismissTransaction(tx.id)}
                           disabled={isReadOnlyDemo || isActing}
                           className="h-8 gap-1 text-xs text-text-muted hover:text-danger hover:border-danger/30 hover:bg-danger-subtle transition-colors"
-                          title="Dismiss"
+                          title={t(K.emailSync.dismissTitle)}
                         >
                           <X className="h-3.5 w-3.5" />
-                          Dismiss
+                          {t(K.emailSync.dismissBtn)}
                         </Button>
                       </div>
                     </Card>
@@ -1463,13 +1486,13 @@ export function EmailSyncClient({
                   onChange={toggleSelectAllDocs}
                   disabled={isReadOnlyDemo || documents.length === 0}
                 />
-                <span>Select all ({documents.length})</span>
+                <span>{t(K.emailSync.selectAll, { n: documents.length })}</span>
               </label>
 
               {selectedDocIds.size > 0 ? (
                 <div className="flex flex-wrap items-center gap-2 animate-in fade-in duration-150">
                   <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-md">
-                    {selectedDocIds.size} selected
+                    {t(K.emailSync.selectedCount, { n: selectedDocIds.size })}
                   </span>
                   <Button
                     variant="primary"
@@ -1480,7 +1503,7 @@ export function EmailSyncClient({
                     {docBulkBusy === "import" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
                     )}
-                    Import Selected ({selectedDocIds.size})
+                    {t(K.emailSync.importSelected, { n: selectedDocIds.size })}
                   </Button>
                   <Button
                     variant="secondary"
@@ -1491,7 +1514,7 @@ export function EmailSyncClient({
                     {docBulkBusy === "dismiss" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
                     )}
-                    Dismiss Selected
+                    {t(K.emailSync.dismissSelected)}
                   </Button>
                   <Button
                     variant="ghost"
@@ -1499,7 +1522,7 @@ export function EmailSyncClient({
                     onClick={() => setSelectedDocIds(new Set())}
                     disabled={isReadOnlyDemo || Boolean(docBulkBusy)}
                   >
-                    Clear
+                    {t(K.emailSync.clear)}
                   </Button>
                 </div>
               ) : (
@@ -1513,7 +1536,7 @@ export function EmailSyncClient({
                     {docBulkBusy === "import" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
                     )}
-                    Import All ({documents.length})
+                    {t(K.emailSync.importAll, { n: documents.length })}
                   </Button>
                 )
               )}
@@ -1522,13 +1545,13 @@ export function EmailSyncClient({
             {docLoading ? (
               <div className="card p-8 flex items-center justify-center text-text-muted">
                 <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                Loading document discoveries...
+                {t(K.emailSync.loadingDocuments)}
               </div>
             ) : documents.length === 0 ? (
               <EmptyState
                 icon={<FileText className="h-6 w-6" />}
-                title="No pending documents"
-                description="Scan your inboxes to discover bills, insurance policy papers, receipts, and tax certificates."
+                title={t(K.emailSync.emptyDocsTitle)}
+                description={t(K.emailSync.emptyDocsDesc)}
               />
             ) : (
               <div className="space-y-3">
@@ -1548,7 +1571,9 @@ export function EmailSyncClient({
                           onChange={() => toggleSelectDoc(d.id)}
                           disabled={isReadOnlyDemo}
                           className="mt-2.5 shrink-0"
-                          aria-label={`Select ${d.documentTitle}`}
+                          aria-label={t(K.emailSync.selectAria, {
+                            name: d.documentTitle,
+                          })}
                         />
 
                         <div className="h-9 w-9 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0">
@@ -1563,14 +1588,21 @@ export function EmailSyncClient({
                             <Badge variant="default">{d.documentType}</Badge>
                             {d.expiryDate && (
                               <Badge variant="warning">
-                                Expires {new Date(d.expiryDate).toLocaleDateString()}
+                                {t(K.emailSync.expiresBadge, {
+                                  date: formatDate(d.expiryDate),
+                                })}
                               </Badge>
                             )}
                           </div>
 
                           <p className="text-xs text-text-muted truncate">
-                            {d.fromAddress} • Received {new Date(d.receivedAt).toLocaleDateString()}
-                            {d.filename ? ` • Attachment: ${d.filename}` : ""}
+                            {d.fromAddress} •{" "}
+                            {t(K.emailSync.receivedLabel, {
+                              date: formatDate(d.receivedAt),
+                            })}
+                            {d.filename
+                              ? ` • ${t(K.emailSync.attachmentLabel, { name: d.filename })}`
+                              : ""}
                           </p>
 
                           {d.aiReason && (
@@ -1591,7 +1623,7 @@ export function EmailSyncClient({
                               [d.id]: id,
                             }))
                           }
-                          rootOptionLabel="Default folder (Root)"
+                          rootOptionLabel={t(K.emailSync.defaultFolder)}
                           disabled={isReadOnlyDemo}
                           size="sm"
                           className="w-48"
@@ -1609,7 +1641,7 @@ export function EmailSyncClient({
                           ) : (
                             <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
                           )}
-                          Import to Vault
+                          {t(K.emailSync.importToVault)}
                         </Button>
 
                         <Button
@@ -1618,10 +1650,10 @@ export function EmailSyncClient({
                           onClick={() => handleDismissDocument(d.id)}
                           disabled={isReadOnlyDemo || isActing}
                           className="h-8 gap-1 text-xs text-text-muted hover:text-danger hover:border-danger/30 hover:bg-danger-subtle transition-colors"
-                          title="Dismiss"
+                          title={t(K.emailSync.dismissTitle)}
                         >
                           <X className="h-3.5 w-3.5" />
-                          Dismiss
+                          {t(K.emailSync.dismissBtn)}
                         </Button>
                       </div>
                     </Card>
@@ -1642,13 +1674,13 @@ export function EmailSyncClient({
                   onChange={toggleSelectAllReminders}
                   disabled={isReadOnlyDemo || reminders.length === 0}
                 />
-                <span>Select all ({reminders.length})</span>
+                <span>{t(K.emailSync.selectAll, { n: reminders.length })}</span>
               </label>
 
               {selectedRemIds.size > 0 ? (
                 <div className="flex flex-wrap items-center gap-2 animate-in fade-in duration-150">
                   <span className="text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-md">
-                    {selectedRemIds.size} selected
+                    {t(K.emailSync.selectedCount, { n: selectedRemIds.size })}
                   </span>
                   <Button
                     variant="primary"
@@ -1659,7 +1691,7 @@ export function EmailSyncClient({
                     {remBulkBusy === "import" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
                     )}
-                    Add Selected ({selectedRemIds.size})
+                    {t(K.emailSync.addSelected, { n: selectedRemIds.size })}
                   </Button>
                   <Button
                     variant="secondary"
@@ -1670,7 +1702,7 @@ export function EmailSyncClient({
                     {remBulkBusy === "dismiss" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
                     )}
-                    Dismiss Selected
+                    {t(K.emailSync.dismissSelected)}
                   </Button>
                   <Button
                     variant="ghost"
@@ -1678,7 +1710,7 @@ export function EmailSyncClient({
                     onClick={() => setSelectedRemIds(new Set())}
                     disabled={isReadOnlyDemo || Boolean(remBulkBusy)}
                   >
-                    Clear
+                    {t(K.emailSync.clear)}
                   </Button>
                 </div>
               ) : (
@@ -1692,7 +1724,7 @@ export function EmailSyncClient({
                     {remBulkBusy === "import" && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
                     )}
-                    Add All to Reminders ({reminders.length})
+                    {t(K.emailSync.addAll, { n: reminders.length })}
                   </Button>
                 )
               )}
@@ -1701,13 +1733,13 @@ export function EmailSyncClient({
             {remLoading ? (
               <div className="card p-8 flex items-center justify-center text-text-muted">
                 <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                Loading reminder discoveries...
+                {t(K.emailSync.loadingReminders)}
               </div>
             ) : reminders.length === 0 ? (
               <EmptyState
                 icon={<BellRing className="h-6 w-6" />}
-                title="No pending reminders"
-                description="Scan your inboxes to automatically detect upcoming bill due dates and subscription renewals."
+                title={t(K.emailSync.emptyRemTitle)}
+                description={t(K.emailSync.emptyRemDesc)}
               />
             ) : (
               <div className="space-y-3">
@@ -1730,7 +1762,7 @@ export function EmailSyncClient({
                           onChange={() => toggleSelectReminder(r.id)}
                           disabled={isReadOnlyDemo}
                           className="mt-2.5 shrink-0"
-                          aria-label={`Select ${r.title}`}
+                          aria-label={t(K.emailSync.selectAria, { name: r.title })}
                         />
 
                         <div
@@ -1750,12 +1782,14 @@ export function EmailSyncClient({
                             </span>
                             <Badge variant={isOverdue ? "danger" : "warning"}>{r.category}</Badge>
                             <span className="font-mono text-xs tabular-nums font-medium text-warning">
-                              Due: {dueDate.toLocaleDateString()}
+                              {t(K.emailSync.dueLabel, {
+                                date: formatDate(dueDate),
+                              })}
                             </span>
                           </div>
 
                           <p className="text-xs text-text-muted truncate">
-                            {r.description || `From ${r.fromAddress}`}
+                            {r.description || t(K.emailSync.fromLabel, { address: r.fromAddress })}
                           </p>
 
                           {r.aiReason && (
@@ -1785,7 +1819,7 @@ export function EmailSyncClient({
                           ) : (
                             <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
                           )}
-                          Add to Reminders
+                          {t(K.emailSync.addToReminders)}
                         </Button>
 
                         <Button
@@ -1794,10 +1828,10 @@ export function EmailSyncClient({
                           onClick={() => handleDismissReminder(r.id)}
                           disabled={isReadOnlyDemo || isActing}
                           className="h-8 gap-1 text-xs text-text-muted hover:text-danger hover:border-danger/30 hover:bg-danger-subtle transition-colors"
-                          title="Dismiss"
+                          title={t(K.emailSync.dismissTitle)}
                         >
                           <X className="h-3.5 w-3.5" />
-                          Dismiss
+                          {t(K.emailSync.dismissBtn)}
                         </Button>
                       </div>
                     </Card>

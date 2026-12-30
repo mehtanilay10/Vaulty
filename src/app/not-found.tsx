@@ -1,7 +1,9 @@
 import { FileQuestion, Home } from "lucide-react";
 import Link from "next/link";
 
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/Button";
+import { K } from "@/i18n";
 
 export default function RootNotFound() {
   return (
@@ -11,16 +13,16 @@ export default function RootNotFound() {
           <FileQuestion className="h-7 w-7" />
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-text-primary">
-          404 - Page Not Found
+          <T k={K.system.notFound.title} />
         </h1>
         <p className="mt-2 text-sm text-text-muted leading-relaxed">
-          The page or resource you are looking for doesn&apos;t exist or has been relocated.
+          <T k={K.system.notFound.body} />
         </p>
         <div className="mt-6 flex justify-center">
           <Link href="/">
             <Button variant="primary">
               <Home className="h-4 w-4 mr-1.5" />
-              Return Home
+              <T k={K.system.notFound.returnHome} />
             </Button>
           </Link>
         </div>

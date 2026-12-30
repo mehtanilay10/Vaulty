@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { getCurrentUser } from "@/auth";
+import { STATEMENT_ALLOWED_EXTENSIONS, STATEMENT_ALLOWED_MIME_TYPES } from "@/lib/constants";
 import { validateCSRFRequest } from "@/lib/csrf";
 import { extractPdfText } from "@/lib/email-statement-attachments";
 import { processDocumentWithGemini } from "@/lib/gemini";
@@ -8,28 +9,17 @@ import { generatePdfPasswordCandidates, getPdfPasswordConfig } from "@/lib/pdf-p
 import { RATE_LIMITS } from "@/lib/rate-limits";
 import { userRateLimitResponse } from "@/lib/security-rate-limit";
 
-const ALLOWED_MIME_TYPES = [
-  "text/plain",
-  "text/csv",
-  "application/csv",
-  "application/vnd.ms-excel",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "application/pdf",
-];
-
-const ALLOWED_EXTENSIONS = [".txt", ".csv", ".xls", ".xlsx", ".pdf"];
-
 function validateFileType(filename: string, mimeType: string): { valid: boolean; error?: string } {
   const ext = filename.substring(filename.lastIndexOf(".")).toLowerCase();
 
-  if (!ALLOWED_EXTENSIONS.includes(ext)) {
+  if (!STATEMENT_ALLOWED_EXTENSIONS.includes(ext)) {
     return {
       valid: false,
       error: `Invalid file extension (${ext}). Only text, CSV, Excel, and PDF files are allowed.`,
     };
   }
 
-  if (!ALLOWED_MIME_TYPES.includes(mimeType)) {
+  if (!STATEMENT_ALLOWED_MIME_TYPES.includes(mimeType)) {
     return {
       valid: false,
       error: `Invalid file format (${mimeType}). Only text, CSV, Excel, and PDF files are allowed.`,

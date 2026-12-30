@@ -4,110 +4,145 @@ import { usePathname } from "next/navigation";
 
 import { useDemo } from "@/components/demo/DemoContext";
 import { Breadcrumbs, type Crumb } from "@/components/ui/Breadcrumbs";
+import { K, type TranslationKey, useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
-const STATIC_CRUMBS: Record<string, Crumb[]> = {
-  "/ai-assistant/agent": [{ label: "Dashboard", href: "/dashboard" }, { label: "AI Agent" }],
-  "/connections/mcp": [
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "AI Agent", href: "/ai-assistant/agent" },
-    { label: "MCP Access" },
+interface CrumbDef {
+  labelKey: TranslationKey;
+  href?: string;
+}
+
+const STATIC_CRUMBS: Record<string, CrumbDef[]> = {
+  "/ai-assistant/agent": [
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.aiAgent },
   ],
-  "/ai-assistant/chat": [{ label: "Dashboard", href: "/dashboard" }, { label: "AI Chat" }],
-  "/my-vault/credentials": [{ label: "Dashboard", href: "/dashboard" }, { label: "Credentials" }],
+  "/connections/mcp": [
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.aiAgent, href: "/ai-assistant/agent" },
+    { labelKey: K.nav.mcpAccess },
+  ],
+  "/ai-assistant/chat": [
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.aiChat },
+  ],
+  "/my-vault/credentials": [
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.credentials },
+  ],
   "/my-vault/credentials/account": [
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "Credentials", href: "/my-vault/credentials" },
-    { label: "App Credentials" },
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.credentials, href: "/my-vault/credentials" },
+    { labelKey: K.nav.appCredentials },
   ],
   "/my-vault/credentials/bank": [
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "Credentials", href: "/my-vault/credentials" },
-    { label: "Bank Credentials" },
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.credentials, href: "/my-vault/credentials" },
+    { labelKey: K.nav.bankCredentials },
   ],
-  "/my-vault/documents": [{ label: "Dashboard", href: "/dashboard" }, { label: "Documents" }],
+  "/my-vault/documents": [
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.documents },
+  ],
   "/my-vault/documents/library": [
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "Documents", href: "/my-vault/documents" },
-    { label: "Library" },
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.documents, href: "/my-vault/documents" },
+    { labelKey: K.nav.library },
   ],
-  "/connections/email-sync": [{ label: "Dashboard", href: "/dashboard" }, { label: "Email Sync" }],
+  "/connections/email-sync": [
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.emailSync },
+  ],
   "/my-vault/folders": [
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "Documents", href: "/my-vault/documents" },
-    { label: "Folders" },
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.documents, href: "/my-vault/documents" },
+    { labelKey: K.nav.folders },
   ],
-  "/my-vault/notes": [{ label: "Dashboard", href: "/dashboard" }, { label: "Notes" }],
-  "/notifications": [{ label: "Dashboard", href: "/dashboard" }, { label: "Notifications" }],
+  "/my-vault/notes": [{ labelKey: K.nav.dashboard, href: "/dashboard" }, { labelKey: K.nav.notes }],
+  "/notifications": [
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.notifications },
+  ],
   "/planning-sharing/reminders": [
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "Reminders" },
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.reminders },
   ],
   "/planning-sharing/reminders/calendar-view": [
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "Reminders", href: "/planning-sharing/reminders" },
-    { label: "Calendar View" },
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.reminders, href: "/planning-sharing/reminders" },
+    { labelKey: K.nav.calendarView },
   ],
-  "/search": [{ label: "Dashboard", href: "/dashboard" }, { label: "Search" }],
-  "/settings": [{ label: "Dashboard", href: "/dashboard" }, { label: "Settings" }],
-  "/planning-sharing/shared": [{ label: "Dashboard", href: "/dashboard" }, { label: "Shared" }],
-  "/my-vault/wealth": [{ label: "Dashboard", href: "/dashboard" }, { label: "Wealth" }],
+  "/search": [{ labelKey: K.nav.dashboard, href: "/dashboard" }, { labelKey: K.nav.search }],
+  "/settings": [{ labelKey: K.nav.dashboard, href: "/dashboard" }, { labelKey: K.nav.settings }],
+  "/planning-sharing/shared": [
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.shared },
+  ],
+  "/my-vault/wealth": [
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.wealth },
+  ],
   "/my-vault/wealth/accounts": [
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "Wealth", href: "/my-vault/wealth" },
-    { label: "Accounts" },
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.wealth, href: "/my-vault/wealth" },
+    { labelKey: K.nav.accounts },
   ],
   "/my-vault/wealth/assets": [
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "Wealth", href: "/my-vault/wealth" },
-    { label: "Assets" },
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.wealth, href: "/my-vault/wealth" },
+    { labelKey: K.nav.assets },
   ],
   "/my-vault/wealth/brokers": [
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "Wealth", href: "/my-vault/wealth" },
-    { label: "Brokers" },
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.wealth, href: "/my-vault/wealth" },
+    { labelKey: K.nav.brokers },
   ],
   "/my-vault/wealth/statements/import": [
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "Wealth", href: "/my-vault/wealth" },
-    { label: "Import statement" },
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.wealth, href: "/my-vault/wealth" },
+    { labelKey: K.nav.importStatement },
   ],
   "/my-vault/wealth/transactions": [
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "Wealth", href: "/my-vault/wealth" },
-    { label: "Transactions" },
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.wealth, href: "/my-vault/wealth" },
+    { labelKey: K.nav.transactions },
   ],
-  "/planning-sharing/family": [{ label: "Dashboard", href: "/dashboard" }, { label: "Family" }],
+  "/planning-sharing/family": [
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.family },
+  ],
 };
 
-const FAMILY_MODULE_LABELS: Record<string, string> = {
-  credentials: "Credentials",
-  documents: "Documents",
-  notes: "Notes",
-  reminders: "Reminders",
-  wealth: "Wealth",
+const FAMILY_MODULE_LABEL_KEYS: Partial<Record<string, TranslationKey>> = {
+  credentials: K.nav.credentials,
+  documents: K.nav.documents,
+  notes: K.nav.notes,
+  reminders: K.nav.reminders,
+  wealth: K.nav.wealth,
 };
 
-function crumbsForPath(pathname: string): Crumb[] | undefined {
+function crumbsForPath(pathname: string): CrumbDef[] | undefined {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   const exact = STATIC_CRUMBS[normalized];
   if (exact) return exact;
 
   const segments = normalized.split("/").filter(Boolean);
   if (segments[0] === "planning-sharing" && segments[1] === "family") {
-    const moduleLabel = segments.length === 3 ? FAMILY_MODULE_LABELS[segments[2]] : undefined;
-    const ownerModuleLabel = segments.length === 4 ? FAMILY_MODULE_LABELS[segments[3]] : undefined;
-    const label = moduleLabel ?? ownerModuleLabel;
-    if (label) {
-      return [{ label: "Family", href: "/planning-sharing/family" }, { label }];
+    const moduleLabelKey =
+      segments.length === 3 ? FAMILY_MODULE_LABEL_KEYS[segments[2]] : undefined;
+    const ownerModuleLabelKey =
+      segments.length === 4 ? FAMILY_MODULE_LABEL_KEYS[segments[3]] : undefined;
+    const labelKey = moduleLabelKey ?? ownerModuleLabelKey;
+    if (labelKey) {
+      return [{ labelKey: K.nav.family, href: "/planning-sharing/family" }, { labelKey }];
     }
   }
   return undefined;
 }
 
 interface PageHeaderProps {
-  title: string;
-  subtitle?: string;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
   icon?: React.ReactNode;
   actions?: React.ReactNode;
   breadcrumbs?: Crumb[];
@@ -128,7 +163,17 @@ export function PageHeader({
 }: PageHeaderProps) {
   const pathname = usePathname();
   const demo = useDemo();
-  const crumbs = breadcrumbs ?? crumbsForPath((demo.isDemo ? demo.activePath : pathname) ?? "");
+  const { t } = useTranslation();
+  const crumbDefs =
+    breadcrumbs === undefined
+      ? crumbsForPath((demo.isDemo ? demo.activePath : pathname) ?? "")
+      : undefined;
+  const crumbs: Crumb[] | undefined =
+    breadcrumbs ??
+    (crumbDefs?.map((crumb) => ({
+      label: t(crumb.labelKey),
+      href: crumb.href,
+    })) as Crumb[] | undefined);
 
   return (
     <div className={cn("min-w-0", className)}>

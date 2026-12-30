@@ -349,7 +349,7 @@ export function computeXirr(
   let lo = -0.9999;
   let hi = 10; // 1000% annualized upper bound
   let fLo = npv(lo);
-  let fHi = npv(hi);
+  const fHi = npv(hi);
   if (fLo * fHi > 0) return null;
 
   for (let i = 0; i < 200; i++) {
@@ -358,7 +358,6 @@ export function computeXirr(
     if (Math.abs(fMid) < 1e-7) break;
     if (fLo * fMid <= 0) {
       hi = mid;
-      fHi = fMid;
     } else {
       lo = mid;
       fLo = fMid;

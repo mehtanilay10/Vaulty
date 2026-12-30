@@ -13,6 +13,7 @@ import {
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
+import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 
 const CameraScanModal = dynamic(
@@ -28,7 +29,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { FolderTreeSelect } from "@/components/ui/FolderTreeSelect";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { type MultiSelectOption, MultiSelectPills } from "@/components/ui/MultiSelectPills";
+import { MultiSelectPills } from "@/components/ui/MultiSelectPills";
 
 interface FolderOption {
   id: string;
@@ -36,16 +37,16 @@ interface FolderOption {
   parentId?: string | null;
 }
 
-const DOCUMENT_TAG_SUGGESTIONS: MultiSelectOption[] = [
-  { value: "identity", label: "Identity" },
-  { value: "finance", label: "Finance" },
-  { value: "taxes", label: "Taxes" },
-  { value: "medical", label: "Medical" },
-  { value: "insurance", label: "Insurance" },
-  { value: "legal", label: "Legal" },
-  { value: "receipt", label: "Receipt" },
-  { value: "personal", label: "Personal" },
-];
+const DOCUMENT_TAG_KEYS = [
+  "identity",
+  "finance",
+  "taxes",
+  "medical",
+  "insurance",
+  "legal",
+  "receipt",
+  "personal",
+] as const;
 
 const UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -60,6 +61,7 @@ export function UploadModal({
   initialFolderId?: string;
   onUploadSuccess?: () => void;
 }) {
+  const { t } = useTranslation();
   const [folders, setFolders] = useState<FolderOption[]>([]);
   const [selectedFolderId, setSelectedFolderId] = useState(initialFolderId || "");
   const [file, setFile] = useState<File | null>(null);
@@ -111,7 +113,7 @@ export function UploadModal({
     if (!selectedFile) return;
     const valid = /\.(pdf|jpe?g|png|webp)$/i.test(selectedFile.name);
     if (!valid) {
-      setError("Choose a PDF, JPEG, PNG or WebP file.");
+      setError(t(K.documents.upload.invalidFile));
       return;
     }
     setFile(selectedFile);
@@ -184,13 +186,13 @@ export function UploadModal({
         body: JSON.stringify({ name: newFolderName.trim() }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to create folder.");
+      if (!res.ok) throw new Error(data.error || t(K.documents.upload.folderCreateFailed));
       await fetchFolders();
       setSelectedFolderId(data.folder.id);
       setMode("select");
       setNewFolderName("");
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to create folder.";
+      const message = err instanceof Error ? err.message : t(K.documents.upload.folderCreateFailed);
       setError(message);
       setUploadProgress(0);
     } finally {
@@ -201,11 +203,11 @@ export function UploadModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) {
-      setError("Please select a file to upload.");
+      setError(t(K.documents.upload.selectFileFirst));
       return;
     }
     if (!selectedFolderId) {
-      setError("Please select or create a folder.");
+      setError(t(K.documents.upload.selectOrCreateFolder));
       return;
     }
 
@@ -234,20 +236,9 @@ export function UploadModal({
           if (event.lengthComputable)
             setUploadProgress(Math.round((event.loaded / event.total) * 100));
         };
-        xhr.onerror = () =>
-          reject(
-            new Error(
-              "Network error while uploading. Your file is still selected; retry when connected.",
-            ),
-          );
-        xhr.ontimeout = () =>
-          reject(
-            new Error(
-              "Upload timed out. Your file is still selected; check your connection and try again.",
-            ),
-          );
-        xhr.onabort = () =>
-          reject(new Error("Upload was cancelled before it completed. Please try again."));
+        xhr.onerror = () => reject(new Error(t(K.documents.upload.networkError)));
+        xhr.ontimeout = () => reject(new Error(t(K.documents.upload.uploadTimeout)));
+        xhr.onabort = () => reject(new Error(t(K.documents.upload.uploadCancelled)));
         xhr.onload = () => {
           let payload: Record<string, unknown> = {};
           try {
@@ -257,7 +248,13 @@ export function UploadModal({
           }
           if (xhr.status >= 200 && xhr.status < 300) resolve(payload);
           else
-            reject(new Error(typeof payload.error === "string" ? payload.error : "Upload failed."));
+            reject(
+              new Error(
+                typeof payload.error === "string"
+                  ? payload.error
+                  : t(K.documents.upload.uploadFailed),
+              ),
+            );
         };
         xhr.send(formData);
       });
@@ -274,7 +271,7 @@ export function UploadModal({
       onClose();
       if (onUploadSuccess) onUploadSuccess();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Upload failed.";
+      const message = err instanceof Error ? err.message : t(K.documents.upload.uploadFailed);
       setError(message);
     } finally {
       setLoading(false);
@@ -300,23 +297,23 @@ export function UploadModal({
     <Blade
       open={isOpen}
       onClose={handleClose}
-      title="Upload Document"
-      description="Add PDF or images to your private vault"
+      title={t(K.documents.upload.title)}
+      description={t(K.documents.upload.description)}
       icon={<UploadIcon className="h-4 w-4" />}
       size="lg"
       footer={
         <>
           <Button variant="secondary" onClick={handleClose}>
             <X className="w-4 h-4" />
-            Cancel
+            {t(K.common.cancel)}
           </Button>
           <Button onClick={handleSubmit} disabled={loading || !file || !selectedFolderId}>
             {loading ? (
-              "Uploading to Vault..."
+              t(K.documents.upload.uploading)
             ) : (
               <>
                 <UploadIcon className="w-4 h-4" />
-                Upload Document
+                {t(K.documents.upload.title)}
               </>
             )}
           </Button>
@@ -332,7 +329,7 @@ export function UploadModal({
         )}
 
         <div>
-          <Label>Select Document (PDF, JPEG, PNG, WebP)</Label>
+          <Label>{t(K.documents.upload.selectDocLabel)}</Label>
           <div
             onDragOver={(event) => {
               event.preventDefault();
@@ -358,7 +355,7 @@ export function UploadModal({
               {thumbnailDataUrl ? (
                 <img
                   src={thumbnailDataUrl}
-                  alt="Thumbnail preview"
+                  alt={t(K.documents.upload.thumbnailAlt)}
                   className="w-24 h-24 object-cover rounded-md border border-border-subtle"
                 />
               ) : (
@@ -371,12 +368,12 @@ export function UploadModal({
               ) : (
                 <>
                   <p className="text-sm text-text-secondary font-medium">
-                    Click or drag file to upload
+                    {t(K.documents.upload.clickOrDrag)}
                   </p>
                   <div className="flex items-center gap-3 text-xs text-text-muted mt-1">
-                    <span>PDF, JPG, PNG up to 50MB</span>
+                    <span>{t(K.documents.upload.formatsHint)}</span>
                     <span className="inline-flex items-center gap-1 text-text-secondary bg-surface px-2 py-0.5 rounded-md border border-border-subtle">
-                      <Camera className="w-3 h-3" /> Camera supported
+                      <Camera className="w-3 h-3" /> {t(K.documents.upload.cameraSupported)}
                     </span>
                   </div>
                 </>
@@ -392,7 +389,7 @@ export function UploadModal({
               className="gap-1.5"
             >
               <Camera className="w-3.5 h-3.5 text-brand" />
-              <span>Scan with Camera (Auto-crop & compress)</span>
+              <span>{t(K.documents.upload.scanWithCamera)}</span>
             </Button>
           </div>
           {loading && (
@@ -403,30 +400,32 @@ export function UploadModal({
                   style={{ width: `${uploadProgress}%` }}
                 />
               </div>
-              <p className="text-xs text-text-muted">Uploading… {uploadProgress}%</p>
+              <p className="text-xs text-text-muted">
+                {t(K.documents.upload.uploadingProgress, { percent: uploadProgress })}
+              </p>
             </div>
           )}
         </div>
 
         <div>
-          <Label>Document Display Name</Label>
+          <Label>{t(K.documents.upload.docNameLabel)}</Label>
           <Input
             value={docName}
             onChange={(e) => setDocName(e.target.value)}
-            placeholder="e.g. Blood Test Report Aug 2026"
+            placeholder={t(K.documents.upload.docNamePlaceholder)}
             className="w-full"
           />
         </div>
 
         <div>
-          <Label>Destination Folder</Label>
+          <Label>{t(K.documents.upload.destinationFolder)}</Label>
           {mode === "select" ? (
             <div className="space-y-2">
               <FolderTreeSelect
                 folders={folders}
                 value={selectedFolderId}
                 onChange={setSelectedFolderId}
-                placeholder="Select destination folder..."
+                placeholder={t(K.documents.properties.folderPlaceholder)}
               />
               <Button
                 type="button"
@@ -435,7 +434,7 @@ export function UploadModal({
                 className="w-full"
               >
                 <FolderPlus className="w-4 h-4" />
-                Create New Folder
+                {t(K.documents.upload.createNewFolder)}
               </Button>
             </div>
           ) : (
@@ -443,7 +442,7 @@ export function UploadModal({
               <Input
                 value={newFolderName}
                 onChange={(e) => setNewFolderName(e.target.value)}
-                placeholder="New folder name"
+                placeholder={t(K.documents.upload.newFolderNamePlaceholder)}
                 className="w-full"
               />
               <div className="flex gap-2">
@@ -457,7 +456,7 @@ export function UploadModal({
                   className="flex-1"
                 >
                   <X className="w-4 h-4" />
-                  Cancel
+                  {t(K.common.cancel)}
                 </Button>
                 <Button
                   type="button"
@@ -466,11 +465,11 @@ export function UploadModal({
                   className="flex-1"
                 >
                   {creatingFolder ? (
-                    "Creating..."
+                    t(K.documents.upload.creating)
                   ) : (
                     <>
                       <FolderPlus className="w-4 h-4" />
-                      Create Folder
+                      {t(K.documents.upload.createFolder)}
                     </>
                   )}
                 </Button>
@@ -480,31 +479,29 @@ export function UploadModal({
         </div>
 
         <div>
-          <Label>Expiry date (optional)</Label>
+          <Label>{t(K.documents.properties.expiryLabel)}</Label>
           <Input
             type="date"
             value={expiryDate}
             onChange={(e) => setExpiryDate(e.target.value)}
             className="w-full"
           />
-          <p className="mt-1 text-[11px] text-text-muted">
-            Add an expiry date for passports, licences, insurance policies and other time-sensitive
-            documents. Vaulty can remind you before it expires.
-          </p>
+          <p className="mt-1 text-[11px] text-text-muted">{t(K.documents.upload.expiryHint)}</p>
         </div>
 
         <div>
-          <Label className="mb-1.5 block">Tags</Label>
+          <Label className="mb-1.5 block">{t(K.documents.properties.tags)}</Label>
           <MultiSelectPills
-            options={DOCUMENT_TAG_SUGGESTIONS}
+            options={DOCUMENT_TAG_KEYS.map((key) => ({
+              value: key,
+              label: t(`documents.properties.tagSuggestions.${key}`),
+            }))}
             value={tags}
             onChange={(vals) => setTags(vals as string[])}
             allowCustom
-            placeholder="Select or type tags and press Enter..."
+            placeholder={t(K.documents.properties.tagsPlaceholder)}
           />
-          <p className="mt-1 text-[11px] text-text-muted">
-            Pick from suggestions or type custom tags and press Enter or comma.
-          </p>
+          <p className="mt-1 text-[11px] text-text-muted">{t(K.documents.properties.tagsHint)}</p>
         </div>
 
         <Card className="p-4">
@@ -513,11 +510,9 @@ export function UploadModal({
               <Sparkles className="w-5 h-5 text-brand shrink-0" strokeWidth={1.5} />
               <div>
                 <p className="text-xs font-semibold text-text-primary">
-                  Generate Gemini AI Summary
+                  {t(K.documents.upload.aiTitle)}
                 </p>
-                <p className="text-[11px] text-text-muted">
-                  OCR extraction, structured summary & interpretation
-                </p>
+                <p className="text-[11px] text-text-muted">{t(K.documents.upload.aiDesc)}</p>
               </div>
             </div>
             <Checkbox checked={generateAi} onChange={(e) => setGenerateAi(e.target.checked)} />

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { K, useTranslation } from "@/i18n";
 
 export function SignInButtons({
   callbackUrl = "/dashboard",
@@ -21,6 +22,7 @@ export function SignInButtons({
   const [emailSent, setEmailSent] = useState(false);
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const { t } = useTranslation();
 
   const handleGoogleSignIn = async () => {
     setLoading(true);
@@ -45,14 +47,14 @@ export function SignInButtons({
       });
 
       if (result?.error) {
-        setError("Failed to send login link. Please try again.");
+        setError(t(K.auth.buttons.sendLinkError));
         setEmailLoading(false);
       } else {
         setEmailSent(true);
         setEmailLoading(false);
       }
     } catch {
-      setError("Failed to send login link. Please try again.");
+      setError(t(K.auth.buttons.sendLinkError));
       setEmailLoading(false);
     }
   };
@@ -63,10 +65,11 @@ export function SignInButtons({
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-success-subtle text-success">
           <Mail className="w-5 h-5" />
         </div>
-        <h2 className="text-base font-semibold text-text-primary">Check your email</h2>
+        <h2 className="text-base font-semibold text-text-primary">
+          {t(K.auth.verifyRequest.emailSentTitle)}
+        </h2>
         <p className="text-[13px] leading-relaxed text-text-secondary">
-          We sent a sign-in link to <span className="font-semibold text-text-primary">{email}</span>
-          . The link expires in 15 minutes.
+          {t(K.auth.verifyRequest.emailSentBody, { email })}
         </p>
         <button
           type="button"
@@ -76,7 +79,7 @@ export function SignInButtons({
           }}
           className="text-xs font-semibold text-brand hover:underline"
         >
-          Send to a different email
+          {t(K.auth.buttons.sendDifferentEmail)}
         </button>
       </div>
     );
@@ -89,7 +92,7 @@ export function SignInButtons({
           href="/api/dev-login"
           className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-brand bg-brand-subtle/60 px-4 text-[13px] font-semibold text-brand transition-colors hover:bg-brand-subtle"
         >
-          <span>Dev Quick Sign In</span>
+          <span>{t(K.auth.buttons.devQuickSignIn)}</span>
         </a>
       )}
 
@@ -117,12 +120,14 @@ export function SignInButtons({
             d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
           />
         </svg>
-        <span>{loading ? "Connecting Google & Drive..." : "Continue with Google"}</span>
+        <span>
+          {loading ? t(K.auth.buttons.connectingGoogle) : t(K.auth.buttons.continueWithGoogle)}
+        </span>
       </Button>
 
       <div className="flex items-center gap-3 w-full">
         <div className="h-px bg-border-subtle flex-1" />
-        <span className="font-mono text-xs text-text-muted">or</span>
+        <span className="font-mono text-xs text-text-muted">{t(K.auth.buttons.or)}</span>
         <div className="h-px bg-border-subtle flex-1" />
       </div>
 
@@ -132,7 +137,7 @@ export function SignInButtons({
             htmlFor="signin-email"
             className="mb-1.5 block text-xs font-medium text-text-secondary"
           >
-            Email address
+            {t(K.auth.buttons.emailAddress)}
           </Label>
           <Input
             id="signin-email"
@@ -154,12 +159,12 @@ export function SignInButtons({
           {emailLoading ? (
             <>
               <LoadingSpinner className="h-4 w-4" />
-              Sending link...
+              {t(K.auth.buttons.sendingLink)}
             </>
           ) : (
             <>
               <Mail className="w-4 h-4" />
-              Email me a login link
+              {t(K.auth.buttons.emailLoginLink)}
             </>
           )}
         </Button>
@@ -169,7 +174,7 @@ export function SignInButtons({
 
       <div className="flex items-center gap-2 text-[11.5px] text-text-muted">
         <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-success" />
-        <span>Passwordless authentication via verified magic link</span>
+        <span>{t(K.auth.buttons.magicLinkNote)}</span>
       </div>
     </div>
   );

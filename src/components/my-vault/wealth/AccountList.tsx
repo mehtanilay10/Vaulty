@@ -2,6 +2,7 @@
 
 import { Wallet } from "lucide-react";
 
+import { K, useTranslation } from "@/i18n";
 import { FINANCIAL_GROUP_ORDER } from "@/lib/constants";
 import type { WealthAccountDTO } from "@/types";
 
@@ -26,13 +27,14 @@ export function AccountList({
   selectable,
   selectedIds,
   onToggleSelect,
-  emptyTitle = "No wealth accounts yet",
-  emptyDescription = "Add your savings accounts, credit cards, or investments to track your net worth.",
-  addLabel = "Add Account",
-  otherSectionLabel = "Inactive, closed & frozen",
+  emptyTitle,
+  emptyDescription,
+  addLabel,
+  otherSectionLabel,
   viewMode = "grid",
   groupByCategory = false,
 }: AccountListProps) {
+  const { t } = useTranslation();
   return (
     <WealthCollection
       accounts={accounts}
@@ -41,11 +43,11 @@ export function AccountList({
       selectedIds={selectedIds}
       onToggleSelect={onToggleSelect}
       emptyIcon={<Wallet className="h-10 w-10" />}
-      emptyTitle={emptyTitle}
-      emptyDescription={emptyDescription}
-      emptyActiveHint="No active accounts right now. Expand inactive, closed, or frozen accounts below."
-      addLabel={addLabel}
-      otherSectionLabel={otherSectionLabel}
+      emptyTitle={emptyTitle ?? t(K.wealth.lists.accountsEmptyTitle)}
+      emptyDescription={emptyDescription ?? t(K.wealth.lists.accountsEmptyBody)}
+      emptyActiveHint={t(K.wealth.lists.accountsEmptyActiveHint)}
+      addLabel={addLabel ?? t(K.wealth.lists.addAccount)}
+      otherSectionLabel={otherSectionLabel ?? t(K.wealth.lists.accountsOtherLabel)}
       viewMode={viewMode}
       groupByCategory={groupByCategory}
       groupOrder={FINANCIAL_GROUP_ORDER}

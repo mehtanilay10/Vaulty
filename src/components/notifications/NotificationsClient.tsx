@@ -7,6 +7,7 @@ import { useState } from "react";
 import { PushNotificationSetup } from "@/components/notifications/PushNotificationSetup";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 
 export interface NotificationDTO {
@@ -72,6 +73,7 @@ export function NotificationsClient({
 }) {
   const [notifications, setNotifications] = useState<NotificationDTO[]>(initialNotifications);
   const [markingAll, setMarkingAll] = useState(false);
+  const { t } = useTranslation();
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -110,7 +112,9 @@ export function NotificationsClient({
 
       <div className="flex items-center justify-between">
         <p className="text-xs text-text-muted">
-          You have {unreadCount} unread notification{unreadCount !== 1 ? "s" : ""}.
+          {unreadCount === 1
+            ? t(K.notifications.unreadOne, { count: unreadCount })
+            : t(K.notifications.unreadOther, { count: unreadCount })}
         </p>
 
         {unreadCount > 0 && (
@@ -122,12 +126,12 @@ export function NotificationsClient({
             className="text-xs"
           >
             <CheckCheck className="h-3.5 w-3.5 mr-1" />
-            Mark all as read
+            {t(K.notifications.markAllRead)}
           </Button>
         )}
       </div>
 
-      {notifications.length === 0 && <Alert variant="default">No notifications yet.</Alert>}
+      {notifications.length === 0 && <Alert variant="default">{t(K.notifications.empty)}</Alert>}
 
       <div className="overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-xs divide-y divide-border-subtle">
         {notifications.map((notification) => {
@@ -188,7 +192,7 @@ export function NotificationsClient({
               key={notification.id}
               role="button"
               tabIndex={0}
-              aria-label={`Notification: ${notification.title}`}
+              aria-label={t(K.notifications.ariaLabel, { title: notification.title })}
               className={cardClasses}
               onClick={() => {
                 if (!notification.read) {

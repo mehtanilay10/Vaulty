@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Modal } from "@/components/ui/Modal";
+import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { generateRecoveryKey, getRecoveryQuestions, hashRecoveryAnswer } from "@/lib/key-recovery";
 
@@ -33,6 +34,7 @@ export function RecoverySetupModal({
   encryptionKey,
   onComplete,
 }: RecoverySetupModalProps) {
+  const { t } = useTranslation();
   const [step, setStep] = useState<"generate" | "questions" | "done">("generate");
   const [stored, setStored] = useState<StoredRecovery | null>(null);
   const [showRecoveryKey, setShowRecoveryKey] = useState(false);
@@ -45,9 +47,7 @@ export function RecoverySetupModal({
   const [acknowledged, setAcknowledged] = useState(false);
 
   const availableQuestions = getRecoveryQuestions();
-  const displayError = !encryptionKey
-    ? "Vault is not unlocked. Unlock your vault before setting up recovery."
-    : error;
+  const displayError = !encryptionKey ? t(K.credentials.recovery.lockedError) : error;
 
   const handleClose = () => {
     setStep("generate");
@@ -68,7 +68,7 @@ export function RecoverySetupModal({
         const result = await generateRecoveryKey(encryptionKey);
         if (active) setStored(result);
       } catch (err) {
-        if (active) setError("Failed to generate recovery key.");
+        if (active) setError(t(K.credentials.recovery.genFailed));
         console.error(err);
       }
     })();
@@ -76,7 +76,7 @@ export function RecoverySetupModal({
     return () => {
       active = false;
     };
-  }, [isOpen, encryptionKey, stored]);
+  }, [isOpen, encryptionKey, stored, t]);
 
   const handleCopy = async () => {
     if (!stored) return;
@@ -91,7 +91,7 @@ export function RecoverySetupModal({
 
   const handleNextQuestions = () => {
     if (!acknowledged) {
-      setError("Please acknowledge that you have safely stored your recovery key.");
+      setError(t(K.credentials.recovery.ackRequired));
       return;
     }
     setError("");
@@ -124,20 +124,20 @@ export function RecoverySetupModal({
     // Validate questions are unique and answers non-empty
     const uniqueQuestions = new Set(questions.map((q) => q.question));
     if (uniqueQuestions.size < 3) {
-      setError("Please choose three distinct security questions.");
+      setError(t(K.credentials.recovery.distinctQuestions));
       return;
     }
 
     for (let i = 0; i < questions.length; i++) {
       if (!questions[i].answer.trim()) {
-        setError(`Please provide an answer for question ${i + 1}.`);
+        setError(t(K.credentials.recovery.answerRequired, { n: i + 1 }));
         return;
       }
     }
 
     setIsSubmitting(true);
     try {
-      if (!stored) throw new Error("Recovery key not generated.");
+      if (!stored) throw new Error(t(K.credentials.recovery.keyNotGenerated));
 
       const questionsPayload = await Promise.all(
         questions.map(async (q) => ({
@@ -163,12 +163,12 @@ export function RecoverySetupModal({
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to save recovery setup.");
+        throw new Error(data.error || t(K.credentials.recovery.saveFailed));
       }
 
       setStep("done");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save recovery.");
+      setError(err instanceof Error ? err.message : t(K.credentials.recovery.saveFallback));
     } finally {
       setIsSubmitting(false);
     }
@@ -176,14 +176,15 @@ export function RecoverySetupModal({
 
   if (step === "generate") {
     return (
-      <Modal open={isOpen} onClose={handleClose} title="Set Up Offline Recovery Key">
+      <Modal open={isOpen} onClose={handleClose} title={t(K.credentials.recovery.titleGenerate)}>
         <div className="space-y-4">
           <Alert variant="info">
             <p className="text-xs leading-relaxed">
-              Vaulty protects credentials with end-to-end zero-knowledge encryption. If you ever
-              forget your master password, your <strong>offline recovery key</strong> and{" "}
-              <strong>security answers</strong> allow you to recover and re-encrypt your vault
-              without losing any saved credentials.
+              {t(K.credentials.recovery.introPre)}{" "}
+              <strong>{t(K.credentials.recovery.introKey)}</strong>{" "}
+              {t(K.credentials.recovery.introMid)}{" "}
+              <strong>{t(K.credentials.recovery.introAnswers)}</strong>{" "}
+              {t(K.credentials.recovery.introPost)}
             </p>
           </Alert>
 
@@ -191,9 +192,11 @@ export function RecoverySetupModal({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="recoveryKey" className="text-xs font-semibold">
-                  Your 64-Character Recovery Key
+                  {t(K.credentials.recovery.keyLabel)}
                 </Label>
-                <span className="text-[11px] text-text-muted">Keep offline & confidential</span>
+                <span className="text-[11px] text-text-muted">
+                  {t(K.credentials.recovery.keyHint)}
+                </span>
               </div>
               <div className="relative">
                 <Input
@@ -207,7 +210,11 @@ export function RecoverySetupModal({
                   type="button"
                   onClick={() => setShowRecoveryKey(!showRecoveryKey)}
                   className="absolute right-10 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary p-1"
-                  title={showRecoveryKey ? "Hide key" : "Show key"}
+                  title={
+                    showRecoveryKey
+                      ? t(K.credentials.recovery.hideKey)
+                      : t(K.credentials.recovery.showKey)
+                  }
                 >
                   {showRecoveryKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -215,7 +222,7 @@ export function RecoverySetupModal({
                   type="button"
                   onClick={handleCopy}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary p-1"
-                  title="Copy to clipboard"
+                  title={t(K.credentials.recovery.copyTitle)}
                 >
                   {copied ? (
                     <Check className="h-4 w-4 text-success" />
@@ -226,9 +233,11 @@ export function RecoverySetupModal({
               </div>
               <p className="text-[11px] text-text-muted">
                 {copied ? (
-                  <span className="text-success font-medium">Copied to clipboard!</span>
+                  <span className="text-success font-medium">
+                    {t(K.credentials.recovery.copied)}
+                  </span>
                 ) : (
-                  "Copy or write this key down. Store it offline (e.g. printed or in a safe place)."
+                  t(K.credentials.recovery.copyHint)
                 )}
               </p>
             </div>
@@ -243,8 +252,7 @@ export function RecoverySetupModal({
                 className="mt-0.5 rounded border-border-subtle bg-surface text-brand focus:ring-brand"
               />
               <span className="text-xs text-text-secondary">
-                I have copied and saved my recovery key in a safe, offline location. I understand it
-                cannot be retrieved if lost.
+                {t(K.credentials.recovery.ackLabel)}
               </span>
             </label>
           </div>
@@ -257,10 +265,10 @@ export function RecoverySetupModal({
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={onClose}>
-              Cancel
+              {t(K.credentials.recovery.cancel)}
             </Button>
             <Button type="button" onClick={handleNextQuestions} disabled={!acknowledged || !stored}>
-              Next: Security Questions
+              {t(K.credentials.recovery.nextQuestions)}
             </Button>
           </div>
         </div>
@@ -270,12 +278,9 @@ export function RecoverySetupModal({
 
   if (step === "questions") {
     return (
-      <Modal open={isOpen} onClose={handleClose} title="Configure Security Questions">
+      <Modal open={isOpen} onClose={handleClose} title={t(K.credentials.recovery.titleQuestions)}>
         <div className="space-y-4">
-          <p className="text-xs text-text-muted">
-            Select three security questions and provide answers. Your answers are hashed client-side
-            and used alongside your offline recovery key to authorize vault recovery.
-          </p>
+          <p className="text-xs text-text-muted">{t(K.credentials.recovery.questionsDesc)}</p>
 
           <div className="space-y-3.5">
             {questions.map((q, idx) => (
@@ -288,7 +293,7 @@ export function RecoverySetupModal({
                   className="text-xs font-semibold text-text-primary flex items-center gap-1.5"
                 >
                   <HelpCircle className="h-3.5 w-3.5 text-brand" />
-                  Question {idx + 1}
+                  {t(K.credentials.recovery.questionN, { n: idx + 1 })}
                 </Label>
                 <select
                   id={`question-select-${idx}`}
@@ -309,7 +314,7 @@ export function RecoverySetupModal({
                     type="text"
                     value={q.answer}
                     onChange={(e) => handleAnswerChange(idx, e.target.value)}
-                    placeholder="Your answer"
+                    placeholder={t(K.credentials.recovery.answerPlaceholder)}
                     className="h-9 text-xs"
                     disabled={isSubmitting}
                   />
@@ -331,10 +336,10 @@ export function RecoverySetupModal({
               onClick={() => setStep("generate")}
               disabled={isSubmitting}
             >
-              Back
+              {t(K.credentials.recovery.back)}
             </Button>
             <Button type="button" onClick={handleSaveRecovery} disabled={isSubmitting}>
-              {isSubmitting ? "Saving Recovery Setup..." : "Save Recovery Setup"}
+              {isSubmitting ? t(K.credentials.recovery.saving) : t(K.credentials.recovery.save)}
             </Button>
           </div>
         </div>
@@ -344,18 +349,17 @@ export function RecoverySetupModal({
 
   // Done
   return (
-    <Modal open={isOpen} onClose={handleClose} title="Recovery Setup Complete">
+    <Modal open={isOpen} onClose={handleClose} title={t(K.credentials.recovery.titleDone)}>
       <div className="py-2 space-y-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-success-subtle text-success">
             <ShieldCheck className="h-6 w-6" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-text-primary">Vault Recovery Configured</h3>
-            <p className="text-xs text-text-muted mt-0.5">
-              Your offline recovery key and security questions have been saved. Your saved
-              credentials are protected against accidental lock-out.
-            </p>
+            <h3 className="text-sm font-semibold text-text-primary">
+              {t(K.credentials.recovery.doneTitle)}
+            </h3>
+            <p className="text-xs text-text-muted mt-0.5">{t(K.credentials.recovery.doneDesc)}</p>
           </div>
         </div>
 
@@ -367,7 +371,7 @@ export function RecoverySetupModal({
               onClose();
             }}
           >
-            Done
+            {t(K.credentials.recovery.done)}
           </Button>
         </div>
       </div>

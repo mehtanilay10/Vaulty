@@ -32,6 +32,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { StatCard } from "@/components/ui/StatCard";
 import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
+import { K, useTranslation } from "@/i18n";
 import type { DocumentWithRelations, FolderWithCounts } from "@/types";
 
 const UploadModal = dynamic(
@@ -64,6 +65,7 @@ export function DocumentsOverviewClient({
   stats: { totalDocuments: number; totalFolders: number; aiSummaries: number };
   initialDriveConnected?: boolean;
 }) {
+  const { t, formatDate } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { openUpload, closeUpload, isOpen: isUploadOpen, openCamera } = useUpload();
@@ -82,26 +84,30 @@ export function DocumentsOverviewClient({
   };
 
   const getUrgency = (expiryDate: string | null) => {
-    if (!expiryDate) return { label: "Unknown", variant: "default" as const };
+    const unknown = { label: t(K.documents.overview.urgencyUnknown), variant: "default" as const };
+    if (!expiryDate) return unknown;
     try {
       const now = new Date();
       const expiry = new Date(expiryDate);
-      if (isNaN(expiry.getTime())) return { label: "Unknown", variant: "default" as const };
+      if (isNaN(expiry.getTime())) return unknown;
       const diffDays = Math.ceil((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 
-      if (diffDays < 0) return { label: "Expired", variant: "danger" as const };
-      if (diffDays <= 14) return { label: `${diffDays}d left`, variant: "danger" as const };
-      if (diffDays <= 30) return { label: `${diffDays}d left`, variant: "warning" as const };
-      return { label: `${diffDays}d left`, variant: "success" as const };
+      if (diffDays < 0)
+        return { label: t(K.documents.overview.urgencyExpired), variant: "danger" as const };
+      return {
+        label: t(K.documents.overview.urgencyDaysLeft, { days: diffDays }),
+        variant: (diffDays <= 14 ? "danger" : diffDays <= 30 ? "warning" : "success") as
+          "danger" | "warning" | "success",
+      };
     } catch {
-      return { label: "Unknown", variant: "default" as const };
+      return unknown;
     }
   };
 
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <PageHeader title="Documents" icon={<FileText className="h-5 w-5" />} />
+        <PageHeader title={t(K.documents.overview.title)} icon={<FileText className="h-5 w-5" />} />
 
         <CommandBar>
           <CommandBarButton
@@ -110,26 +116,30 @@ export function DocumentsOverviewClient({
             onClick={openUpload}
             disabled={!isConnected}
           >
-            Upload
+            {t(K.documents.overview.upload)}
           </CommandBarButton>
           <CommandBarButton
             icon={<Camera className="h-3.5 w-3.5" />}
             onClick={() => openCamera()}
             disabled={!isConnected}
           >
-            Scan
+            {t(K.documents.overview.scan)}
           </CommandBarButton>
           <CommandBarButton
             icon={<FolderPlus className="h-3.5 w-3.5" />}
             onClick={() => setIsCreateFolderOpen(true)}
             disabled={!isConnected}
           >
-            New folder
+            {t(K.documents.overview.newFolder)}
           </CommandBarButton>
           <CommandBarDivider />
           <CommandBarButton
             icon={<FileText className="h-3.5 w-3.5" />}
-            item={{ key: "browse", label: "Browse library", href: "/my-vault/documents/library" }}
+            item={{
+              key: "browse",
+              label: t(K.documents.overview.browseLibrary),
+              href: "/my-vault/documents/library",
+            }}
           />
         </CommandBar>
       </div>
@@ -141,17 +151,16 @@ export function DocumentsOverviewClient({
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-semibold text-text-primary">
-              Google Drive is not connected
+              {t(K.documents.overview.driveNotConnectedTitle)}
             </p>
             <p className="mt-0.5 text-xs text-text-muted">
-              Connect your Google Drive in Settings to enable encrypted document storage, sync, and
-              AI extraction.
+              {t(K.documents.overview.driveNotConnectedDesc)}
             </p>
           </div>
           <Link href="/settings" className="shrink-0">
             <Button size="sm" variant="secondary" className="gap-1.5">
               <Cloud className="h-3.5 w-3.5" />
-              Connect Drive
+              {t(K.documents.overview.connectDrive)}
             </Button>
           </Link>
         </div>
@@ -159,20 +168,20 @@ export function DocumentsOverviewClient({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
-          label="Documents secured"
+          label={t(K.documents.overview.statDocuments)}
           value={stats.totalDocuments}
           icon={<FileText className="h-4 w-4" />}
           href="/my-vault/documents/library"
         />
         <StatCard
-          label="Folders organized"
+          label={t(K.documents.overview.statFolders)}
           value={stats.totalFolders}
           icon={<Folder className="h-4 w-4" />}
           tone="info"
           href="/my-vault/folders"
         />
         <StatCard
-          label="AI summaries ready"
+          label={t(K.documents.overview.statAiSummaries)}
           value={stats.aiSummaries}
           icon={<Sparkles className="h-4 w-4" strokeWidth={1.5} />}
           tone="success"
@@ -186,18 +195,18 @@ export function DocumentsOverviewClient({
         <section className="flex flex-col space-y-3">
           <SectionHeader
             icon={<AlertTriangle className="h-4 w-4 text-warning" />}
-            title="Expiring documents"
-            description="Renew or review documents with upcoming deadlines."
+            title={t(K.documents.overview.expiringTitle)}
+            description={t(K.documents.overview.expiringDesc)}
             count={expiringDocuments.length}
             action={
               expiringDocuments.length > 0 ? (
-                <Badge variant="warning">Needs attention</Badge>
+                <Badge variant="warning">{t(K.documents.overview.needsAttention)}</Badge>
               ) : (
                 <Link
                   href="/planning-sharing/reminders"
                   className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
                 >
-                  Reminders
+                  {t(K.documents.overview.reminders)}
                   <ChevronRight className="h-3.5 w-3.5" />
                 </Link>
               )
@@ -211,10 +220,10 @@ export function DocumentsOverviewClient({
                   <CheckCircle2 className="h-4 w-4" />
                 </div>
                 <p className="text-xs font-medium text-text-secondary">
-                  No documents expiring in the next 90 days
+                  {t(K.documents.overview.noExpiringTitle)}
                 </p>
                 <p className="mt-0.5 text-[11px] text-text-muted">
-                  AI-extracted and manual expiry dates will surface here automatically.
+                  {t(K.documents.overview.noExpiringDesc)}
                 </p>
               </div>
             </Card>
@@ -237,18 +246,18 @@ export function DocumentsOverviewClient({
                           {doc.name}
                         </p>
                         <p className="truncate font-mono text-[11px] tabular-nums text-text-muted">
-                          {doc.folder?.name || "Unfiled"}
+                          {doc.folder?.name || t(K.documents.overview.unfiled)}
                           {doc.expiryDate
-                            ? ` · Expires ${(() => {
-                                try {
-                                  const d = new Date(doc.expiryDate);
-                                  return isNaN(d.getTime())
-                                    ? doc.expiryDate
-                                    : d.toLocaleDateString();
-                                } catch {
-                                  return doc.expiryDate;
-                                }
-                              })()}`
+                            ? ` · ${t(K.documents.overview.expiresOn, {
+                                date: (() => {
+                                  try {
+                                    const d = new Date(doc.expiryDate);
+                                    return isNaN(d.getTime()) ? doc.expiryDate : formatDate(d);
+                                  } catch {
+                                    return doc.expiryDate;
+                                  }
+                                })(),
+                              })}`
                             : ""}
                         </p>
                       </div>
@@ -266,15 +275,15 @@ export function DocumentsOverviewClient({
         <section className="flex flex-col space-y-3">
           <SectionHeader
             icon={<Clock className="h-4 w-4" />}
-            title="Recent documents"
-            description="The latest records indexed into your vault."
+            title={t(K.documents.overview.recentTitle)}
+            description={t(K.documents.overview.recentDesc)}
             count={stats.totalDocuments}
             action={
               <Link
                 href="/my-vault/documents/library"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
               >
-                Browse library
+                {t(K.documents.overview.browseLibraryLink)}
                 <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             }
@@ -284,12 +293,12 @@ export function DocumentsOverviewClient({
             <Card className="flex min-h-[12rem] flex-1 items-center justify-center">
               <EmptyState
                 icon={<FileText className="h-6 w-6" />}
-                title="No documents uploaded yet"
-                description="Upload medical reports, passports, tax returns, or certificates to build your archive."
+                title={t(K.documents.overview.noDocsTitle)}
+                description={t(K.documents.overview.noDocsDesc)}
                 action={
                   <Button onClick={openUpload} disabled={!isConnected}>
                     <Upload className="h-4 w-4" />
-                    Upload first document
+                    {t(K.documents.overview.uploadFirstDoc)}
                   </Button>
                 }
               />
@@ -319,9 +328,8 @@ export function DocumentsOverviewClient({
                         {doc.name}
                       </h3>
                       <p className="truncate font-mono text-[11px] tabular-nums text-text-muted">
-                        {doc.folder?.name || "Unfiled"} ·{" "}
-                        {new Date(doc.createdAt).toLocaleDateString()} ·{" "}
-                        {Math.round(doc.sizeBytes / 1024)} KB
+                        {doc.folder?.name || t(K.documents.overview.unfiled)} ·{" "}
+                        {formatDate(doc.createdAt)} · {Math.round(doc.sizeBytes / 1024)} KB
                       </p>
                     </div>
                     <AiStatusBadge
@@ -340,15 +348,15 @@ export function DocumentsOverviewClient({
         <section className="flex flex-col space-y-3">
           <SectionHeader
             icon={<Folder className="h-4 w-4" />}
-            title="My folders"
-            description="Organize your files into nested collections."
+            title={t(K.documents.overview.myFoldersTitle)}
+            description={t(K.documents.overview.myFoldersDesc)}
             count={myFolders.length}
             action={
               <Link
                 href="/my-vault/folders"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
               >
-                View all
+                {t(K.documents.overview.viewAll)}
                 <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             }
@@ -358,12 +366,12 @@ export function DocumentsOverviewClient({
             <Card className="flex min-h-[12rem] flex-1 items-center justify-center">
               <EmptyState
                 icon={<Folder className="h-6 w-6" />}
-                title="No folders created yet"
-                description="Create custom folders like Medical, Government, Education, or Financial to organize files."
+                title={t(K.documents.overview.noFoldersTitle)}
+                description={t(K.documents.overview.noFoldersDesc)}
                 action={
                   <Button onClick={() => setIsCreateFolderOpen(true)} disabled={!isConnected}>
                     <FolderPlus className="h-4 w-4" />
-                    Create root folder
+                    {t(K.documents.overview.createRootFolder)}
                   </Button>
                 }
               />
@@ -385,8 +393,13 @@ export function DocumentsOverviewClient({
                         {folder.name}
                       </h3>
                       <p className="font-mono text-[11px] tabular-nums text-text-muted">
-                        {folder._count?.documents || 0} files · {folder._count?.children || 0}{" "}
-                        subfolders
+                        {t(K.documents.overview.filesCount, {
+                          files: folder._count?.documents || 0,
+                        })}{" "}
+                        ·{" "}
+                        {t(K.documents.overview.subfoldersCount, {
+                          count: folder._count?.children || 0,
+                        })}
                       </p>
                     </div>
                     <ChevronRight className="h-4 w-4 text-text-muted transition-transform group-hover:translate-x-0.5" />
@@ -401,15 +414,15 @@ export function DocumentsOverviewClient({
         <section className="flex flex-col space-y-3">
           <SectionHeader
             icon={<Users className="h-4 w-4 text-success" />}
-            title="Shared with me"
-            description="Read-only folders shared with you by family members."
+            title={t(K.documents.overview.sharedTitle)}
+            description={t(K.documents.overview.sharedDesc)}
             count={sharedFolders.length}
             action={
               <Link
                 href="/planning-sharing/shared"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
               >
-                View shared
+                {t(K.documents.overview.viewShared)}
                 <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             }
@@ -421,9 +434,11 @@ export function DocumentsOverviewClient({
                 <div className="mx-auto mb-2.5 flex h-10 w-10 items-center justify-center rounded-full border border-border-subtle bg-surface-muted text-text-muted">
                   <ShieldCheck className="h-4 w-4" />
                 </div>
-                <p className="text-xs font-medium text-text-secondary">No shared folders</p>
+                <p className="text-xs font-medium text-text-secondary">
+                  {t(K.documents.overview.noSharedTitle)}
+                </p>
                 <p className="mt-0.5 text-[11px] text-text-muted">
-                  Collections shared by family members will appear here.
+                  {t(K.documents.overview.noSharedDesc)}
                 </p>
               </div>
             </Card>
@@ -444,7 +459,12 @@ export function DocumentsOverviewClient({
                         {folder.name}
                       </h3>
                       <p className="truncate text-[11px] text-text-muted">
-                        Owner: {folder.owner?.name || folder.owner?.email} · Read only
+                        {t(K.documents.overview.ownerLine, {
+                          owner:
+                            folder.owner?.name ||
+                            folder.owner?.email ||
+                            t(K.documents.overview.unknownOwner),
+                        })}
                       </p>
                     </div>
                     <ChevronRight className="h-4 w-4 text-text-muted transition-transform group-hover:translate-x-0.5" />

@@ -39,6 +39,7 @@ import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
 import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
+import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { cn } from "@/lib/utils";
 import type { DocumentWithRelations } from "@/types";
@@ -56,6 +57,7 @@ export function DocumentsClient({
   initialHasMore: boolean;
   initialTotal: number;
 }) {
+  const { t, formatDate } = useTranslation();
   const router = useRouter();
   const demo = useDemo();
   const [documents, setDocuments] = useState(initialDocuments);
@@ -148,7 +150,7 @@ export function DocumentsClient({
           signal: controller.signal,
         });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Unable to filter documents.");
+        if (!response.ok) throw new Error(data.error || t(K.documents.library.filterFailed));
         if (controller.signal.aborted) return;
         setDocuments(data.documents);
         setCurrentPage(1);
@@ -156,7 +158,9 @@ export function DocumentsClient({
         setTotalCount(data.pagination.total);
       } catch (error) {
         if (controller.signal.aborted) return;
-        setBulkMessage(error instanceof Error ? error.message : "Unable to filter documents.");
+        setBulkMessage(
+          error instanceof Error ? error.message : t(K.documents.library.filterFailed),
+        );
       } finally {
         setLoadingResults(false);
       }
@@ -175,6 +179,7 @@ export function DocumentsClient({
     initialDocuments,
     initialHasMore,
     initialTotal,
+    t,
   ]);
 
   const loadMore = async () => {
@@ -183,7 +188,7 @@ export function DocumentsClient({
     try {
       const response = await fetch(`/api/documents?${buildQuery(currentPage + 1)}`);
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Unable to load more documents.");
+      if (!response.ok) throw new Error(data.error || t(K.documents.library.loadMoreFailed));
       setDocuments((current) => {
         const existing = new Set(current.map((doc) => doc.id));
         return [
@@ -195,7 +200,9 @@ export function DocumentsClient({
       setHasMore(data.pagination.hasMore);
       setTotalCount(data.pagination.total);
     } catch (error) {
-      setBulkMessage(error instanceof Error ? error.message : "Unable to load more documents.");
+      setBulkMessage(
+        error instanceof Error ? error.message : t(K.documents.library.loadMoreFailed),
+      );
     } finally {
       setLoadingMore(false);
     }
@@ -252,12 +259,12 @@ export function DocumentsClient({
         body: JSON.stringify({ documentIds: ownedIds }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not queue AI processing.");
-      setBulkMessage(`${data.queued} document(s) queued for AI processing.`);
+      if (!response.ok) throw new Error(data.error || t(K.documents.library.aiQueueFailed));
+      setBulkMessage(t(K.documents.library.aiQueuedMsg, { count: data.queued }));
       setSelectedIds([]);
       router.refresh();
     } catch (error) {
-      setBulkMessage(error instanceof Error ? error.message : "Bulk action failed.");
+      setBulkMessage(error instanceof Error ? error.message : t(K.documents.library.bulkFailed));
     } finally {
       setBulkBusy(false);
     }
@@ -280,16 +287,23 @@ export function DocumentsClient({
         body: JSON.stringify({ action: "move", documentIds: ownedIds, folderId: moveFolderId }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not move documents.");
+      if (!response.ok) throw new Error(data.error || t(K.documents.library.moveFailedApi));
       setBulkMessage(
-        `Moved ${data.moved} document(s)${data.skipped ? ` (${data.skipped} skipped)` : ""}.`,
+        t(K.documents.library.movedMsg, {
+          moved: data.moved,
+          skipped: data.skipped
+            ? t(K.documents.library.skippedSuffix, { count: data.skipped })
+            : "",
+        }),
       );
       setSelectedIds([]);
       setMoveOpen(false);
       setMoveFolderId("");
       router.refresh();
     } catch (error) {
-      setBulkMessage(error instanceof Error ? error.message : "Bulk move failed.");
+      setBulkMessage(
+        error instanceof Error ? error.message : t(K.documents.library.bulkMoveFailed),
+      );
     } finally {
       setBulkBusy(false);
     }
@@ -299,10 +313,9 @@ export function DocumentsClient({
     const ownedIds = getOwnedSelectedIds();
     if (!ownedIds.length) return;
     const confirmed = await confirmAction({
-      title: `Delete ${ownedIds.length} document(s)?`,
-      description:
-        "Selected documents will be permanently deleted from Vaulty and Google Drive. This cannot be undone.",
-      confirmLabel: "Delete documents",
+      title: t(K.documents.library.deleteTitle, { count: ownedIds.length }),
+      description: t(K.documents.library.deleteDesc),
+      confirmLabel: t(K.documents.library.deleteConfirm),
       tone: "danger",
     });
     if (!confirmed) return;
@@ -316,18 +329,23 @@ export function DocumentsClient({
         body: JSON.stringify({ action: "delete", documentIds: ownedIds }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not delete documents.");
-      const parts = [`Deleted ${data.deleted} document(s)`];
-      if (data.failed) parts.push(`${data.failed} failed`);
-      if (data.skipped) parts.push(`${data.skipped} skipped (not owned)`);
+      if (!response.ok) throw new Error(data.error || t(K.documents.library.deleteFailedApi));
+      const parts = [t(K.documents.library.deletedPart, { count: data.deleted })];
+      if (data.failed) parts.push(t(K.documents.library.failedPart, { count: data.failed }));
+      if (data.skipped) parts.push(t(K.documents.library.skippedPart, { count: data.skipped }));
       setBulkMessage(parts.join(", ") + ".");
       if (data.failedNames?.length) {
-        toast(`Could not delete: ${data.failedNames.join(", ")}`, "error");
+        toast(
+          t(K.documents.library.deleteFailedNames, { names: data.failedNames.join(", ") }),
+          "error",
+        );
       }
       setSelectedIds([]);
       router.refresh();
     } catch (error) {
-      setBulkMessage(error instanceof Error ? error.message : "Bulk delete failed.");
+      setBulkMessage(
+        error instanceof Error ? error.message : t(K.documents.library.bulkDeleteFailed),
+      );
     } finally {
       setBulkBusy(false);
     }
@@ -340,7 +358,7 @@ export function DocumentsClient({
   return (
     <div className="space-y-5">
       <div className="space-y-3">
-        <PageHeader title="All Documents" icon={<FileText className="h-5 w-5" />} />
+        <PageHeader title={t(K.documents.library.title)} icon={<FileText className="h-5 w-5" />} />
 
         <CommandBar
           farItems={
@@ -348,8 +366,8 @@ export function DocumentsClient({
               <button
                 type="button"
                 onClick={() => setViewMode("grid")}
-                title="Grid view"
-                aria-label="Grid view"
+                title={t(K.documents.library.gridView)}
+                aria-label={t(K.documents.library.gridView)}
                 className={cn(
                   "flex h-7 w-7 items-center justify-center rounded-md text-text-muted transition-colors",
                   viewMode === "grid"
@@ -362,8 +380,8 @@ export function DocumentsClient({
               <button
                 type="button"
                 onClick={() => setViewMode("list")}
-                title="List view"
-                aria-label="List view"
+                title={t(K.documents.library.listView)}
+                aria-label={t(K.documents.library.listView)}
                 className={cn(
                   "flex h-7 w-7 items-center justify-center rounded-md text-text-muted transition-colors",
                   viewMode === "list"
@@ -382,19 +400,23 @@ export function DocumentsClient({
             onClick={openUpload}
             disabled={!isConnected}
           >
-            Upload
+            {t(K.documents.overview.upload)}
           </CommandBarButton>
           <CommandBarButton
             icon={<Camera className="h-3.5 w-3.5" />}
             onClick={() => openCamera()}
             disabled={!isConnected}
           >
-            Scan
+            {t(K.documents.overview.scan)}
           </CommandBarButton>
           <CommandBarDivider />
           <CommandBarButton
             icon={<ArrowLeft className="h-3.5 w-3.5" />}
-            item={{ key: "overview", label: "Overview", href: "/my-vault/documents" }}
+            item={{
+              key: "overview",
+              label: t(K.documents.library.overview),
+              href: "/my-vault/documents",
+            }}
           />
           {selectedIds.length > 0 && (
             <>
@@ -404,7 +426,7 @@ export function DocumentsClient({
                 onClick={handleBulkAi}
                 disabled={bulkBusy}
               >
-                Queue AI ({selectedIds.length})
+                {t(K.documents.library.queueAi, { count: selectedIds.length })}
               </CommandBarButton>
               <CommandBarButton
                 icon={<FolderInput className="h-3.5 w-3.5" />}
@@ -414,16 +436,18 @@ export function DocumentsClient({
                 }}
                 disabled={bulkBusy}
               >
-                Move
+                {t(K.documents.library.move)}
               </CommandBarButton>
-              <CommandBarButton onClick={() => setSelectedIds([])}>Deselect</CommandBarButton>
+              <CommandBarButton onClick={() => setSelectedIds([])}>
+                {t(K.documents.library.deselect)}
+              </CommandBarButton>
               <CommandBarButton
                 danger
                 icon={<Trash2 className="h-3.5 w-3.5" />}
                 onClick={handleBulkDelete}
                 disabled={bulkBusy}
               >
-                Delete
+                {t(K.documents.library.delete)}
               </CommandBarButton>
             </>
           )}
@@ -438,36 +462,40 @@ export function DocumentsClient({
             </div>
             <div>
               <p className="text-xs font-semibold text-text-primary">
-                Google Drive is not connected
+                {t(K.documents.library.driveNotConnectedTitle)}
               </p>
               <p className="text-xs text-text-muted mt-0.5">
-                Connect your Google Drive in Settings to enable document uploads and storage sync.
+                {t(K.documents.library.driveNotConnectedDesc)}
               </p>
             </div>
           </div>
           <Link href="/settings">
             <Button size="sm" variant="secondary" className="shrink-0 gap-1.5">
               <Cloud className="h-4 w-4" />
-              Connect Google Drive
+              {t(K.documents.library.connectDrive)}
             </Button>
           </Link>
         </div>
       )}
 
       {filterFolderId && (
-        <nav aria-label="Folder breadcrumb" className="mb-3 flex items-center gap-2 text-sm">
+        <nav
+          aria-label={t(K.documents.library.folderBreadcrumbAria)}
+          className="mb-3 flex items-center gap-2 text-sm"
+        >
           <button
             type="button"
             onClick={() => setFilterFolderId("")}
             className="text-text-muted hover:text-brand"
           >
-            Documents
+            {t(K.documents.library.documentsCrumb)}
           </button>
           <span className="text-text-muted" aria-hidden="true">
             /
           </span>
           <span className="font-medium text-text-primary">
-            {folders.find((folder) => folder.id === filterFolderId)?.name || "Folder"}
+            {folders.find((folder) => folder.id === filterFolderId)?.name ||
+              t(K.documents.library.folderFallback)}
           </span>
         </nav>
       )}
@@ -479,7 +507,7 @@ export function DocumentsClient({
             <Input
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
-              placeholder="Filter by name or tag..."
+              placeholder={t(K.documents.library.searchPlaceholder)}
               className="w-full pl-9"
             />
           </div>
@@ -489,8 +517,8 @@ export function DocumentsClient({
                 folders={folders}
                 value={filterFolderId}
                 onChange={setFilterFolderId}
-                allOptionLabel="All folders"
-                placeholder="All folders"
+                allOptionLabel={t(K.documents.library.allFolders)}
+                placeholder={t(K.documents.library.allFolders)}
                 size="sm"
               />
             </div>
@@ -499,30 +527,30 @@ export function DocumentsClient({
               onChange={(e) => setTypeFilter(e.target.value)}
               className="w-full sm:w-28"
             >
-              <option value="all">All types</option>
-              <option value="pdf">PDF</option>
-              <option value="image">Images</option>
+              <option value="all">{t(K.documents.library.allTypes)}</option>
+              <option value="pdf">{t(K.documents.library.typePdf)}</option>
+              <option value="image">{t(K.documents.library.typeImages)}</option>
             </Select>
             <Select
               value={aiFilter}
               onChange={(e) => setAiFilter(e.target.value)}
               className="w-full sm:w-36"
             >
-              <option value="all">Any AI status</option>
-              <option value="COMPLETED">Completed</option>
-              <option value="FAILED">Failed</option>
-              <option value="QUEUED">Queued</option>
-              <option value="PROCESSING">Processing</option>
+              <option value="all">{t(K.documents.library.anyAiStatus)}</option>
+              <option value="COMPLETED">{t(K.documents.library.aiCompleted)}</option>
+              <option value="FAILED">{t(K.documents.library.aiFailed)}</option>
+              <option value="QUEUED">{t(K.documents.library.aiQueued)}</option>
+              <option value="PROCESSING">{t(K.documents.library.aiProcessing)}</option>
             </Select>
             <Select
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value)}
               className="w-full sm:w-36"
             >
-              <option value="recent">Newest first</option>
-              <option value="oldest">Oldest first</option>
-              <option value="opened">Recently opened</option>
-              <option value="name">Name A–Z</option>
+              <option value="recent">{t(K.documents.library.sortRecent)}</option>
+              <option value="oldest">{t(K.documents.library.sortOldest)}</option>
+              <option value="opened">{t(K.documents.library.sortOpened)}</option>
+              <option value="name">{t(K.documents.library.sortName)}</option>
             </Select>
             {hasFilters && (
               <Button
@@ -536,7 +564,7 @@ export function DocumentsClient({
                 }}
               >
                 <X className="h-3.5 w-3.5" />
-                Clear
+                {t(K.documents.library.clear)}
               </Button>
             )}
           </div>
@@ -546,10 +574,13 @@ export function DocumentsClient({
       <section className="space-y-3">
         <div className="flex items-center justify-between px-1 text-xs text-text-muted">
           <p>
-            Showing <span className="font-semibold text-text-primary">{filteredDocs.length}</span>{" "}
-            {filteredDocs.length === 1 ? "document" : "documents"}
+            {t(K.documents.library.showingPrefix)}{" "}
+            <span className="font-semibold text-text-primary">{filteredDocs.length}</span>{" "}
+            {filteredDocs.length === 1
+              ? t(K.documents.library.nounDocument)
+              : t(K.documents.library.nounDocuments)}
             {hasFilters && totalCount !== filteredDocs.length && (
-              <span> (filtered from {totalCount} total)</span>
+              <span>{t(K.documents.library.filteredFrom, { total: totalCount })}</span>
             )}
           </p>
         </div>
@@ -557,12 +588,14 @@ export function DocumentsClient({
         {selectedIds.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand/25 bg-brand-subtle/40 px-4 py-3 shadow-xs">
             <span className="font-mono text-xs font-medium text-brand">
-              {selectedIds.length} selected
+              {t(K.documents.library.selectedCount, { count: selectedIds.length })}
             </span>
             <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" onClick={handleBulkAi} disabled={bulkBusy}>
                 <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} />
-                {bulkBusy ? "Queueing…" : "Generate AI summaries"}
+                {bulkBusy
+                  ? t(K.documents.library.queueing)
+                  : t(K.documents.library.generateAiSummaries)}
               </Button>
               <Button
                 size="sm"
@@ -574,14 +607,14 @@ export function DocumentsClient({
                 disabled={bulkBusy}
               >
                 <FolderInput className="h-3.5 w-3.5" />
-                Move
+                {t(K.documents.library.move)}
               </Button>
               <Button size="sm" variant="danger" onClick={handleBulkDelete} disabled={bulkBusy}>
                 <Trash2 className="h-3.5 w-3.5" />
-                Delete
+                {t(K.documents.library.delete)}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setSelectedIds([])}>
-                Clear
+                {t(K.documents.library.clear)}
               </Button>
             </div>
           </div>
@@ -593,14 +626,14 @@ export function DocumentsClient({
         )}
         {loadingResults ? (
           <div className="py-12 text-center text-sm text-text-muted">
-            Updating document results…
+            {t(K.documents.library.updatingResults)}
           </div>
         ) : filteredDocs.length === 0 ? (
           <Card className="p-0">
             <EmptyState
               icon={<FileText className="h-6 w-6" />}
-              title="No documents found"
-              description="No files matched your filters. Upload a document or clear your search criteria."
+              title={t(K.documents.library.noDocsTitle)}
+              description={t(K.documents.library.noDocsDesc)}
               action={
                 hasFilters ? (
                   <Button
@@ -611,12 +644,12 @@ export function DocumentsClient({
                     }}
                   >
                     <X className="h-4 w-4" />
-                    Clear filters
+                    {t(K.documents.library.clearFilters)}
                   </Button>
                 ) : (
                   <Button onClick={openUpload} disabled={!isConnected}>
                     <Upload className="h-4 w-4" />
-                    Upload document
+                    {t(K.documents.library.uploadDocument)}
                   </Button>
                 )
               }
@@ -663,7 +696,7 @@ export function DocumentsClient({
                     <div className="flex items-center gap-2.5">
                       <input
                         type="checkbox"
-                        aria-label={`Select ${doc.name}`}
+                        aria-label={t(K.documents.library.selectAria, { name: doc.name })}
                         checked={selectedIds.includes(doc.id)}
                         onChange={() => toggleSelected(doc.id)}
                         onClick={(event) => {
@@ -694,12 +727,12 @@ export function DocumentsClient({
                       <div className="flex flex-wrap items-center justify-end gap-1">
                         {doc.ownerId !== currentUserId && (
                           <span className="rounded-full bg-info-subtle px-2 py-0.5 text-[10.5px] font-medium text-info">
-                            Shared with you
+                            {t(K.documents.library.sharedWithYou)}
                           </span>
                         )}
                         {(doc.shareLinks?.length ?? 0) > 0 && (
                           <span className="rounded-full bg-brand-subtle px-2 py-0.5 text-[10.5px] font-medium text-brand">
-                            Link shared
+                            {t(K.documents.library.linkShared)}
                           </span>
                         )}
                         <AiStatusBadge
@@ -725,13 +758,15 @@ export function DocumentsClient({
                           disabled={retryingId === doc.id}
                           className="whitespace-nowrap text-[10.5px] font-semibold text-brand hover:underline disabled:opacity-50"
                         >
-                          {retryingId === doc.id ? "Retrying..." : "Retry"}
+                          {retryingId === doc.id
+                            ? t(K.documents.library.retrying)
+                            : t(K.documents.library.retry)}
                         </button>
                       </div>
                     )}
 
                     <p className="truncate font-mono text-[11px] text-text-muted">
-                      {doc.folder?.name || "Unfiled"}
+                      {doc.folder?.name || t(K.documents.overview.unfiled)}
                     </p>
                     <h3 className="mb-1 truncate text-[13.5px] font-semibold tracking-tight text-text-primary group-hover:text-brand group-hover/doc-row:text-brand">
                       {doc.name}
@@ -746,15 +781,15 @@ export function DocumentsClient({
                           })()}`}
                         >
                           {(() => {
-                            const t = new Date(doc.expiryDate).getTime();
-                            return !isNaN(t) && t < now ? "Expired" : "Expires";
+                            const expiryTime = new Date(doc.expiryDate).getTime();
+                            return !isNaN(expiryTime) && expiryTime < now
+                              ? t(K.documents.library.expired)
+                              : t(K.documents.library.expires);
                           })()}{" "}
                           {(() => {
                             try {
                               const d = new Date(doc.expiryDate);
-                              return isNaN(d.getTime())
-                                ? String(doc.expiryDate)
-                                : d.toLocaleDateString();
+                              return isNaN(d.getTime()) ? String(doc.expiryDate) : formatDate(d);
                             } catch {
                               return String(doc.expiryDate);
                             }
@@ -763,12 +798,12 @@ export function DocumentsClient({
                       )}
                       {viewMode === "list" && doc.ownerId !== currentUserId && (
                         <span className="rounded-full bg-info-subtle px-2 py-0.5 text-[10px] font-medium text-info">
-                          Shared with you
+                          {t(K.documents.library.sharedWithYou)}
                         </span>
                       )}
                       {viewMode === "list" && (doc.shareLinks?.length ?? 0) > 0 && (
                         <span className="rounded-full bg-brand-subtle px-2 py-0.5 text-[10px] font-medium text-brand">
-                          Link shared
+                          {t(K.documents.library.linkShared)}
                         </span>
                       )}
                     </div>
@@ -805,7 +840,7 @@ export function DocumentsClient({
                       <div className="flex items-center gap-0.5 sm:opacity-0 sm:group-hover/doc-row:opacity-100 transition-opacity">
                         <button
                           type="button"
-                          title="Download document"
+                          title={t(K.documents.library.downloadDoc)}
                           className="rounded-md p-1.5 text-text-muted hover:bg-surface-elevated hover:text-text-primary cursor-pointer"
                           onClick={(e) => {
                             e.preventDefault();
@@ -817,7 +852,7 @@ export function DocumentsClient({
                         </button>
                         <button
                           type="button"
-                          title="View document details"
+                          title={t(K.documents.library.viewDocDetails)}
                           className="rounded-md p-1.5 text-text-muted hover:bg-surface-elevated hover:text-text-primary cursor-pointer"
                           onClick={(e) => {
                             e.preventDefault();
@@ -841,7 +876,7 @@ export function DocumentsClient({
                         : "flex flex-col items-end gap-0.5 text-right"
                     }
                   >
-                    <span>{new Date(doc.createdAt).toLocaleDateString()}</span>
+                    <span>{formatDate(doc.createdAt)}</span>
                     <span>{Math.round(doc.sizeBytes / 1024)} KB</span>
                   </div>
                 </div>
@@ -853,7 +888,7 @@ export function DocumentsClient({
       {hasMore && (
         <div className="flex justify-center pt-3">
           <Button variant="secondary" onClick={loadMore} disabled={loadingMore || loadingResults}>
-            {loadingMore ? "Loading…" : "Load more documents"}
+            {loadingMore ? t(K.documents.library.loading) : t(K.documents.library.loadMore)}
           </Button>
         </div>
       )}
@@ -861,16 +896,16 @@ export function DocumentsClient({
       <Modal
         open={moveOpen}
         onClose={() => !bulkBusy && setMoveOpen(false)}
-        title={`Move ${selectedIds.length} document(s)`}
-        description="Choose a destination folder. Only documents you own will be moved."
+        title={t(K.documents.library.moveTitle, { count: selectedIds.length })}
+        description={t(K.documents.library.moveDesc)}
         maxWidth="sm"
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setMoveOpen(false)} disabled={bulkBusy}>
-              Cancel
+              {t(K.common.cancel)}
             </Button>
             <Button onClick={handleBulkMove} disabled={bulkBusy || !moveFolderId}>
-              {bulkBusy ? "Moving…" : "Move"}
+              {bulkBusy ? t(K.documents.library.moving) : t(K.documents.library.move)}
             </Button>
           </div>
         }
@@ -879,7 +914,7 @@ export function DocumentsClient({
           folders={folders}
           value={moveFolderId}
           onChange={setMoveFolderId}
-          placeholder="Select destination folder..."
+          placeholder={t(K.documents.properties.folderPlaceholder)}
           disabled={bulkBusy}
         />
       </Modal>

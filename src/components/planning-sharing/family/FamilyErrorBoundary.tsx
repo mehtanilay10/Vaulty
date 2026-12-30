@@ -5,6 +5,7 @@ import { Component, ReactNode } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { K, useTranslationSafe } from "@/i18n";
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -14,6 +15,35 @@ interface ErrorBoundaryState {
 interface ErrorBoundaryProps {
   children: ReactNode;
   fallback?: ReactNode;
+}
+
+function ErrorFallback({ error, onRetry }: { error: Error | null; onRetry: () => void }) {
+  const { t } = useTranslationSafe();
+  return (
+    <div className="space-y-4">
+      <Alert variant="danger">
+        <div className="flex items-center gap-2">
+          <RefreshCw className="h-4 w-4" />
+          <strong>{t(K.family.errorTitle)}</strong>
+        </div>
+        <p className="mt-2 text-[13px] text-text-secondary">{t(K.family.errorDesc)}</p>
+        {error && (
+          <details className="mt-2">
+            <summary className="text-[11px] text-text-muted cursor-pointer">
+              {t(K.family.errorDetails)}
+            </summary>
+            <pre className="mt-2 p-2 rounded bg-surface text-[11px] overflow-auto text-text-secondary">
+              {error.message}
+            </pre>
+          </details>
+        )}
+      </Alert>
+      <Button variant="primary" onClick={onRetry} className="w-full sm:w-auto">
+        <RefreshCw className="h-4 w-4 mr-2" />
+        {t(K.family.tryAgain)}
+      </Button>
+    </div>
+  );
 }
 
 export class FamilyErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
@@ -40,33 +70,7 @@ export class FamilyErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoun
         return this.props.fallback;
       }
 
-      return (
-        <div className="space-y-4">
-          <Alert variant="danger">
-            <div className="flex items-center gap-2">
-              <RefreshCw className="h-4 w-4" />
-              <strong>Something went wrong</strong>
-            </div>
-            <p className="mt-2 text-[13px] text-text-secondary">
-              An unexpected error occurred while loading the family sharing page.
-            </p>
-            {this.state.error && (
-              <details className="mt-2">
-                <summary className="text-[11px] text-text-muted cursor-pointer">
-                  Error details
-                </summary>
-                <pre className="mt-2 p-2 rounded bg-surface text-[11px] overflow-auto text-text-secondary">
-                  {this.state.error.message}
-                </pre>
-              </details>
-            )}
-          </Alert>
-          <Button variant="primary" onClick={this.handleRetry} className="w-full sm:w-auto">
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Try again
-          </Button>
-        </div>
-      );
+      return <ErrorFallback error={this.state.error} onRetry={this.handleRetry} />;
     }
 
     return this.props.children;

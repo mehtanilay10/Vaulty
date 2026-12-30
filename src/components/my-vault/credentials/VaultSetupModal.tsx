@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Modal } from "@/components/ui/Modal";
-import { generateSalt, validateMasterPassword } from "@/lib/crypto";
+import { K, useTranslation } from "@/i18n";
+import { generateSalt, masterPasswordRuleKeys, validateMasterPassword } from "@/lib/crypto";
 import { csrfHeaders } from "@/lib/csrf-client";
 
 interface VaultSetupModalProps {
@@ -18,6 +19,7 @@ interface VaultSetupModalProps {
 }
 
 export function VaultSetupModal({ isOpen, onClose, onSetupComplete }: VaultSetupModalProps) {
+  const { t } = useTranslation();
   const [masterPassword, setMasterPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -32,13 +34,15 @@ export function VaultSetupModal({ isOpen, onClose, onSetupComplete }: VaultSetup
     // Validate password strength
     const validation = validateMasterPassword(masterPassword);
     if (!validation.isValid) {
-      setErrors(validation.errors);
+      setErrors(
+        masterPasswordRuleKeys(masterPassword).map((key) => t(`common.passwordRules.${key}`)),
+      );
       return;
     }
 
     // Check passwords match
     if (masterPassword !== confirmPassword) {
-      setErrors(["Passwords do not match"]);
+      setErrors([t(K.credentials.vaultSetup.errMismatch)]);
       return;
     }
 
@@ -60,7 +64,7 @@ export function VaultSetupModal({ isOpen, onClose, onSetupComplete }: VaultSetup
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || "Failed to setup vault");
+        throw new Error(data.error || t(K.credentials.vaultSetup.errSetupFailed));
       }
 
       const data = await response.json();
@@ -73,24 +77,26 @@ export function VaultSetupModal({ isOpen, onClose, onSetupComplete }: VaultSetup
       setConfirmPassword("");
       onClose();
     } catch (error) {
-      setErrors([error instanceof Error ? error.message : "Failed to setup vault"]);
+      setErrors([
+        error instanceof Error ? error.message : t(K.credentials.vaultSetup.errSetupFailed),
+      ]);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <Modal open={isOpen} onClose={onClose} title="Setup Password Vault">
+    <Modal open={isOpen} onClose={onClose} title={t(K.credentials.vaultSetup.title)}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="masterPassword">Master Password</Label>
+          <Label htmlFor="masterPassword">{t(K.credentials.vaultSetup.masterPassword)}</Label>
           <div className="relative">
             <Input
               id="masterPassword"
               type={showPassword ? "text" : "password"}
               value={masterPassword}
               onChange={(e) => setMasterPassword(e.target.value)}
-              placeholder="Create a strong master password"
+              placeholder={t(K.credentials.vaultSetup.masterPlaceholder)}
               className="pr-10"
               autoFocus
             />
@@ -102,22 +108,18 @@ export function VaultSetupModal({ isOpen, onClose, onSetupComplete }: VaultSetup
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
-          <p className="text-xs text-text-muted">
-            This password will encrypt all your credentials. Minimum 8 characters required. Once
-            created, you can configure an offline recovery key and security questions to protect
-            against lockout.
-          </p>
+          <p className="text-xs text-text-muted">{t(K.credentials.vaultSetup.masterDesc)}</p>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="confirmPassword">Confirm Master Password</Label>
+          <Label htmlFor="confirmPassword">{t(K.credentials.vaultSetup.confirmPassword)}</Label>
           <div className="relative">
             <Input
               id="confirmPassword"
               type={showConfirmPassword ? "text" : "password"}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Confirm your master password"
+              placeholder={t(K.credentials.vaultSetup.confirmPlaceholder)}
               className="pr-10"
             />
             <button
@@ -144,10 +146,12 @@ export function VaultSetupModal({ isOpen, onClose, onSetupComplete }: VaultSetup
 
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            {t(K.credentials.vaultSetup.cancel)}
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Setting up..." : "Create Vault"}
+            {isSubmitting
+              ? t(K.credentials.vaultSetup.settingUp)
+              : t(K.credentials.vaultSetup.createVault)}
           </Button>
         </div>
       </form>

@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { K, type TranslationKey, useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 type ModuleId = "documents" | "wealth" | "credentials" | "reminders" | "notes";
@@ -40,12 +41,7 @@ type ModuleId = "documents" | "wealth" | "credentials" | "reminders" | "notes";
 interface ChapterMeta {
   id: ModuleId;
   num: string;
-  name: string;
-  eyebrow: string;
-  title: string;
-  serifAccent: string;
-  summary: string;
-  highlights: string[];
+  nameKey: TranslationKey;
   icon: React.ElementType;
   accentClass: string;
 }
@@ -54,85 +50,35 @@ const CHAPTERS: ChapterMeta[] = [
   {
     id: "documents",
     num: "01",
-    name: "Documents",
-    eyebrow: "01 · Documents",
-    title: "Capture paper, store on Drive,",
-    serifAccent: "extract dates and answers",
-    summary:
-      "Frame records with 4-corner perspective cropping, stitch or append pages into PDFs in your Google Drive, and run AI summaries, OCR indexing, and grounded Q&A.",
-    highlights: [
-      "Nested folders, tags, and bidirectional Drive sync",
-      "Multi-page camera scan with perspective crop",
-      "Confidence-scored dates and source-cited Q&A",
-    ],
+    nameKey: K.nav.documents,
     icon: FileText,
     accentClass: "text-brand",
   },
   {
     id: "wealth",
     num: "02",
-    name: "Wealth",
-    eyebrow: "02 · Wealth",
-    title: "Accounts, brokers, and assets",
-    serifAccent: "separated by currency",
-    summary:
-      "Track bank accounts, cards, mutual funds, stocks, and loans separately from estimated physical assets, with Zerodha and Upstox sync plus encrypted PDF statement import.",
-    highlights: [
-      "Exact ISO currency buckets without silent mixing",
-      "Zerodha and Upstox holdings and trade backfill",
-      "Local encrypted PDF, CSV, and XLSX imports",
-    ],
+    nameKey: K.nav.wealth,
     icon: Wallet,
     accentClass: "text-emerald-600 dark:text-emerald-400",
   },
   {
     id: "credentials",
     num: "03",
-    name: "Credentials",
-    eyebrow: "03 · Credentials",
-    title: "App passwords, bank PINs, and",
-    serifAccent: "authenticator codes in memory",
-    summary:
-      "Encrypt app logins, banking secrets, and 30-second TOTP codes client-side using AES-256-GCM and 600,000-round PBKDF2, unlocked via App Lock PIN or Passkey.",
-    highlights: [
-      "App Pass, Bank Pass, and Authenticator tabs",
-      "QR camera and screenshot scanning for TOTP",
-      "64-char offline recovery key and security questions",
-    ],
+    nameKey: K.nav.credentials,
     icon: Lock,
     accentClass: "text-brand",
   },
   {
     id: "reminders",
     num: "04",
-    name: "Reminders",
-    eyebrow: "04 · Reminders",
-    title: "Policy renewals, card dues,",
-    serifAccent: "list and calendar views",
-    summary:
-      "Track document expiries, credit-card payment dues, insurance renewals, and recurring tasks with custom lead-day alerts via inbox, email, and Web Push.",
-    highlights: [
-      "Instant switch between List and Calendar views",
-      "Automatic credit-card and document expiry dues",
-      "Custom lead-day pills with email and push alerts",
-    ],
+    nameKey: K.nav.reminders,
     icon: BellRing,
     accentClass: "text-amber-600 dark:text-amber-400",
   },
   {
     id: "notes",
     num: "05",
-    name: "Notes",
-    eyebrow: "05 · Notes",
-    title: "Tri-mode Markdown pages",
-    serifAccent: "and interactive checklists",
-    summary:
-      "Switch smoothly between Rich Text, raw Markdown, and GFM Preview with nested task checklists, clipboard image paste, tables, color strips, and pinning.",
-    highlights: [
-      "Split page index with search and pinned filter",
-      "Rich Text, Markdown, and rendered GFM Preview",
-      "Auto-save with inline checklist completion",
-    ],
+    nameKey: K.nav.notes,
     icon: StickyNote,
     accentClass: "text-teal-600 dark:text-teal-400",
   },
@@ -171,6 +117,7 @@ export function ScrollStage({
   const [reminderView, setReminderView] = useState<"list" | "calendar">("list");
   const [noteMode, setNoteMode] = useState<"rich" | "markdown" | "preview">("rich");
   const [checklist, setChecklist] = useState([true, false, false]);
+  const { t, dict } = useTranslation();
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -362,7 +309,21 @@ export function ScrollStage({
     targetPointerRef.current = { x: 0, y: 0 };
   };
 
-  const currentMeta = CHAPTERS[activeChapter];
+  const chapters = CHAPTERS.map((ch) => {
+    const copy = dict.landing.tour.chapters[ch.id];
+    const name = t(ch.nameKey);
+    return {
+      ...ch,
+      name,
+      eyebrow: `${ch.num} · ${name}`,
+      title: copy.title,
+      serifAccent: copy.serifAccent,
+      summary: copy.summary,
+      highlights: copy.highlights,
+    };
+  });
+
+  const currentMeta = chapters[activeChapter];
 
   const renderModuleWindow = (id: ModuleId, idx: number, isMobile = false) => {
     const headerAttr = isMobile ? {} : { "data-stage-header": idx };
@@ -382,26 +343,30 @@ export function ScrollStage({
                     <FileText className="h-4 w-4" strokeWidth={1.5} />
                   </span>
                   <div>
-                    <p className="text-sm font-medium text-text-primary">Documents</p>
-                    <p className="text-xs text-text-muted">All files synced with Google Drive</p>
+                    <p className="text-sm font-medium text-text-primary">{t(K.nav.documents)}</p>
+                    <p className="text-xs text-text-muted">
+                      {t(K.landing.tour.mock.documents.subtitle)}
+                    </p>
                   </div>
                 </div>
-                <span className="font-mono text-xs tabular-nums text-text-muted">148 files</span>
+                <span className="font-mono text-xs tabular-nums text-text-muted">
+                  {t(K.landing.tour.mock.documents.fileCount, { count: 148 })}
+                </span>
               </div>
 
               {/* CommandBar */}
               <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border-subtle bg-surface-muted/50 px-2.5 py-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 rounded-md bg-brand px-2.5 py-1.5 font-medium text-white">
                   <Upload className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Upload document
+                  {t(K.shell.userMenu.uploadDocument)}
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 font-medium text-text-primary">
                   <Camera className="h-3.5 w-3.5 text-text-secondary" strokeWidth={1.5} />
-                  Scan document
+                  {t(K.shell.userMenu.scanDocument)}
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-text-secondary">
                   <FolderPlus className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  New folder
+                  {t(K.landing.tour.mock.documents.newFolder)}
                 </span>
               </div>
             </div>
@@ -410,11 +375,11 @@ export function ScrollStage({
             <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-muted/30 px-3 py-2 text-xs text-text-muted">
               <span className="flex items-center gap-2">
                 <Search className="h-3.5 w-3.5" strokeWidth={1.5} />
-                Filter by name or tag
+                {t(K.landing.tour.mock.documents.filter)}
               </span>
               <div className="flex items-center gap-2 font-mono">
                 <span className="rounded border border-border-subtle bg-surface px-2 py-0.5 text-text-secondary">
-                  All folders
+                  {t(K.landing.tour.mock.documents.allFolders)}
                 </span>
                 <span className="rounded border border-border-subtle bg-surface px-2 py-0.5 text-text-secondary">
                   PDF
@@ -427,26 +392,26 @@ export function ScrollStage({
               {[
                 {
                   name: "Health_Policy_2027.pdf",
-                  folder: "Insurance · 3 pages",
-                  ai: "Completed",
+                  folder: t(K.landing.tour.mock.documents.folderInsurance, { pages: 3 }),
+                  ai: t(K.landing.preview.documents.completed),
                   tone: "bg-success-subtle text-success",
                 },
                 {
                   name: "Passport_Renewal.pdf",
-                  folder: "Identity · 2 pages",
-                  ai: "Date detected",
+                  folder: t(K.landing.tour.mock.documents.folderIdentity, { pages: 2 }),
+                  ai: t(K.landing.preview.documents.dateDetected),
                   tone: "bg-brand-subtle text-brand",
                 },
                 {
                   name: "Form_16_AY26.pdf",
-                  folder: "Tax · 8 pages",
-                  ai: "Completed",
+                  folder: t(K.landing.tour.mock.documents.folderTax, { pages: 8 }),
+                  ai: t(K.landing.preview.documents.completed),
                   tone: "bg-success-subtle text-success",
                 },
                 {
                   name: "Home_Deed_Scan.pdf",
-                  folder: "Property · 12 pages",
-                  ai: "OCR indexed",
+                  folder: t(K.landing.tour.mock.documents.folderProperty, { pages: 12 }),
+                  ai: t(K.landing.tour.mock.documents.ocrIndexed),
                   tone: "bg-surface-muted text-text-secondary",
                 },
               ].map((doc) => (
@@ -478,9 +443,11 @@ export function ScrollStage({
               </span>
               <div>
                 <p className="text-xs font-medium text-text-primary">
-                  Perspective scan + Drive sync
+                  {t(K.landing.tour.mock.documents.scanSyncTitle)}
                 </p>
-                <p className="font-mono text-[11px] text-text-muted">Renewal: 14 Dec 2027 · 98%</p>
+                <p className="font-mono text-[11px] text-text-muted">
+                  {t(K.landing.tour.mock.documents.renewalMeta)}
+                </p>
               </div>
             </div>
             <Cloud className="h-4 w-4 shrink-0 text-success" strokeWidth={1.5} />
@@ -502,9 +469,11 @@ export function ScrollStage({
                     <Wallet className="h-4 w-4" strokeWidth={1.5} />
                   </span>
                   <div>
-                    <p className="text-sm font-medium text-text-primary">Wealth Management</p>
+                    <p className="text-sm font-medium text-text-primary">
+                      {t(K.landing.tour.mock.wealth.title)}
+                    </p>
                     <p className="text-xs text-text-muted">
-                      Financial accounts and physical assets
+                      {t(K.landing.tour.mock.wealth.subtitle)}
                     </p>
                   </div>
                 </div>
@@ -540,19 +509,19 @@ export function ScrollStage({
               <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border-subtle bg-surface-muted/50 px-2.5 py-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 rounded-md bg-brand px-2.5 py-1.5 font-medium text-white">
                   <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Add account
+                  {t(K.landing.tour.mock.wealth.addAccount)}
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 font-medium text-text-primary">
                   <Gem className="h-3.5 w-3.5 text-text-secondary" strokeWidth={1.5} />
-                  Add asset
+                  {t(K.landing.tour.mock.wealth.addAsset)}
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-text-secondary">
                   <Upload className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Import statement
+                  {t(K.nav.importStatement)}
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-text-secondary">
                   <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Connect brokers
+                  {t(K.landing.tour.mock.wealth.connectBrokers)}
                 </span>
               </div>
             </div>
@@ -560,19 +529,23 @@ export function ScrollStage({
             {/* WealthSummaryCard */}
             <div {...cardsAttr} className="mt-3 grid grid-cols-3 gap-2.5">
               <div className="rounded-xl border border-border-subtle bg-surface-elevated p-3">
-                <p className="text-xs text-text-muted">Total assets</p>
+                <p className="text-xs text-text-muted">
+                  {t(K.landing.tour.mock.wealth.totalAssets)}
+                </p>
                 <p className="mt-1 font-mono text-base font-medium tabular-nums text-text-primary">
                   {isInr ? "₹45,65,400" : "€54,200"}
                 </p>
               </div>
               <div className="rounded-xl border border-border-subtle bg-surface-elevated p-3">
-                <p className="text-xs text-text-muted">Liabilities</p>
+                <p className="text-xs text-text-muted">
+                  {t(K.landing.tour.mock.wealth.liabilities)}
+                </p>
                 <p className="mt-1 font-mono text-base font-medium tabular-nums text-danger">
                   {isInr ? "₹2,80,000" : "€1,850"}
                 </p>
               </div>
               <div className="rounded-xl border border-border-subtle bg-surface-elevated p-3">
-                <p className="text-xs text-text-muted">Net worth</p>
+                <p className="text-xs text-text-muted">{t(K.landing.tour.mock.wealth.netWorth)}</p>
                 <p className="mt-1 font-mono text-base font-medium tabular-nums text-success">
                   {isInr ? "₹42,85,400" : "€52,350"}
                 </p>
@@ -582,8 +555,12 @@ export function ScrollStage({
             {/* Portfolio breakdown bar + Active accounts */}
             <div className="mt-3 rounded-xl border border-border-subtle bg-surface-elevated p-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-text-primary">Your accounts</span>
-                <span className="font-mono text-text-muted">Active only</span>
+                <span className="font-medium text-text-primary">
+                  {t(K.landing.tour.mock.wealth.yourAccounts)}
+                </span>
+                <span className="font-mono text-text-muted">
+                  {t(K.landing.tour.mock.wealth.activeOnly)}
+                </span>
               </div>
               <div className="mt-2.5 divide-y divide-border-subtle text-xs">
                 <div className="flex items-center justify-between py-2">
@@ -612,7 +589,9 @@ export function ScrollStage({
             className="vaulty-layer-front mt-3 flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-elevated p-3 shadow-fluent-16 sm:absolute sm:-bottom-5 sm:-right-4 sm:mt-0 sm:w-72"
           >
             <div>
-              <p className="text-xs font-medium text-text-primary">Zerodha &amp; Upstox synced</p>
+              <p className="text-xs font-medium text-text-primary">
+                {t(K.landing.tour.mock.wealth.brokersSynced)}
+              </p>
               <p className="font-mono text-[11px] text-success">+₹3,18,240 (+14.8% overall)</p>
             </div>
             <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" strokeWidth={1.5} />
@@ -624,10 +603,10 @@ export function ScrollStage({
     if (id === "credentials") {
       const pageTitle =
         credTab === "authenticator"
-          ? "Authenticator"
+          ? t(K.landing.tour.mock.credentials.titleAuthenticator)
           : credTab === "bank"
-            ? "Bank Passwords"
-            : "App Passwords";
+            ? t(K.landing.tour.mock.credentials.titleBank)
+            : t(K.landing.tour.mock.credentials.titleApp);
       return (
         <div className="relative w-full max-w-[560px]" style={{ transformStyle: "preserve-3d" }}>
           {/* App Window matching /credentials (PasswordsClient.tsx) */}
@@ -643,13 +622,13 @@ export function ScrollStage({
                       Credentials · {pageTitle}
                     </p>
                     <p className="text-xs text-text-muted">
-                      Client-side AES-256-GCM envelope vault
+                      {t(K.landing.tour.mock.credentials.subtitle)}
                     </p>
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1 rounded border border-border-subtle bg-surface-muted px-2 py-0.5 font-mono text-[11px] text-success">
                   <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Unlocked
+                  {t(K.landing.tour.mock.credentials.unlocked)}
                 </span>
               </div>
 
@@ -660,18 +639,20 @@ export function ScrollStage({
                     {credTab === "authenticator" ? (
                       <>
                         <Camera className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        Scan QR Code
+                        {t(K.landing.tour.mock.credentials.scanQr)}
                       </>
                     ) : (
                       <>
                         <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        Add {credTab === "bank" ? "Bank" : "App"} Credential
+                        {credTab === "bank"
+                          ? t(K.landing.tour.mock.credentials.addBankCredential)
+                          : t(K.landing.tour.mock.credentials.addAppCredential)}
                       </>
                     )}
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-text-secondary">
                     <Key className="h-3.5 w-3.5 text-success" strokeWidth={1.5} />
-                    Recovery active
+                    {t(K.landing.tour.mock.credentials.recoveryActive)}
                   </span>
                 </div>
               </div>
@@ -681,17 +662,29 @@ export function ScrollStage({
             <div className="mt-3 flex items-center gap-1 border-b border-border-subtle text-xs">
               {(
                 [
-                  { key: "account", label: "App Pass", count: 24 },
-                  { key: "bank", label: "Bank Pass", count: 8 },
-                  { key: "authenticator", label: "Authenticator", count: 6 },
+                  {
+                    key: "account",
+                    labelKey: K.landing.tour.mock.credentials.tabAppPass,
+                    count: 24,
+                  },
+                  {
+                    key: "bank",
+                    labelKey: K.landing.tour.mock.credentials.tabBankPass,
+                    count: 8,
+                  },
+                  {
+                    key: "authenticator",
+                    labelKey: K.landing.tour.mock.credentials.tabAuthenticator,
+                    count: 6,
+                  },
                 ] as const
-              ).map((t) => {
-                const active = credTab === t.key;
+              ).map((tab) => {
+                const active = credTab === tab.key;
                 return (
                   <button
-                    key={t.key}
+                    key={tab.key}
                     type="button"
-                    onClick={() => setCredTab(t.key)}
+                    onClick={() => setCredTab(tab.key)}
                     className={cn(
                       "relative flex items-center gap-1.5 px-3 py-2 font-medium transition-colors",
                       active
@@ -699,9 +692,9 @@ export function ScrollStage({
                         : "text-text-muted hover:text-text-primary",
                     )}
                   >
-                    <span>{t.label}</span>
+                    <span>{t(tab.labelKey)}</span>
                     <span className="rounded-full bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-text-muted">
-                      {t.count}
+                      {tab.count}
                     </span>
                   </button>
                 );
@@ -723,7 +716,11 @@ export function ScrollStage({
                     <button
                       type="button"
                       onClick={() => setRevealSecret((v) => !v)}
-                      aria-label={revealSecret ? "Hide demo password" : "Reveal demo password"}
+                      aria-label={
+                        revealSecret
+                          ? t(K.landing.tour.mock.credentials.hidePassword)
+                          : t(K.landing.tour.mock.credentials.revealPassword)
+                      }
                       className="rounded-lg border border-border-subtle bg-surface p-2 text-text-secondary hover:text-text-primary"
                     >
                       {revealSecret ? (
@@ -772,7 +769,9 @@ export function ScrollStage({
                     <p className="mt-1 font-mono text-xl font-medium tracking-[0.12em] tabular-nums text-text-primary">
                       {totpTick > 15 ? "482 910" : "731 049"}
                     </p>
-                    <p className="text-xs text-text-muted">RFC 6238 · QR scan ready</p>
+                    <p className="text-xs text-text-muted">
+                      {t(K.landing.tour.mock.credentials.qrReady)}
+                    </p>
                   </div>
                   <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
                     <svg className="h-12 w-12 -rotate-90" viewBox="0 0 36 36">
@@ -820,8 +819,12 @@ export function ScrollStage({
                 <KeyRound className="h-4 w-4" strokeWidth={1.5} />
               </span>
               <div>
-                <p className="text-xs font-medium text-text-primary">App Lock PIN &amp; Passkey</p>
-                <p className="font-mono text-[11px] text-text-muted">PBKDF2 · 600,000 iterations</p>
+                <p className="text-xs font-medium text-text-primary">
+                  {t(K.landing.tour.mock.credentials.appLockTitle)}
+                </p>
+                <p className="font-mono text-[11px] text-text-muted">
+                  {t(K.landing.tour.mock.credentials.appLockMeta)}
+                </p>
               </div>
             </div>
           </div>
@@ -841,8 +844,10 @@ export function ScrollStage({
                     <BellRing className="h-4 w-4" strokeWidth={1.5} />
                   </span>
                   <div>
-                    <p className="text-sm font-medium text-text-primary">Reminders</p>
-                    <p className="text-xs text-text-muted">Renewals, card dues, and deadlines</p>
+                    <p className="text-sm font-medium text-text-primary">{t(K.nav.reminders)}</p>
+                    <p className="text-xs text-text-muted">
+                      {t(K.landing.tour.mock.reminders.subtitle)}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -851,7 +856,7 @@ export function ScrollStage({
               <div className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-muted/50 px-2.5 py-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 rounded-md bg-brand px-2.5 py-1.5 font-medium text-white">
                   <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Add reminder
+                  {t(K.landing.tour.mock.reminders.addReminder)}
                 </span>
                 <div className="flex items-center gap-1">
                   <button
@@ -865,7 +870,7 @@ export function ScrollStage({
                     )}
                   >
                     <List className="h-3.5 w-3.5" strokeWidth={1.5} />
-                    List
+                    {t(K.landing.tour.mock.reminders.list)}
                   </button>
                   <button
                     type="button"
@@ -878,7 +883,7 @@ export function ScrollStage({
                     )}
                   >
                     <Calendar className="h-3.5 w-3.5" strokeWidth={1.5} />
-                    Calendar
+                    {t(K.landing.tour.mock.reminders.calendar)}
                   </button>
                 </div>
               </div>
@@ -887,17 +892,23 @@ export function ScrollStage({
             {/* 3 StatCards matching RemindersClient */}
             <div {...cardsAttr} className="mt-3 grid grid-cols-3 gap-2.5">
               <div className="rounded-xl border border-border-subtle bg-surface-elevated p-3">
-                <p className="text-xs text-text-muted">Active reminders</p>
+                <p className="text-xs text-text-muted">
+                  {t(K.landing.tour.mock.reminders.activeReminders)}
+                </p>
                 <p className="mt-1 font-mono text-lg font-medium tabular-nums text-text-primary">
                   6
                 </p>
               </div>
               <div className="rounded-xl border border-border-subtle bg-surface-elevated p-3">
-                <p className="text-xs text-text-muted">Due in 7 days</p>
+                <p className="text-xs text-text-muted">
+                  {t(K.landing.tour.mock.reminders.dueIn7Days)}
+                </p>
                 <p className="mt-1 font-mono text-lg font-medium tabular-nums text-warning">2</p>
               </div>
               <div className="rounded-xl border border-border-subtle bg-surface-elevated p-3">
-                <p className="text-xs text-text-muted">Email alerts</p>
+                <p className="text-xs text-text-muted">
+                  {t(K.landing.tour.mock.reminders.emailAlerts)}
+                </p>
                 <p className="mt-1 font-mono text-lg font-medium tabular-nums text-success">5</p>
               </div>
             </div>
@@ -907,23 +918,23 @@ export function ScrollStage({
                 {[
                   {
                     icon: CreditCard,
-                    title: "Sapphire Credit Card due",
-                    cat: "Payment · Monthly",
-                    due: "Due tomorrow",
+                    title: t(K.landing.tour.mock.reminders.item1Title),
+                    cat: t(K.landing.tour.mock.reminders.item1Cat),
+                    due: t(K.landing.preview.reminders.dueTomorrow),
                     tone: "text-warning",
                   },
                   {
                     icon: ShieldCheck,
-                    title: "Family Health Policy renewal",
-                    cat: "Insurance · Yearly",
-                    due: "In 14 days",
+                    title: t(K.landing.tour.mock.reminders.item2Title),
+                    cat: t(K.landing.tour.mock.reminders.item2Cat),
+                    due: t(K.landing.tour.mock.reminders.item2Due),
                     tone: "text-text-secondary",
                   },
                   {
                     icon: FileText,
-                    title: "Passport validity check",
-                    cat: "Document expiry",
-                    due: "In 45 days",
+                    title: t(K.landing.tour.mock.reminders.item3Title),
+                    cat: t(K.landing.tour.mock.reminders.item3Cat),
+                    due: t(K.landing.tour.mock.reminders.item3Due),
                     tone: "text-text-muted",
                   },
                 ].map((r) => {
@@ -946,14 +957,18 @@ export function ScrollStage({
               <div className="mt-3 rounded-xl border border-border-subtle bg-surface-elevated p-3">
                 <div className="mb-2 flex items-center justify-between text-xs font-medium text-text-primary">
                   <span>December 2026</span>
-                  <span className="font-mono text-text-muted">3 scheduled</span>
+                  <span className="font-mono text-text-muted">
+                    {t(K.landing.tour.mock.reminders.scheduled, { count: 3 })}
+                  </span>
                 </div>
                 <div className="grid grid-cols-7 gap-1 text-center font-mono text-[11px] tabular-nums">
-                  {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-                    <span key={`${d}-${i}`} className="py-1 text-text-muted">
-                      {d}
-                    </span>
-                  ))}
+                  {t(K.landing.tour.mock.reminders.weekdays)
+                    .split(",")
+                    .map((d, i) => (
+                      <span key={`${d}-${i}`} className="py-1 text-text-muted">
+                        {d}
+                      </span>
+                    ))}
                   {Array.from({ length: 14 }, (_, i) => {
                     const day = i + 1;
                     const highlight = day === 3 || day === 14;
@@ -986,8 +1001,12 @@ export function ScrollStage({
                 <Bell className="h-4 w-4" strokeWidth={1.5} />
               </span>
               <div>
-                <p className="text-xs font-medium text-text-primary">Inbox, Email, and Web Push</p>
-                <p className="font-mono text-[11px] text-text-muted">30d / 7d / 1d lead alerts</p>
+                <p className="text-xs font-medium text-text-primary">
+                  {t(K.landing.tour.mock.reminders.channelsTitle)}
+                </p>
+                <p className="font-mono text-[11px] text-text-muted">
+                  {t(K.landing.tour.mock.reminders.leadAlerts)}
+                </p>
               </div>
             </div>
           </div>
@@ -1006,13 +1025,13 @@ export function ScrollStage({
                   <StickyNote className="h-4 w-4" strokeWidth={1.5} />
                 </span>
                 <div>
-                  <p className="text-sm font-medium text-text-primary">Notes</p>
-                  <p className="text-xs text-text-muted">Rich Text, Markdown, and GFM Preview</p>
+                  <p className="text-sm font-medium text-text-primary">{t(K.nav.notes)}</p>
+                  <p className="text-xs text-text-muted">{t(K.landing.tour.mock.notes.subtitle)}</p>
                 </div>
               </div>
               <span className="inline-flex items-center gap-1 font-mono text-xs text-success">
                 <Check className="h-3.5 w-3.5" strokeWidth={1.5} />
-                Saved
+                {t(K.landing.tour.mock.notes.saved)}
               </span>
             </div>
 
@@ -1020,11 +1039,11 @@ export function ScrollStage({
             <div className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-muted/50 px-2.5 py-2 text-xs">
               <span className="inline-flex items-center gap-1.5 rounded-md bg-brand px-2.5 py-1.5 font-medium text-white">
                 <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
-                New Page
+                {t(K.landing.tour.mock.notes.newPage)}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-text-secondary">
                 <Users className="h-3.5 w-3.5" strokeWidth={1.5} />
-                Family Notes
+                {t(K.landing.tour.mock.notes.familyNotes)}
               </span>
             </div>
           </div>
@@ -1035,23 +1054,27 @@ export function ScrollStage({
             <div className="divide-y divide-border-subtle rounded-xl border border-border-subtle bg-surface-elevated text-xs">
               <div className="flex items-center gap-2 px-3 py-2 text-text-muted">
                 <Search className="h-3.5 w-3.5" strokeWidth={1.5} />
-                <span>Search pages</span>
+                <span>{t(K.landing.tour.mock.notes.searchPages)}</span>
               </div>
               <div className="border-l-4 border-l-brand bg-brand/10 px-3 py-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="truncate font-medium text-brand">Annual Tax Checklist</span>
+                  <span className="truncate font-medium text-brand">
+                    {t(K.landing.preview.notes.title)}
+                  </span>
                   <Pin className="h-3 w-3 shrink-0 text-amber-500" strokeWidth={1.5} />
                 </div>
                 <span className="text-[11px] text-text-muted">Dec 2</span>
               </div>
               <div className="border-l-4 border-l-teal-500 px-3 py-2.5">
                 <p className="truncate font-medium text-text-primary">
-                  Home Inventory &amp; Serials
+                  {t(K.landing.tour.mock.notes.pageHomeInventory)}
                 </p>
                 <span className="text-[11px] text-text-muted">Nov 28</span>
               </div>
               <div className="px-3 py-2.5">
-                <p className="truncate font-medium text-text-primary">Emergency Contacts</p>
+                <p className="truncate font-medium text-text-primary">
+                  {t(K.landing.tour.mock.notes.pageEmergencyContacts)}
+                </p>
                 <span className="text-[11px] text-text-muted">Nov 14</span>
               </div>
             </div>
@@ -1059,9 +1082,17 @@ export function ScrollStage({
             {/* Right Editorial Canvas */}
             <div className="rounded-xl border border-border-subtle bg-surface-elevated p-3">
               <div className="flex items-center justify-between border-b border-border-subtle pb-2">
-                <p className="text-xs font-medium text-text-primary">Annual Tax Checklist</p>
+                <p className="text-xs font-medium text-text-primary">
+                  {t(K.landing.preview.notes.title)}
+                </p>
                 <div className="flex gap-1 rounded border border-border-subtle bg-surface-muted p-0.5 text-[11px]">
-                  {(["rich", "markdown", "preview"] as const).map((m) => (
+                  {(
+                    [
+                      { m: "rich", labelKey: K.landing.tour.mock.notes.modeRich },
+                      { m: "markdown", labelKey: K.landing.tour.mock.notes.modeMarkdown },
+                      { m: "preview", labelKey: K.landing.tour.mock.notes.modePreview },
+                    ] as const
+                  ).map(({ m, labelKey }) => (
                     <button
                       key={m}
                       type="button"
@@ -1073,7 +1104,7 @@ export function ScrollStage({
                           : "text-text-muted",
                       )}
                     >
-                      {m}
+                      {t(labelKey)}
                     </button>
                   ))}
                 </div>
@@ -1086,9 +1117,9 @@ export function ScrollStage({
               ) : (
                 <div className="mt-2.5 space-y-2 text-xs">
                   {[
-                    "Upload Form 16 PDF to Tax",
-                    "Verify health policy receipt",
-                    "Share emergency folder",
+                    t(K.landing.tour.mock.notes.check1),
+                    t(K.landing.tour.mock.notes.check2),
+                    t(K.landing.tour.mock.notes.check3),
                   ].map((label, cIdx) => {
                     const checked = checklist[cIdx];
                     return (
@@ -1133,9 +1164,11 @@ export function ScrollStage({
             </span>
             <div>
               <p className="text-xs font-medium text-text-primary">
-                Paired with Email Sync &amp; Family
+                {t(K.landing.tour.mock.notes.pairedTitle)}
               </p>
-              <p className="font-mono text-[11px] text-text-muted">Image paste + GFM tables</p>
+              <p className="font-mono text-[11px] text-text-muted">
+                {t(K.landing.tour.mock.notes.pairedMeta)}
+              </p>
             </div>
           </div>
         </div>
@@ -1147,7 +1180,7 @@ export function ScrollStage({
     <section
       id="ecosystem"
       ref={trackRef}
-      aria-label="Interactive 3D product tour"
+      aria-label={t(K.landing.tour.ariaLabel)}
       className="relative scroll-mt-20 border-b border-border-subtle lg:h-[520vh]"
     >
       {/* Desktop Sticky 3D Scrollytelling Viewport */}
@@ -1166,7 +1199,7 @@ export function ScrollStage({
           <div className="space-y-6">
             <div className="flex items-center justify-between gap-3">
               <span className="font-mono text-xs text-text-muted tabular-nums">
-                {currentMeta.num} / 05 · Scroll to explore modules
+                {t(K.landing.tour.scrollHint, { num: currentMeta.num })}
               </span>
 
               <button
@@ -1177,12 +1210,12 @@ export function ScrollStage({
                 {motionPaused ? (
                   <>
                     <Play className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />
-                    Resume motion
+                    {t(K.landing.tour.resumeMotion)}
                   </>
                 ) : (
                   <>
                     <Pause className="h-3.5 w-3.5 text-text-muted" strokeWidth={1.5} />
-                    Pause motion
+                    {t(K.landing.tour.pauseMotion)}
                   </>
                 )}
               </button>
@@ -1213,8 +1246,12 @@ export function ScrollStage({
             </div>
 
             {/* 5-Module Navigation Rail matching exact Sidebar module names */}
-            <div className="grid grid-cols-5 gap-2" role="tablist" aria-label="Vaulty modules">
-              {CHAPTERS.map((ch, idx) => {
+            <div
+              className="grid grid-cols-5 gap-2"
+              role="tablist"
+              aria-label={t(K.landing.tour.modulesAria)}
+            >
+              {chapters.map((ch, idx) => {
                 const active = idx === activeChapter;
                 return (
                   <button
@@ -1250,7 +1287,7 @@ export function ScrollStage({
           {/* Right Column: 5 Distinct Module Windows Orbiting in 3D Space */}
           <div className="space-y-3">
             <div className="vaulty-3d-scene relative flex h-[480px] items-center justify-center">
-              {CHAPTERS.map((ch, idx) => {
+              {chapters.map((ch, idx) => {
                 const isActive = idx === activeChapter;
                 return (
                   <div
@@ -1273,11 +1310,11 @@ export function ScrollStage({
             {/* Active position indicator across the 5 modules */}
             <div className="mx-auto flex w-full max-w-[560px] items-center justify-between gap-4 px-1">
               <span className="font-mono text-xs tabular-nums text-text-muted">
-                Module {currentMeta.num} of 05 ·{" "}
+                {t(K.landing.tour.modulePosition, { num: currentMeta.num })} ·{" "}
                 <span className="font-medium text-text-primary">{currentMeta.name}</span>
               </span>
               <div className="flex items-center gap-1.5" aria-hidden="true">
-                {CHAPTERS.map((ch, idx) => (
+                {chapters.map((ch, idx) => (
                   <span
                     key={ch.id}
                     className={cn(
@@ -1295,10 +1332,12 @@ export function ScrollStage({
         <div className="relative z-10 mx-auto w-full max-w-6xl space-y-8 px-4 sm:px-6 lg:hidden">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs font-medium text-text-muted">Your space</p>
+              <p className="text-xs font-medium text-text-muted">{t(K.landing.tour.yourSpace)}</p>
               <h2 className="mt-1 text-2xl font-medium tracking-[-0.02em] text-text-primary sm:text-3xl">
-                Five modules,{" "}
-                <span className="font-editorial font-normal text-brand">one workspace</span>
+                {t(K.landing.tour.mobileTitleA)}{" "}
+                <span className="font-editorial font-normal text-brand">
+                  {t(K.landing.tour.mobileTitleB)}
+                </span>
               </h2>
             </div>
             <button
@@ -1309,19 +1348,19 @@ export function ScrollStage({
               {motionPaused ? (
                 <>
                   <Play className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />
-                  Resume motion
+                  {t(K.landing.tour.resumeMotion)}
                 </>
               ) : (
                 <>
                   <Pause className="h-3.5 w-3.5 text-text-muted" strokeWidth={1.5} />
-                  Pause motion
+                  {t(K.landing.tour.pauseMotion)}
                 </>
               )}
             </button>
           </div>
 
           <div className="space-y-8">
-            {CHAPTERS.map((ch, idx) => (
+            {chapters.map((ch, idx) => (
               <div
                 key={ch.id}
                 id={`vaulty-mobile-chapter-${idx}`}

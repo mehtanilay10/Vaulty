@@ -12,16 +12,29 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Select } from "@/components/ui/Select";
+import { K, useTranslation } from "@/i18n";
 import { DEFAULT_MCP_SCOPES, MCP_SCOPE_DEFINITIONS } from "@/lib/constants";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { type McpScope, type McpTokenRecord } from "@/lib/mcp/scopes";
 import { cn } from "@/lib/utils";
+type Underscored<S extends string> = S extends `${infer A}:${infer B}` ? `${A}_${B}` : S;
+
+type McpScopeLabelKey = `agent.mcp.scopes.${Underscored<McpScope>}.label`;
+type McpScopeDescKey = `agent.mcp.scopes.${Underscored<McpScope>}.description`;
+
+const scopeLabelKey = (id: McpScope): McpScopeLabelKey =>
+  `agent.mcp.scopes.${id.replace(/:/g, "_")}.label` as McpScopeLabelKey;
+
+const scopeDescKey = (id: McpScope): McpScopeDescKey =>
+  `agent.mcp.scopes.${id.replace(/:/g, "_")}.description` as McpScopeDescKey;
+
 const noopSubscribe = () => () => {};
 const getOriginSnapshot = () => window.location.origin;
 const getOriginServerSnapshot = () => "https://vaulty.mnilay.com";
 
 export function McpAccessClient() {
   const { toast, confirmAction } = useFeedback();
+  const { t, formatDate, formatDateTime } = useTranslation();
   const [tokens, setTokens] = useState<McpTokenRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -66,10 +79,10 @@ export function McpAccessClient() {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedKey(id);
-      toast("Copied to clipboard.", "success");
+      toast(t(K.agent.mcp.copied), "success");
       setTimeout(() => setCopiedKey(null), 2000);
     } catch {
-      toast("Could not copy to clipboard.", "error");
+      toast(t(K.agent.mcp.copyFailed), "error");
     }
   };
 
@@ -91,14 +104,14 @@ export function McpAccessClient() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || "Failed to generate MCP token.");
+        throw new Error(data.error || t(K.agent.mcp.generateFailed));
       }
       setRevealedToken(data.token as string);
       setTokens((prev) => [data.record as McpTokenRecord, ...prev]);
       setName("");
-      toast("MCP token generated. Copy it now — it will not be shown again.", "success");
+      toast(t(K.agent.mcp.tokenCreatedToast), "success");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to generate MCP token.");
+      setError(err instanceof Error ? err.message : t(K.agent.mcp.generateFailed));
     } finally {
       setCreating(false);
     }
@@ -106,10 +119,9 @@ export function McpAccessClient() {
 
   const handleRevoke = async (token: McpTokenRecord) => {
     const ok = await confirmAction({
-      title: `Revoke "${token.name}"?`,
-      description:
-        "Any external AI agent using this Bearer token will immediately receive 401 Unauthorized.",
-      confirmLabel: "Revoke token",
+      title: t(K.agent.mcp.revokeConfirmTitle, { name: token.name }),
+      description: t(K.agent.mcp.revokeConfirmDesc),
+      confirmLabel: t(K.agent.mcp.revokeConfirmLabel),
       tone: "danger",
     });
     if (!ok) return;
@@ -122,14 +134,14 @@ export function McpAccessClient() {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to revoke token.");
+        throw new Error(data.error || t(K.agent.mcp.revokeFailed));
       }
       setTokens((prev) =>
         prev.map((t) => (t.id === token.id ? { ...t, revokedAt: new Date().toISOString() } : t)),
       );
-      toast(`Revoked token "${token.name}".`, "info");
+      toast(t(K.agent.mcp.revokedToast, { name: token.name }), "info");
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Could not revoke token.", "error");
+      toast(err instanceof Error ? err.message : t(K.agent.mcp.revokeFailedToast), "error");
     } finally {
       setRevokingId(null);
     }
@@ -154,7 +166,10 @@ export function McpAccessClient() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="MCP Access" icon={<Plug className="h-5 w-5" strokeWidth={1.5} />} />
+      <PageHeader
+        title={t(K.agent.mcp.title)}
+        icon={<Plug className="h-5 w-5" strokeWidth={1.5} />}
+      />
 
       {error && (
         <Alert variant="danger" onDismiss={() => setError(null)}>
@@ -165,9 +180,7 @@ export function McpAccessClient() {
       {revealedToken && (
         <Alert variant="success" onDismiss={() => setRevealedToken(null)}>
           <div className="space-y-2">
-            <p className="font-semibold">
-              New MCP token created — copy it now. For security, it will never be displayed again.
-            </p>
+            <p className="font-semibold">{t(K.agent.mcp.tokenCreatedTitle)}</p>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <code className="block flex-1 break-all rounded-md border border-success/30 bg-surface px-3 py-2 font-mono text-xs text-text-primary">
                 {revealedToken}
@@ -183,7 +196,7 @@ export function McpAccessClient() {
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
-                Copy token
+                {t(K.agent.mcp.copyToken)}
               </Button>
             </div>
           </div>
@@ -199,11 +212,9 @@ export function McpAccessClient() {
             </span>
             <div>
               <h2 className="text-[14.5px] font-semibold text-text-primary">
-                Generate Scoped MCP Token
+                {t(K.agent.mcp.generateTitle)}
               </h2>
-              <p className="text-xs text-text-muted">
-                Least-privilege tokens hashed with SHA-256 and rate-limited at 60 req/min.
-              </p>
+              <p className="text-xs text-text-muted">{t(K.agent.mcp.generateSubtitle)}</p>
             </div>
           </div>
 
@@ -211,26 +222,26 @@ export function McpAccessClient() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-medium text-text-secondary">
-                  Client / Agent Name
+                  {t(K.agent.mcp.clientNameLabel)}
                 </label>
                 <Input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g., Claude Desktop, Cursor, Personal Agent"
+                  placeholder={t(K.agent.mcp.clientNamePlaceholder)}
                   maxLength={80}
                   required
                 />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-text-secondary">
-                  Expiration
+                  {t(K.agent.mcp.expirationLabel)}
                 </label>
                 <Select value={expiresInDays} onChange={(e) => setExpiresInDays(e.target.value)}>
-                  <option value="7">7 days</option>
-                  <option value="30">30 days</option>
-                  <option value="90">90 days (Recommended)</option>
-                  <option value="365">1 year</option>
-                  <option value="never">No expiration</option>
+                  <option value="7">{t(K.agent.mcp.expiry7)}</option>
+                  <option value="30">{t(K.agent.mcp.expiry30)}</option>
+                  <option value="90">{t(K.agent.mcp.expiry90)}</option>
+                  <option value="365">{t(K.agent.mcp.expiry365)}</option>
+                  <option value="never">{t(K.agent.mcp.expiryNever)}</option>
                 </Select>
               </div>
             </div>
@@ -238,14 +249,14 @@ export function McpAccessClient() {
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <label className="text-xs font-medium text-text-secondary">
-                  Allowed Module Scopes ({selectedScopes.length} selected)
+                  {t(K.agent.mcp.scopesLabel, { n: selectedScopes.length })}
                 </label>
                 <button
                   type="button"
                   onClick={() => setSelectedScopes(DEFAULT_MCP_SCOPES)}
                   className="text-[11px] font-medium text-brand hover:underline"
                 >
-                  Reset to safe defaults
+                  {t(K.agent.mcp.resetDefaults)}
                 </button>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -276,11 +287,13 @@ export function McpAccessClient() {
                       </span>
                       <span className="min-w-0">
                         <span className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-text-primary">
-                          <span>{scope.label}</span>
-                          {scope.category === "write" && <Badge variant="warning">Write</Badge>}
+                          <span>{t(scopeLabelKey(scope.id))}</span>
+                          {scope.category === "write" && (
+                            <Badge variant="warning">{t(K.agent.mcp.writeBadge)}</Badge>
+                          )}
                         </span>
                         <span className="mt-0.5 block text-[11px] leading-snug text-text-muted">
-                          {scope.description}
+                          {t(scopeDescKey(scope.id))}
                         </span>
                       </span>
                     </button>
@@ -295,7 +308,7 @@ export function McpAccessClient() {
                 disabled={!name.trim() || selectedScopes.length === 0 || creating}
               >
                 <Plus className="h-4 w-4" />
-                {creating ? "Generating..." : "Generate MCP Token"}
+                {creating ? t(K.agent.mcp.generating) : t(K.agent.mcp.generateBtn)}
               </Button>
             </div>
           </form>
@@ -306,7 +319,7 @@ export function McpAccessClient() {
           <Card className="p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="text-[14px] font-semibold text-text-primary">
-                MCP Client Configuration
+                {t(K.agent.mcp.configTitle)}
               </h2>
               <Button
                 size="sm"
@@ -318,11 +331,11 @@ export function McpAccessClient() {
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
-                Copy JSON
+                {t(K.agent.mcp.copyJson)}
               </Button>
             </div>
             <p className="mb-2.5 text-xs text-text-muted">
-              Endpoint:{" "}
+              {t(K.agent.mcp.endpointLabel)}{" "}
               <code className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-text-primary">
                 {mcpEndpoint}
               </code>
@@ -336,20 +349,16 @@ export function McpAccessClient() {
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
               <div className="space-y-1.5 text-xs">
-                <h3 className="font-semibold text-text-primary">
-                  Security &amp; Zero-Knowledge Guarantees
-                </h3>
+                <h3 className="font-semibold text-text-primary">{t(K.agent.mcp.securityTitle)}</h3>
                 <ul className="space-y-1 text-text-secondary">
                   <li>
-                    • <strong>Zero-Knowledge Vault Excluded:</strong> Passwords, banking PINs, and
-                    2FA TOTP seeds are never exposed over MCP regardless of token scopes.
+                    • <strong>{t(K.agent.mcp.securityZeroKnowledge)}</strong>
                   </li>
                   <li>
-                    • <strong>Hashed Storage:</strong> Only SHA-256 hashes are saved in PostgreSQL.
+                    • <strong>{t(K.agent.mcp.securityHashed)}</strong>
                   </li>
                   <li>
-                    • <strong>Audit &amp; Approvals:</strong> Every external MCP tool call is
-                    logged, and write proposals appear in Vaulty Agent for approval.
+                    • <strong>{t(K.agent.mcp.securityAudit)}</strong>
                   </li>
                 </ul>
               </div>
@@ -362,7 +371,7 @@ export function McpAccessClient() {
       <Card className="overflow-hidden p-0">
         <div className="border-b border-border-subtle px-5 py-3.5">
           <h2 className="text-[14px] font-semibold text-text-primary">
-            Issued MCP Tokens ({tokens.length})
+            {t(K.agent.mcp.tokensTitle, { n: tokens.length })}
           </h2>
         </div>
 
@@ -372,37 +381,37 @@ export function McpAccessClient() {
           </div>
         ) : tokens.length === 0 ? (
           <div className="px-5 py-8 text-center text-xs text-text-muted">
-            No MCP tokens generated yet. Create one above to connect an external AI agent.
+            {t(K.agent.mcp.noTokens)}
           </div>
         ) : (
           <div className="divide-y divide-border-subtle">
-            {tokens.map((t) => {
-              const isRevoked = Boolean(t.revokedAt);
-              const isExpired = Boolean(t.expiresAt && new Date(t.expiresAt).getTime() <= nowMs);
+            {tokens.map((tk) => {
+              const isRevoked = Boolean(tk.revokedAt);
+              const isExpired = Boolean(tk.expiresAt && new Date(tk.expiresAt).getTime() <= nowMs);
               return (
                 <div
-                  key={t.id}
+                  key={tk.id}
                   className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-[13.5px] font-semibold text-text-primary">
-                        {t.name}
+                        {tk.name}
                       </span>
                       <code className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-text-secondary">
-                        {t.tokenPrefix}••••
+                        {tk.tokenPrefix}••••
                       </code>
                       {isRevoked ? (
-                        <Badge variant="danger">Revoked</Badge>
+                        <Badge variant="danger">{t(K.agent.mcp.revokedBadge)}</Badge>
                       ) : isExpired ? (
-                        <Badge variant="warning">Expired</Badge>
+                        <Badge variant="warning">{t(K.agent.mcp.expiredBadge)}</Badge>
                       ) : (
-                        <Badge variant="success">Active</Badge>
+                        <Badge variant="success">{t(K.agent.mcp.activeBadge)}</Badge>
                       )}
                     </div>
 
                     <div className="flex flex-wrap gap-1">
-                      {(Array.isArray(t.scopes) ? t.scopes : []).map((s) => (
+                      {(Array.isArray(tk.scopes) ? tk.scopes : []).map((s) => (
                         <span
                           key={s}
                           className="rounded border border-border-subtle bg-surface-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-text-secondary"
@@ -413,13 +422,19 @@ export function McpAccessClient() {
                     </div>
 
                     <p className="text-[11px] text-text-muted">
-                      Created {new Date(t.createdAt).toLocaleDateString()}
-                      {t.expiresAt
-                        ? ` · Expires ${new Date(t.expiresAt).toLocaleDateString()}`
-                        : " · No expiration"}
-                      {t.lastUsedAt
-                        ? ` · Last used ${new Date(t.lastUsedAt).toLocaleString()}`
-                        : " · Never used"}
+                      {t(K.agent.mcp.createdAt, {
+                        date: formatDate(tk.createdAt),
+                      })}
+                      {tk.expiresAt
+                        ? t(K.agent.mcp.expiresAt, {
+                            date: formatDate(tk.expiresAt),
+                          })
+                        : t(K.agent.mcp.noExpiration)}
+                      {tk.lastUsedAt
+                        ? t(K.agent.mcp.lastUsed, {
+                            date: formatDateTime(tk.lastUsedAt),
+                          })
+                        : t(K.agent.mcp.neverUsed)}
                     </p>
                   </div>
 
@@ -427,12 +442,12 @@ export function McpAccessClient() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      disabled={revokingId === t.id}
-                      onClick={() => void handleRevoke(t)}
+                      disabled={revokingId === tk.id}
+                      onClick={() => void handleRevoke(tk)}
                       className="shrink-0 text-danger hover:bg-danger-subtle"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      {revokingId === t.id ? "Revoking..." : "Revoke"}
+                      {revokingId === tk.id ? t(K.agent.mcp.revoking) : t(K.agent.mcp.revoke)}
                     </Button>
                   )}
                 </div>

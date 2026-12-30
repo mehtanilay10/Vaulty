@@ -28,6 +28,7 @@ import { FolderTreeSelect } from "@/components/ui/FolderTreeSelect";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { type MultiSelectOption, MultiSelectPills } from "@/components/ui/MultiSelectPills";
+import { K, type TranslationKey, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { stitchBlobsToPdf } from "@/lib/scanner/pdf-stitcher";
 import {
@@ -57,16 +58,16 @@ export interface ScannedPage {
   originalSize: number;
 }
 
-const DOCUMENT_TAG_SUGGESTIONS: MultiSelectOption[] = [
-  { value: "identity", label: "Identity" },
-  { value: "finance", label: "Finance" },
-  { value: "taxes", label: "Taxes" },
-  { value: "medical", label: "Medical" },
-  { value: "insurance", label: "Insurance" },
-  { value: "legal", label: "Legal" },
-  { value: "receipt", label: "Receipt" },
-  { value: "personal", label: "Personal" },
-];
+const DOCUMENT_TAG_VALUES = [
+  "identity",
+  "finance",
+  "taxes",
+  "medical",
+  "insurance",
+  "legal",
+  "receipt",
+  "personal",
+] as const;
 
 type Step = "capture" | "crop" | "review";
 
@@ -77,11 +78,29 @@ interface AspectPreset {
 }
 
 const ASPECT_PRESETS: AspectPreset[] = [
-  { id: "free", label: "Free Quad", ratio: null },
-  { id: "a4", label: "A4 / Doc", ratio: 1.4142 },
-  { id: "id", label: "ID Card", ratio: 0.63 },
-  { id: "square", label: "1:1", ratio: 1.0 },
+  { id: "free", label: "", ratio: null },
+  { id: "a4", label: "", ratio: 1.4142 },
+  { id: "id", label: "", ratio: 0.63 },
+  { id: "square", label: "", ratio: 1.0 },
 ];
+
+const PRESET_LABEL_KEYS: Record<string, TranslationKey> = {
+  free: K.documents.scan.presetFree,
+  a4: K.documents.scan.presetA4,
+  id: K.documents.scan.presetId,
+  square: K.documents.scan.presetSquare,
+};
+
+const TAG_LABEL_KEYS: Record<string, TranslationKey> = {
+  identity: K.documents.scan.tagIdentity,
+  finance: K.documents.scan.tagFinance,
+  taxes: K.documents.scan.tagTaxes,
+  medical: K.documents.scan.tagMedical,
+  insurance: K.documents.scan.tagInsurance,
+  legal: K.documents.scan.tagLegal,
+  receipt: K.documents.scan.tagReceipt,
+  personal: K.documents.scan.tagPersonal,
+};
 
 export function CameraScanModal({
   isOpen,
@@ -100,6 +119,23 @@ export function CameraScanModal({
   onScanComplete?: (file: File) => void;
   onAppendComplete?: () => void;
 }) {
+  const { t, formatDate, formatDateTime } = useTranslation();
+  const tagSuggestions = useMemo<MultiSelectOption[]>(
+    () =>
+      DOCUMENT_TAG_VALUES.map((value) => ({
+        value,
+        label: t(TAG_LABEL_KEYS[value] ?? K.documents.scan.tagPersonal),
+      })),
+    [t],
+  );
+  const aspectPresets = useMemo(
+    () =>
+      ASPECT_PRESETS.map((preset) => ({
+        ...preset,
+        label: t(PRESET_LABEL_KEYS[preset.id] ?? K.documents.scan.presetFree),
+      })),
+    [t],
+  );
   const [step, setStep] = useState<Step>("capture");
   const [filter, setFilter] = useState<ScanFilter>("document");
 
@@ -256,7 +292,7 @@ export function CameraScanModal({
     if (!selectedFile) return;
 
     if (!selectedFile.type.startsWith("image/")) {
-      setError("Please select a valid image file.");
+      setError(t(K.documents.scan.errInvalidImage));
       return;
     }
 
@@ -276,27 +312,27 @@ export function CameraScanModal({
         // Set default document name if not already set
         if (!docName) {
           const now = new Date();
-          const dateStr = now.toLocaleDateString("en-US", {
+          const dateStr = formatDate(now, {
             month: "short",
             day: "numeric",
             year: "numeric",
           });
-          const timeStr = now.toLocaleTimeString("en-US", {
+          const timeStr = formatDateTime(now, {
             hour: "2-digit",
             minute: "2-digit",
             hour12: false,
           });
-          setDocName(`Scan ${dateStr} ${timeStr}`);
+          setDocName(t(K.documents.scan.defaultDocName, { date: dateStr, time: timeStr }));
         }
         setStep("crop");
       };
       img.onerror = () => {
-        setError("Failed to load camera image. Please try again.");
+        setError(t(K.documents.scan.errLoadImage));
       };
       img.src = src;
     };
     reader.onerror = () => {
-      setError("Failed to read image file.");
+      setError(t(K.documents.scan.errReadImage));
     };
     reader.readAsDataURL(selectedFile);
   };
@@ -378,7 +414,7 @@ export function CameraScanModal({
       return;
     }
 
-    const preset = ASPECT_PRESETS.find((p) => p.id === presetId);
+    const preset = aspectPresets.find((p) => p.id === presetId);
     if (!preset || !preset.ratio) return;
 
     const nw = rawImageDims.width;
@@ -514,7 +550,7 @@ export function CameraScanModal({
       }
     } catch (err) {
       console.error("Error adding page:", err);
-      setError("Failed to process current page. Please adjust crop and try again.");
+      setError(t(K.documents.scan.errProcessPage));
     } finally {
       setIsProcessing(false);
     }
@@ -537,7 +573,7 @@ export function CameraScanModal({
       }
     } catch (err) {
       console.error("Error processing document:", err);
-      setError("Failed to process document crop. Please adjust corners and try again.");
+      setError(t(K.documents.scan.errProcessDoc));
     } finally {
       setIsProcessing(false);
     }
@@ -576,7 +612,7 @@ export function CameraScanModal({
   // Upload or append to Google Drive
   const handleUploadOrAppend = async () => {
     if (pages.length === 0) {
-      setError("No scanned pages available to save.");
+      setError(t(K.documents.scan.errNoPages));
       return;
     }
 
@@ -609,7 +645,7 @@ export function CameraScanModal({
 
         const data = await res.json();
         if (!res.ok) {
-          throw new Error(data.error || "Failed to append page to document.");
+          throw new Error(data.error || t(K.documents.scan.errAppendFailed));
         }
 
         if (onAppendComplete) onAppendComplete();
@@ -620,7 +656,7 @@ export function CameraScanModal({
 
       // NEW DOCUMENT UPLOAD
       if (!selectedFolderId) {
-        setError("Please select a target folder.");
+        setError(t(K.documents.scan.errSelectFolder));
         setIsUploading(false);
         return;
       }
@@ -663,8 +699,8 @@ export function CameraScanModal({
             setUploadProgress(Math.round((event.loaded / event.total) * 100));
           }
         };
-        xhr.onerror = () => reject(new Error("Network error during upload. Please retry."));
-        xhr.ontimeout = () => reject(new Error("Upload timed out. Check your connection."));
+        xhr.onerror = () => reject(new Error(t(K.documents.scan.errUploadNetwork)));
+        xhr.ontimeout = () => reject(new Error(t(K.documents.scan.errUploadTimeout)));
         xhr.onload = () => {
           let payload: Record<string, unknown> = {};
           try {
@@ -674,7 +710,13 @@ export function CameraScanModal({
           }
           if (xhr.status >= 200 && xhr.status < 300) resolve(payload);
           else
-            reject(new Error(typeof payload.error === "string" ? payload.error : "Upload failed."));
+            reject(
+              new Error(
+                typeof payload.error === "string"
+                  ? payload.error
+                  : t(K.documents.scan.errUploadFailed),
+              ),
+            );
         };
         xhr.send(formData);
       });
@@ -682,7 +724,7 @@ export function CameraScanModal({
       handleClose();
       window.dispatchEvent(new CustomEvent("vaulty-document-uploaded"));
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Upload failed";
+      const msg = err instanceof Error ? err.message : t(K.documents.scan.errUploadFailed);
       setError(msg);
     } finally {
       setIsUploading(false);
@@ -725,28 +767,34 @@ export function CameraScanModal({
       title={
         targetDocumentId
           ? targetDocumentName
-            ? `Add Pages to "${targetDocumentName}"`
-            : "Add Pages to Document"
+            ? t(K.documents.scan.titleAppendNamed, { name: targetDocumentName })
+            : t(K.documents.scan.titleAppend)
           : step === "capture"
             ? pages.length > 0
-              ? `Scan Page ${pages.length + 1}`
-              : "Scan Document"
+              ? t(K.documents.scan.titleScanPage, { n: pages.length + 1 })
+              : t(K.documents.scan.titleScanDoc)
             : step === "crop"
               ? pages.length > 0
-                ? `Crop Page ${pages.length + 1}`
-                : "Adjust & Crop Document"
-              : `Review & Upload (${pages.length} ${pages.length === 1 ? "page" : "pages"})`
+                ? t(K.documents.scan.titleCropPage, { n: pages.length + 1 })
+                : t(K.documents.scan.titleCropDoc)
+              : t(K.documents.scan.titleReview, {
+                  n: pages.length,
+                  plural:
+                    pages.length === 1
+                      ? t(K.documents.scan.pageWord)
+                      : t(K.documents.scan.pagesWord),
+                })
       }
       description={
         targetDocumentId
-          ? "Scan pages to append to this document and automatically refresh AI extraction"
+          ? t(K.documents.scan.descAppend)
           : step === "capture"
-            ? "Capture with camera for perspective correction & multi-page PDF stitching"
+            ? t(K.documents.scan.descCapture)
             : step === "crop"
-              ? "Align corners and orientation for this page"
+              ? t(K.documents.scan.descCrop)
               : pages.length > 1
-                ? "Pages will be automatically stitched into a single compressed PDF"
-                : "Automatic compression ready for Google Drive storage"
+                ? t(K.documents.scan.descReviewMulti)
+                : t(K.documents.scan.descReviewSingle)
       }
       footer={
         step === "crop" ? (
@@ -760,7 +808,7 @@ export function CameraScanModal({
               }}
             >
               <ArrowLeft className="w-4 h-4" />
-              Retake
+              {t(K.documents.scan.retake)}
             </Button>
             <div className="flex items-center gap-2 ml-auto">
               <Button
@@ -771,15 +819,15 @@ export function CameraScanModal({
                 className="gap-1.5"
               >
                 <Plus className="w-4 h-4 text-brand" />
-                <span>Add Next Page</span>
+                <span>{t(K.documents.scan.addNextPage)}</span>
               </Button>
               <Button type="button" onClick={handleFinishAndReview} disabled={isProcessing}>
                 {isProcessing ? (
-                  "Processing..."
+                  t(K.documents.scan.processing)
                 ) : (
                   <>
                     <Check className="w-4 h-4" />
-                    Review & Finish
+                    {t(K.documents.scan.reviewFinish)}
                   </>
                 )}
               </Button>
@@ -797,7 +845,7 @@ export function CameraScanModal({
               disabled={isUploading}
             >
               <Plus className="w-4 h-4" />
-              Add More Pages
+              {t(K.documents.scan.addMorePages)}
             </Button>
             <Button
               type="button"
@@ -805,16 +853,22 @@ export function CameraScanModal({
               disabled={isUploading || (!targetDocumentId && !selectedFolderId)}
             >
               {isUploading ? (
-                `Saving… ${uploadProgress}%`
+                t(K.documents.scan.savingPct, { pct: uploadProgress })
               ) : targetDocumentId ? (
                 <>
                   <Upload className="w-4 h-4" />
-                  Append {pages.length} {pages.length === 1 ? "Page" : "Pages"}
+                  {t(K.documents.scan.appendPages, {
+                    n: pages.length,
+                    plural:
+                      pages.length === 1
+                        ? t(K.documents.scan.pageWordCap)
+                        : t(K.documents.scan.pagesWordCap),
+                  })}
                 </>
               ) : (
                 <>
                   <Upload className="w-4 h-4" />
-                  Upload {pages.length > 1 ? "PDF" : "Document"} to Vault
+                  {pages.length > 1 ? t(K.documents.scan.uploadPdf) : t(K.documents.scan.uploadDoc)}
                 </>
               )}
             </Button>
@@ -822,7 +876,7 @@ export function CameraScanModal({
         ) : (
           <Button variant="secondary" type="button" onClick={handleClose}>
             <X className="w-4 h-4" />
-            Cancel
+            {t(K.documents.scan.cancel)}
           </Button>
         )
       }
@@ -854,17 +908,19 @@ export function CameraScanModal({
           </div>
           <h3 className="text-lg font-semibold text-text-primary mb-1">
             {targetDocumentId
-              ? `Scan Additional Page`
+              ? t(K.documents.scan.scanAdditionalPage)
               : pages.length > 0
-                ? `Scan Page ${pages.length + 1}`
-                : "Multi-Page Document Scanner"}
+                ? t(K.documents.scan.titleScanPage, { n: pages.length + 1 })
+                : t(K.documents.scan.titleScanner)}
           </h3>
           <p className="text-sm text-text-muted max-w-sm mb-6">
             {targetDocumentId
-              ? `Capture a new page to append to "${targetDocumentName || "this document"}". AI extraction will re-process with the new content.`
+              ? t(K.documents.scan.descAppendCapture, {
+                  name: targetDocumentName || t(K.documents.scan.descAppendFallback),
+                })
               : pages.length > 0
-                ? `Position camera over page ${pages.length + 1}. You can capture multiple pages and stitch them into a single PDF.`
-                : "Capture contracts, receipts, or medical records. We’ll auto-crop, compress, and stitch multiple pages into a PDF."}
+                ? t(K.documents.scan.descCapturePage, { n: pages.length + 1 })
+                : t(K.documents.scan.descCaptureFirst)}
           </p>
           <div className="flex flex-col sm:flex-row gap-3 w-full max-w-xs">
             <Button
@@ -873,7 +929,9 @@ export function CameraScanModal({
               className="w-full justify-center"
             >
               <Camera className="w-4 h-4" />
-              {pages.length > 0 ? `Capture Page ${pages.length + 1}` : "Open Camera"}
+              {pages.length > 0
+                ? t(K.documents.scan.capturePage, { n: pages.length + 1 })
+                : t(K.documents.scan.openCamera)}
             </Button>
           </div>
           {pages.length > 0 && (
@@ -882,7 +940,11 @@ export function CameraScanModal({
               onClick={() => setStep("review")}
               className="mt-4 text-xs font-medium text-brand hover:underline"
             >
-              ← Back to review ({pages.length} {pages.length === 1 ? "page" : "pages"} ready)
+              {t(K.documents.scan.backToReview, {
+                n: pages.length,
+                plural:
+                  pages.length === 1 ? t(K.documents.scan.pageWord) : t(K.documents.scan.pagesWord),
+              })}
             </button>
           )}
         </div>
@@ -896,7 +958,9 @@ export function CameraScanModal({
             {/* Line 1: Filter */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle/60 pb-2.5">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs font-semibold text-text-secondary mr-1">Filter:</span>
+                <span className="text-xs font-semibold text-text-secondary mr-1">
+                  {t(K.documents.scan.filterLabel)}
+                </span>
                 <button
                   type="button"
                   onClick={() => setFilter("document")}
@@ -906,7 +970,7 @@ export function CameraScanModal({
                       : "text-text-secondary hover:bg-surface"
                   }`}
                 >
-                  Document
+                  {t(K.documents.scan.filterDocument)}
                 </button>
                 <button
                   type="button"
@@ -917,7 +981,7 @@ export function CameraScanModal({
                       : "text-text-secondary hover:bg-surface"
                   }`}
                 >
-                  Color
+                  {t(K.documents.scan.filterColor)}
                 </button>
                 <button
                   type="button"
@@ -928,7 +992,7 @@ export function CameraScanModal({
                       : "text-text-secondary hover:bg-surface"
                   }`}
                 >
-                  B&W
+                  {t(K.documents.scan.filterBw)}
                 </button>
               </div>
 
@@ -936,22 +1000,22 @@ export function CameraScanModal({
                 <button
                   type="button"
                   onClick={handleRotate}
-                  title="Rotate 90° clockwise"
-                  aria-label="Rotate 90 degrees clockwise"
+                  title={t(K.documents.scan.rotateTitle)}
+                  aria-label={t(K.documents.scan.rotateAria)}
                   className="flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 text-xs text-text-secondary hover:bg-surface-muted transition-colors shadow-2xs"
                 >
                   <RotateCw className="h-3.5 w-3.5" />
-                  <span>Rotate 90°</span>
+                  <span>{t(K.documents.scan.rotate90)}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleResetCorners}
-                  title="Reset corners"
-                  aria-label="Reset corners to full page"
+                  title={t(K.documents.scan.resetTitle)}
+                  aria-label={t(K.documents.scan.resetAria)}
                   className="flex items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 text-xs text-text-secondary hover:bg-surface-muted transition-colors shadow-2xs"
                 >
-                  Reset
+                  {t(K.documents.scan.reset)}
                 </button>
               </div>
             </div>
@@ -959,7 +1023,9 @@ export function CameraScanModal({
             {/* Line 2: Crop & Presets */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs font-semibold text-text-secondary mr-1">Crop:</span>
+                <span className="text-xs font-semibold text-text-secondary mr-1">
+                  {t(K.documents.scan.cropLabel)}
+                </span>
                 <button
                   type="button"
                   onClick={() => {
@@ -967,15 +1033,15 @@ export function CameraScanModal({
                       autoDetectCornersForImage(imageElementRef.current);
                     }
                   }}
-                  title="Auto-detect document boundaries"
-                  aria-label="Auto-detect document corners"
+                  title={t(K.documents.scan.autoCropTitle)}
+                  aria-label={t(K.documents.scan.autoCropAria)}
                   className="flex items-center gap-1 rounded-lg border border-brand/40 bg-brand-subtle px-2.5 py-1 text-xs font-medium text-brand hover:bg-brand/20 transition-colors shadow-2xs"
                 >
                   <ScanText className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />
-                  <span>Auto crop</span>
+                  <span>{t(K.documents.scan.autoCrop)}</span>
                 </button>
 
-                {ASPECT_PRESETS.map((preset) => (
+                {aspectPresets.map((preset) => (
                   <button
                     key={preset.id}
                     type="button"
@@ -1004,7 +1070,7 @@ export function CameraScanModal({
               <img
                 ref={imageElementRef}
                 src={rawImageSrc}
-                alt="Document scan candidate"
+                alt={t(K.documents.scan.imgAlt)}
                 className="max-h-[58vh] max-w-full w-auto object-contain pointer-events-none rounded shadow-md block"
                 style={{
                   transform: `rotate(${rotationDegrees}deg)`,
@@ -1036,10 +1102,18 @@ export function CameraScanModal({
               {/* 4 Interactive Corner Pins */}
               {(
                 [
-                  { key: "topLeft", pt: corners.topLeft, label: "Top-left corner" },
-                  { key: "topRight", pt: corners.topRight, label: "Top-right corner" },
-                  { key: "bottomRight", pt: corners.bottomRight, label: "Bottom-right corner" },
-                  { key: "bottomLeft", pt: corners.bottomLeft, label: "Bottom-left corner" },
+                  { key: "topLeft", pt: corners.topLeft, label: t(K.documents.scan.cornerTl) },
+                  { key: "topRight", pt: corners.topRight, label: t(K.documents.scan.cornerTr) },
+                  {
+                    key: "bottomRight",
+                    pt: corners.bottomRight,
+                    label: t(K.documents.scan.cornerBr),
+                  },
+                  {
+                    key: "bottomLeft",
+                    pt: corners.bottomLeft,
+                    label: t(K.documents.scan.cornerBl),
+                  },
                 ] as const
               ).map(({ key, pt, label }) => (
                 <div
@@ -1069,9 +1143,11 @@ export function CameraScanModal({
 
           <div className="flex items-center justify-between text-xs text-text-muted">
             <span>
-              {pages.length > 0 ? `Currently editing Page ${pages.length + 1}` : "Editing Page 1"}
+              {pages.length > 0
+                ? t(K.documents.scan.editingPageN, { n: pages.length + 1 })
+                : t(K.documents.scan.editingPage1)}
             </span>
-            <span>Drag corners to align edges</span>
+            <span>{t(K.documents.scan.dragCorners)}</span>
           </div>
         </div>
       )}
@@ -1086,14 +1162,24 @@ export function CameraScanModal({
               <span>
                 <strong>
                   {targetDocumentId
-                    ? `Ready to append ${pages.length} ${pages.length === 1 ? "page" : "pages"}`
+                    ? t(K.documents.scan.readyToAppend, {
+                        n: pages.length,
+                        plural:
+                          pages.length === 1
+                            ? t(K.documents.scan.pageWord)
+                            : t(K.documents.scan.pagesWord),
+                      })
                     : pages.length > 1
-                      ? `${pages.length} Pages · Multi-Page PDF Stitched`
-                      : "Document Enhanced & Compressed"}
+                      ? t(K.documents.scan.multiPdf, { n: pages.length })
+                      : t(K.documents.scan.enhanced)}
                 </strong>
                 {" · "}
-                {(totalSize / 1024).toFixed(0)} KB total
-                {savingsPct !== null && savingsPct > 0 && ` (${savingsPct}% smaller)`}
+                {t(K.documents.scan.totalKb, {
+                  kb: (totalSize / 1024).toFixed(0),
+                })}
+                {savingsPct !== null &&
+                  savingsPct > 0 &&
+                  t(K.documents.scan.smallerPct, { pct: savingsPct })}
               </span>
             </div>
             {pages.length > 1 && (
@@ -1109,10 +1195,10 @@ export function CameraScanModal({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-text-secondary">
-                  Pages ({pages.length})
+                  {t(K.documents.scan.pagesLabel, { n: pages.length })}
                 </span>
                 <span className="text-[11px] text-text-muted">
-                  Drag & drop cards to reorder pages
+                  {t(K.documents.scan.dragReorder)}
                 </span>
               </div>
               <div className="flex gap-2.5 overflow-x-auto pb-2 pt-1 scrollbar-thin">
@@ -1136,7 +1222,7 @@ export function CameraScanModal({
                     <div className="relative h-24 w-18 overflow-hidden rounded-lg bg-surface">
                       <img
                         src={page.previewUrl || page.thumbnail}
-                        alt={`Page ${idx + 1}`}
+                        alt={t(K.documents.scan.pageAlt, { n: idx + 1 })}
                         className="h-full w-full object-cover pointer-events-none"
                       />
                       <span className="absolute bottom-1 left-1 rounded bg-black/75 px-1 py-0.5 text-[10px] font-bold text-white leading-none">
@@ -1154,7 +1240,7 @@ export function CameraScanModal({
                           handleMovePage(idx, "left");
                         }}
                         className="p-0.5 text-text-muted hover:text-text-primary disabled:opacity-30"
-                        title="Move left"
+                        title={t(K.documents.scan.moveLeft)}
                       >
                         <ChevronLeft className="h-3 w-3" />
                       </button>
@@ -1165,7 +1251,7 @@ export function CameraScanModal({
                           handleDeletePage(idx);
                         }}
                         className="p-0.5 text-text-muted hover:text-danger"
-                        title="Delete page"
+                        title={t(K.documents.scan.deletePage)}
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>
@@ -1177,7 +1263,7 @@ export function CameraScanModal({
                           handleMovePage(idx, "right");
                         }}
                         className="p-0.5 text-text-muted hover:text-text-primary disabled:opacity-30"
-                        title="Move right"
+                        title={t(K.documents.scan.moveRight)}
                       >
                         <ChevronRight className="h-3 w-3" />
                       </button>
@@ -1195,7 +1281,7 @@ export function CameraScanModal({
                   className="flex h-[126px] w-18 shrink-0 flex-col items-center justify-center rounded-xl border-2 border-dashed border-border-subtle bg-surface-muted/20 text-text-muted transition-colors hover:border-brand hover:text-brand"
                 >
                   <Plus className="h-5 w-5 mb-1" />
-                  <span className="text-[10px] font-medium">+ Page</span>
+                  <span className="text-[10px] font-medium">{t(K.documents.scan.addPageBtn)}</span>
                 </button>
               </div>
             </div>
@@ -1205,14 +1291,16 @@ export function CameraScanModal({
           {pages[activeReviewPageIndex] && (
             <div className="flex flex-col items-center justify-center overflow-hidden rounded-xl border border-border-subtle bg-surface-muted/30 p-3 sm:p-4">
               <div className="text-[11px] font-medium text-text-muted mb-2">
-                Page {activeReviewPageIndex + 1} Preview (
-                {(pages[activeReviewPageIndex].size / 1024).toFixed(0)} KB)
+                {t(K.documents.scan.pagePreview, {
+                  n: activeReviewPageIndex + 1,
+                  kb: (pages[activeReviewPageIndex].size / 1024).toFixed(0),
+                })}
               </div>
               <img
                 src={
                   pages[activeReviewPageIndex].previewUrl || pages[activeReviewPageIndex].thumbnail
                 }
-                alt={`Preview of page ${activeReviewPageIndex + 1}`}
+                alt={t(K.documents.scan.previewAlt, { n: activeReviewPageIndex + 1 })}
                 className="max-h-72 sm:max-h-80 w-auto max-w-full object-contain rounded-lg shadow-sm border border-border-subtle bg-white"
               />
             </div>
@@ -1222,38 +1310,38 @@ export function CameraScanModal({
           {!targetDocumentId && (
             <div className="space-y-3">
               <div>
-                <Label>Document Title</Label>
+                <Label>{t(K.documents.scan.docTitleLabel)}</Label>
                 <Input
                   value={docName}
                   onChange={(e) => setDocName(e.target.value)}
-                  placeholder="e.g. Contract or Receipt 2026"
+                  placeholder={t(K.documents.scan.docTitlePlaceholder)}
                   className="w-full"
                 />
               </div>
 
               <div>
-                <Label>Target Vault Folder</Label>
+                <Label>{t(K.documents.scan.folderLabel)}</Label>
                 <FolderTreeSelect
                   folders={folders}
                   value={selectedFolderId}
                   onChange={setSelectedFolderId}
-                  placeholder="Select folder..."
+                  placeholder={t(K.documents.scan.folderPlaceholder)}
                 />
               </div>
 
               <div>
-                <Label>Tags</Label>
+                <Label>{t(K.documents.scan.tagsLabel)}</Label>
                 <MultiSelectPills
-                  options={DOCUMENT_TAG_SUGGESTIONS}
+                  options={tagSuggestions}
                   value={tags}
                   onChange={(values) => setTags(values.map(String))}
                   allowCustom
-                  placeholder="Add tags..."
+                  placeholder={t(K.documents.scan.tagsPlaceholder)}
                 />
               </div>
 
               <div>
-                <Label>Expiry or Due Date (Optional)</Label>
+                <Label>{t(K.documents.scan.expiryLabel)}</Label>
                 <Input
                   type="date"
                   value={expiryDate}
@@ -1273,7 +1361,7 @@ export function CameraScanModal({
                   className="flex items-center gap-1.5 text-xs text-text-secondary cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-brand" strokeWidth={1.5} />
-                  <span>Extract text, dates, and multi-page summary with Gemini AI</span>
+                  <span>{t(K.documents.scan.aiCheckbox)}</span>
                 </label>
               </div>
             </div>
@@ -1283,10 +1371,7 @@ export function CameraScanModal({
             <div className="rounded-xl border border-sky-500/20 bg-sky-500/10 p-3 text-xs text-sky-800 dark:text-sky-300">
               <p className="flex items-center gap-1.5 font-medium">
                 <Sparkles className="h-4 w-4 text-brand shrink-0" strokeWidth={1.5} />
-                <span>
-                  After appending, Vaulty will automatically re-run Gemini AI processing across all
-                  pages to update the extracted text, summary, and dates.
-                </span>
+                <span>{t(K.documents.scan.appendNotice)}</span>
               </p>
             </div>
           )}
@@ -1299,7 +1384,9 @@ export function CameraScanModal({
                   style={{ width: `${uploadProgress}%` }}
                 />
               </div>
-              <p className="text-xs text-text-muted text-right">Saving… {uploadProgress}%</p>
+              <p className="text-xs text-text-muted text-right">
+                {t(K.documents.scan.savingPct, { pct: uploadProgress })}
+              </p>
             </div>
           )}
         </div>

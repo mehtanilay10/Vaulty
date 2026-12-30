@@ -19,6 +19,7 @@ import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import {
   decryptEnvelopeWithKey,
@@ -52,10 +53,9 @@ interface PasswordFormProps {
 
 function computePasswordStrength(password: string): {
   strength: number;
-  label: string;
   colorClass: string;
 } {
-  if (!password) return { strength: 0, label: "", colorClass: "bg-surface-muted" };
+  if (!password) return { strength: 0, colorClass: "bg-surface-muted" };
   const checks = [
     password.length >= 8,
     password.length >= 12,
@@ -64,11 +64,11 @@ function computePasswordStrength(password: string): {
     /[^A-Za-z0-9]/.test(password),
   ];
   const passed = checks.filter(Boolean).length;
-  if (passed <= 1) return { strength: 1, label: "Very weak", colorClass: "bg-danger" };
-  if (passed === 2) return { strength: 2, label: "Weak", colorClass: "bg-danger" };
-  if (passed === 3) return { strength: 3, label: "Fair", colorClass: "bg-warning" };
-  if (passed === 4) return { strength: 4, label: "Strong", colorClass: "bg-success" };
-  return { strength: 4, label: "Very strong", colorClass: "bg-success" };
+  if (passed <= 1) return { strength: 1, colorClass: "bg-danger" };
+  if (passed === 2) return { strength: 2, colorClass: "bg-danger" };
+  if (passed === 3) return { strength: 3, colorClass: "bg-warning" };
+  if (passed === 4) return { strength: 4, colorClass: "bg-success" };
+  return { strength: 4, colorClass: "bg-success" };
 }
 
 export function PasswordForm({
@@ -81,6 +81,7 @@ export function PasswordForm({
   vaultSalt,
   authenticatorOnly = false,
 }: PasswordFormProps) {
+  const { t } = useTranslation();
   const [formData, setFormData] = useState({
     name: "",
     url: "",
@@ -153,7 +154,7 @@ export function PasswordForm({
 
     if (credentialType === "APP" && authenticatorOnly) {
       if (!formData.totpSecret.trim()) {
-        setError("Authenticator / TOTP secret key is required for 2-step accounts");
+        setError(t(K.credentials.form.errTotpRequired));
         setIsSubmitting(false);
         return;
       }
@@ -169,7 +170,7 @@ export function PasswordForm({
         formData.mobileTransactionPin;
 
       if (!hasPassword) {
-        setError("At least one password field is required for bank credentials");
+        setError(t(K.credentials.form.errBankPasswordRequired));
         setIsSubmitting(false);
         return;
       }
@@ -217,7 +218,7 @@ export function PasswordForm({
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || "Failed to save credential");
+        throw new Error(data.error || t(K.credentials.form.errSaveFailed));
       }
 
       onSave();
@@ -237,7 +238,7 @@ export function PasswordForm({
         iconColor: "",
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save credential");
+      setError(err instanceof Error ? err.message : t(K.credentials.form.errSaveFailed));
     } finally {
       setIsSubmitting(false);
     }
@@ -254,6 +255,14 @@ export function PasswordForm({
   const renderPasswordField = (label: string, field: keyof typeof formData, required = false) => {
     const isSecretField = field === "password" || field === "netbankPassword";
     const strengthInfo = isSecretField ? computePasswordStrength(formData[field]) : null;
+    const strengthLabels = [
+      "",
+      t(K.credentials.form.strengthVeryWeak),
+      t(K.credentials.form.strengthWeak),
+      t(K.credentials.form.strengthFair),
+      t(K.credentials.form.strengthStrong),
+    ];
+    const strengthLabel = strengthInfo ? strengthLabels[strengthInfo.strength] : "";
 
     return (
       <div className="space-y-2">
@@ -266,7 +275,9 @@ export function PasswordForm({
             type={showPasswords[field] ? "text" : field === "username" ? "text" : "password"}
             value={formData[field]}
             onChange={(e) => setFormData({ ...formData, [field]: e.target.value })}
-            placeholder={`Enter ${label.toLowerCase()}`}
+            placeholder={t(K.credentials.form.enterPlaceholder, {
+              label: label.toLowerCase(),
+            })}
             className="pr-20"
           />
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex gap-1">
@@ -275,7 +286,11 @@ export function PasswordForm({
                 type="button"
                 onClick={() => togglePasswordVisibility(field)}
                 className="p-1 text-text-muted hover:text-text-primary"
-                title={showPasswords[field] ? "Hide password" : "Show password"}
+                title={
+                  showPasswords[field]
+                    ? t(K.credentials.form.hidePassword)
+                    : t(K.credentials.form.showPassword)
+                }
               >
                 {showPasswords[field] ? (
                   <EyeOff className="h-4 w-4" />
@@ -289,7 +304,7 @@ export function PasswordForm({
                 type="button"
                 onClick={() => handleCopy(formData[field], field)}
                 className="p-1 text-text-muted hover:text-text-primary"
-                title="Copy to clipboard"
+                title={t(K.credentials.card.copyToClipboard)}
               >
                 {copied[field] ? (
                   <Check className="h-4 w-4 text-success" />
@@ -303,8 +318,8 @@ export function PasswordForm({
         {strengthInfo && formData[field] && (
           <div className="mt-1 space-y-1">
             <div className="flex justify-between text-[11px]">
-              <span className="text-text-muted">Password strength</span>
-              <span className="font-medium text-text-secondary">{strengthInfo.label}</span>
+              <span className="text-text-muted">{t(K.credentials.form.passwordStrength)}</span>
+              <span className="font-medium text-text-secondary">{strengthLabel}</span>
             </div>
             <div className="grid grid-cols-4 gap-1">
               {[1, 2, 3, 4].map((step) => (
@@ -326,10 +341,13 @@ export function PasswordForm({
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <Label htmlFor="totpSecret">
-          Authenticator / TOTP Key {authenticatorOnly && <span className="text-danger">*</span>}
+          {t(K.credentials.form.totpLabel)}{" "}
+          {authenticatorOnly && <span className="text-danger">*</span>}
         </Label>
         <span className="text-[11px] text-text-muted">
-          {authenticatorOnly ? "Required 2FA secret" : "Optional 2FA"}
+          {authenticatorOnly
+            ? t(K.credentials.form.totpRequired)
+            : t(K.credentials.form.totpOptional)}
         </span>
       </div>
       <div className="relative">
@@ -345,7 +363,7 @@ export function PasswordForm({
               totpSecret: parsed?.secret ? parsed.secret : val,
             });
           }}
-          placeholder="Paste Base32 key or otpauth:// URI"
+          placeholder={t(K.credentials.form.totpPlaceholder)}
           className="pr-20 font-mono text-xs"
         />
         <div className="absolute right-2 top-1/2 -translate-y-1/2 flex gap-1">
@@ -353,7 +371,11 @@ export function PasswordForm({
             type="button"
             onClick={() => togglePasswordVisibility("totpSecret")}
             className="p-1 text-text-muted hover:text-text-primary"
-            title={showPasswords.totpSecret ? "Hide TOTP key" : "Show TOTP key"}
+            title={
+              showPasswords.totpSecret
+                ? t(K.credentials.form.hideTotp)
+                : t(K.credentials.form.showTotp)
+            }
           >
             {showPasswords.totpSecret ? (
               <EyeOff className="h-4 w-4" />
@@ -366,7 +388,7 @@ export function PasswordForm({
               type="button"
               onClick={() => handleCopy(formData.totpSecret, "totpSecret")}
               className="p-1 text-text-muted hover:text-text-primary"
-              title="Copy to clipboard"
+              title={t(K.credentials.card.copyToClipboard)}
             >
               {copied.totpSecret ? (
                 <Check className="h-4 w-4 text-success" />
@@ -377,9 +399,7 @@ export function PasswordForm({
           )}
         </div>
       </div>
-      <p className="text-[11px] text-text-muted">
-        Paste raw Base32 secret or otpauth:// URI to generate live 6-digit verification codes.
-      </p>
+      <p className="text-[11px] text-text-muted">{t(K.credentials.form.totpHint)}</p>
     </div>
   );
 
@@ -390,28 +410,36 @@ export function PasswordForm({
       title={
         authenticatorOnly
           ? editingCredential
-            ? "Edit 2-Step Account"
-            : "Add 2-Step Account"
+            ? t(K.credentials.form.titleEdit2fa)
+            : t(K.credentials.form.titleAdd2fa)
           : editingCredential
-            ? `Edit ${credentialType === "APP" ? "App" : "Bank"} Credential`
-            : `Add ${credentialType === "APP" ? "App" : "Bank"} Credential`
+            ? credentialType === "APP"
+              ? t(K.credentials.form.titleEditApp)
+              : t(K.credentials.form.titleEditBank)
+            : credentialType === "APP"
+              ? t(K.credentials.form.titleAddApp)
+              : t(K.credentials.form.titleAddBank)
       }
       description={
         authenticatorOnly
-          ? "Enter your issuer name, account username, and Base32 secret key or otpauth:// URI."
+          ? t(K.credentials.form.desc2fa)
           : editingCredential
-            ? "Update your credential details"
-            : "Add a new credential to your vault"
+            ? t(K.credentials.form.descEdit)
+            : t(K.credentials.form.descAdd)
       }
       icon={<Lock className="h-5 w-5" />}
       size="md"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t(K.credentials.form.cancel)}
           </Button>
           <Button onClick={handleSubmit} disabled={isSubmitting}>
-            {isSubmitting ? "Saving..." : editingCredential ? "Update" : "Save"}
+            {isSubmitting
+              ? t(K.credentials.form.saving)
+              : editingCredential
+                ? t(K.credentials.form.update)
+                : t(K.credentials.form.save)}
           </Button>
         </>
       }
@@ -425,19 +453,23 @@ export function PasswordForm({
 
         <div className="space-y-2">
           <Label htmlFor="name">
-            Name <span className="text-danger">*</span>
+            {t(K.credentials.form.name)} <span className="text-danger">*</span>
           </Label>
           <Input
             id="name"
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            placeholder={credentialType === "APP" ? "e.g., Netflix" : "e.g., HDFC Bank"}
+            placeholder={
+              credentialType === "APP"
+                ? t(K.credentials.form.namePlaceholderApp)
+                : t(K.credentials.form.namePlaceholderBank)
+            }
             required
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="icon">Icon</Label>
+          <Label htmlFor="icon">{t(K.credentials.form.icon)}</Label>
           <div className="grid grid-cols-6 gap-2">
             {AVAILABLE_ICONS.map(({ name: iconName, Component: Icon }) => (
               <button
@@ -456,7 +488,7 @@ export function PasswordForm({
             ))}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="iconColor">Icon color</Label>
+            <Label htmlFor="iconColor">{t(K.credentials.form.iconColor)}</Label>
             <div className="flex items-center gap-2.5">
               <input
                 id="iconColor"
@@ -474,37 +506,40 @@ export function PasswordForm({
 
         {credentialType === "APP" && (
           <div className="space-y-2">
-            <Label htmlFor="url">URL</Label>
+            <Label htmlFor="url">{t(K.credentials.form.url)}</Label>
             <Input
               id="url"
               value={formData.url}
               onChange={(e) => setFormData({ ...formData, url: e.target.value })}
-              placeholder="e.g., https://netflix.com"
+              placeholder={t(K.credentials.form.urlPlaceholder)}
             />
           </div>
         )}
 
-        {renderPasswordField("Username", "username", true)}
+        {renderPasswordField(t(K.credentials.form.username), "username", true)}
 
         {credentialType === "APP" ? (
           authenticatorOnly ? (
             <>
               {renderTotpField()}
-              {renderPasswordField("Password (optional)", "password", false)}
+              {renderPasswordField(t(K.credentials.form.passwordOptional), "password", false)}
             </>
           ) : (
             <>
-              {renderPasswordField("Password", "password", true)}
+              {renderPasswordField(t(K.credentials.form.password), "password", true)}
               {renderTotpField()}
             </>
           )
         ) : (
           <>
-            {renderPasswordField("Netbank Password", "netbankPassword")}
-            {renderPasswordField("ATM PIN", "atmPin")}
-            {renderPasswordField("UPI PIN", "upiPin")}
-            {renderPasswordField("Mobile App PIN", "mobileAppPin")}
-            {renderPasswordField("Mobile Transaction PIN", "mobileTransactionPin")}
+            {renderPasswordField(t(K.credentials.form.netbankPassword), "netbankPassword")}
+            {renderPasswordField(t(K.credentials.form.atmPin), "atmPin")}
+            {renderPasswordField(t(K.credentials.form.upiPin), "upiPin")}
+            {renderPasswordField(t(K.credentials.form.mobileAppPin), "mobileAppPin")}
+            {renderPasswordField(
+              t(K.credentials.form.mobileTransactionPin),
+              "mobileTransactionPin",
+            )}
           </>
         )}
       </form>

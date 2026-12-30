@@ -13,20 +13,21 @@ import { Card } from "@/components/ui/Card";
 import { FolderTreeSelect } from "@/components/ui/FolderTreeSelect";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { type MultiSelectOption, MultiSelectPills } from "@/components/ui/MultiSelectPills";
+import { MultiSelectPills } from "@/components/ui/MultiSelectPills";
+import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import type { DocumentWithRelations } from "@/types";
 
-const DOCUMENT_TAG_SUGGESTIONS: MultiSelectOption[] = [
-  { value: "identity", label: "Identity" },
-  { value: "finance", label: "Finance" },
-  { value: "taxes", label: "Taxes" },
-  { value: "medical", label: "Medical" },
-  { value: "insurance", label: "Insurance" },
-  { value: "legal", label: "Legal" },
-  { value: "receipt", label: "Receipt" },
-  { value: "personal", label: "Personal" },
-];
+const DOCUMENT_TAG_KEYS = [
+  "identity",
+  "finance",
+  "taxes",
+  "medical",
+  "insurance",
+  "legal",
+  "receipt",
+  "personal",
+] as const;
 
 export function DocumentPropertiesModal({
   isOpen,
@@ -43,6 +44,7 @@ export function DocumentPropertiesModal({
   isOwner: boolean;
   onDocumentUpdated?: () => void;
 }) {
+  const { t } = useTranslation();
   const router = useRouter();
   const demo = useDemo();
   const [docName, setDocName] = useState(document?.name || "");
@@ -101,15 +103,16 @@ export function DocumentPropertiesModal({
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Update failed.");
+      if (!res.ok) throw new Error(data.error || t(K.documents.properties.updateFailed));
 
-      setSuccessMsg("Document properties updated successfully.");
+      setSuccessMsg(t(K.documents.properties.updated));
       if (onDocumentUpdated) onDocumentUpdated();
       setTimeout(() => {
         onClose();
       }, 600);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to update document.";
+      const message =
+        err instanceof Error ? err.message : t(K.documents.properties.updateFailedFallback);
       setError(message);
     }
   };
@@ -124,12 +127,12 @@ export function DocumentPropertiesModal({
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "AI processing failed to start.");
+      if (!res.ok) throw new Error(data.error || t(K.documents.properties.aiStartFailed));
 
-      setSuccessMsg("AI processing initiated. Refreshing...");
+      setSuccessMsg(t(K.documents.properties.aiRetrying));
       if (onDocumentUpdated) onDocumentUpdated();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "AI retry failed.";
+      const message = err instanceof Error ? err.message : t(K.documents.properties.aiRetryFailed);
       setError(message);
     } finally {
       setIsAiRetrying(false);
@@ -145,7 +148,7 @@ export function DocumentPropertiesModal({
         headers: csrfHeaders(),
       });
 
-      if (!res.ok) throw new Error("Failed to delete document.");
+      if (!res.ok) throw new Error(t(K.documents.properties.deleteFailed));
 
       onClose();
       if (document.folderId) {
@@ -163,7 +166,7 @@ export function DocumentPropertiesModal({
       }
       if (!demo.isDemo) router.refresh();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to delete document.";
+      const message = err instanceof Error ? err.message : t(K.documents.properties.deleteFailed);
       setError(message);
       setIsDeleting(false);
     }
@@ -173,25 +176,25 @@ export function DocumentPropertiesModal({
     <Blade
       open={isOpen}
       onClose={onClose}
-      title={document?.name || "Document Properties"}
-      description="Document Properties & Settings"
+      title={document?.name || t(K.documents.properties.titleFallback)}
+      description={t(K.documents.properties.description)}
       size="lg"
       footer={
         isOwner ? (
           <>
             <Button variant="secondary" onClick={onClose}>
               <X className="w-4 h-4" />
-              Close
+              {t(K.common.close)}
             </Button>
             <Button onClick={handleUpdate}>
               <Check className="w-4 h-4" />
-              Save Changes
+              {t(K.common.saveChanges)}
             </Button>
           </>
         ) : (
           <Button variant="secondary" onClick={onClose}>
             <X className="w-4 h-4" />
-            Close
+            {t(K.common.close)}
           </Button>
         )
       }
@@ -214,50 +217,52 @@ export function DocumentPropertiesModal({
         {!isOwner ? (
           <Card>
             <p className="text-xs text-text-secondary">
-              You are viewing a shared document. Only the owner can rename, move, re-tag, or delete
-              this file.
+              {t(K.documents.properties.sharedViewNotice)}
             </p>
           </Card>
         ) : (
           <form onSubmit={handleUpdate} className="space-y-4">
             <div>
-              <Label>Document Name</Label>
+              <Label>{t(K.documents.properties.docName)}</Label>
               <Input value={docName} onChange={(e) => setDocName(e.target.value)} />
             </div>
 
             <div>
-              <Label>Folder Location</Label>
+              <Label>{t(K.documents.properties.folderLocation)}</Label>
               <FolderTreeSelect
                 folders={folders}
                 value={targetFolderId}
                 onChange={setTargetFolderId}
-                placeholder="Select destination folder..."
+                placeholder={t(K.documents.properties.folderPlaceholder)}
               />
             </div>
 
             <div>
-              <Label>Expiry date (optional)</Label>
+              <Label>{t(K.documents.properties.expiryLabel)}</Label>
               <Input
                 type="date"
                 value={expiryDate}
                 onChange={(e) => setExpiryDate(e.target.value)}
               />
               <p className="mt-1 text-[11px] text-text-muted">
-                Vaulty uses this date to show upcoming expiry alerts and send reminders.
+                {t(K.documents.properties.expiryHint)}
               </p>
             </div>
 
             <div>
-              <Label className="mb-1.5 block">Tags</Label>
+              <Label className="mb-1.5 block">{t(K.documents.properties.tags)}</Label>
               <MultiSelectPills
-                options={DOCUMENT_TAG_SUGGESTIONS}
+                options={DOCUMENT_TAG_KEYS.map((key) => ({
+                  value: key,
+                  label: t(`documents.properties.tagSuggestions.${key}`),
+                }))}
                 value={tags}
                 onChange={(vals) => setTags(vals as string[])}
                 allowCustom
-                placeholder="Select or type tags and press Enter..."
+                placeholder={t(K.documents.properties.tagsPlaceholder)}
               />
               <p className="mt-1 text-[11px] text-text-muted">
-                Pick from suggestions or type custom tags and press Enter or comma.
+                {t(K.documents.properties.tagsHint)}
               </p>
             </div>
           </form>
@@ -268,26 +273,23 @@ export function DocumentPropertiesModal({
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2 text-brand font-medium text-xs">
                 <Sparkles className="w-4 h-4" strokeWidth={1.5} />
-                <span>Gemini AI processing</span>
+                <span>{t(K.documents.properties.aiProcessing)}</span>
               </div>
               <Badge variant="info" className="text-[10px]">
                 {document.aiProcessing?.status || "NOT_REQUESTED"}
               </Badge>
             </div>
 
-            <p className="text-[11px] text-text-muted mb-3">
-              Trigger or re-run Gemini AI document analysis to generate structured summaries and
-              text extraction.
-            </p>
+            <p className="text-[11px] text-text-muted mb-3">{t(K.documents.properties.aiDesc)}</p>
 
             <Button onClick={handleRetryAi} disabled={isAiRetrying} className="w-full">
               <RefreshCw className={`w-3.5 h-3.5 ${isAiRetrying ? "animate-spin" : ""}`} />
               <span>
                 {document.aiProcessing?.status === "FAILED"
-                  ? "Retry Failed AI Processing"
+                  ? t(K.documents.properties.retryAi)
                   : document.aiProcessing?.status
-                    ? "Re-run Gemini AI Analysis"
-                    : "Enable AI Processing"}
+                    ? t(K.documents.properties.rerunAi)
+                    : t(K.documents.properties.enableAi)}
               </span>
             </Button>
           </Card>
@@ -298,17 +300,19 @@ export function DocumentPropertiesModal({
             {!confirmDelete ? (
               <Button variant="danger" onClick={() => setConfirmDelete(true)} className="w-full">
                 <Trash2 className="w-4 h-4" />
-                Delete Document
+                {t(K.documents.properties.deleteDoc)}
               </Button>
             ) : (
               <Card className="bg-danger-subtle border-danger/20">
                 <div className="flex items-center gap-2 text-danger font-semibold text-xs mb-2">
                   <AlertTriangle className="w-4 h-4" />
-                  <span>Confirm Document Deletion</span>
+                  <span>{t(K.documents.properties.confirmDeleteTitle)}</span>
                 </div>
                 <p className="text-[11px] text-text-secondary leading-relaxed mb-3">
-                  Are you sure you want to delete &quot;{document.name}&quot;? The file will be
-                  permanently removed from {storageLabel}.
+                  {t(K.documents.properties.confirmDeleteDesc, {
+                    name: document.name,
+                    storage: storageLabel,
+                  })}
                 </p>
                 <div className="flex items-center gap-2">
                   <Button
@@ -317,7 +321,7 @@ export function DocumentPropertiesModal({
                     className="flex-1"
                   >
                     <X className="w-4 h-4" />
-                    Cancel
+                    {t(K.common.cancel)}
                   </Button>
                   <Button
                     variant="danger"
@@ -326,11 +330,11 @@ export function DocumentPropertiesModal({
                     className="flex-1"
                   >
                     {isDeleting ? (
-                      "Deleting..."
+                      t(K.documents.properties.deleting)
                     ) : (
                       <>
                         <Trash2 className="w-4 h-4" />
-                        Permanently Delete
+                        {t(K.documents.properties.permanentlyDelete)}
                       </>
                     )}
                   </Button>

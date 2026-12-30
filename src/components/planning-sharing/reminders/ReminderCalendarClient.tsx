@@ -18,6 +18,7 @@ import { PageHeader } from "@/components/shell/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { intlLocaleFor, K, useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 export interface CalendarEvent {
@@ -35,24 +36,26 @@ interface ReminderCalendarClientProps {
   embedded?: boolean;
 }
 
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
-const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
 export function ReminderCalendarClient({ events, embedded = false }: ReminderCalendarClientProps) {
+  const { t, locale, formatDate } = useTranslation();
+  const monthNames = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, m) =>
+        new Intl.DateTimeFormat(intlLocaleFor(locale), { month: "long" }).format(
+          new Date(2024, m, 1),
+        ),
+      ),
+    [locale],
+  );
+  const dayNames = useMemo(
+    () =>
+      Array.from({ length: 7 }, (_, d) =>
+        new Intl.DateTimeFormat(intlLocaleFor(locale), { weekday: "short" }).format(
+          new Date(2024, 0, 7 + d),
+        ),
+      ),
+    [locale],
+  );
   const today = useMemo(() => new Date(), []);
   const [currentYear, setCurrentYear] = useState(() => today.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(() => today.getMonth());
@@ -164,7 +167,7 @@ export function ReminderCalendarClient({ events, embedded = false }: ReminderCal
     <div className="space-y-6">
       {!embedded && (
         <PageHeader
-          title="Calendar View"
+          title={t(K.reminders.calendar.title)}
           actions={
             <div className="flex items-center gap-2">
               <div className="inline-flex items-center rounded-lg border border-border-subtle bg-surface-muted p-0.5">
@@ -173,11 +176,11 @@ export function ReminderCalendarClient({ events, embedded = false }: ReminderCal
                   className="flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-text-muted transition-colors hover:text-text-primary"
                 >
                   <List className="h-3.5 w-3.5" />
-                  List
+                  {t(K.reminders.listView)}
                 </Link>
                 <span className="flex items-center gap-1.5 rounded-md bg-surface px-2.5 py-1 text-xs font-medium text-text-primary shadow-xs">
                   <CalendarIcon className="h-3.5 w-3.5" />
-                  Calendar
+                  {t(K.reminders.calendarView)}
                 </span>
               </div>
             </div>
@@ -190,26 +193,26 @@ export function ReminderCalendarClient({ events, embedded = false }: ReminderCal
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-semibold text-text-primary min-w-[160px]">
-              {MONTH_NAMES[currentMonth]} {currentYear}
+              {monthNames[currentMonth]} {currentYear}
             </h2>
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={prevMonth}
-                aria-label="Previous month"
+                aria-label={t(K.reminders.calendar.prevMonth)}
                 className="h-8 w-8 p-0"
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
               <Button variant="ghost" size="sm" onClick={goToToday} className="h-8 text-xs">
-                Today
+                {t(K.reminders.calendar.today)}
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={nextMonth}
-                aria-label="Next month"
+                aria-label={t(K.reminders.calendar.nextMonth)}
                 className="h-8 w-8 p-0"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -229,7 +232,7 @@ export function ReminderCalendarClient({ events, embedded = false }: ReminderCal
                   : "bg-surface-muted text-text-muted hover:text-text-primary",
               )}
             >
-              All
+              {t(K.reminders.calendar.all)}
             </button>
             <button
               type="button"
@@ -242,7 +245,7 @@ export function ReminderCalendarClient({ events, embedded = false }: ReminderCal
               )}
             >
               <BellRing className="h-3 w-3" />
-              Reminders
+              {t(K.reminders.calendar.filterReminders)}
             </button>
             <button
               type="button"
@@ -255,7 +258,7 @@ export function ReminderCalendarClient({ events, embedded = false }: ReminderCal
               )}
             >
               <FileText className="h-3 w-3" />
-              Doc Expiry
+              {t(K.reminders.calendar.filterDocExpiry)}
             </button>
             <button
               type="button"
@@ -268,7 +271,7 @@ export function ReminderCalendarClient({ events, embedded = false }: ReminderCal
               )}
             >
               <CreditCard className="h-3 w-3" />
-              Payment / EMI Due
+              {t(K.reminders.calendar.filterPaymentDue)}
             </button>
           </div>
         </div>
@@ -278,7 +281,7 @@ export function ReminderCalendarClient({ events, embedded = false }: ReminderCal
       <Card className="overflow-hidden p-0 border border-border-subtle shadow-sm">
         {/* Day Header */}
         <div className="grid grid-cols-7 border-b border-border-subtle bg-surface-muted/60 text-center font-mono text-[11px] font-medium text-text-muted">
-          {DAY_NAMES.map((name) => (
+          {dayNames.map((name) => (
             <div key={name} className="py-2.5">
               {name}
             </div>
@@ -355,7 +358,7 @@ export function ReminderCalendarClient({ events, embedded = false }: ReminderCal
                   })}
                   {dayEvents.length > 2 && (
                     <div className="px-1 font-mono text-[10px] font-medium text-text-muted">
-                      +{dayEvents.length - 2} more
+                      {t(K.reminders.calendar.more, { n: dayEvents.length - 2 })}
                     </div>
                   )}
                 </div>
@@ -372,24 +375,28 @@ export function ReminderCalendarClient({ events, embedded = false }: ReminderCal
             <div className="flex items-center gap-2">
               <CalendarIcon className="h-4 w-4 text-brand" />
               <h3 className="text-sm font-semibold text-text-primary">
-                Events for{" "}
-                {new Date(`${selectedDate}T12:00:00Z`).toLocaleDateString(undefined, {
-                  weekday: "long",
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
+                {t(K.reminders.calendar.eventsFor, {
+                  date: formatDate(`${selectedDate}T12:00:00Z`, {
+                    weekday: "long",
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  }),
                 })}
               </h3>
             </div>
             <Badge variant="default" className="text-xs">
-              {selectedDateEvents.length} item{selectedDateEvents.length !== 1 ? "s" : ""}
+              {t(
+                selectedDateEvents.length === 1
+                  ? K.reminders.calendar.itemsCountOne
+                  : K.reminders.calendar.itemsCount,
+                { n: selectedDateEvents.length },
+              )}
             </Badge>
           </div>
 
           {selectedDateEvents.length === 0 ? (
-            <p className="pt-4 text-xs text-text-muted">
-              No scheduled dues or reminders on this date.
-            </p>
+            <p className="pt-4 text-xs text-text-muted">{t(K.reminders.calendar.noEvents)}</p>
           ) : (
             <div className="pt-3 space-y-2">
               {selectedDateEvents.map((evt) => {
@@ -427,10 +434,12 @@ export function ReminderCalendarClient({ events, embedded = false }: ReminderCal
                         </p>
                         <p className="text-[11px] text-text-muted">
                           {isReminder
-                            ? `Reminder · ${evt.category || "General"}`
+                            ? t(K.reminders.calendar.reminderType, {
+                                category: evt.category || t(K.reminders.calendar.general),
+                              })
                             : isDoc
-                              ? "Document Renewal / Expiry"
-                              : "Credit Card Payment Due"}
+                              ? t(K.reminders.calendar.docType)
+                              : t(K.reminders.calendar.cardType)}
                         </p>
                       </div>
                     </div>
@@ -438,7 +447,7 @@ export function ReminderCalendarClient({ events, embedded = false }: ReminderCal
                     {evt.link && (
                       <Link href={evt.link}>
                         <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs">
-                          <span>View</span>
+                          <span>{t(K.reminders.calendar.view)}</span>
                           <ExternalLink className="h-3 w-3" />
                         </Button>
                       </Link>

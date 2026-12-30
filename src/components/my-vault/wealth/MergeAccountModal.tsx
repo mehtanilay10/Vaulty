@@ -10,6 +10,7 @@ import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
+import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { formatCurrency } from "@/lib/wealth";
 import type { WealthAccountDTO } from "@/types";
@@ -33,6 +34,7 @@ export function MergeAccountModal({
   onMerged,
   isLoading = false,
 }: MergeAccountModalProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const { toast } = useFeedback();
 
@@ -62,7 +64,7 @@ export function MergeAccountModal({
 
   const handleMerge = async () => {
     if (!targetAccountId) {
-      setError("Please select a master account to merge into.");
+      setError(t(K.wealth.modals.merge.selectTarget));
       return;
     }
     setLoading(true);
@@ -72,7 +74,13 @@ export function MergeAccountModal({
       // Merge sources one by one into the target sequentially
       for (let i = 0; i < sourceAccounts.length; i++) {
         const src = sourceAccounts[i];
-        setProgress(`Merging ${i + 1} of ${sourceAccounts.length}: "${src.name}"…`);
+        setProgress(
+          t(K.wealth.modals.merge.mergingProgress, {
+            current: i + 1,
+            total: sourceAccounts.length,
+            name: src.name,
+          }),
+        );
 
         const res = await fetch(`/api/wealth/accounts/${src.id}/merge`, {
           method: "POST",
@@ -82,12 +90,18 @@ export function MergeAccountModal({
 
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          throw new Error(data.error || `Failed to merge "${src.name}".`);
+          throw new Error(
+            data.error || t(K.wealth.modals.merge.mergeFailedNamed, { name: src.name }),
+          );
         }
       }
 
       toast(
-        `Successfully merged ${sourceAccounts.length} account${sourceAccounts.length > 1 ? "s" : ""} into "${targetAccount?.name}". ${totalTransactions} transaction(s) transferred.`,
+        t(K.wealth.modals.merge.mergedToast, {
+          count: sourceAccounts.length,
+          target: targetAccount?.name ?? "",
+          transactions: totalTransactions,
+        }),
         "success",
       );
       onClose();
@@ -98,7 +112,7 @@ export function MergeAccountModal({
         router.refresh();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to merge accounts.");
+      setError(err instanceof Error ? err.message : t(K.wealth.modals.merge.mergeFailed));
     } finally {
       setLoading(false);
       setProgress(null);
@@ -109,15 +123,15 @@ export function MergeAccountModal({
     <Blade
       open={isOpen}
       onClose={onClose}
-      title="Merge Wealth Accounts"
-      description={`Combine ${sourceAccounts.length} selected account${sourceAccounts.length > 1 ? "s" : ""} into a single master account.`}
+      title={t(K.wealth.modals.merge.title)}
+      description={t(K.wealth.modals.merge.description, { count: sourceAccounts.length })}
       icon={<GitMerge className="h-4 w-4" />}
       size="md"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={loading}>
             <X className="w-4 h-4" />
-            Cancel
+            {t(K.common.cancel)}
           </Button>
           <Button
             variant="danger"
@@ -127,12 +141,12 @@ export function MergeAccountModal({
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Merging…
+                {t(K.wealth.modals.merge.merging)}
               </>
             ) : (
               <>
                 <GitMerge className="w-4 h-4" />
-                Merge & Remove Sources
+                {t(K.wealth.modals.merge.confirm)}
               </>
             )}
           </Button>
@@ -151,16 +165,16 @@ export function MergeAccountModal({
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-10 space-y-3">
             <Loader2 className="h-7 w-7 animate-spin text-brand" />
-            <p className="text-xs text-text-muted">Loading eligible accounts…</p>
+            <p className="text-xs text-text-muted">{t(K.wealth.modals.merge.loadingTargets)}</p>
           </div>
         ) : eligibleTargets.length === 0 ? (
           <div className="rounded-lg border border-warning/30 bg-warning-subtle p-4 text-center">
             <AlertTriangle className="mx-auto mb-2 h-6 w-6 text-warning" />
             <p className="text-[13px] font-medium text-text-primary">
-              No eligible master account found
+              {t(K.wealth.modals.merge.noTargetTitle)}
             </p>
             <p className="mt-1 text-[12px] text-text-muted">
-              You need at least one other {sourceCurrency} account that is not in your selection.
+              {t(K.wealth.modals.merge.noTargetBody, { currency: sourceCurrency })}
             </p>
           </div>
         ) : (
@@ -168,7 +182,7 @@ export function MergeAccountModal({
             {/* Sources → Target visual */}
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-text-muted">
-                Accounts being merged away (will be deleted)
+                {t(K.wealth.modals.merge.sourcesLabel)}
               </p>
               <div className="rounded-lg border border-border-subtle bg-surface-muted divide-y divide-border-subtle">
                 {sourceAccounts.map((src) => (
@@ -179,7 +193,7 @@ export function MergeAccountModal({
                       </p>
                       <p className="text-[11px] text-text-muted">
                         {formatCurrency(src.currentBalance, src.currency)} ·{" "}
-                        {src._count?.transactions ?? 0} txns
+                        {t(K.wealth.card.txnsShort, { count: src._count?.transactions ?? 0 })}
                       </p>
                     </div>
                     <ArrowRight className="h-4 w-4 shrink-0 text-text-muted" />
@@ -191,7 +205,7 @@ export function MergeAccountModal({
             {/* Master account selector */}
             <div className="space-y-1.5">
               <Label htmlFor="target-account-select">
-                Master account (will be kept) <span className="text-danger">*</span>
+                {t(K.wealth.modals.merge.masterLabel)} <span className="text-danger">*</span>
               </Label>
               <Select
                 id="target-account-select"
@@ -210,25 +224,31 @@ export function MergeAccountModal({
 
             {/* What will happen */}
             <div className="space-y-2 rounded-lg border border-border-subtle bg-surface-subtle p-3.5 text-[12px] text-text-muted">
-              <p className="font-semibold text-text-primary">What will happen:</p>
+              <p className="font-semibold text-text-primary">
+                {t(K.wealth.modals.merge.whatHappens)}
+              </p>
               <ul className="list-disc space-y-1 pl-4">
                 <li>
                   All <strong className="text-text-primary">{totalTransactions}</strong>{" "}
-                  transaction(s) from the selected accounts will be moved to{" "}
+                  {t(K.wealth.modals.merge.txnsMovedTo)}{" "}
                   <strong className="text-text-primary">
-                    {targetAccount?.name ?? "the master account"}
+                    {targetAccount?.name ?? t(K.wealth.modals.merge.theMasterAccount)}
                   </strong>
                   .
                 </li>
                 <li>
-                  Running balances (
-                  <code className="rounded bg-surface-muted px-1 text-[11px]">balanceAfter</code>)
-                  will be chronologically recomputed.
+                  {t(K.wealth.modals.merge.runningBalances)}{" "}
+                  <code className="rounded bg-surface-muted px-1 text-[11px]">balanceAfter</code>{" "}
+                  {t(K.wealth.modals.merge.recomputedNote)}
                 </li>
-                <li>Email/statement imports linked to the source accounts will be relinked.</li>
+                <li>{t(K.wealth.modals.merge.importsRelinked)}</li>
                 <li>
-                  The <strong className="text-text-primary">{sourceAccounts.length}</strong> source
-                  account(s) will be <strong className="text-danger">permanently deleted</strong>.
+                  The <strong className="text-text-primary">{sourceAccounts.length}</strong>{" "}
+                  {t(K.wealth.modals.merge.sourceAccountsWillBe)}{" "}
+                  <strong className="text-danger">
+                    {t(K.wealth.modals.bulkDelete.permanentlyDeleted)}
+                  </strong>
+                  .
                 </li>
               </ul>
             </div>

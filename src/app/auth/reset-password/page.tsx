@@ -20,7 +20,8 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { generateSalt, validateMasterPassword } from "@/lib/crypto";
+import { K, useTranslation } from "@/i18n";
+import { generateSalt, masterPasswordRuleKeys, validateMasterPassword } from "@/lib/crypto";
 import { csrfHeaders } from "@/lib/csrf-client";
 import {
   decryptEnvelopeWithKey,
@@ -56,6 +57,7 @@ export default function ResetPasswordPage() {
   const [success, setSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [rekeyProgress, setRekeyProgress] = useState("");
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -105,17 +107,21 @@ export default function ResetPasswordPage() {
 
     const validation = validateMasterPassword(masterPassword);
     if (!validation.isValid) {
-      setError(validation.errors.join(". "));
+      setError(
+        masterPasswordRuleKeys(masterPassword)
+          .map((key) => t(`common.passwordRules.${key}`))
+          .join(". "),
+      );
       return;
     }
 
     if (masterPassword !== confirmPassword) {
-      setError("Passwords do not match");
+      setError(t(K.auth.resetPassword.passwordsDoNotMatch));
       return;
     }
 
     if (!token) {
-      setError("Invalid reset link");
+      setError(t(K.auth.resetPassword.invalidResetLink));
       return;
     }
 
@@ -130,7 +136,7 @@ export default function ResetPasswordPage() {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || "Failed to reset password");
+        throw new Error(data.error || t(K.auth.resetPassword.failedReset));
       }
 
       setSuccess(true);
@@ -141,7 +147,7 @@ export default function ResetPasswordPage() {
         router.push("/auth/signin");
       }, 1500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to reset password");
+      setError(err instanceof Error ? err.message : t(K.auth.resetPassword.failedReset));
     } finally {
       setIsSubmitting(false);
     }
@@ -154,30 +160,34 @@ export default function ResetPasswordPage() {
 
     const validation = validateMasterPassword(masterPassword);
     if (!validation.isValid) {
-      setError(validation.errors.join(". "));
+      setError(
+        masterPasswordRuleKeys(masterPassword)
+          .map((key) => t(`common.passwordRules.${key}`))
+          .join(". "),
+      );
       return;
     }
 
     if (masterPassword !== confirmPassword) {
-      setError("Passwords do not match");
+      setError(t(K.auth.resetPassword.passwordsDoNotMatch));
       return;
     }
 
     const cleanRecoveryKey = recoveryKey.trim();
     if (!/^[a-f0-9]{64}$/i.test(cleanRecoveryKey)) {
-      setError("Please enter a valid 64-character hexadecimal recovery key");
+      setError(t(K.auth.resetPassword.invalidRecoveryKey));
       return;
     }
 
     for (let i = 0; i < answers.length; i++) {
       if (!answers[i]?.trim()) {
-        setError(`Please answer question ${i + 1}`);
+        setError(t(K.auth.resetPassword.answerQuestion, { n: i + 1 }));
         return;
       }
     }
 
     setIsSubmitting(true);
-    setRekeyProgress("Verifying recovery key and questions...");
+    setRekeyProgress(t(K.auth.resetPassword.progressVerify));
 
     try {
       // 1. Verify recovery key and security questions on server
@@ -193,10 +203,10 @@ export default function ResetPasswordPage() {
 
       const verifyData = await verifyRes.json();
       if (!verifyRes.ok) {
-        throw new Error(verifyData.error || "Failed to verify recovery credentials.");
+        throw new Error(verifyData.error || t(K.auth.resetPassword.failedVerifyRecovery));
       }
 
-      setRekeyProgress("Decrypting vault key in browser...");
+      setRekeyProgress(t(K.auth.resetPassword.progressDecrypt));
 
       // 2. Unwrap old KEK using recovery key and stored salt/iv
       const oldKEK = await unwrapRecoveryKEK({
@@ -207,7 +217,7 @@ export default function ResetPasswordPage() {
         recoveryKdfIterations: verifyData.recoveryKdfIterations,
       });
 
-      setRekeyProgress("Decrypting and re-encrypting saved credentials...");
+      setRekeyProgress(t(K.auth.resetPassword.progressReencrypt));
 
       // 3. Decrypt all credentials with oldKEK and re-encrypt with newKEK
       const newSalt = await generateSalt();
@@ -250,9 +260,7 @@ export default function ResetPasswordPage() {
         const decryptedPassword = await helperDecrypt(app.password);
 
         if (!decryptedName || !decryptedUsername || !decryptedPassword) {
-          throw new Error(
-            `Failed to decrypt application credential: ${app.id}. Please ensure your recovery key is correct.`,
-          );
+          throw new Error(t(K.auth.resetPassword.decryptAppFailed, { id: app.id }));
         }
 
         reencryptedApps.push({
@@ -285,9 +293,7 @@ export default function ResetPasswordPage() {
         const decName = await helperDecrypt(bank.name);
         const decUsername = await helperDecrypt(bank.username);
         if (!decName || !decUsername) {
-          throw new Error(
-            `Failed to decrypt banking credential: ${bank.id}. Please ensure your recovery key is correct.`,
-          );
+          throw new Error(t(K.auth.resetPassword.decryptBankFailed, { id: bank.id }));
         }
 
         const decNetbank = bank.netbankPassword ? await helperDecrypt(bank.netbankPassword) : null;
@@ -312,7 +318,7 @@ export default function ResetPasswordPage() {
         });
       }
 
-      setRekeyProgress("Updating recovery key wrapping...");
+      setRekeyProgress(t(K.auth.resetPassword.progressRecovery));
 
       // Re-wrap new KEK with the same offline recovery key
       const newRecovery = await generateRecoveryKey(newKEK, cleanRecoveryKey);
@@ -324,7 +330,7 @@ export default function ResetPasswordPage() {
         })),
       );
 
-      setRekeyProgress("Submitting re-keyed vault to server...");
+      setRekeyProgress(t(K.auth.resetPassword.progressSubmit));
 
       const rekeyRes = await fetch("/api/passwords/recovery/rekey", {
         method: "POST",
@@ -351,7 +357,7 @@ export default function ResetPasswordPage() {
 
       const rekeyData = await rekeyRes.json();
       if (!rekeyRes.ok) {
-        throw new Error(rekeyData.error || "Failed to commit re-keyed vault.");
+        throw new Error(rekeyData.error || t(K.auth.resetPassword.failedCommitRekey));
       }
 
       setSuccess(true);
@@ -364,7 +370,7 @@ export default function ResetPasswordPage() {
       }, 2000);
     } catch (err) {
       console.error("Recovery rekey error:", err);
-      setError(err instanceof Error ? err.message : "Failed to re-key credential vault.");
+      setError(err instanceof Error ? err.message : t(K.auth.resetPassword.failedRekey));
     } finally {
       setIsSubmitting(false);
       setRekeyProgress("");
@@ -378,12 +384,12 @@ export default function ResetPasswordPage() {
       <div className="atelier-grid-bg flex min-h-screen flex-col items-center justify-center bg-background p-4">
         <div className="w-full max-w-md rounded-2xl border border-border-subtle bg-surface p-6 shadow-sm">
           <Alert variant="danger">
-            <p className="text-sm">
-              Invalid or missing reset token. Please request a new master password reset link.
-            </p>
+            <p className="text-sm">{t(K.auth.resetPassword.invalidToken)}</p>
           </Alert>
           <div className="mt-4 flex justify-end">
-            <Button onClick={() => router.push("/auth/signin")}>Back to sign in</Button>
+            <Button onClick={() => router.push("/auth/signin")}>
+              {t(K.auth.resetPassword.backToSignIn)}
+            </Button>
           </div>
         </div>
       </div>
@@ -399,50 +405,47 @@ export default function ResetPasswordPage() {
               <CheckCircle2 className="h-8 w-8" />
             </div>
             <h2 className="text-xl font-semibold tracking-tight text-text-primary">
-              Master Password Reset Successfully
+              {t(K.auth.resetPassword.successTitle)}
             </h2>
             <p className="mt-2 text-sm text-text-muted">
               {isPopulated
-                ? `Your master password has been reset and all ${recoveryStatus?.credentialCount} encrypted credentials were recovered and re-encrypted.`
-                : "Your master password has been reset. You can now unlock your vault with your new password."}
+                ? t(K.auth.resetPassword.successBodyPopulated, {
+                    count: recoveryStatus?.credentialCount ?? 0,
+                  })
+                : t(K.auth.resetPassword.successBodyEmpty)}
             </p>
             <div className="mt-6">
               <Button onClick={() => router.push("/auth/signin")} className="w-full">
-                Continue to sign in
+                {t(K.auth.resetPassword.continueToSignIn)}
               </Button>
             </div>
           </div>
         ) : loadingStatus ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-border-subtle bg-surface p-8 py-12 shadow-sm">
             <Loader2 className="h-8 w-8 animate-spin text-brand" />
-            <p className="mt-3 text-sm text-text-muted">Checking vault encryption status...</p>
+            <p className="mt-3 text-sm text-text-muted">{t(K.auth.resetPassword.checkingStatus)}</p>
           </div>
         ) : isPopulated && !hasRecovery ? (
           <div className="space-y-4 rounded-2xl border border-border-subtle bg-surface p-6 shadow-sm sm:p-7">
             <div className="flex items-center gap-3 text-danger">
               <AlertTriangle className="h-6 w-6 shrink-0" />
               <h2 className="text-lg font-semibold tracking-tight text-text-primary">
-                Encrypted Data Protection Lock
+                {t(K.auth.resetPassword.lockTitle)}
               </h2>
             </div>
             <Alert variant="danger">
               <p className="text-sm">
-                This vault contains{" "}
-                <strong>{recoveryStatus?.credentialCount} encrypted credentials</strong>, but
-                offline recovery questions were not configured for this account.
+                {t(K.auth.resetPassword.lockBody, {
+                  count: recoveryStatus?.credentialCount ?? 0,
+                })}
               </p>
             </Alert>
-            <p className="text-sm text-text-secondary">
-              Vaulty employs strict zero-knowledge envelope encryption. Without the current master
-              password or an established recovery setup, resetting the master password would render
-              your existing credentials permanently unreadable.
-            </p>
-            <p className="text-sm text-text-muted">
-              If you remember your master password, sign in and use Settings → Master password to
-              change your password safely.
-            </p>
+            <p className="text-sm text-text-secondary">{t(K.auth.resetPassword.lockExplanation)}</p>
+            <p className="text-sm text-text-muted">{t(K.auth.resetPassword.lockHint)}</p>
             <div className="flex justify-end pt-2">
-              <Button onClick={() => router.push("/auth/signin")}>Back to sign in</Button>
+              <Button onClick={() => router.push("/auth/signin")}>
+                {t(K.auth.resetPassword.backToSignIn)}
+              </Button>
             </div>
           </div>
         ) : isPopulated && hasRecovery ? (
@@ -454,33 +457,31 @@ export default function ResetPasswordPage() {
               </div>
               <div>
                 <h2 className="text-lg font-semibold tracking-tight text-text-primary">
-                  Recover & Re-key Credential Vault
+                  {t(K.auth.resetPassword.rekeyTitle)}
                 </h2>
                 <p className="font-mono text-[11px] tabular-nums text-text-muted">
-                  {recoveryStatus?.credentialCount} encrypted items will be safely re-encrypted
+                  {t(K.auth.resetPassword.rekeyCount, {
+                    count: recoveryStatus?.credentialCount ?? 0,
+                  })}
                 </p>
               </div>
             </div>
 
             <Alert variant="info">
-              <p className="text-xs leading-relaxed">
-                Vaulty protects your data with end-to-end zero-knowledge encryption. Enter your
-                64-character offline recovery key and security answers to decrypt your vault in your
-                browser and re-encrypt all credentials under your new master password.
-              </p>
+              <p className="text-xs leading-relaxed">{t(K.auth.resetPassword.rekeyInfo)}</p>
             </Alert>
 
             <form onSubmit={handleRecoveryRekeySubmit} className="space-y-4">
               {/* New Password */}
               <div className="space-y-2">
-                <Label htmlFor="masterPassword">New Master Password</Label>
+                <Label htmlFor="masterPassword">{t(K.auth.resetPassword.newMasterPassword)}</Label>
                 <div className="relative">
                   <Input
                     id="masterPassword"
                     type={showPassword ? "text" : "password"}
                     value={masterPassword}
                     onChange={(e) => setMasterPassword(e.target.value)}
-                    placeholder="Create a strong master password"
+                    placeholder={t(K.auth.resetPassword.newPasswordPlaceholder)}
                     className="pr-10"
                     disabled={isSubmitting}
                     autoFocus
@@ -497,14 +498,16 @@ export default function ResetPasswordPage() {
 
               {/* Confirm Password */}
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirm New Master Password</Label>
+                <Label htmlFor="confirmPassword">
+                  {t(K.auth.resetPassword.confirmNewMasterPassword)}
+                </Label>
                 <div className="relative">
                   <Input
                     id="confirmPassword"
                     type={showConfirmPassword ? "text" : "password"}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Confirm your new master password"
+                    placeholder={t(K.auth.resetPassword.confirmPasswordPlaceholder)}
                     className="pr-10"
                     disabled={isSubmitting}
                   />
@@ -526,7 +529,7 @@ export default function ResetPasswordPage() {
               <div className="space-y-2 pt-2 border-t border-border-subtle">
                 <div className="flex items-center gap-1.5">
                   <KeyRound className="h-4 w-4 text-brand" />
-                  <Label htmlFor="recoveryKey">64-Character Offline Recovery Key</Label>
+                  <Label htmlFor="recoveryKey">{t(K.auth.resetPassword.recoveryKeyLabel)}</Label>
                 </div>
                 <Input
                   id="recoveryKey"
@@ -541,7 +544,7 @@ export default function ResetPasswordPage() {
                   disabled={isSubmitting}
                 />
                 <p className="text-[11px] text-text-muted">
-                  The hexadecimal recovery key saved when you set up vault recovery.
+                  {t(K.auth.resetPassword.recoveryKeyHint)}
                 </p>
               </div>
 
@@ -549,7 +552,7 @@ export default function ResetPasswordPage() {
               <div className="space-y-3 pt-2 border-t border-border-subtle">
                 <div className="flex items-center gap-1.5">
                   <HelpCircle className="h-4 w-4 text-brand" />
-                  <Label>Security Questions</Label>
+                  <Label>{t(K.auth.resetPassword.securityQuestions)}</Label>
                 </div>
 
                 {recoveryStatus?.questions.map((q, idx) => (
@@ -565,7 +568,7 @@ export default function ResetPasswordPage() {
                         updated[idx] = e.target.value;
                         setAnswers(updated);
                       }}
-                      placeholder="Your answer"
+                      placeholder={t(K.auth.resetPassword.yourAnswer)}
                       disabled={isSubmitting}
                     />
                   </div>
@@ -592,10 +595,12 @@ export default function ResetPasswordPage() {
                   onClick={() => router.push("/auth/signin")}
                   disabled={isSubmitting}
                 >
-                  Cancel
+                  {t(K.auth.resetPassword.cancel)}
                 </Button>
                 <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? "Re-keying Vault..." : "Re-key & Reset Password"}
+                  {isSubmitting
+                    ? t(K.auth.resetPassword.rekeying)
+                    : t(K.auth.resetPassword.rekeySubmit)}
                 </Button>
               </div>
             </form>
@@ -610,21 +615,21 @@ export default function ResetPasswordPage() {
                 </div>
                 <div>
                   <h2 className="text-lg font-semibold tracking-tight text-text-primary">
-                    Reset Master Password
+                    {t(K.auth.resetPassword.resetTitle)}
                   </h2>
-                  <p className="text-xs text-text-muted">Enter your new master password.</p>
+                  <p className="text-xs text-text-muted">{t(K.auth.resetPassword.resetSubtitle)}</p>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="masterPassword">New Master Password</Label>
+                <Label htmlFor="masterPassword">{t(K.auth.resetPassword.newMasterPassword)}</Label>
                 <div className="relative">
                   <Input
                     id="masterPassword"
                     type={showPassword ? "text" : "password"}
                     value={masterPassword}
                     onChange={(e) => setMasterPassword(e.target.value)}
-                    placeholder="Create a strong master password"
+                    placeholder={t(K.auth.resetPassword.newPasswordPlaceholder)}
                     className="pr-10"
                     disabled={isSubmitting}
                     autoFocus
@@ -637,20 +642,20 @@ export default function ResetPasswordPage() {
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
-                <p className="text-xs text-text-muted">
-                  Minimum 8 characters, with uppercase, lowercase, number, and special character.
-                </p>
+                <p className="text-xs text-text-muted">{t(K.auth.resetPassword.passwordHint)}</p>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirm New Master Password</Label>
+                <Label htmlFor="confirmPassword">
+                  {t(K.auth.resetPassword.confirmNewMasterPassword)}
+                </Label>
                 <div className="relative">
                   <Input
                     id="confirmPassword"
                     type={showConfirmPassword ? "text" : "password"}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Confirm your new master password"
+                    placeholder={t(K.auth.resetPassword.confirmPasswordPlaceholder)}
                     className="pr-10"
                     disabled={isSubmitting}
                   />
@@ -681,10 +686,12 @@ export default function ResetPasswordPage() {
                   onClick={() => router.push("/auth/signin")}
                   disabled={isSubmitting}
                 >
-                  Cancel
+                  {t(K.auth.resetPassword.cancel)}
                 </Button>
                 <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? "Resetting..." : "Reset Password"}
+                  {isSubmitting
+                    ? t(K.auth.resetPassword.resetting)
+                    : t(K.auth.resetPassword.resetSubmit)}
                 </Button>
               </div>
             </form>

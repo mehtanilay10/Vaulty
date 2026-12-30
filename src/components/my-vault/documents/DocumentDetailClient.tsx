@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { Tab, Tabs } from "@/components/ui/Tabs";
+import { type DateInput, K, type TFunc, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 
 const DocumentPropertiesModal = dynamic(
@@ -84,24 +85,24 @@ const DocumentViewer = dynamic(
 
 const REQUEST_TIMEOUT_MS = 30_000;
 
-function messageForStatus(status: number, fallback: string): string {
+type TranslateFn = TFunc;
+
+function messageForStatus(status: number, fallback: string, t: TranslateFn): string {
   switch (status) {
     case 401:
-      return "Your session has expired. Please sign in again.";
+      return t(K.documents.detail.err401);
     case 403:
-      return "You do not have permission to perform this action.";
+      return t(K.documents.detail.err403);
     case 404:
-      return "This document could not be found.";
+      return t(K.documents.detail.err404);
     case 409:
-      return "This document was updated elsewhere. Refresh the page and try again.";
+      return t(K.documents.detail.err409);
     case 413:
-      return "The request is too large.";
+      return t(K.documents.detail.err413);
     case 429:
-      return "Too many requests. Please wait a moment and try again.";
+      return t(K.documents.detail.err429);
     default:
-      return status >= 500
-        ? "The server is unavailable right now. Please try again shortly."
-        : fallback;
+      return status >= 500 ? t(K.documents.detail.err500) : fallback;
   }
 }
 
@@ -119,37 +120,43 @@ async function fetchWithTimeout(
   }
 }
 
-async function readErrorMessage(response: Response, fallback: string): Promise<string> {
+async function readErrorMessage(
+  response: Response,
+  fallback: string,
+  t: TranslateFn,
+): Promise<string> {
   try {
     const data = (await response.json()) as { error?: unknown };
     if (typeof data?.error === "string" && data.error) return data.error;
   } catch {
     // Fall through to status-based message when the body is not JSON.
   }
-  return messageForStatus(response.status, fallback);
+  return messageForStatus(response.status, fallback, t);
 }
 
-function describeFetchError(error: unknown, fallback: string): string {
+function describeFetchError(error: unknown, fallback: string, t: TranslateFn): string {
   if (error instanceof DOMException && error.name === "AbortError") {
-    return "The request timed out. Please try again.";
+    return t(K.documents.detail.errTimeout);
   }
   if (error instanceof TypeError) {
-    return "Network error. Check your connection and try again.";
+    return t(K.documents.detail.errNetwork);
   }
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
-function safeFormatDate(dateStr: string | null | undefined, fallback = ""): string {
+function safeFormatDate(
+  dateStr: string | null | undefined,
+  formatDate: (value: DateInput) => string,
+  fallback = "",
+): string {
   if (!dateStr) return fallback;
   try {
     const d = new Date(dateStr.includes("T") ? dateStr : `${dateStr}T12:00:00`);
     if (isNaN(d.getTime())) {
       const fallbackDate = new Date(dateStr);
-      return isNaN(fallbackDate.getTime())
-        ? fallback || dateStr
-        : fallbackDate.toLocaleDateString();
+      return isNaN(fallbackDate.getTime()) ? fallback || dateStr : formatDate(fallbackDate);
     }
-    return d.toLocaleDateString();
+    return formatDate(d);
   } catch {
     return fallback || dateStr;
   }
@@ -176,6 +183,7 @@ export function DocumentDetailClient({
   isOwner: boolean;
   familyOwner?: { id: string; name: string | null; email: string | null } | null;
 }) {
+  const { t, formatDate, formatNumber } = useTranslation();
   const router = useRouter();
   const demo = useDemo();
   const { toast, confirmAction } = useFeedback();
@@ -229,9 +237,9 @@ export function DocumentDetailClient({
 
   const handleDeleteDocument = async () => {
     const confirmed = await confirmAction({
-      title: "Delete document?",
-      description: `Delete "${document.name}" permanently? This cannot be undone.`,
-      confirmLabel: "Delete document",
+      title: t(K.documents.detail.deleteTitle),
+      description: t(K.documents.detail.deleteDesc, { name: document.name }),
+      confirmLabel: t(K.documents.detail.deleteConfirm),
       tone: "danger",
     });
     if (!confirmed) return;
@@ -244,16 +252,16 @@ export function DocumentDetailClient({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to delete document.");
+        throw new Error(data.error || t(K.documents.detail.deleteFailed));
       }
-      toast("Document deleted successfully.", "info");
+      toast(t(K.documents.detail.deleted), "info");
       if (demo.isDemo) {
         demo.navigate("/my-vault/documents");
       } else {
         router.push("/my-vault/documents");
       }
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Failed to delete document.", "error");
+      toast(err instanceof Error ? err.message : t(K.documents.detail.deleteFailed), "error");
       setIsDeleting(false);
     }
   };
@@ -331,12 +339,12 @@ export function DocumentDetailClient({
         }),
       });
       if (!response.ok) {
-        throw new Error(await readErrorMessage(response, "Could not save reviewed dates."));
+        throw new Error(await readErrorMessage(response, t(K.documents.detail.datesSaveFailed), t));
       }
-      setDateReviewMessage("Reviewed dates saved and reminders updated.");
+      setDateReviewMessage(t(K.documents.detail.datesSaved));
       router.refresh();
     } catch (error) {
-      setDateReviewMessage(describeFetchError(error, "Could not save reviewed dates."));
+      setDateReviewMessage(describeFetchError(error, t(K.documents.detail.datesSaveFailed), t));
     } finally {
       setSavingDates(false);
     }
@@ -360,11 +368,11 @@ export function DocumentDetailClient({
         headers: csrfHeaders(),
       });
       if (!response.ok) {
-        throw new Error(await readErrorMessage(response, "Could not start AI processing."));
+        throw new Error(await readErrorMessage(response, t(K.documents.detail.aiStartFailed), t));
       }
       router.refresh();
     } catch (err) {
-      setAiErrorMessage(describeFetchError(err, "Could not start AI processing."));
+      setAiErrorMessage(describeFetchError(err, t(K.documents.detail.aiStartFailed), t));
     } finally {
       setIsRetryingAi(false);
     }
@@ -378,15 +386,20 @@ export function DocumentDetailClient({
             breadcrumbs={[
               ...(familyOwner
                 ? [
-                    { label: "Family", href: "/planning-sharing/family" },
+                    { label: t(K.nav.family), href: "/planning-sharing/family" },
                     {
-                      label: `${familyOwner.name || familyOwner.email || "Family member"}'s Documents`,
+                      label: t(K.documents.detail.familyDocuments, {
+                        name:
+                          familyOwner.name ||
+                          familyOwner.email ||
+                          t(K.documents.detail.familyMemberFallback),
+                      }),
                       href: `/planning-sharing/family/${familyOwner.id}/documents`,
                     },
                   ]
                 : [
-                    { label: "Dashboard", href: "/dashboard" },
-                    { label: "Documents", href: "/my-vault/documents" },
+                    { label: t(K.nav.dashboard), href: "/dashboard" },
+                    { label: t(K.documents.overview.title), href: "/my-vault/documents" },
                   ]),
               ...(document.folder
                 ? [{ label: document.folder.name, href: `/my-vault/folders/${document.folder.id}` }]
@@ -400,7 +413,7 @@ export function DocumentDetailClient({
               !isOwner ? (
                 <Badge variant="info">
                   <Lock className="h-3 w-3" />
-                  Shared read only
+                  {t(K.documents.detail.sharedReadOnly)}
                 </Badge>
               ) : undefined
             }
@@ -415,7 +428,7 @@ export function DocumentDetailClient({
                   onClick={handleDeleteDocument}
                   disabled={isDeleting}
                 >
-                  {isDeleting ? "Deleting…" : "Delete"}
+                  {isDeleting ? t(K.documents.detail.deleting) : t(K.documents.detail.delete)}
                 </CommandBarButton>
               ) : undefined
             }
@@ -426,7 +439,7 @@ export function DocumentDetailClient({
                   icon={<Edit3 className="h-3.5 w-3.5" />}
                   onClick={() => setIsPropertiesOpen(true)}
                 >
-                  Edit
+                  {t(K.documents.detail.edit)}
                 </CommandBarButton>
                 {(document.mimeType === "application/pdf" ||
                   document.mimeType.startsWith("image/")) && (
@@ -434,14 +447,14 @@ export function DocumentDetailClient({
                     icon={<Plus className="h-3.5 w-3.5" />}
                     onClick={() => setIsAddPageOpen(true)}
                   >
-                    Add Page
+                    {t(K.documents.detail.addPage)}
                   </CommandBarButton>
                 )}
                 <CommandBarButton
                   icon={<Share2 className="h-3.5 w-3.5" />}
                   onClick={() => setIsShareOpen(true)}
                 >
-                  Share
+                  {t(K.documents.detail.share)}
                 </CommandBarButton>
                 <CommandBarDivider />
               </>
@@ -450,17 +463,21 @@ export function DocumentDetailClient({
               icon={<Sparkles className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />}
               onClick={() => setIsQaOpen(true)}
             >
-              Ask AI
+              {t(K.documents.detail.askAi)}
             </CommandBarButton>
             <CommandBarDivider />
             <CommandBarButton
               icon={<Download className="h-3.5 w-3.5" />}
-              item={{ key: "download", label: "Download", href: fileProxyUrl }}
+              item={{ key: "download", label: t(K.documents.detail.download), href: fileProxyUrl }}
             />
             {document.storageProvider === "GOOGLE_DRIVE" && document.storageWebViewLink && (
               <CommandBarButton
                 icon={<ExternalLink className="h-3.5 w-3.5" />}
-                item={{ key: "drive", label: "Open in Drive", href: document.storageWebViewLink }}
+                item={{
+                  key: "drive",
+                  label: t(K.documents.detail.openInDrive),
+                  href: document.storageWebViewLink,
+                }}
               />
             )}
           </CommandBar>
@@ -468,12 +485,12 @@ export function DocumentDetailClient({
 
         {document.tags?.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
-            {document.tags.map((t) => (
+            {document.tags.map((tag) => (
               <span
-                key={t.tag.id}
+                key={tag.tag.id}
                 className="rounded-full border border-border-subtle bg-surface-muted px-2.5 py-0.5 font-mono text-[11px] font-medium text-text-secondary"
               >
-                #{t.tag.name}
+                #{tag.tag.name}
               </span>
             ))}
           </div>
@@ -489,7 +506,7 @@ export function DocumentDetailClient({
               onClick={() => setActiveTab("status")}
               icon={<SlidersHorizontal className="h-4 w-4 text-text-secondary" />}
             >
-              Document status
+              {t(K.documents.detail.tabStatus)}
             </Tab>
             <Tab
               value="preview"
@@ -497,7 +514,7 @@ export function DocumentDetailClient({
               onClick={() => setActiveTab("preview")}
               icon={<Eye className="h-4 w-4" />}
             >
-              Original document
+              {t(K.documents.detail.tabPreview)}
             </Tab>
             <Tab
               value="summary"
@@ -505,7 +522,7 @@ export function DocumentDetailClient({
               onClick={() => setActiveTab("summary")}
               icon={<Sparkles className="h-4 w-4 text-warning" strokeWidth={1.5} />}
             >
-              Summary
+              {t(K.documents.detail.tabSummary)}
             </Tab>
             <Tab
               value="interpretation"
@@ -513,7 +530,7 @@ export function DocumentDetailClient({
               onClick={() => setActiveTab("interpretation")}
               icon={<FileText className="h-4 w-4 text-brand" />}
             >
-              Interpretation
+              {t(K.documents.detail.tabInterpretation)}
             </Tab>
             <Tab
               value="text"
@@ -521,7 +538,7 @@ export function DocumentDetailClient({
               onClick={() => setActiveTab("text")}
               icon={<FileCode className="h-4 w-4 text-success" />}
             >
-              Text
+              {t(K.documents.detail.tabText)}
             </Tab>
           </Tabs>
         </div>
@@ -531,7 +548,7 @@ export function DocumentDetailClient({
             <div className="space-y-5">
               {!document.aiProcessing && !isOwner && (
                 <div className="rounded-xl border border-border-subtle bg-surface-muted/40 p-5 text-xs text-text-muted">
-                  AI analysis has not been run for this shared document yet.
+                  {t(K.documents.detail.noAiShared)}
                 </div>
               )}
               {(document.aiProcessing || isOwner) && (
@@ -544,7 +561,7 @@ export function DocumentDetailClient({
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-[13.5px] font-semibold text-text-primary">
-                            AI analysis
+                            {t(K.documents.detail.aiAnalysis)}
                           </p>
                           <Badge
                             variant={
@@ -562,13 +579,12 @@ export function DocumentDetailClient({
                           {isAiPending && (
                             <span className="inline-flex items-center gap-1.5 text-[11px] text-warning">
                               <RefreshCw className="h-3 w-3 animate-spin" />
-                              <span>Processing in background...</span>
+                              {t(K.documents.detail.processingBackground)}
                             </span>
                           )}
                         </div>
                         <p className="mt-0.5 text-xs text-text-muted">
-                          Automated summary, plain-language interpretation, OCR text, and date
-                          extraction.
+                          {t(K.documents.detail.aiDesc)}
                         </p>
                         {document.aiProcessing?.status === "FAILED" &&
                           document.aiProcessing.errorMessage && (
@@ -593,10 +609,10 @@ export function DocumentDetailClient({
                           className={`h-3.5 w-3.5 ${isRetryingAi ? "animate-spin" : ""}`}
                         />
                         {document.aiProcessing?.status === "FAILED"
-                          ? "Retry AI processing"
+                          ? t(K.documents.detail.retryAi)
                           : document.aiProcessing?.status
-                            ? "Re-run AI analysis"
-                            : "Enable AI processing"}
+                            ? t(K.documents.detail.rerunAi)
+                            : t(K.documents.detail.enableAi)}
                       </Button>
                     )}
                   </div>
@@ -614,32 +630,35 @@ export function DocumentDetailClient({
                     <div className="border-t border-border-subtle bg-success-subtle/30 px-5 py-3.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="font-mono text-xs font-medium text-text-primary">
-                          Expiry date detected
+                          {t(K.documents.detail.expiryDetected)}
                         </p>
                         <div className="flex items-center gap-2">
                           <Badge variant="default">
-                            {Math.round((extractedMetadata.expiryDateConfidence || 0) * 100)}%
-                            confidence
+                            {t(K.documents.detail.confidencePct, {
+                              pct: Math.round((extractedMetadata.expiryDateConfidence || 0) * 100),
+                            })}
                           </Badge>
                           <Badge variant={extractedExpiryIsEffective ? "success" : "warning"}>
                             {extractedExpiryIsEffective
-                              ? "Applied to reminders"
-                              : "Review suggested date"}
+                              ? t(K.documents.detail.appliedToReminders)
+                              : t(K.documents.detail.reviewSuggestedDate)}
                           </Badge>
                         </div>
                       </div>
                       <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-text-primary">
-                        {safeFormatDate(extractedMetadata.expiryDate)}
+                        {safeFormatDate(extractedMetadata.expiryDate, formatDate)}
                       </p>
                       {extractedMetadata.expiryDateEvidence && (
                         <p className="mt-1 text-xs text-text-muted">
-                          Evidence: “{extractedMetadata.expiryDateEvidence}”
+                          {t(K.documents.detail.evidence, {
+                            text: extractedMetadata.expiryDateEvidence,
+                          })}
                         </p>
                       )}
                       <p className="mt-1 text-[11px] text-text-muted">
                         {extractedExpiryIsEffective
-                          ? "Used for expiry reminders. Correct it in the review controls below if needed."
-                          : "Not applied automatically. Verify and save the reviewed date below."}
+                          ? t(K.documents.detail.appliedHint)
+                          : t(K.documents.detail.notAppliedHint)}
                       </p>
                     </div>
                   )}
@@ -651,10 +670,10 @@ export function DocumentDetailClient({
                   ) && (
                     <div className="border-t border-border-subtle bg-surface-muted/40 px-5 py-4">
                       <p className="text-xs font-semibold text-text-primary">
-                        Important dates review
+                        {t(K.documents.detail.datesReviewTitle)}
                       </p>
                       <p className="mt-0.5 text-[11px] text-text-muted">
-                        Confirm extracted dates so Vaulty updates your reminder schedule accurately.
+                        {t(K.documents.detail.datesReviewDesc)}
                       </p>
 
                       {isOwner && Boolean(extractedMetadata?.expiryDate || document.expiryDate) && (
@@ -663,7 +682,7 @@ export function DocumentDetailClient({
                             htmlFor="review-expiry-date"
                             className="mb-1.5 text-xs font-medium text-text-secondary"
                           >
-                            Document expiry date
+                            {t(K.documents.detail.docExpiryDate)}
                           </Label>
                           <Input
                             id="review-expiry-date"
@@ -688,18 +707,20 @@ export function DocumentDetailClient({
                                     {item.type}
                                   </p>
                                   <Badge variant={item.confidence >= 0.85 ? "success" : "warning"}>
-                                    {Math.round(item.confidence * 100)}% confidence
+                                    {t(K.documents.detail.confidencePct, {
+                                      pct: Math.round(item.confidence * 100),
+                                    })}
                                   </Badge>
                                 </div>
                                 {item.evidence && (
                                   <p className="text-[11px] text-text-muted">
-                                    Evidence: “{item.evidence}”
+                                    {t(K.documents.detail.evidence, { text: item.evidence })}
                                   </p>
                                 )}
                               </div>
                               {isOwner ? (
                                 <Input
-                                  aria-label={`${item.type} date`}
+                                  aria-label={t(K.documents.detail.dateAria, { type: item.type })}
                                   type="date"
                                   value={item.date}
                                   onChange={(event) =>
@@ -715,7 +736,13 @@ export function DocumentDetailClient({
                                 />
                               ) : (
                                 <p className="font-mono text-xs tabular-nums text-text-muted">
-                                  {item.date ? safeFormatDate(item.date, "Not set") : "Not set"}
+                                  {item.date
+                                    ? safeFormatDate(
+                                        item.date,
+                                        formatDate,
+                                        t(K.documents.detail.notSet),
+                                      )
+                                    : t(K.documents.detail.notSet)}
                                 </p>
                               )}
                             </div>
@@ -726,7 +753,9 @@ export function DocumentDetailClient({
                       {isOwner && (
                         <div className="mt-4 flex flex-wrap items-center gap-3">
                           <Button size="sm" onClick={saveReviewedDates} disabled={savingDates}>
-                            {savingDates ? "Saving…" : "Save reviewed dates"}
+                            {savingDates
+                              ? t(K.documents.detail.saving)
+                              : t(K.documents.detail.saveReviewedDates)}
                           </Button>
                           {dateReviewMessage && (
                             <span className="text-xs text-text-muted">{dateReviewMessage}</span>
@@ -744,7 +773,7 @@ export function DocumentDetailClient({
                     <div className="flex items-center gap-2">
                       <Link2 className="h-4 w-4 text-brand" />
                       <p className="text-[13.5px] font-semibold text-text-primary">
-                        Linked wealth &amp; reminders
+                        {t(K.documents.detail.linkedTitle)}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -754,14 +783,14 @@ export function DocumentDetailClient({
                         onClick={() => setShowAccountLinker((prev) => !prev)}
                       >
                         <Plus className="h-3.5 w-3.5" />
-                        Link account
+                        {t(K.documents.detail.linkAccount)}
                       </Button>
                       <Link
                         href={`/planning-sharing/reminders?action=new&documentId=${encodeURIComponent(document.id)}&category=DOCUMENT`}
                         className="btn btn-secondary inline-flex h-8 items-center gap-1 px-2.5 text-xs"
                       >
                         <BellRing className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-                        Add reminder
+                        {t(K.documents.detail.addReminder)}
                       </Link>
                     </div>
                   </div>
@@ -771,10 +800,10 @@ export function DocumentDetailClient({
                       <Select
                         value={selectedAccountId}
                         onChange={(e) => setSelectedAccountId(e.target.value)}
-                        aria-label="Select wealth account to link"
+                        aria-label={t(K.documents.detail.selectAccountAria)}
                         className="max-w-xs text-xs"
                       >
-                        <option value="">Choose a wealth account or asset...</option>
+                        <option value="">{t(K.documents.detail.chooseAccount)}</option>
                         {wealthAccountOptions
                           .filter((opt) => !linkedAccounts.some((l) => l.accountId === opt.id))
                           .map((opt) => (
@@ -799,7 +828,8 @@ export function DocumentDetailClient({
                               },
                             );
                             const data = await res.json();
-                            if (!res.ok) throw new Error(data.error || "Failed to link account.");
+                            if (!res.ok)
+                              throw new Error(data.error || t(K.documents.detail.linkFailed));
                             const matched = wealthAccountOptions.find(
                               (a) => a.id === selectedAccountId,
                             );
@@ -822,10 +852,10 @@ export function DocumentDetailClient({
                             }
                             setSelectedAccountId("");
                             setShowAccountLinker(false);
-                            toast("Document linked to wealth account.", "success");
+                            toast(t(K.documents.detail.accountLinked), "success");
                           } catch (err) {
                             toast(
-                              err instanceof Error ? err.message : "Failed to link account.",
+                              err instanceof Error ? err.message : t(K.documents.detail.linkFailed),
                               "error",
                             );
                           } finally {
@@ -833,7 +863,9 @@ export function DocumentDetailClient({
                           }
                         }}
                       >
-                        {linkingAccount ? "Linking..." : "Save link"}
+                        {linkingAccount
+                          ? t(K.documents.detail.linking)
+                          : t(K.documents.detail.saveLink)}
                       </Button>
                     </div>
                   )}
@@ -841,10 +873,12 @@ export function DocumentDetailClient({
                   <div className="grid gap-4 p-5 sm:grid-cols-3">
                     <div>
                       <p className="mb-2 text-[11px] font-medium text-text-muted">
-                        Wealth accounts
+                        {t(K.documents.detail.wealthAccounts)}
                       </p>
                       {linkedAccounts.length === 0 ? (
-                        <p className="text-xs text-text-muted">No accounts linked.</p>
+                        <p className="text-xs text-text-muted">
+                          {t(K.documents.detail.noAccountsLinked)}
+                        </p>
                       ) : (
                         <div className="space-y-1.5">
                           {linkedAccounts.map((link) => (
@@ -867,21 +901,24 @@ export function DocumentDetailClient({
                                       `/api/wealth/accounts/${encodeURIComponent(link.accountId)}/documents?documentId=${encodeURIComponent(document.id)}`,
                                       { method: "DELETE", headers: csrfHeaders() },
                                     );
-                                    if (!res.ok) throw new Error("Failed to unlink account.");
+                                    if (!res.ok)
+                                      throw new Error(t(K.documents.detail.unlinkFailed));
                                     setLinkedAccounts((prev) =>
                                       prev.filter((item) => item.accountId !== link.accountId),
                                     );
-                                    toast("Unlinked from wealth account.", "success");
+                                    toast(t(K.documents.detail.unlinked), "success");
                                   } catch (err) {
                                     toast(
                                       err instanceof Error
                                         ? err.message
-                                        : "Failed to unlink account.",
+                                        : t(K.documents.detail.unlinkFailed),
                                       "error",
                                     );
                                   }
                                 }}
-                                aria-label={`Unlink ${link.account.name}`}
+                                aria-label={t(K.documents.detail.unlinkAria, {
+                                  name: link.account.name,
+                                })}
                                 className="rounded p-1 text-text-muted transition-colors hover:bg-danger-subtle hover:text-danger"
                               >
                                 <X className="h-3 w-3" />
@@ -893,9 +930,13 @@ export function DocumentDetailClient({
                     </div>
 
                     <div>
-                      <p className="mb-2 text-[11px] font-medium text-text-muted">Transactions</p>
+                      <p className="mb-2 text-[11px] font-medium text-text-muted">
+                        {t(K.documents.detail.transactions)}
+                      </p>
                       {!document.wealthTransactions || document.wealthTransactions.length === 0 ? (
-                        <p className="text-xs text-text-muted">No transactions linked.</p>
+                        <p className="text-xs text-text-muted">
+                          {t(K.documents.detail.noTransactionsLinked)}
+                        </p>
                       ) : (
                         <div className="space-y-1.5">
                           {document.wealthTransactions.map((tx) => (
@@ -911,7 +952,7 @@ export function DocumentDetailClient({
                                 </span>
                               </span>
                               <span className="shrink-0 font-mono text-[10.5px] text-text-muted">
-                                {tx.currency} {Math.abs(Number(tx.amount)).toLocaleString()}
+                                {tx.currency} {formatNumber(Math.abs(Number(tx.amount)))}
                               </span>
                             </Link>
                           ))}
@@ -920,9 +961,13 @@ export function DocumentDetailClient({
                     </div>
 
                     <div>
-                      <p className="mb-2 text-[11px] font-medium text-text-muted">Reminders</p>
+                      <p className="mb-2 text-[11px] font-medium text-text-muted">
+                        {t(K.documents.detail.reminders)}
+                      </p>
                       {!document.reminders || document.reminders.length === 0 ? (
-                        <p className="text-xs text-text-muted">No reminders linked.</p>
+                        <p className="text-xs text-text-muted">
+                          {t(K.documents.detail.noRemindersLinked)}
+                        </p>
                       ) : (
                         <div className="space-y-1.5">
                           {document.reminders.map((rem) => (
@@ -938,7 +983,7 @@ export function DocumentDetailClient({
                                 </span>
                               </span>
                               <span className="shrink-0 font-mono text-[10.5px] text-text-muted">
-                                {new Date(rem.dueAt).toLocaleDateString()}
+                                {formatDate(rem.dueAt)}
                               </span>
                             </Link>
                           ))}
@@ -964,18 +1009,16 @@ export function DocumentDetailClient({
                   </div>
                   <div>
                     <h3 className="text-base font-semibold text-text-primary">
-                      File not found on Google Drive
+                      {t(K.documents.detail.fileNotFoundTitle)}
                     </h3>
                     <p className="mt-1 max-w-md text-xs text-text-muted">
-                      The file for &ldquo;{document.name}&rdquo; could not be retrieved from your
-                      connected Google Drive storage. It may have been moved, renamed, or deleted in
-                      Drive.
+                      {t(K.documents.detail.fileNotFoundDesc, { name: document.name })}
                     </p>
                   </div>
                   {document.thumbnailUrl && (
                     <div className="mt-2 max-w-xs rounded-xl border border-border-subtle bg-surface p-2 shadow-2xs">
                       <p className="mb-1 text-[10px] font-medium text-text-muted">
-                        Cached Thumbnail Preview
+                        {t(K.documents.detail.cachedThumbnail)}
                       </p>
                       <Image
                         src={document.thumbnailUrl}
@@ -990,12 +1033,12 @@ export function DocumentDetailClient({
                   <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
                     <Button size="sm" variant="secondary" onClick={() => window.location.reload()}>
                       <RefreshCw className="mr-1 h-3.5 w-3.5" />
-                      Retry Preview
+                      {t(K.documents.detail.retryPreview)}
                     </Button>
                     {isOwner && (
                       <Button size="sm" onClick={() => setIsPropertiesOpen(true)}>
                         <Edit3 className="mr-1 h-3.5 w-3.5" />
-                        Edit Properties
+                        {t(K.documents.detail.editProperties)}
                       </Button>
                     )}
                     {isOwner && (
@@ -1006,7 +1049,7 @@ export function DocumentDetailClient({
                         className="text-danger hover:bg-danger/10"
                       >
                         <Trash2 className="mr-1 h-3.5 w-3.5" />
-                        Delete Document
+                        {t(K.documents.detail.deleteDocument)}
                       </Button>
                     )}
                   </div>
@@ -1033,8 +1076,7 @@ export function DocumentDetailClient({
                 </div>
               ) : (
                 <div className="p-10 text-center text-xs italic text-text-muted">
-                  No AI summary has been generated for this document yet. Trigger AI processing
-                  above.
+                  {t(K.documents.detail.noSummary)}
                 </div>
               )}
             </div>
@@ -1044,10 +1086,7 @@ export function DocumentDetailClient({
             <div className="space-y-4">
               <Alert variant="warning" className="text-xs">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
-                <span>
-                  Informational AI Interpretation • Note: AI output does not constitute medical or
-                  legal advice.
-                </span>
+                <span>{t(K.documents.detail.interpretationDisclaimer)}</span>
               </Alert>
 
               {document.aiProcessing?.interpretationMarkdown ? (
@@ -1058,7 +1097,7 @@ export function DocumentDetailClient({
                 </div>
               ) : (
                 <div className="p-10 text-center text-xs italic text-text-muted">
-                  No AI interpretation available.
+                  {t(K.documents.detail.noInterpretation)}
                 </div>
               )}
             </div>
@@ -1068,10 +1107,7 @@ export function DocumentDetailClient({
             <div className="space-y-4">
               <Alert variant="info" className="text-xs">
                 <FileCode className="h-4 w-4 shrink-0" />
-                <span>
-                  Raw text extracted by Gemini OCR (Derived data, original file remains source of
-                  truth)
-                </span>
+                <span>{t(K.documents.detail.ocrNotice)}</span>
               </Alert>
               {document.aiProcessing?.extractedText ? (
                 <pre className="max-h-[540px] overflow-y-auto whitespace-pre-wrap rounded-xl border border-border-subtle bg-surface-muted/50 p-5 font-mono text-xs leading-relaxed text-text-secondary">
@@ -1079,7 +1115,7 @@ export function DocumentDetailClient({
                 </pre>
               ) : (
                 <div className="p-10 text-center text-xs italic text-text-muted">
-                  No extracted text recorded.
+                  {t(K.documents.detail.noExtractedText)}
                 </div>
               )}
             </div>

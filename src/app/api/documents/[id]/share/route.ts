@@ -4,19 +4,21 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getCurrentUser } from "@/auth";
 import { readJsonRecord } from "@/lib/api-validation";
+import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
 import { checkDocumentAccess } from "@/lib/authz";
+import {
+  MAX_SHARE_EXPIRY_HOURS,
+  MAX_SHARE_PASSWORD_LENGTH,
+  MAX_SHARE_VIEWS,
+  MIN_SHARE_PASSWORD_LENGTH,
+  SHARE_PASSWORD_PATTERN,
+} from "@/lib/constants";
 import { validateCSRFRequest } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS } from "@/lib/rate-limits";
 import { userRateLimitResponse } from "@/lib/security-rate-limit";
 import { hashSharePassword } from "@/lib/share-crypto";
 import { getAppBaseUrl } from "@/lib/url";
-
-const MAX_SHARE_EXPIRY_HOURS = 8760;
-const MAX_SHARE_VIEWS = 1000;
-const SHARE_PASSWORD_MIN_LENGTH = 8;
-const SHARE_PASSWORD_MAX_LENGTH = 128;
-const SHARE_PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*\d).+$/;
 
 function generateToken(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -91,13 +93,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (password !== undefined && password !== null && password !== "") {
       if (
         typeof password !== "string" ||
-        password.length < SHARE_PASSWORD_MIN_LENGTH ||
-        password.length > SHARE_PASSWORD_MAX_LENGTH ||
+        password.length < MIN_SHARE_PASSWORD_LENGTH ||
+        password.length > MAX_SHARE_PASSWORD_LENGTH ||
         !SHARE_PASSWORD_PATTERN.test(password)
       ) {
         return NextResponse.json(
           {
-            error: `Password must be ${SHARE_PASSWORD_MIN_LENGTH}-${SHARE_PASSWORD_MAX_LENGTH} characters and include at least one letter and one number.`,
+            error: `Password must be ${MIN_SHARE_PASSWORD_LENGTH}-${MAX_SHARE_PASSWORD_LENGTH} characters and include at least one letter and one number.`,
           },
           { status: 400 },
         );
@@ -131,6 +133,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     const baseUrl = getAppBaseUrl();
     const shareUrl = `${baseUrl}/share/${shareLink.token}`;
+
+    await createAuditLog({
+      userId: user.id,
+      action: "SHARE_LINK_CREATE",
+      documentId: id,
+      ipAddress: extractIpAddress(req),
+      userAgent: extractUserAgent(req),
+      metadata: {
+        shareLinkId: shareLink.id,
+        hasPassword: !!sharePassword,
+        expiresAt: shareLink.expiresAt?.toISOString() ?? null,
+        maxViews: shareLink.maxViews,
+      },
+    });
 
     return NextResponse.json({
       success: true,
@@ -172,13 +188,25 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       return NextResponse.json({ error: "A valid share link token is required." }, { status: 400 });
     }
 
-    const result = await prisma.shareLink.deleteMany({
+    const link = await prisma.shareLink.findFirst({
       where: { documentId: id, createdBy: user.id, token },
+      select: { id: true },
     });
 
-    if (result.count === 0) {
+    if (!link) {
       return NextResponse.json({ error: "Share link not found." }, { status: 404 });
     }
+
+    await prisma.shareLink.delete({ where: { id: link.id } });
+
+    await createAuditLog({
+      userId: user.id,
+      action: "SHARE_LINK_REVOKE",
+      documentId: id,
+      ipAddress: extractIpAddress(req),
+      userAgent: extractUserAgent(req),
+      metadata: { shareLinkId: link.id },
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {

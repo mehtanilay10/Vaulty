@@ -1,12 +1,15 @@
-import { Building2, CreditCard, Lock, User, Wallet } from "lucide-react";
+import { Building2, CreditCard, Lock, Wallet } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { auth } from "@/auth";
+import { T } from "@/components/i18n/T";
+import { SharedOwnerBadge } from "@/components/planning-sharing/SharedOwnerBadge";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { K } from "@/i18n";
 import { hasFamilyModuleAccess } from "@/lib/family-access";
 import { getFamilySharedWealth } from "@/lib/family-service";
 import { calculateWealthSummary, formatCurrency, isLiabilityType } from "@/lib/wealth";
@@ -31,14 +34,14 @@ export default async function FamilyOwnerWealthPage({
   return (
     <>
       <PageHeader
-        title="Wealth"
+        title={<T k={K.familyPages.wealthTitle} />}
         icon={<Wallet className="h-5 w-5" />}
         actions={
           <Link
             href="/planning-sharing/family"
             className="btn btn-secondary inline-flex h-9 items-center gap-2 px-3.5 text-[13px]"
           >
-            Manage family
+            <T k={K.familyPages.manageFamily} />
           </Link>
         }
       />
@@ -48,14 +51,14 @@ export default async function FamilyOwnerWealthPage({
           <Card>
             <EmptyState
               icon={<Wallet className="h-6 w-6" />}
-              title="No family wealth shared"
-              description="When a family member shares their Wealth module, their accounts will appear here."
+              title={<T k={K.familyPages.noWealthTitle} />}
+              description={<T k={K.familyPages.noWealthDesc} />}
               action={
                 <Link
                   href="/planning-sharing/family"
                   className="btn btn-primary inline-flex h-9 items-center gap-2 px-3.5 text-[13px]"
                 >
-                  Go to Family
+                  <T k={K.familyPages.goToFamily} />
                 </Link>
               }
             />
@@ -68,13 +71,10 @@ export default async function FamilyOwnerWealthPage({
           return (
             <section key={group.membershipId} className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="info" className="gap-1">
-                  <User className="h-3 w-3" />
-                  Owner: {group.owner?.name || group.owner?.email || "Family member"}
-                </Badge>
+                <SharedOwnerBadge owner={group.owner} />
                 <Badge variant="default" className="gap-1">
                   <Lock className="h-3 w-3" />
-                  Read-only
+                  <T k={K.familyPages.readOnly} />
                 </Badge>
               </div>
 
@@ -86,19 +86,25 @@ export default async function FamilyOwnerWealthPage({
                     </p>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                       <Card className="p-4">
-                        <p className="text-[11px] text-text-muted">Net worth</p>
+                        <p className="text-[11px] text-text-muted">
+                          <T k={K.familyPages.netWorth} />
+                        </p>
                         <p className="mt-1 text-lg font-semibold text-text-primary">
                           {formatCurrency(total.netWorth, total.currency)}
                         </p>
                       </Card>
                       <Card className="p-4">
-                        <p className="text-[11px] text-text-muted">Assets</p>
+                        <p className="text-[11px] text-text-muted">
+                          <T k={K.familyPages.assets} />
+                        </p>
                         <p className="mt-1 text-lg font-semibold text-success">
                           {formatCurrency(total.totalAssets, total.currency)}
                         </p>
                       </Card>
                       <Card className="p-4">
-                        <p className="text-[11px] text-text-muted">Liabilities</p>
+                        <p className="text-[11px] text-text-muted">
+                          <T k={K.familyPages.liabilities} />
+                        </p>
                         <p className="mt-1 text-lg font-semibold text-danger">
                           {formatCurrency(total.totalLiabilities, total.currency)}
                         </p>
@@ -110,7 +116,7 @@ export default async function FamilyOwnerWealthPage({
 
               {group.accounts.length === 0 ? (
                 <Card className="p-6 text-center text-[13px] text-text-muted">
-                  This owner has no wealth accounts to show yet.
+                  <T k={K.familyPages.noWealthEmpty} />
                 </Card>
               ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -165,7 +171,12 @@ export default async function FamilyOwnerWealthPage({
                               {formatCurrency(account.currentBalance, account.currency)}
                             </p>
                             <p className="mt-0.5 text-[11px] text-text-muted">
-                              {account._count?.transactions || 0} transactions
+                              <T
+                                k={K.familyPages.transactionsCount}
+                                vars={{
+                                  n: account._count?.transactions || 0,
+                                }}
+                              />
                             </p>
                           </div>
                         </Card>

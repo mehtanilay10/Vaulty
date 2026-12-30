@@ -3,12 +3,8 @@
 import { BellRing, FileText, Lock, StickyNote, Wallet } from "lucide-react";
 
 import { Checkbox } from "@/components/ui/Checkbox";
-import {
-  FAMILY_MODULE_DESCRIPTIONS,
-  FAMILY_MODULE_FIELD,
-  FAMILY_MODULE_LABELS,
-  FAMILY_MODULES,
-} from "@/lib/constants";
+import { useTranslation } from "@/i18n";
+import { FAMILY_MODULE_FIELD, FAMILY_MODULES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { emptyFamilyModuleFlags, type FamilyModule, type FamilyModuleFlags } from "@/types/family";
 const DEFAULT_MODULE_CONFIG = {
@@ -61,6 +57,7 @@ export function FamilyModulePicker({
   onChange: (flags: FamilyModuleFlags) => void;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="grid gap-2.5">
       {FAMILY_MODULES.map((module) => {
@@ -101,11 +98,11 @@ export function FamilyModulePicker({
               </span>
               <span className="min-w-0">
                 <span className="flex items-center gap-1.5 text-[13px] font-semibold text-text-primary">
-                  {FAMILY_MODULE_LABELS[module] || module}
+                  {t(`family.modules.${module}.label`)}
                   <Lock className="h-3 w-3 text-text-muted" />
                 </span>
                 <span className="mt-0.5 block text-xs leading-relaxed text-text-muted">
-                  {FAMILY_MODULE_DESCRIPTIONS[module] || ""}
+                  {t(`family.modules.${module}.desc`)}
                 </span>
               </span>
             </span>

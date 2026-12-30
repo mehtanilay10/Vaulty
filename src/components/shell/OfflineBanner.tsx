@@ -3,6 +3,8 @@
 import { WifiOff } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
+import { K, useTranslation } from "@/i18n";
+
 function subscribeOnline(callback: () => void) {
   window.addEventListener("online", callback);
   window.addEventListener("offline", callback);
@@ -21,6 +23,7 @@ function getOnlineServerSnapshot() {
 }
 
 export function OfflineBanner() {
+  const { t } = useTranslation();
   const isOnline = useSyncExternalStore(
     subscribeOnline,
     getOnlineSnapshot,
@@ -36,10 +39,7 @@ export function OfflineBanner() {
       className="sticky top-14 z-40 flex items-center justify-center gap-2 border-b border-amber-500/30 bg-amber-500/15 px-4 py-2 text-xs font-medium text-amber-800 backdrop-blur dark:text-amber-300"
     >
       <WifiOff className="h-4 w-4 shrink-0 text-warning" strokeWidth={1.5} />
-      <span>
-        You are currently offline. Cloud sync, AI processing, and real-time updates are paused until
-        connection is restored.
-      </span>
+      <span>{t(K.shell.offline.message)}</span>
     </div>
   );
 }

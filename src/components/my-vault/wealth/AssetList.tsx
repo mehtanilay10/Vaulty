@@ -2,6 +2,7 @@
 
 import { Gem } from "lucide-react";
 
+import { K, useTranslation } from "@/i18n";
 import { PHYSICAL_GROUP_ORDER } from "@/lib/constants";
 import type { WealthAccountDTO } from "@/types";
 
@@ -26,13 +27,14 @@ export function AssetList({
   selectable,
   selectedIds,
   onToggleSelect,
-  emptyTitle = "No fixed or physical assets yet",
-  emptyDescription = "Track home, gold, silver, jewellery, vehicles, or collectibles separately from financial accounts.",
-  addLabel = "Add asset",
-  otherSectionLabel = "Inactive & sold assets",
+  emptyTitle,
+  emptyDescription,
+  addLabel,
+  otherSectionLabel,
   viewMode = "grid",
   groupByCategory = false,
 }: AssetListProps) {
+  const { t } = useTranslation();
   return (
     <WealthCollection
       accounts={assets}
@@ -41,11 +43,11 @@ export function AssetList({
       selectedIds={selectedIds}
       onToggleSelect={onToggleSelect}
       emptyIcon={<Gem className="h-10 w-10" />}
-      emptyTitle={emptyTitle}
-      emptyDescription={emptyDescription}
-      emptyActiveHint="No active physical assets right now. Expand inactive or sold assets below."
-      addLabel={addLabel}
-      otherSectionLabel={otherSectionLabel}
+      emptyTitle={emptyTitle ?? t(K.wealth.lists.assetsEmptyTitle)}
+      emptyDescription={emptyDescription ?? t(K.wealth.lists.assetsEmptyBody)}
+      emptyActiveHint={t(K.wealth.lists.assetsEmptyActiveHint)}
+      addLabel={addLabel ?? t(K.wealth.lists.addAsset)}
+      otherSectionLabel={otherSectionLabel ?? t(K.wealth.lists.assetsOtherLabel)}
       viewMode={viewMode}
       groupByCategory={groupByCategory}
       groupOrder={PHYSICAL_GROUP_ORDER}

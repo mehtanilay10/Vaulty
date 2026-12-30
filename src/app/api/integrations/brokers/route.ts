@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getCurrentUser } from "@/auth";
 import { readJsonRecord } from "@/lib/api-validation";
+import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
 import { encryptBrokerSecret, sanitizeBrokerConnection } from "@/lib/broker/crypto";
 import { syncBrokerConnection } from "@/lib/broker/sync-engine";
 import { BrokerApiError, BrokerAuthExpiredError } from "@/lib/broker/types";
@@ -242,6 +243,19 @@ export async function POST(req: NextRequest) {
               },
             },
           });
+
+      await createAuditLog({
+        userId: user.id,
+        action: "BROKER_CONNECT",
+        ipAddress: extractIpAddress(req),
+        userAgent: extractUserAgent(req),
+        metadata: {
+          provider,
+          connectionId: saved.id,
+          authMode,
+          created: !existing,
+        },
+      });
 
       const syncResult = await syncBrokerConnection(saved.id);
       const refreshed = await prisma.brokerConnection.findUnique({

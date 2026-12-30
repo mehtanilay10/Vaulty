@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Modal } from "@/components/ui/Modal";
+import { K, useTranslation } from "@/i18n";
 import { generateTOTP, getTOTPRemainingSeconds, parseOtpAuthUri } from "@/lib/totp";
 
 export interface Scanned2FAAccount {
@@ -26,6 +27,7 @@ interface QRScannerModalProps {
 }
 
 export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalProps) {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<"camera" | "upload" | "manual">("camera");
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
@@ -68,8 +70,8 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
       const parsed = parseOtpAuthUri(text);
       if (parsed && parsed.secret) {
         const result: Scanned2FAAccount = {
-          issuer: parsed.issuer || "Authenticator",
-          account: parsed.account || "Account",
+          issuer: parsed.issuer || t(K.credentials.qr.fallbackIssuer),
+          account: parsed.account || t(K.credentials.qr.fallbackAccount),
           secret: parsed.secret,
           algorithm: parsed.algorithm || "SHA1",
           digits: parsed.digits || 6,
@@ -87,8 +89,8 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
         .replace(/[\s\-_=]/g, "");
       if (/^[A-Z2-7]{16,64}$/.test(cleaned)) {
         const result: Scanned2FAAccount = {
-          issuer: "2-Step Account",
-          account: "Account",
+          issuer: t(K.credentials.qr.fallbackIssuer2fa),
+          account: t(K.credentials.qr.fallbackAccount),
           secret: cleaned,
           digits: 6,
           period: 30,
@@ -100,7 +102,7 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
 
       return false;
     },
-    [stopCamera],
+    [stopCamera, t],
   );
 
   // Start camera and scanner loop
@@ -127,12 +129,10 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
       }
     } catch (err) {
       console.warn("[QR Scanner] Camera error:", err);
-      setCameraError(
-        "Unable to access camera. Please allow camera permissions or upload an image of the QR code.",
-      );
+      setCameraError(t(K.credentials.qr.cameraError));
       setMode("upload");
     }
-  }, [facingMode, stopCamera]);
+  }, [facingMode, stopCamera, t]);
 
   // Frame scanning loop with jsQR
   useEffect(() => {
@@ -225,12 +225,10 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
         if (code && code.data) {
           const success = await processDecodedString(code.data);
           if (!success) {
-            alert("QR code scanned, but it is not a valid 2-step authenticator code.");
+            alert(t(K.credentials.qr.alertInvalidQr));
           }
         } else {
-          alert(
-            "Could not detect a QR code in this image. Please try another image or enter the key manually.",
-          );
+          alert(t(K.credentials.qr.alertNoQr));
         }
       };
       img.src = evt.target?.result as string;
@@ -253,7 +251,7 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
         setManualError(null);
       } catch {
         setPreviewCode(null);
-        setManualError("Invalid Base32 secret key format.");
+        setManualError(t(K.credentials.qr.errSecretFormat));
       }
     };
 
@@ -264,7 +262,7 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [manualSecret]);
+  }, [manualSecret, t]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   // Confirm and submit scanned account
@@ -279,14 +277,14 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
   const handleManualSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!manualSecret.trim()) {
-      setManualError("Secret key is required.");
+      setManualError(t(K.credentials.qr.errSecretRequired));
       return;
     }
 
     try {
       const account: Scanned2FAAccount = {
-        issuer: manualIssuer.trim() || "Authenticator",
-        account: manualAccount.trim() || "Account",
+        issuer: manualIssuer.trim() || t(K.credentials.qr.fallbackIssuer),
+        account: manualAccount.trim() || t(K.credentials.qr.fallbackAccount),
         secret: manualSecret.trim(),
         digits: 6,
         period: 30,
@@ -294,7 +292,7 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
       onScanned(account);
       onClose();
     } catch {
-      setManualError("Failed to configure authenticator account.");
+      setManualError(t(K.credentials.qr.errConfigure));
     }
   };
 
@@ -305,8 +303,8 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
         stopCamera();
         onClose();
       }}
-      title="Set Up 2-Step Authenticator"
-      description="Scan the QR code displayed on Microsoft, Google, GitHub, or any website's 2FA setup screen."
+      title={t(K.credentials.qr.title)}
+      description={t(K.credentials.qr.desc)}
       maxWidth="md"
     >
       <div className="space-y-4">
@@ -317,24 +315,24 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
               <CheckCircle2 className="h-6 w-6" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-text-primary">QR Code Detected!</h3>
-              <p className="text-xs text-text-muted mt-1">
-                Confirm your 2-step authenticator account details below.
-              </p>
+              <h3 className="text-base font-semibold text-text-primary">
+                {t(K.credentials.qr.detectedTitle)}
+              </h3>
+              <p className="text-xs text-text-muted mt-1">{t(K.credentials.qr.detectedDesc)}</p>
             </div>
 
             <div className="rounded-lg border border-border-subtle bg-surface p-3 text-left space-y-2">
               <div className="flex justify-between items-center text-xs">
-                <span className="text-text-muted">Service / Issuer:</span>
+                <span className="text-text-muted">{t(K.credentials.qr.issuerLabel)}</span>
                 <span className="font-semibold text-text-primary">{detectedAccount.issuer}</span>
               </div>
               <div className="flex justify-between items-center text-xs">
-                <span className="text-text-muted">Account:</span>
+                <span className="text-text-muted">{t(K.credentials.qr.accountLabel)}</span>
                 <span className="font-mono text-text-secondary">{detectedAccount.account}</span>
               </div>
               <div className="flex justify-between items-center text-xs">
-                <span className="text-text-muted">Code type:</span>
-                <span className="text-brand font-medium">Time-based (30s TOTP)</span>
+                <span className="text-text-muted">{t(K.credentials.qr.codeTypeLabel)}</span>
+                <span className="text-brand font-medium">{t(K.credentials.qr.codeType)}</span>
               </div>
             </div>
 
@@ -346,9 +344,9 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
                   if (mode === "camera") startCamera();
                 }}
               >
-                Scan Again
+                {t(K.credentials.qr.scanAgain)}
               </Button>
-              <Button onClick={handleConfirmAccount}>Save to Authenticator</Button>
+              <Button onClick={handleConfirmAccount}>{t(K.credentials.qr.saveToAuth)}</Button>
             </div>
           </div>
         ) : (
@@ -368,7 +366,7 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
                 }`}
               >
                 <Camera className="h-3.5 w-3.5" />
-                Scan with Camera
+                {t(K.credentials.qr.tabCamera)}
               </button>
               <button
                 type="button"
@@ -383,7 +381,7 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
                 }`}
               >
                 <Upload className="h-3.5 w-3.5" />
-                Upload QR Image
+                {t(K.credentials.qr.tabUpload)}
               </button>
               <button
                 type="button"
@@ -398,7 +396,7 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
                 }`}
               >
                 <KeyRound className="h-3.5 w-3.5" />
-                Enter Key
+                {t(K.credentials.qr.tabManual)}
               </button>
             </div>
 
@@ -431,7 +429,7 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-text-muted px-2">
-                  <span>Align the QR code within the frame</span>
+                  <span>{t(K.credentials.qr.alignHint)}</span>
                   <button
                     type="button"
                     onClick={() => {
@@ -440,7 +438,7 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
                     }}
                     className="inline-flex items-center gap-1 hover:text-text-primary transition-colors"
                   >
-                    <RefreshCw className="h-3 w-3" /> Switch Camera
+                    <RefreshCw className="h-3 w-3" /> {t(K.credentials.qr.switchCamera)}
                   </button>
                 </div>
               </div>
@@ -452,10 +450,10 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
                 <label className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border-subtle hover:border-brand/50 bg-surface-muted/30 p-8 cursor-pointer transition-colors text-center">
                   <Scan className="h-10 w-10 text-brand mb-2" />
                   <span className="text-sm font-semibold text-text-primary">
-                    Upload a QR code screenshot
+                    {t(K.credentials.qr.uploadTitle)}
                   </span>
                   <span className="text-xs text-text-muted mt-1">
-                    Drag and drop or click to select PNG, JPG, or WEBP
+                    {t(K.credentials.qr.uploadHint)}
                   </span>
                   <input
                     type="file"
@@ -471,27 +469,27 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
             {mode === "manual" && (
               <form onSubmit={handleManualSubmit} className="space-y-3 py-1">
                 <div>
-                  <Label htmlFor="issuer">Service / Issuer (e.g., Google, Microsoft)</Label>
+                  <Label htmlFor="issuer">{t(K.credentials.qr.issuerField)}</Label>
                   <Input
                     id="issuer"
-                    placeholder="e.g. GitHub"
+                    placeholder={t(K.credentials.qr.issuerPlaceholder)}
                     value={manualIssuer}
                     onChange={(e) => setManualIssuer(e.target.value)}
                   />
                 </div>
 
                 <div>
-                  <Label htmlFor="account">Account Name or Email</Label>
+                  <Label htmlFor="account">{t(K.credentials.qr.accountField)}</Label>
                   <Input
                     id="account"
-                    placeholder="e.g. alex@example.com"
+                    placeholder={t(K.credentials.qr.accountPlaceholder)}
                     value={manualAccount}
                     onChange={(e) => setManualAccount(e.target.value)}
                   />
                 </div>
 
                 <div>
-                  <Label htmlFor="secret">Secret Key (Base32)</Label>
+                  <Label htmlFor="secret">{t(K.credentials.qr.secretField)}</Label>
                   <Input
                     id="secret"
                     placeholder="e.g. JBSWY3DPEHPK3PXP"
@@ -506,7 +504,9 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
                 {previewCode && (
                   <div className="rounded-lg border border-brand/20 bg-brand/5 p-3 flex items-center justify-between">
                     <div>
-                      <p className="text-[11px] text-text-muted">Live 2FA Code Preview</p>
+                      <p className="text-[11px] text-text-muted">
+                        {t(K.credentials.qr.previewLabel)}
+                      </p>
                       <p className="text-xl font-mono font-bold text-brand tracking-wider">
                         {previewCode.slice(0, 3)} {previewCode.slice(3)}
                       </p>
@@ -519,10 +519,10 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
 
                 <div className="flex justify-end gap-2 pt-2">
                   <Button variant="ghost" type="button" onClick={onClose}>
-                    Cancel
+                    {t(K.credentials.qr.cancel)}
                   </Button>
                   <Button type="submit" disabled={!manualSecret.trim() || !!manualError}>
-                    Save Account
+                    {t(K.credentials.qr.saveAccount)}
                   </Button>
                 </div>
               </form>

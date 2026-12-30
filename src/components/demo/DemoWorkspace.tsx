@@ -33,6 +33,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { invalidateGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
+import { K, useTranslation } from "@/i18n";
 import {
   buildCalendarEvents,
   buildDashboardProps,
@@ -68,6 +69,7 @@ function DemoSandboxShell({
 }) {
   const { unlockVault } = usePasswordVault();
   const { toast } = useFeedback();
+  const { t } = useTranslation();
   const [sandboxReady, setSandboxReady] = useState(false);
   const storeRef = useRef(store);
 
@@ -156,7 +158,7 @@ function DemoSandboxShell({
           link.remove();
           URL.revokeObjectURL(blobUrl);
         } catch {
-          toast("Could not prepare sample PDF download.", "error");
+          toast(t(K.demo.pdfDownloadError), "error");
         }
         return;
       }
@@ -179,28 +181,25 @@ function DemoSandboxShell({
         navigate(rawHref);
       }
     },
-    [navigate, toast],
+    [navigate, t, toast],
   );
 
   const demoBanner = (
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand/25 bg-brand/5 px-4 py-2.5 text-xs">
       <div className="flex items-center gap-2.5 text-text-secondary">
         <span className="inline-flex items-center gap-1.5 rounded-md bg-brand/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-brand">
-          Interactive Sandbox
+          {t(K.demo.badge)}
         </span>
-        <span>
-          Exploring Vaulty&apos;s live workspace with browser-only household sample data. Edits
-          reset on leave.
-        </span>
+        <span>{t(K.demo.banner)}</span>
       </div>
       <div className="flex items-center gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={resetDemo}>
           <RotateCcw className="h-3.5 w-3.5" />
-          Reset sample data
+          {t(K.demo.resetData)}
         </Button>
         <Link href="/auth/signin">
           <Button variant="primary" size="sm">
-            Create free vault
+            {t(K.demo.createVault)}
             <ArrowRight className="h-3.5 w-3.5" />
           </Button>
         </Link>
@@ -213,7 +212,7 @@ function DemoSandboxShell({
       <div className="min-h-screen bg-background text-text-primary flex items-center justify-center p-6">
         <div className="flex items-center gap-3 text-sm text-text-muted">
           <div className="h-4 w-4 animate-spin rounded-full border-2 border-brand border-t-transparent" />
-          <span>Loading interactive vault sandbox…</span>
+          <span>{t(K.demo.loading)}</span>
         </div>
       </div>
     );
@@ -234,6 +233,7 @@ export function DemoWorkspace() {
   const [resetEpoch, setResetEpoch] = useState(0);
   const demoKeyRef = useRef<CryptoKey | null>(null);
   const { toast } = useFeedback();
+  const { t } = useTranslation();
 
   const handleKeyReady = useCallback((key: CryptoKey) => {
     demoKeyRef.current = key;
@@ -252,15 +252,15 @@ export function DemoWorkspace() {
     if (!key) {
       setStore(fresh);
       setResetEpoch((n) => n + 1);
-      toast("Sandbox reset to default sample household.", "info");
+      toast(t(K.demo.resetToast), "info");
       return;
     }
     void encryptDemoStoreCredentials(fresh, key).then((encrypted) => {
       setStore(encrypted);
       setResetEpoch((n) => n + 1);
-      toast("Sandbox reset to default sample household.", "info");
+      toast(t(K.demo.resetToast), "info");
     });
-  }, [toast]);
+  }, [toast, t]);
 
   const demoUser = useMemo(
     () => ({
@@ -466,7 +466,7 @@ export function DemoWorkspace() {
         }));
       return (
         <div className="space-y-6">
-          <PageHeader title="Email Sync" icon={<Mail className="h-5 w-5" />} />
+          <PageHeader title={t(K.nav.emailSync)} icon={<Mail className="h-5 w-5" />} />
           <EmailSyncClient
             readOnlyDemo
             initialInboundConfig={{
@@ -496,24 +496,24 @@ export function DemoWorkspace() {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Account Settings"
-          subtitle="Connected OAuth accounts and security recovery are enabled in your private vault."
+          title={t(K.demo.fallbackTitle)}
+          subtitle={t(K.demo.fallbackSubtitle)}
           icon={<Settings className="h-5 w-5" />}
         />
         <Card className="p-8">
           <EmptyState
             icon={<Lock className="h-6 w-6" />}
-            title="Security & Recovery Settings"
-            description="Sign in with your own Google Drive account to connect Gmail or Outlook sync, configure App Lock PINs, generate offline recovery keys, or export encrypted backups."
+            title={t(K.demo.fallbackEmptyTitle)}
+            description={t(K.demo.fallbackEmptyDescription)}
             action={
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <Button variant="secondary" onClick={() => navigate("/dashboard")}>
                   <ArrowLeft className="h-4 w-4" />
-                  Back to Overview
+                  {t(K.demo.backToOverview)}
                 </Button>
                 <Link href="/auth/signin">
                   <Button variant="primary">
-                    Create free vault
+                    {t(K.demo.createVault)}
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>

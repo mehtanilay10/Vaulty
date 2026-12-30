@@ -20,6 +20,7 @@ import {
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/Badge";
+import { K, useTranslation } from "@/i18n";
 import { MATURITY_END_DATE_TYPES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import {
@@ -90,7 +91,22 @@ function formatShortMonthYear(dateVal: Date | string): string | null {
   return new Intl.DateTimeFormat("en-US", { month: "short", year: "2-digit" }).format(date);
 }
 
-function getAccountMeta(account: WealthAccountDTO) {
+const statusLabelKeys: Record<
+  string,
+  | typeof K.wealth.status.active
+  | typeof K.wealth.status.inactive
+  | typeof K.wealth.status.closed
+  | typeof K.wealth.status.frozen
+> = {
+  ACTIVE: K.wealth.status.active,
+  INACTIVE: K.wealth.status.inactive,
+  CLOSED: K.wealth.status.closed,
+  FROZEN: K.wealth.status.frozen,
+};
+
+type Translate = ReturnType<typeof useTranslation>["t"];
+
+function getAccountMeta(account: WealthAccountDTO, t: Translate) {
   const Icon = accountIcons[account.type] || Building2;
   const physical = isPhysicalAssetType(account.type);
   const liability = isLiabilityType(account.type);
@@ -111,19 +127,26 @@ function getAccountMeta(account: WealthAccountDTO) {
   } | null = null;
   if (account.status !== "ACTIVE") {
     topBadge = {
-      label: account.status.charAt(0) + account.status.slice(1).toLowerCase(),
+      label: statusLabelKeys[account.status]
+        ? t(statusLabelKeys[account.status])
+        : account.status.charAt(0) + account.status.slice(1).toLowerCase(),
       variant: statusVariants[account.status] || "warning",
     };
   } else if (account.dueDate) {
-    topBadge = { label: `Due ${formatOrdinalDay(account.dueDate)}`, variant: "warning" };
+    topBadge = {
+      label: t(K.wealth.card.dueOn, { day: formatOrdinalDay(account.dueDate) }),
+      variant: "warning",
+    };
   } else {
     const expiry = getEffectiveAccountExpiryDate(account);
     const formattedDate = expiry ? formatShortMonthYear(expiry) : null;
     if (formattedDate) {
-      const prefix = MATURITY_END_DATE_TYPES.includes(account.type) ? "Matures" : "Exp";
-      topBadge = { label: `${prefix} ${formattedDate}`, variant: "default" };
+      const key = MATURITY_END_DATE_TYPES.includes(account.type)
+        ? K.wealth.card.matures
+        : K.wealth.card.expiresShort;
+      topBadge = { label: t(key, { date: formattedDate }), variant: "default" };
     } else if (physical) {
-      topBadge = { label: "Approx.", variant: "amber" };
+      topBadge = { label: t(K.wealth.card.approx), variant: "amber" };
     }
   }
 
@@ -143,19 +166,27 @@ function getAccountMeta(account: WealthAccountDTO) {
   let footerHint: string;
   if (physical) {
     if (txCount > 0) {
-      footerHint = `${txCount} ${txCount === 1 ? "entry" : "entries"}`;
+      footerHint =
+        txCount === 1
+          ? t(K.wealth.card.entriesOne, { count: txCount })
+          : t(K.wealth.card.entriesOther, { count: txCount });
     } else if (account.notes) {
       footerHint = account.notes;
     } else if (account.updatedAt) {
       const updated = formatShortMonthYear(account.updatedAt);
-      footerHint = updated ? `Valued ${updated}` : "Estimated value";
+      footerHint = updated
+        ? t(K.wealth.card.valued, { date: updated })
+        : t(K.wealth.card.estimatedValue);
     } else {
-      footerHint = "Estimated value";
+      footerHint = t(K.wealth.card.estimatedValue);
     }
   } else if (account.interestRate && Number(account.interestRate) > 0) {
-    footerHint = `${Number(account.interestRate)}% p.a. · ${txCount} txns`;
+    footerHint = `${Number(account.interestRate)}% p.a. · ${t(K.wealth.card.txnsShort, { count: txCount })}`;
   } else {
-    footerHint = `${txCount} ${txCount === 1 ? "transaction" : "transactions"}`;
+    footerHint =
+      txCount === 1
+        ? t(K.wealth.card.transactionsOne, { count: txCount })
+        : t(K.wealth.card.transactionsOther, { count: txCount });
   }
 
   const iconTone = liability
@@ -180,7 +211,8 @@ function getAccountMeta(account: WealthAccountDTO) {
 }
 
 export function AccountCard({ account, selectable, selected, onToggleSelect }: AccountCardProps) {
-  const meta = getAccountMeta(account);
+  const { t } = useTranslation();
+  const meta = getAccountMeta(account, t);
   const { Icon } = meta;
 
   const cardContent = (
@@ -223,7 +255,11 @@ export function AccountCard({ account, selectable, selected, onToggleSelect }: A
       {meta.hasCreditLimit && meta.utilizationPct !== null && (
         <div className="mb-2.5 space-y-1">
           <div className="flex items-center justify-between font-mono text-[10.5px] tabular-nums text-text-muted">
-            <span>Limit {formatCompactCurrency(meta.creditLimitNum, account.currency)}</span>
+            <span>
+              {t(K.wealth.card.limitLabel, {
+                amount: formatCompactCurrency(meta.creditLimitNum, account.currency),
+              })}
+            </span>
             <span
               className={cn(
                 meta.utilizationPct >= 80
@@ -233,7 +269,7 @@ export function AccountCard({ account, selectable, selected, onToggleSelect }: A
                     : "text-text-secondary",
               )}
             >
-              {meta.utilizationPct}% used
+              {t(K.wealth.card.percentUsed, { pct: meta.utilizationPct })}
             </span>
           </div>
           <div className="h-1 w-full overflow-hidden rounded-full bg-surface-muted">
@@ -299,7 +335,8 @@ export function AccountCard({ account, selectable, selected, onToggleSelect }: A
 }
 
 export function AccountRow({ account, selectable, selected, onToggleSelect }: AccountCardProps) {
-  const meta = getAccountMeta(account);
+  const { t } = useTranslation();
+  const meta = getAccountMeta(account, t);
   const { Icon } = meta;
 
   const rowContent = (
@@ -359,8 +396,10 @@ export function AccountRow({ account, selectable, selected, onToggleSelect }: Ac
           </p>
           {meta.hasCreditLimit && meta.utilizationPct !== null && (
             <p className="font-mono text-[10.5px] tabular-nums text-text-muted">
-              {meta.utilizationPct}% of{" "}
-              {formatCompactCurrency(meta.creditLimitNum, account.currency)}
+              {t(K.wealth.card.percentOf, {
+                pct: meta.utilizationPct,
+                amount: formatCompactCurrency(meta.creditLimitNum, account.currency),
+              })}
             </p>
           )}
         </div>

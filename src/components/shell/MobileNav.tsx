@@ -28,7 +28,27 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useDemo } from "@/components/demo/DemoContext";
+import { K, type TranslationKey, useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
+
+interface NavTab {
+  nameKey: TranslationKey;
+  href: string;
+  icon: React.ElementType;
+}
+
+interface SheetItem {
+  nameKey: TranslationKey;
+  descKey: TranslationKey;
+  href: string;
+  icon: React.ElementType;
+  accent: string;
+}
+
+interface SheetGroup {
+  labelKey: TranslationKey;
+  items: SheetItem[];
+}
 
 export function MobileNav({
   onOpenUpload,
@@ -42,6 +62,7 @@ export function MobileNav({
   const pathname = usePathname();
   const router = useRouter();
   const demo = useDemo();
+  const { t } = useTranslation();
   const currentPath = demo.isDemo ? demo.activePath : pathname;
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -62,47 +83,47 @@ export function MobileNav({
     return () => window.removeEventListener("keydown", handleKey);
   }, [moreOpen]);
 
-  const navTabs = [
-    { name: "Home", href: "/dashboard", icon: LayoutDashboard },
-    { name: "Documents", href: "/my-vault/documents", icon: FileText },
-    { name: "AI", href: "/ai-assistant/chat", icon: Sparkles },
+  const navTabs: NavTab[] = [
+    { nameKey: K.nav.home, href: "/dashboard", icon: LayoutDashboard },
+    { nameKey: K.nav.documents, href: "/my-vault/documents", icon: FileText },
+    { nameKey: K.nav.aiChat, href: "/ai-assistant/chat", icon: Sparkles },
   ];
 
-  const sheetGroups = [
+  const sheetGroups: SheetGroup[] = [
     {
-      label: "My Vault",
+      labelKey: K.nav.groupMyVault,
       items: [
         {
-          name: "Folders",
-          desc: "Nested vault directory",
+          nameKey: K.nav.folders,
+          descKey: K.shell.mobileNav.itemDescriptions.folders,
           href: "/my-vault/folders",
           icon: FolderOpen,
           accent: "text-brand bg-brand-subtle border-brand/20",
         },
         {
-          name: "Documents",
-          desc: "Files, PDFs & scans",
+          nameKey: K.nav.documents,
+          descKey: K.shell.mobileNav.itemDescriptions.documents,
           href: "/my-vault/documents",
           icon: FileText,
           accent: "text-brand bg-brand-subtle border-brand/20",
         },
         {
-          name: "Wealth",
-          desc: "Accounts, cards & assets",
+          nameKey: K.nav.wealth,
+          descKey: K.shell.mobileNav.itemDescriptions.wealth,
           href: "/my-vault/wealth",
           icon: Wallet,
           accent: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
         },
         {
-          name: "Credentials",
-          desc: "Passwords & 2FA codes",
+          nameKey: K.nav.credentials,
+          descKey: K.shell.mobileNav.itemDescriptions.credentials,
           href: "/my-vault/credentials",
           icon: Lock,
           accent: "text-purple-600 dark:text-purple-400 bg-purple-500/10 border-purple-500/20",
         },
         {
-          name: "Notes",
-          desc: "Pages, markdown & to-dos",
+          nameKey: K.nav.notes,
+          descKey: K.shell.mobileNav.itemDescriptions.notes,
           href: "/my-vault/notes",
           icon: StickyNote,
           accent: "text-teal-600 dark:text-teal-400 bg-teal-500/10 border-teal-500/20",
@@ -110,25 +131,25 @@ export function MobileNav({
       ],
     },
     {
-      label: "Planning & Sharing",
+      labelKey: K.nav.groupPlanning,
       items: [
         {
-          name: "Reminders",
-          desc: "Renewals & credit dues",
+          nameKey: K.nav.reminders,
+          descKey: K.shell.mobileNav.itemDescriptions.reminders,
           href: "/planning-sharing/reminders",
           icon: BellRing,
           accent: "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
         },
         {
-          name: "Family",
-          desc: "Granular module sharing",
+          nameKey: K.nav.family,
+          descKey: K.shell.mobileNav.itemDescriptions.family,
           href: "/planning-sharing/family",
           icon: Users,
           accent: "text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20",
         },
         {
-          name: "Shared with me",
-          desc: "Read-only shared folders",
+          nameKey: K.nav.sharedWithMe,
+          descKey: K.shell.mobileNav.itemDescriptions.sharedWithMe,
           href: "/planning-sharing/shared",
           icon: Share2,
           accent: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
@@ -136,25 +157,25 @@ export function MobileNav({
       ],
     },
     {
-      label: "AI Assistant",
+      labelKey: K.nav.groupAi,
       items: [
         {
-          name: "AI Chat",
-          desc: "Grounded cross-module Q&A",
+          nameKey: K.nav.aiChat,
+          descKey: K.shell.mobileNav.itemDescriptions.aiChat,
           href: "/ai-assistant/chat",
           icon: Sparkles,
           accent: "text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/20",
         },
         {
-          name: "AI Agent",
-          desc: "Autonomous missions & approvals",
+          nameKey: K.nav.aiAgent,
+          descKey: K.shell.mobileNav.itemDescriptions.aiAgent,
           href: "/ai-assistant/agent",
           icon: Bot,
           accent: "text-brand bg-brand-subtle border-brand/20",
         },
         {
-          name: "MCP Access",
-          desc: "External agent tokens & API",
+          nameKey: K.nav.mcpAccess,
+          descKey: K.shell.mobileNav.itemDescriptions.mcpAccess,
           href: "/connections/mcp",
           icon: Plug,
           accent: "text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/20",
@@ -162,25 +183,25 @@ export function MobileNav({
       ],
     },
     {
-      label: "Connections & System",
+      labelKey: K.nav.groupConnections,
       items: [
         {
-          name: "Email Sync",
-          desc: "Scan inboxes & forwarding",
+          nameKey: K.nav.emailSync,
+          descKey: K.shell.mobileNav.itemDescriptions.emailSync,
           href: "/connections/email-sync",
           icon: Mail,
           accent: "text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
         },
         {
-          name: "Notifications",
-          desc: "Alerts & recent activity",
+          nameKey: K.nav.notifications,
+          descKey: K.shell.mobileNav.itemDescriptions.notifications,
           href: "/notifications",
           icon: Bell,
           accent: "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
         },
         {
-          name: "Settings",
-          desc: "Drive, App Lock & takeout",
+          nameKey: K.nav.settings,
+          descKey: K.shell.mobileNav.itemDescriptions.settings,
           href: "/settings",
           icon: Settings,
           accent: "text-text-secondary bg-surface-muted border-border",
@@ -210,7 +231,7 @@ export function MobileNav({
             id="mobile-more-menu"
             role="dialog"
             aria-modal="true"
-            aria-label="Vaulty navigation menu"
+            aria-label={t(K.shell.mobileNav.menuAria)}
             className="animate-fade-up w-full max-h-[85vh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-border bg-surface-elevated p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-fluent-64"
             onClick={(e) => e.stopPropagation()}
           >
@@ -219,12 +240,12 @@ export function MobileNav({
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h2 className="text-base font-semibold tracking-tight text-text-primary">Vaulty</h2>
-                <p className="text-xs text-text-muted">Quick access to every section of Vaulty</p>
+                <p className="text-xs text-text-muted">{t(K.shell.mobileNav.subtitle)}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
-                aria-label="Close menu"
+                aria-label={t(K.shell.mobileNav.closeMenu)}
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
               >
                 <X className="h-4 w-4" />
@@ -247,11 +268,13 @@ export function MobileNav({
                     <Upload className="h-4 w-4" />
                   </span>
                   <div>
-                    <p className="text-sm font-semibold text-text-primary">Upload Document</p>
+                    <p className="text-sm font-semibold text-text-primary">
+                      {t(K.shell.mobileNav.uploadDocument)}
+                    </p>
                     <p className="text-xs text-text-muted">
                       {isDriveConnected
-                        ? "Save & extract files with AI"
-                        : "Connect Google Drive to upload"}
+                        ? t(K.shell.mobileNav.uploadHintConnected)
+                        : t(K.shell.mobileNav.uploadHintDisconnected)}
                     </p>
                   </div>
                 </div>
@@ -271,7 +294,9 @@ export function MobileNav({
                 className="flex flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-muted/60 p-2.5 text-center transition-colors hover:bg-surface-muted disabled:opacity-50"
               >
                 <Camera className="mb-1 h-4 w-4 text-brand" />
-                <span className="text-[11px] font-medium text-text-primary">+ Scan Doc</span>
+                <span className="text-[11px] font-medium text-text-primary">
+                  {t(K.shell.mobileNav.scanDoc)}
+                </span>
               </button>
               <button
                 type="button"
@@ -282,7 +307,9 @@ export function MobileNav({
                 className="flex flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-muted/60 p-2.5 text-center transition-colors hover:bg-surface-muted"
               >
                 <Lock className="mb-1 h-4 w-4 text-purple-600 dark:text-purple-400" />
-                <span className="text-[11px] font-medium text-text-primary">+ App Pass</span>
+                <span className="text-[11px] font-medium text-text-primary">
+                  {t(K.shell.mobileNav.addAppPass)}
+                </span>
               </button>
               <button
                 type="button"
@@ -293,7 +320,9 @@ export function MobileNav({
                 className="flex flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-muted/60 p-2.5 text-center transition-colors hover:bg-surface-muted"
               >
                 <ShieldCheck className="mb-1 h-4 w-4 text-purple-600 dark:text-purple-400" />
-                <span className="text-[11px] font-medium text-text-primary">+ 2FA Auth</span>
+                <span className="text-[11px] font-medium text-text-primary">
+                  {t(K.shell.mobileNav.add2fa)}
+                </span>
               </button>
               <button
                 type="button"
@@ -304,7 +333,9 @@ export function MobileNav({
                 className="flex flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-muted/60 p-2.5 text-center transition-colors hover:bg-surface-muted"
               >
                 <Wallet className="mb-1 h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                <span className="text-[11px] font-medium text-text-primary">+ Account</span>
+                <span className="text-[11px] font-medium text-text-primary">
+                  {t(K.shell.mobileNav.addAccount)}
+                </span>
               </button>
               <button
                 type="button"
@@ -315,7 +346,9 @@ export function MobileNav({
                 className="flex flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-muted/60 p-2.5 text-center transition-colors hover:bg-surface-muted"
               >
                 <StickyNote className="mb-1 h-4 w-4 text-teal-600 dark:text-teal-400" />
-                <span className="text-[11px] font-medium text-text-primary">+ Note</span>
+                <span className="text-[11px] font-medium text-text-primary">
+                  {t(K.shell.mobileNav.addNote)}
+                </span>
               </button>
               <button
                 type="button"
@@ -326,14 +359,16 @@ export function MobileNav({
                 className="flex flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-muted/60 p-2.5 text-center transition-colors hover:bg-surface-muted"
               >
                 <Bell className="mb-1 h-4 w-4 text-amber-600 dark:text-amber-400" />
-                <span className="text-[11px] font-medium text-text-primary">+ Reminder</span>
+                <span className="text-[11px] font-medium text-text-primary">
+                  {t(K.shell.mobileNav.addReminder)}
+                </span>
               </button>
             </div>
 
             <div className="space-y-4">
               {sheetGroups.map((group) => (
-                <div key={group.label}>
-                  <p className="section-eyebrow px-1 pb-2">{group.label}</p>
+                <div key={group.labelKey}>
+                  <p className="section-eyebrow px-1 pb-2">{t(group.labelKey)}</p>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {group.items.map((item) => {
                       const Icon = item.icon;
@@ -367,9 +402,11 @@ export function MobileNav({
                             </span>
                             <div className="min-w-0">
                               <p className="truncate text-xs font-semibold text-text-primary">
-                                {item.name}
+                                {t(item.nameKey)}
                               </p>
-                              <p className="truncate text-[10px] text-text-muted">{item.desc}</p>
+                              <p className="truncate text-[10px] text-text-muted">
+                                {t(item.descKey)}
+                              </p>
                             </div>
                           </div>
                           <ChevronRight className="h-3.5 w-3.5 shrink-0 text-text-muted" />
@@ -383,14 +420,14 @@ export function MobileNav({
 
             <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-border-subtle bg-surface-muted/50 p-3 text-xs text-text-muted">
               <ShieldCheck className="h-4 w-4 shrink-0 text-success" />
-              <span>Client-side encrypted vault backed by your Google Drive</span>
+              <span>{t(K.shell.mobileNav.encryptionNote)}</span>
             </div>
           </section>
         </div>
       )}
 
       <nav
-        aria-label="Mobile bottom navigation"
+        aria-label={t(K.shell.mobileNav.bottomNavAria)}
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-border-subtle bg-surface/94 backdrop-blur-xl px-2 pb-[calc(0.45rem+env(safe-area-inset-bottom))] pt-1 md:hidden shadow-[0_-4px_16px_rgba(0,0,0,0.04)]"
       >
         <div className="grid grid-cols-4 items-center">
@@ -423,7 +460,7 @@ export function MobileNav({
                 >
                   <Icon className="h-[18px] w-[18px]" />
                 </span>
-                <span className="leading-tight">{item.name}</span>
+                <span className="leading-tight">{t(item.nameKey)}</span>
               </Link>
             );
           })}
@@ -446,7 +483,7 @@ export function MobileNav({
             >
               <Menu className="h-[18px] w-[18px]" />
             </span>
-            <span className="leading-tight">More</span>
+            <span className="leading-tight">{t(K.shell.mobileNav.more)}</span>
           </button>
         </div>
       </nav>

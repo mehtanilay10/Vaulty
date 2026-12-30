@@ -3,9 +3,12 @@ import { randomInt } from "node:crypto";
 import { GoogleGenAI, Type } from "@google/genai";
 import { z } from "zod";
 
-import { GEMINI_COOLDOWN_MS, GEMINI_FALLBACK_MODEL, GEMINI_MODEL } from "@/lib/constants";
-
-export const GEMINI_EMBEDDING_MODEL = process.env.GEMINI_EMBEDDING_MODEL || "text-embedding-004";
+import {
+  GEMINI_COOLDOWN_MS,
+  GEMINI_EMBEDDING_MODEL,
+  GEMINI_FALLBACK_MODEL,
+  GEMINI_MODEL,
+} from "@/lib/constants";
 
 // In-memory registry of apiKey -> cooldown expiry timestamp
 const keyCooldowns = new Map<string, number>();

@@ -3,6 +3,7 @@
 import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, Search, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { K, useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 export interface FolderItem {
@@ -36,13 +37,15 @@ export function FolderTreeSelect({
   folders,
   value,
   onChange,
-  placeholder = "Select folder...",
+  placeholder,
   allOptionLabel,
   rootOptionLabel,
   disabled = false,
   className,
   size = "md",
 }: FolderTreeSelectProps) {
+  const { t } = useTranslation();
+  const resolvedPlaceholder = placeholder ?? t(K.common.folderPicker.selectFolder);
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => {
@@ -185,7 +188,7 @@ export function FolderTreeSelect({
       ? allOptionLabel
       : value === "" && rootOptionLabel
         ? rootOptionLabel
-        : placeholder;
+        : resolvedPlaceholder;
 
   // Filter tree by search term
   const query = search.trim().toLowerCase();
@@ -244,8 +247,14 @@ export function FolderTreeSelect({
               type="button"
               onClick={(e) => toggleExpand(node.id, e)}
               className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-text-muted hover:bg-surface-muted hover:text-text-primary transition-colors"
-              title={isExpanded ? "Collapse" : "Expand"}
-              aria-label={isExpanded ? "Collapse folder" : "Expand folder"}
+              title={
+                isExpanded ? t(K.common.folderPicker.collapse) : t(K.common.folderPicker.expand)
+              }
+              aria-label={
+                isExpanded
+                  ? t(K.common.folderPicker.collapseFolder)
+                  : t(K.common.folderPicker.expandFolder)
+              }
             >
               {isExpanded ? (
                 <ChevronDown className="h-3.5 w-3.5" />
@@ -338,7 +347,7 @@ export function FolderTreeSelect({
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search folders..."
+                placeholder={t(K.common.folderPicker.searchFolders)}
                 className="w-full rounded-md border border-border-subtle bg-surface-muted/60 pl-8 pr-7 py-1 text-xs text-text-primary placeholder:text-text-muted focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
               />
               {search && (
@@ -398,11 +407,13 @@ export function FolderTreeSelect({
 
             {/* Empty States */}
             {rootNodes.length === 0 && (
-              <p className="px-3 py-4 text-center text-xs text-text-muted">No folders available.</p>
+              <p className="px-3 py-4 text-center text-xs text-text-muted">
+                {t(K.common.noFolders)}
+              </p>
             )}
             {rootNodes.length > 0 && query && searchMatchedIds && searchMatchedIds.size === 0 && (
               <p className="px-3 py-4 text-center text-xs text-text-muted">
-                No matching folders found.
+                {t(K.common.folderPicker.noMatching)}
               </p>
             )}
           </div>
