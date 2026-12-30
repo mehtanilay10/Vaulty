@@ -48,3 +48,17 @@ export function htmlToPlainText(value: string, options?: { preserveLineBreaks?: 
     (match, key: string) => HTML_ENTITY_DECODE_MAP[key.toLowerCase()] ?? match,
   );
 }
+
+/**
+ * Formats and strips newlines and control characters from values before logging
+ * to prevent log injection and tainted format strings.
+ */
+export function sanitizeForLog(value: unknown): string {
+  const raw =
+    value instanceof Error
+      ? `${value.name}: ${value.message}`
+      : typeof value === "string"
+        ? value
+        : String(value);
+  return raw.replace(/[\r\n\u0000-\u001f\u007f]/g, " ");
+}

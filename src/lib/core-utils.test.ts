@@ -13,6 +13,7 @@ import {
 import { hashSharePassword, validateSharePassword, verifySharePassword } from "@/lib/share-crypto";
 import { createProvider } from "@/lib/storage/factory";
 import type { StorageProviderContext, StorageProviderType } from "@/lib/storage/provider";
+import { sanitizeForLog } from "@/lib/utils";
 import { normalizeOptionalString, normalizeStringArray } from "@/lib/wealth";
 import { getWebCrypto } from "@/lib/web-crypto";
 
@@ -191,5 +192,12 @@ describe("Server Crypto SHA-256 Helpers", () => {
         process.env.AUTH_SECRET = prevSecret;
       }
     }
+  });
+});
+
+describe("sanitizeForLog", () => {
+  it("strips newlines and control characters from strings and Error objects", () => {
+    expect(sanitizeForLog("bad\ninput\r\nwith\u0000control")).toBe("bad input  with control");
+    expect(sanitizeForLog(new Error("boom\nfake log line"))).toBe("Error: boom fake log line");
   });
 });

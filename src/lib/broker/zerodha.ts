@@ -56,6 +56,7 @@ export function createZerodhaConnectUrl(
 }
 
 function zerodhaChecksum(apiKey: string, requestToken: string, apiSecret: string): string {
+  // Zerodha Kite Connect v3 /session/token requires SHA-256(api_key + request_token + api_secret) as an API request checksum, not password hashing.
   // codeql[js/insufficient-password-hash]
   return createHash("sha256").update(`${apiKey}${requestToken}${apiSecret}`).digest("hex");
 }

@@ -1,5 +1,6 @@
 import { IP_ADDRESS_PATTERN, MAX_IP_ADDRESS_LENGTH, MAX_USER_AGENT_LENGTH } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
+import { sanitizeForLog } from "@/lib/utils";
 
 /**
  * Security audit log helper for sensitive actions
@@ -114,8 +115,10 @@ export async function createAuditLog(options: AuditLogOptions): Promise<void> {
     });
   } catch (error) {
     console.error(
-      `[SECURITY ALERT] Audit log creation failed for action "${options.action}" (user: ${options.userId}):`,
-      error,
+      '[SECURITY ALERT] Audit log creation failed for action "%s" (user: %s): %s',
+      sanitizeForLog(options.action),
+      sanitizeForLog(options.userId),
+      sanitizeForLog(error),
     );
     try {
       auditFailureHandler?.(error, options);
