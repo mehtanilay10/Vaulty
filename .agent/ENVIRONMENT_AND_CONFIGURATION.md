@@ -23,7 +23,6 @@ Startup validation runs via `src/instrumentation.ts` -> `validateEnvironment()` 
 | `RESEND_API_KEY`, `EMAIL_FROM`                          | Magic-link sign-in & transactional emails                                  |
 | `RESEND_INBOUND_WEBHOOK_SECRET`, `INBOUND_EMAIL_DOMAIN` | Svix verification & inbound forwarding alias                               |
 | `CRON_SECRET` (>= 32 chars)                             | Bearer auth for `/api/cron/*`                                              |
-| `GOOGLE_DRIVE_WEBHOOK_SECRET` (>= 32 chars)             | Drive push notification verification                                       |
 | `ADMIN_EMAILS`                                          | Comma-separated emails allowed on `/api/admin/*` (fails closed when empty) |
 | `DEV_LOGIN_EMAIL`                                       | Local-only `/api/dev-login` user (`NODE_ENV === "development"`)            |
 

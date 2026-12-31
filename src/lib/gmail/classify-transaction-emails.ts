@@ -33,6 +33,15 @@ export interface GmailEmailForClassification {
   body: string;
   receivedAt: Date;
   threadId?: string | null;
+  to?: string[];
+  cc?: string[];
+  bcc?: string[];
+  replyTo?: string | null;
+  htmlBody?: string | null;
+  snippet?: string | null;
+  isRead?: boolean;
+  isStarred?: boolean;
+  labels?: string[];
 }
 
 const FINANCIAL_SENDER_HINTS = [

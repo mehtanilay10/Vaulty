@@ -6,7 +6,10 @@ import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-
 import { validateCSRFRequest } from "@/lib/csrf";
 import type { GmailEmailForClassification } from "@/lib/gmail/classify-transaction-emails";
 import { createAuthorizedGmail, decryptGmailRefreshToken } from "@/lib/gmail/oauth";
-import { extractGmailMessageText } from "@/lib/gmail/parse-transaction-email";
+import {
+  extractGmailMessageHtml,
+  extractGmailMessageText,
+} from "@/lib/gmail/parse-transaction-email";
 import { prisma } from "@/lib/prisma";
 import { consumeSecurityAttempt } from "@/lib/security-rate-limit";
 import {
@@ -25,7 +28,8 @@ import {
   persistDiscoveredEmailImports,
   reconcileLegacyPendingImports,
 } from "@/lib/sync/email-import-persistence";
-import { loadGmailPdfAttachments } from "@/lib/sync/email-sync-provider";
+import { parseAddressListHeader, persistEmailMessage } from "@/lib/sync/email-message-persistence";
+import { loadGmailAllAttachments, loadGmailPdfAttachments } from "@/lib/sync/email-sync-provider";
 
 const gmailSyncSchema = z.object({
   lookbackDays: z.coerce
@@ -60,17 +64,29 @@ async function loadEmailBatch(
         const message = response.data;
         const headers = message.payload?.headers;
         const receivedAt = new Date(Number(message.internalDate || Date.now()));
+        const labelIds = (message.labelIds || []).filter((l): l is string => Boolean(l));
         return {
           messageId,
           threadId: message.threadId || null,
           from: headerValue(headers, "from"),
+          to: parseAddressListHeader(headerValue(headers, "to")),
+          cc: parseAddressListHeader(headerValue(headers, "cc")),
+          bcc: parseAddressListHeader(headerValue(headers, "bcc")),
+          replyTo: headerValue(headers, "reply-to") || null,
           subject: headerValue(headers, "subject").slice(0, 500),
+          snippet: message.snippet || null,
           body:
             extractGmailMessageText(
               message.payload as Parameters<typeof extractGmailMessageText>[0],
             ) ||
             message.snippet ||
             "",
+          htmlBody: extractGmailMessageHtml(
+            message.payload as Parameters<typeof extractGmailMessageHtml>[0],
+          ),
+          isRead: !labelIds.includes("UNREAD"),
+          isStarred: labelIds.includes("STARRED"),
+          labels: labelIds,
           receivedAt,
         } satisfies GmailEmailForClassification;
       }),
@@ -186,6 +202,39 @@ export async function POST(req: NextRequest) {
       return !prior || legacyPending.has(id);
     });
     const fetchedEmails = await loadEmailBatch(gmail, messageIds);
+
+    // Persist all fetched Gmail emails + R2 attachments into the Email module
+    for (const email of fetchedEmails) {
+      try {
+        const attachments = await loadGmailAllAttachments(gmail, email.messageId).catch(() => []);
+        await persistEmailMessage({
+          ownerId: user.id,
+          emailMessageId: email.messageId,
+          threadId: email.threadId,
+          sourceProvider: "GMAIL",
+          from: email.from,
+          to: email.to,
+          cc: email.cc,
+          bcc: email.bcc,
+          replyTo: email.replyTo,
+          subject: email.subject,
+          snippet: email.snippet,
+          textBody: email.body,
+          htmlBody: email.htmlBody,
+          receivedAt: email.receivedAt,
+          isRead: email.isRead,
+          isStarred: email.isStarred,
+          labels: email.labels,
+          attachments,
+        });
+      } catch (persistErr) {
+        console.warn(
+          `[gmail-sync] Failed persisting EmailMessage ${email.messageId}:`,
+          persistErr instanceof Error ? persistErr.message : persistErr,
+        );
+      }
+    }
+
     const emails = rankMultiModuleEmails(fetchedEmails, MAX_GMAIL_EMAILS_PER_SYNC);
     const classifyIds = new Set(messageIdsToClassify);
     const emailsToClassify = emails.filter((email) => classifyIds.has(email.messageId));

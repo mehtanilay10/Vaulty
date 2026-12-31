@@ -2,10 +2,12 @@ import { createAuditLog } from "@/lib/audit-log";
 import { processFinancialPdfAttachments } from "@/lib/email-statement-attachments";
 import { createNotification } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
+import { isR2Configured } from "@/lib/storage/r2";
 import {
   classifyMultiModuleBatch,
   type MultiModuleClassificationResult,
 } from "@/lib/sync/classify-multi-module-emails";
+import { persistEmailMessage } from "@/lib/sync/email-message-persistence";
 import { cleanAddress } from "@/lib/sync/email-sync-engine";
 
 export interface InboundEmailAttachmentInput {
@@ -18,6 +20,10 @@ export interface InboundEmailPayload {
   userId: string;
   from: string;
   to: string;
+  toList?: string[];
+  ccList?: string[];
+  bccList?: string[];
+  replyTo?: string;
   subject: string;
   textBody: string;
   htmlBody?: string;
@@ -139,8 +145,14 @@ export async function processInboundEmail(
   const {
     userId,
     from,
+    to,
+    toList,
+    ccList,
+    bccList,
+    replyTo,
     subject,
     textBody,
+    htmlBody,
     messageId,
     receivedAt = new Date(),
     attachments = [],
@@ -150,24 +162,56 @@ export async function processInboundEmail(
     ? messageId
     : `inbound:${messageId}`.slice(0, 190);
 
-  // 1. Stage attachments in database for user review & Google Drive import
-  let attachmentsSaved = 0;
-  for (let index = 0; index < attachments.length; index++) {
-    const att = attachments[index];
-    const safeFilename = (att.filename || `attachment_${index + 1}.pdf`).slice(0, 255);
-    const safeMime = (att.mimeType || "application/octet-stream").slice(0, 128);
-
-    await prisma.inboundEmailAttachment.create({
-      data: {
-        userId,
-        emailMessageId: syntheticMessageId,
-        filename: safeFilename,
-        mimeType: safeMime,
+  // 0. Persist full email + R2 attachments into the Email module
+  try {
+    await persistEmailMessage({
+      ownerId: userId,
+      emailMessageId: syntheticMessageId,
+      sourceProvider: "FORWARDING",
+      from,
+      to: toList && toList.length > 0 ? toList : to ? [to] : [],
+      cc: ccList ?? [],
+      bcc: bccList ?? [],
+      replyTo: replyTo ?? null,
+      subject,
+      textBody,
+      htmlBody: htmlBody ?? null,
+      receivedAt,
+      isRead: false,
+      attachments: attachments.map((att, index) => ({
+        filename: att.filename || `attachment_${index + 1}.pdf`,
+        mimeType: att.mimeType || "application/octet-stream",
         sizeBytes: att.data.length,
-        data: new Uint8Array(att.data),
-      },
+        data: att.data,
+      })),
     });
-    attachmentsSaved++;
+  } catch (err) {
+    console.warn("[inbound-email] Failed persisting EmailMessage:", err);
+  }
+
+  // 1. Stage attachments in PostgreSQL ONLY if R2 is not configured (when R2 is configured,
+  // step 0 above already uploaded all attachments to Cloudflare R2).
+  let attachmentsSaved = 0;
+  if (!isR2Configured()) {
+    for (let index = 0; index < attachments.length; index++) {
+      const att = attachments[index];
+      const safeFilename = (att.filename || `attachment_${index + 1}.pdf`).slice(0, 255);
+      const safeMime = (att.mimeType || "application/octet-stream").slice(0, 128);
+
+      await prisma.inboundEmailAttachment.create({
+        data: {
+          userId,
+          emailMessageId: syntheticMessageId,
+          filename: safeFilename,
+          mimeType: safeMime,
+          sizeBytes: att.data.length,
+          data: new Uint8Array(att.data),
+        },
+      });
+      attachmentsSaved++;
+    }
+  } else {
+    attachmentsSaved = attachments.length;
   }
 
   // 2. Financial PDF Password Decryption & Wealth Transactions Extraction

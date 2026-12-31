@@ -32,7 +32,7 @@ Browser (React 19 + Web Crypto + PWA public/sw.js)
 ### 2. Storage Layer (`src/lib/storage/`, `src/lib/google-drive/`)
 
 - `StorageProvider` interface abstracts upload, download, folder creation, and deletion; `getProviderForUser()` resolves `GoogleDriveStorageProvider`.
-- Incremental sync (`src/lib/sync/`) uses Google Drive `changes.list` page tokens stored in `StorageConnection` and push notifications at `/api/integrations/google-drive/webhook`.
+- Incremental sync (`src/lib/sync/`) uses Google Drive `changes.list` page tokens stored in `StorageConnection`.
 
 ### 3. AI Pipeline & Hybrid Search (`src/lib/ai/`, `src/lib/gemini.ts`, `src/lib/agent/embeddings.ts`)
 

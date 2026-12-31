@@ -6,6 +6,7 @@ import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-
 import { validateCSRFRequest } from "@/lib/csrf";
 import {
   encryptOutlookRefreshToken,
+  getOutlookAllAttachments,
   getOutlookMessages,
   getOutlookPdfAttachments,
   type OutlookMessage,
@@ -29,6 +30,7 @@ import {
   persistDiscoveredEmailImports,
   reconcileLegacyPendingImports,
 } from "@/lib/sync/email-import-persistence";
+import { persistEmailMessage } from "@/lib/sync/email-message-persistence";
 import { toOutlookClassificationEmail } from "@/lib/sync/email-sync-provider";
 
 const outlookSyncSchema = z.object({
@@ -140,6 +142,44 @@ export async function POST(req: NextRequest) {
     });
 
     const fetchedEmails = incomingOutlookMessages.map(toOutlookClassificationEmail);
+
+    // Persist all fetched Outlook emails + R2 attachments into the Email module
+    const rawMsgById = new Map(incomingOutlookMessages.map((m) => [`outlook:${m.id}`, m]));
+    for (const email of fetchedEmails) {
+      try {
+        const rawMsg = rawMsgById.get(email.messageId);
+        const rawId = email.messageId.replace(/^outlook:/, "");
+        const attachments = rawMsg?.hasAttachments
+          ? await getOutlookAllAttachments(tokens.accessToken, rawId).catch(() => [])
+          : [];
+        await persistEmailMessage({
+          ownerId: user.id,
+          emailMessageId: email.messageId,
+          threadId: email.threadId,
+          sourceProvider: "OUTLOOK",
+          from: email.from,
+          to: email.to,
+          cc: email.cc,
+          bcc: email.bcc,
+          replyTo: email.replyTo,
+          subject: email.subject,
+          snippet: email.snippet,
+          textBody: email.body,
+          htmlBody: email.htmlBody,
+          receivedAt: email.receivedAt,
+          isRead: email.isRead,
+          isStarred: email.isStarred,
+          labels: email.labels,
+          attachments,
+        });
+      } catch (persistErr) {
+        console.warn(
+          `[outlook-sync] Failed persisting EmailMessage ${email.messageId}:`,
+          persistErr instanceof Error ? persistErr.message : persistErr,
+        );
+      }
+    }
+
     const emails = rankMultiModuleEmails(fetchedEmails, MAX_OUTLOOK_EMAILS);
 
     const providerIds = emails.map((email) => email.messageId);

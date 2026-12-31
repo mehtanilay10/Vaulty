@@ -85,6 +85,8 @@ model User {
   inboundEmailEnabled    Boolean  @default(true)
   inboundAllowedSenders  String[] @default([])
   inboundAttachments    InboundEmailAttachment[]
+  emailMessages         EmailMessage[]
+  emailAttachments      EmailAttachment[]
   familyInvitationsSent FamilyInvitation[] @relation("FamilyInvitationsSent")
   familyMembershipsOwned FamilyMembership[] @relation("FamilyMembershipsOwned")
   familyMembershipsJoined FamilyMembership[] @relation("FamilyMembershipsJoined")
@@ -842,6 +844,63 @@ model InboundEmailAttachment {
 
   @@index([userId, emailMessageId])
   @@index([createdAt])
+}
+
+model EmailMessage {
+  id             String            @id @default(cuid())
+  ownerId        String
+  emailMessageId String            @db.VarChar(255)
+  threadId       String?           @db.VarChar(255)
+  sourceProvider String            @default("GMAIL") @db.VarChar(16)
+  fromAddress    String            @db.VarChar(320)
+  fromName       String?           @db.VarChar(240)
+  toAddresses    String[]          @default([])
+  ccAddresses    String[]          @default([])
+  bccAddresses   String[]          @default([])
+  replyTo        String?           @db.VarChar(320)
+  subject        String?           @db.VarChar(500)
+  snippet        String?           @db.VarChar(500)
+  textBody       String?           @db.Text
+  htmlBody       String?           @db.Text
+  receivedAt     DateTime
+  isRead         Boolean           @default(false)
+  isStarred      Boolean           @default(false)
+  isArchived     Boolean           @default(false)
+  labels         String[]          @default([])
+  hasAttachments Boolean           @default(false)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  owner       User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  attachments EmailAttachment[]
+
+  @@unique([ownerId, emailMessageId])
+  @@index([ownerId, receivedAt(sort: Desc)])
+  @@index([ownerId, isArchived, receivedAt(sort: Desc)])
+  @@index([ownerId, sourceProvider, receivedAt(sort: Desc)])
+  @@index([ownerId, isStarred, receivedAt(sort: Desc)])
+  @@index([ownerId, isRead])
+}
+
+model EmailAttachment {
+  id                   String   @id @default(cuid())
+  ownerId              String
+  emailId              String
+  filename             String   @db.VarChar(255)
+  mimeType             String   @db.VarChar(128)
+  sizeBytes            Int      @default(0)
+  contentId            String?  @db.VarChar(255)
+  isInline             Boolean  @default(false)
+  providerAttachmentId String?  @db.VarChar(255)
+  r2Key                String?  @db.VarChar(512)
+  r2Bucket             String?  @db.VarChar(128)
+  createdAt            DateTime @default(now())
+
+  owner User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  email EmailMessage @relation(fields: [emailId], references: [id], onDelete: Cascade)
+
+  @@index([emailId])
+  @@index([ownerId, createdAt])
 }
 
 model PasswordVault {

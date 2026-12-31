@@ -152,16 +152,26 @@ export async function getOutlookProfile(accessToken: string) {
   return email;
 }
 
+export interface OutlookRecipient {
+  emailAddress?: { name?: string; address?: string };
+}
+
 export interface OutlookMessage {
   id: string;
   conversationId?: string;
   subject?: string;
   receivedDateTime?: string;
-  from?: { emailAddress?: { address?: string } };
+  from?: { emailAddress?: { name?: string; address?: string } };
+  toRecipients?: OutlookRecipient[];
+  ccRecipients?: OutlookRecipient[];
+  bccRecipients?: OutlookRecipient[];
+  replyTo?: OutlookRecipient[];
   body?: { contentType?: string; content?: string };
   bodyPreview?: string;
   hasAttachments?: boolean;
   isDraft?: boolean;
+  isRead?: boolean;
+  flag?: { flagStatus?: string };
   parentFolderId?: string;
 }
 
@@ -175,7 +185,7 @@ export async function getOutlookMessages(
   initial.searchParams.set("$orderby", "receivedDateTime desc");
   initial.searchParams.set(
     "$select",
-    "id,conversationId,from,subject,receivedDateTime,body,bodyPreview,hasAttachments,isDraft,parentFolderId",
+    "id,conversationId,from,toRecipients,ccRecipients,bccRecipients,replyTo,subject,receivedDateTime,body,bodyPreview,hasAttachments,isDraft,isRead,flag,parentFolderId",
   );
   if (options?.filter && !nextLink) {
     initial.searchParams.set("$filter", options.filter);
@@ -193,7 +203,6 @@ export async function getOutlookMessages(
   const response = await fetch(parsed.toString(), {
     headers: {
       Authorization: `Bearer ${accessToken}`,
-      Prefer: 'outlook.body-content-type="text"',
     },
     cache: "no-store",
   });
@@ -269,6 +278,48 @@ export async function getOutlookPdfAttachments(accessToken: string, messageId: s
         id: item.id,
         filename: item.name || "statement.pdf",
         mimeType: "application/pdf",
+        data: buffer,
+      };
+    }),
+  );
+
+  return attachments.filter((item): item is NonNullable<typeof item> => item !== null);
+}
+
+export async function getOutlookAllAttachments(accessToken: string, messageId: string) {
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  const url = new URL(`${GRAPH_BASE}/me/messages/${encodeURIComponent(messageId)}/attachments`);
+  url.searchParams.set("$select", "id,name,contentType,isInline,size");
+  const response = await fetch(url.toString(), { headers, cache: "no-store" });
+  const data = (await response.json().catch(() => ({}))) as {
+    value?: OutlookAttachmentSummary[];
+  };
+  if (!response.ok) return [];
+
+  const candidates = (data.value || [])
+    .filter((item) => (item.size || 0) <= MAX_OUTLOOK_ATTACHMENT_BYTES)
+    .slice(0, 15);
+
+  const attachments = await Promise.all(
+    candidates.map(async (item) => {
+      if (!item.id) return null;
+      const attachmentUrl = `${GRAPH_BASE}/me/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(item.id)}`;
+      const attachmentResponse = await fetch(attachmentUrl, { headers, cache: "no-store" });
+      if (!attachmentResponse.ok) return null;
+      const attachment = (await attachmentResponse.json().catch(() => null)) as {
+        contentBytes?: string;
+        contentId?: string;
+      } | null;
+      if (!attachment?.contentBytes) return null;
+      const buffer = Buffer.from(attachment.contentBytes, "base64");
+      if (!buffer.length || buffer.length > MAX_OUTLOOK_ATTACHMENT_BYTES) return null;
+      return {
+        providerAttachmentId: item.id,
+        filename: item.name || "attachment",
+        mimeType: item.contentType || "application/octet-stream",
+        sizeBytes: buffer.length,
+        isInline: Boolean(item.isInline),
+        contentId: attachment.contentId || null,
         data: buffer,
       };
     }),

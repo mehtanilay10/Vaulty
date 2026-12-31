@@ -50,7 +50,7 @@ Authenticated routes live under `src/app/(app)/` (all guarded by `src/proxy.ts` 
 
 ### 2. Documents, Folders & Camera Scanner
 
-- **Managed Google Drive Hierarchy:** Files live under `Vaulty/` (`Documents/`, `Extracted Text/`, `AI Summaries/`, `AI Interpretations/`), synced incrementally via `changes.list` and `/api/integrations/google-drive/webhook`.
+- **Managed Google Drive Hierarchy:** Files live under `Vaulty/` (`Documents/`, `Extracted Text/`, `AI Summaries/`, `AI Interpretations/`), synced incrementally via `changes.list`.
 - **Starter Folder Packs (`/api/folders/templates`):** **Global Household**, **UAE & Dubai** (`Emirates ID`, `Ejari`, `DEWA/RTA`), and **India Resident** (`Aadhaar/PAN`, `ITR/EPF`, `Property/RC`).
 - **4-Corner Perspective Scanner (`src/lib/scanner/`):** Heckbert projective warp (`perspective.ts`) with `color`, B&W `document`, and `grayscale` enhancement, rotation, multi-page PDF stitching (`pdf-stitcher.ts`), and **Append Page** (`/api/documents/[id]/append-page`) to merge scans onto existing Drive PDFs.
 - **Sharing & Expiry:** Direct `FolderShare` (`READ_ONLY`, inherited recursively), `/api/documents/expiring` triage, and tokenized `ShareLink`s (`/share/[token]`) with optional bcrypt password, expiry timestamp, and `maxViews`.

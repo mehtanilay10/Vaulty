@@ -20,6 +20,7 @@ import {
   rankMultiModuleEmails,
 } from "@/lib/sync/classify-multi-module-emails";
 import { areDuplicateDocuments, areDuplicateReminders } from "@/lib/sync/dedupe-email-items";
+import { persistEmailMessage } from "@/lib/sync/email-message-persistence";
 import {
   cleanAddress,
   type EmailSyncProvider,
@@ -464,22 +465,29 @@ async function syncEmailProviderUser(
 
     result.emailsScanned += pageData.scannedCount;
 
-    // Only fetch/inspect messages not already tracked in the database.
+    // Only fetch/inspect messages not already saved in EmailMessage.
     const pageEmailIds = pageData.emails
       ? pageData.emails.map((email) => email.messageId)
       : (pageData.messageIds ?? []);
 
-    const existing = pageEmailIds.length
-      ? await prisma.emailTransactionImport.findMany({
-          where: { ownerId: userId, emailMessageId: { in: pageEmailIds } },
-          select: { id: true, emailMessageId: true, status: true, aiClassifiedAt: true },
-        })
-      : [];
-    const existingById = new Map(existing.map((item) => [item.emailMessageId, item]));
-    const unprocessedIdSet = new Set(pageEmailIds.filter((id) => !existingById.has(id)));
+    const [existingMessages, existingImports] = pageEmailIds.length
+      ? await Promise.all([
+          prisma.emailMessage.findMany({
+            where: { ownerId: userId, emailMessageId: { in: pageEmailIds } },
+            select: { emailMessageId: true },
+          }),
+          prisma.emailTransactionImport.findMany({
+            where: { ownerId: userId, emailMessageId: { in: pageEmailIds } },
+            select: { emailMessageId: true },
+          }),
+        ])
+      : [[], []];
+    const existingMessageIds = new Set(existingMessages.map((item) => item.emailMessageId));
+    const existingImportIds = new Set(existingImports.map((item) => item.emailMessageId));
+    const unprocessedIdSet = new Set(pageEmailIds.filter((id) => !existingMessageIds.has(id)));
 
     console.log(
-      `${tag} [Page ${page + 1}] Status check: ${existingById.size} message(s) already processed in database, ${unprocessedIdSet.size} new message(s) to fetch and inspect.`,
+      `${tag} [Page ${page + 1}] Status check: ${existingMessageIds.size} message(s) already in inbox, ${unprocessedIdSet.size} new message(s) to fetch and inspect.`,
     );
 
     let fetchedEmails: GmailEmailForClassification[] = [];
@@ -499,6 +507,45 @@ async function syncEmailProviderUser(
       }
     }
 
+    // Persist every fetched email (headers, body, and R2-mirrored attachments) into EmailMessage
+    for (const email of fetchedEmails) {
+      try {
+        const attachments = adapter.getAllAttachments
+          ? await adapter.getAllAttachments(session, email).catch(() => [])
+          : [];
+        await persistEmailMessage({
+          ownerId: userId,
+          emailMessageId: email.messageId,
+          threadId: email.threadId,
+          sourceProvider: adapter.provider,
+          from: email.from,
+          to: email.to,
+          cc: email.cc,
+          bcc: email.bcc,
+          replyTo: email.replyTo,
+          subject: email.subject,
+          snippet: email.snippet,
+          textBody: email.body,
+          htmlBody: email.htmlBody,
+          receivedAt: email.receivedAt,
+          isRead: email.isRead,
+          isStarred: email.isStarred,
+          labels: email.labels,
+          attachments,
+        });
+      } catch (persistErr) {
+        console.warn(
+          `${tag} Failed persisting EmailMessage ${email.messageId}:`,
+          persistErr instanceof Error ? persistErr.message : persistErr,
+        );
+      }
+    }
+
+    // Skip AI classification for messages already classified in an earlier import
+    const emailsForClassification = fetchedEmails.filter(
+      (email) => !existingImportIds.has(email.messageId),
+    );
+
     console.log(
       `${tag} [Page ${page + 1}/${maxPages}] ── ${fetchedEmails.length} email(s) found on page ──`,
     );
@@ -513,9 +560,9 @@ async function syncEmailProviderUser(
       );
     });
 
-    const rankedEmails = rankMultiModuleEmails(fetchedEmails, 30);
+    const rankedEmails = rankMultiModuleEmails(emailsForClassification, 30);
     console.log(
-      `${tag} [Page ${page + 1}/${maxPages}] Filtered ${rankedEmails.length}/${fetchedEmails.length} email(s) across transactions, documents, and reminders to send for AI processing.`,
+      `${tag} [Page ${page + 1}/${maxPages}] Filtered ${rankedEmails.length}/${emailsForClassification.length} email(s) across transactions, documents, and reminders to send for AI processing.`,
     );
 
     // Statement attachments: PDFs are downloaded only for locally selected

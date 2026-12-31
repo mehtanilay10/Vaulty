@@ -167,6 +167,22 @@ export async function POST(req: NextRequest) {
       : typeof data.to === "string"
         ? [data.to]
         : [];
+    const ccRecipients = Array.isArray(data.cc)
+      ? (data.cc as string[])
+      : typeof data.cc === "string"
+        ? [data.cc]
+        : [];
+    const bccRecipients = Array.isArray(data.bcc)
+      ? (data.bcc as string[])
+      : typeof data.bcc === "string"
+        ? [data.bcc]
+        : [];
+    const replyTo =
+      Array.isArray(data.reply_to) && typeof data.reply_to[0] === "string"
+        ? data.reply_to[0]
+        : typeof data.reply_to === "string"
+          ? data.reply_to
+          : undefined;
     const subject = (data.subject as string) || "No Subject";
     const textBody = (data.text as string) || "";
     const htmlBody = (data.html as string) || "";
@@ -226,6 +242,10 @@ export async function POST(req: NextRequest) {
       userId: user.id,
       from: cleanAddress(from),
       to: recipient,
+      toList: toRecipients,
+      ccList: ccRecipients,
+      bccList: bccRecipients,
+      replyTo,
       subject,
       textBody,
       htmlBody,

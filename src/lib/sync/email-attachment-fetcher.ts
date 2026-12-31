@@ -4,6 +4,7 @@ import { createAuthorizedGmail, decryptGmailRefreshToken } from "@/lib/gmail/oau
 import { getOutlookPdfAttachments, refreshOutlookAccessToken } from "@/lib/outlook/oauth";
 import { prisma } from "@/lib/prisma";
 import { getProviderForUser } from "@/lib/storage/factory";
+import { downloadFromR2 } from "@/lib/storage/r2";
 export interface EmailAttachmentData {
   filename: string;
   mimeType: string;
@@ -22,6 +23,33 @@ export async function fetchEmailDocumentAttachment(
   const cleanMessageId = emailMessageId.replace(/^(outlook|gmail|forwarding|inbound):/i, "");
 
   if (sourceProvider === "FORWARDING") {
+    // 1. Prefer Cloudflare R2 attachment if available
+    const r2Attachment = await prisma.emailAttachment.findFirst({
+      where: {
+        ownerId: userId,
+        r2Key: { not: null },
+        email: {
+          ownerId: userId,
+          emailMessageId: { in: [emailMessageId, cleanMessageId] },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    if (r2Attachment?.r2Key) {
+      try {
+        const downloaded = await downloadFromR2(r2Attachment.r2Key);
+        return {
+          filename: r2Attachment.filename || preferredFilename || "document.pdf",
+          mimeType: r2Attachment.mimeType || downloaded.contentType || "application/pdf",
+          data: downloaded.data,
+        };
+      } catch (err) {
+        console.warn("[email-attachment-fetcher] Failed downloading R2 attachment:", err);
+      }
+    }
+
+    // 2. Fallback to legacy PostgreSQL-staged inbound attachment
     const staged = await prisma.inboundEmailAttachment.findFirst({
       where: {
         userId,

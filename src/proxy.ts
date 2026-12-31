@@ -30,7 +30,6 @@ export default auth(async (req) => {
     pathname.startsWith("/api/cron/") ||
     pathname.startsWith("/api/webhooks/") ||
     pathname === "/api/mcp" ||
-    pathname.startsWith("/api/integrations/google-drive/webhook") ||
     // Token-gated vault recovery endpoints. They authorize via the emailed
     // reset token (or an existing session), not the Auth.js session cookie.
     pathname === "/api/passwords/recovery/verify" ||

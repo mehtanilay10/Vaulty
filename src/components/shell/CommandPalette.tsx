@@ -124,6 +124,14 @@ const QUICK_NAV: QuickNavEntry[] = [
     metaKey: K.shell.commandPalette.page,
   },
   {
+    id: "nav-emails",
+    titleKey: K.shell.commandPalette.items.emails.title,
+    subtitleKey: K.shell.commandPalette.items.emails.subtitle,
+    url: "/my-vault/emails",
+    type: "nav",
+    metaKey: K.shell.commandPalette.page,
+  },
+  {
     id: "nav-agent",
     titleKey: K.shell.commandPalette.items.agent.title,
     subtitleKey: K.shell.commandPalette.items.agent.subtitle,

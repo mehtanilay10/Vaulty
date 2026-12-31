@@ -1,16 +1,24 @@
-import { GMAIL_MULTI_MODULE_FILTER } from "@/lib/constants";
 import type { GmailEmailForClassification } from "@/lib/gmail/classify-transaction-emails";
 import { createAuthorizedGmail, decryptGmailRefreshToken } from "@/lib/gmail/oauth";
-import { extractGmailMessageText } from "@/lib/gmail/parse-transaction-email";
+import {
+  extractGmailMessageHtml,
+  extractGmailMessageText,
+} from "@/lib/gmail/parse-transaction-email";
 import {
   encryptOutlookRefreshToken,
+  getOutlookAllAttachments,
   getOutlookMessages,
   getOutlookPdfAttachments,
   normalizeOutlookBody,
   type OutlookMessage,
+  type OutlookRecipient,
   refreshOutlookAccessToken,
 } from "@/lib/outlook/oauth";
 import { prisma } from "@/lib/prisma";
+import {
+  type EmailAttachmentInput,
+  parseAddressListHeader,
+} from "@/lib/sync/email-message-persistence";
 
 export type EmailProviderName = "GMAIL" | "OUTLOOK";
 
@@ -70,6 +78,10 @@ export interface EmailSyncProvider {
     session: unknown,
     email: GmailEmailForClassification,
   ): Promise<StatementAttachment[]>;
+  getAllAttachments?(
+    session: unknown,
+    email: GmailEmailForClassification,
+  ): Promise<EmailAttachmentInput[]>;
   /**
    * Persist the pagination cursor. `lastSyncedAt === undefined` leaves the
    * timestamp untouched; a Date stamps the sync time.
@@ -121,17 +133,31 @@ async function loadGmailBatch(
         const message = response.data;
         const headers = message.payload?.headers;
         const receivedAt = new Date(Number(message.internalDate || Date.now()));
+        const labelIds = (message.labelIds || []).filter((l): l is string => Boolean(l));
+        const textBody =
+          extractGmailMessageText(
+            message.payload as Parameters<typeof extractGmailMessageText>[0],
+          ) ||
+          message.snippet ||
+          "";
+        const htmlBody = extractGmailMessageHtml(
+          message.payload as Parameters<typeof extractGmailMessageHtml>[0],
+        );
         return {
           messageId,
           threadId: message.threadId || null,
           from: headerValue(headers, "from"),
+          to: parseAddressListHeader(headerValue(headers, "to")),
+          cc: parseAddressListHeader(headerValue(headers, "cc")),
+          bcc: parseAddressListHeader(headerValue(headers, "bcc")),
+          replyTo: headerValue(headers, "reply-to") || null,
           subject: headerValue(headers, "subject").slice(0, 500),
-          body:
-            extractGmailMessageText(
-              message.payload as Parameters<typeof extractGmailMessageText>[0],
-            ) ||
-            message.snippet ||
-            "",
+          snippet: message.snippet || null,
+          body: textBody,
+          htmlBody,
+          isRead: !labelIds.includes("UNREAD"),
+          isStarred: labelIds.includes("STARRED"),
+          labels: labelIds,
           receivedAt,
         } satisfies GmailEmailForClassification;
       }),
@@ -139,6 +165,64 @@ async function loadGmailBatch(
     emails.push(...fetched);
   }
   return emails;
+}
+
+export async function loadGmailAllAttachments(
+  gmail: GmailClient,
+  messageId: string,
+): Promise<EmailAttachmentInput[]> {
+  const response = await gmail.users.messages.get({ userId: "me", id: messageId, format: "full" });
+  const attachments: EmailAttachmentInput[] = [];
+  const visit = async (part: NonNullable<typeof response.data.payload>) => {
+    if (attachments.length >= 15) return;
+    const filename = part.filename || "";
+    const mimeType = part.mimeType || "application/octet-stream";
+    const attachmentId = part.body?.attachmentId;
+    const contentId = headerValue(part.headers, "content-id").replace(/^<|>$/g, "") || null;
+    const isInline =
+      headerValue(part.headers, "content-disposition").toLowerCase().startsWith("inline") ||
+      Boolean(contentId && !filename);
+
+    if ((filename || attachmentId) && Number(part.body?.size || 0) <= 20 * 1024 * 1024) {
+      if (attachmentId) {
+        const item = await gmail.users.messages.attachments.get({
+          userId: "me",
+          messageId,
+          id: attachmentId,
+        });
+        if (item.data.data) {
+          const data = Buffer.from(item.data.data, "base64url");
+          if (data.length > 0 && data.length <= 20 * 1024 * 1024) {
+            attachments.push({
+              providerAttachmentId: attachmentId,
+              filename: filename || `attachment_${attachments.length + 1}`,
+              mimeType,
+              sizeBytes: data.length,
+              contentId,
+              isInline,
+              data,
+            });
+          }
+        }
+      } else if (part.body?.data && filename) {
+        const data = Buffer.from(part.body.data, "base64url");
+        if (data.length > 0 && data.length <= 20 * 1024 * 1024) {
+          attachments.push({
+            providerAttachmentId: `${messageId}-inline-${attachments.length}`,
+            filename,
+            mimeType,
+            sizeBytes: data.length,
+            contentId,
+            isInline,
+            data,
+          });
+        }
+      }
+    }
+    for (const child of part.parts || []) await visit(child);
+  };
+  if (response.data.payload) await visit(response.data.payload);
+  return attachments;
 }
 
 export async function loadGmailPdfAttachments(
@@ -235,7 +319,7 @@ export const gmailSyncProvider: EmailSyncProvider = {
       dateFilter = `after:${yyyy}/${mm}/${dd}`;
     }
 
-    const query = [dateFilter, "-in:sent", GMAIL_MULTI_MODULE_FILTER].filter(Boolean).join(" ");
+    const query = [dateFilter, "-in:sent", "-in:drafts"].filter(Boolean).join(" ");
 
     const listResponse = await gmail.users.messages.list({
       userId: "me",
@@ -266,6 +350,10 @@ export const gmailSyncProvider: EmailSyncProvider = {
     return loadGmailPdfAttachments((session as GmailSession).gmail, email.messageId);
   },
 
+  getAllAttachments(session, email) {
+    return loadGmailAllAttachments((session as GmailSession).gmail, email.messageId);
+  },
+
   async saveCursor(userId, cursor, lastSyncedAt) {
     await prisma.gmailConnection.update({
       where: { ownerId: userId },
@@ -277,16 +365,38 @@ export const gmailSyncProvider: EmailSyncProvider = {
   },
 };
 
+function formatOutlookRecipients(recipients?: OutlookRecipient[]): string[] {
+  return (recipients || [])
+    .map((r) => {
+      const addr = r.emailAddress?.address?.trim();
+      const name = r.emailAddress?.name?.trim();
+      if (!addr) return "";
+      return name ? `${name} <${addr}>` : addr;
+    })
+    .filter(Boolean);
+}
+
 export function toOutlookClassificationEmail(message: OutlookMessage): GmailEmailForClassification {
-  const address = message.from?.emailAddress?.address || "unknown";
+  const addr = message.from?.emailAddress?.address || "unknown";
+  const name = message.from?.emailAddress?.name?.trim();
+  const from = name ? `${name} <${addr}>` : addr;
   const receivedAt = new Date(message.receivedDateTime || Date.now());
   const messageId = `outlook:${message.id}`;
+  const isHtml = message.body?.contentType?.toLowerCase() === "html";
   return {
     messageId,
     threadId: message.conversationId || null,
-    from: address,
+    from,
+    to: formatOutlookRecipients(message.toRecipients),
+    cc: formatOutlookRecipients(message.ccRecipients),
+    bcc: formatOutlookRecipients(message.bccRecipients),
+    replyTo: formatOutlookRecipients(message.replyTo)[0] || null,
     subject: (message.subject || "").slice(0, 500),
+    snippet: message.bodyPreview || null,
     body: normalizeOutlookBody(message),
+    htmlBody: isHtml ? message.body?.content || null : null,
+    isRead: message.isRead ?? false,
+    isStarred: message.flag?.flagStatus === "flagged",
     receivedAt: Number.isNaN(receivedAt.getTime()) ? new Date() : receivedAt,
   };
 }
@@ -381,6 +491,14 @@ export const outlookSyncProvider: EmailSyncProvider = {
     const message = outlook.pageCache.get(email.messageId);
     if (!message?.hasAttachments) return [];
     return getOutlookPdfAttachments(outlook.accessToken, rawId);
+  },
+
+  async getAllAttachments(session, email) {
+    const outlook = session as OutlookSession;
+    const rawId = email.messageId.replace(/^outlook:/, "");
+    const message = outlook.pageCache.get(email.messageId);
+    if (!message?.hasAttachments) return [];
+    return getOutlookAllAttachments(outlook.accessToken, rawId);
   },
 
   async saveCursor(userId, cursor, lastSyncedAt) {

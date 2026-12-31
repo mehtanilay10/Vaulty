@@ -59,6 +59,10 @@ const STATIC_CRUMBS: Record<string, CrumbDef[]> = {
     { labelKey: K.nav.folders },
   ],
   "/my-vault/notes": [{ labelKey: K.nav.dashboard, href: "/dashboard" }, { labelKey: K.nav.notes }],
+  "/my-vault/emails": [
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.emails },
+  ],
   "/notifications": [
     { labelKey: K.nav.dashboard, href: "/dashboard" },
     { labelKey: K.nav.notifications },

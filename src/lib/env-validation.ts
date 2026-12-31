@@ -58,11 +58,6 @@ export function validateEnvironment(): void {
       "RESEND_INBOUND_WEBHOOK_SECRET is not set; the inbound email webhook rejects all requests.",
     );
   }
-  if (!secretLongEnough("GOOGLE_DRIVE_WEBHOOK_SECRET")) {
-    warnings.push(
-      "GOOGLE_DRIVE_WEBHOOK_SECRET is missing or too short; the Drive webhook rejects change notifications.",
-    );
-  }
 
   const microsoftIdSet = isSet("MICROSOFT_CLIENT_ID");
   const microsoftSecretSet = isSet("MICROSOFT_CLIENT_SECRET");
@@ -75,6 +70,14 @@ export function validateEnvironment(): void {
   const hasGeminiKey = ["GEMINI_API_KEY_1", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3"].some(isSet);
   if (!hasGeminiKey) {
     warnings.push("No GEMINI_API_KEY_* is set; AI document processing is unavailable.");
+  }
+
+  const r2Keys = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"];
+  const r2SetCount = r2Keys.filter(isSet).length;
+  if (r2SetCount > 0 && r2SetCount < r2Keys.length) {
+    warnings.push(
+      "Cloudflare R2 is partially configured; set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET_NAME.",
+    );
   }
 
   for (const warning of warnings) {

@@ -5,6 +5,7 @@ import { validateCSRFRequest } from "@/lib/csrf";
 import { revokeGoogleTokens } from "@/lib/google-drive/oauth";
 import { prisma } from "@/lib/prisma";
 import { getProviderForUser } from "@/lib/storage/factory";
+import { deleteFromR2 } from "@/lib/storage/r2";
 
 export async function DELETE(req: NextRequest) {
   try {
@@ -71,7 +72,16 @@ export async function DELETE(req: NextRequest) {
       });
       await tx.familyInvitation.deleteMany({ where: { ownerId: user.id } });
 
-      // Email Integrations
+      // Email Integrations & Inbox
+      const r2Attachments = await tx.emailAttachment.findMany({
+        where: { ownerId: user.id, r2Key: { not: null } },
+        select: { r2Key: true },
+      });
+      await Promise.allSettled(
+        r2Attachments.map((att) => (att.r2Key ? deleteFromR2(att.r2Key) : Promise.resolve())),
+      );
+      await tx.emailAttachment.deleteMany({ where: { ownerId: user.id } });
+      await tx.emailMessage.deleteMany({ where: { ownerId: user.id } });
       await tx.emailTransactionImport.deleteMany({ where: { ownerId: user.id } });
       await tx.emailDocumentImport.deleteMany({ where: { ownerId: user.id } });
       await tx.emailReminderImport.deleteMany({ where: { ownerId: user.id } });

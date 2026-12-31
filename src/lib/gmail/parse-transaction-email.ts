@@ -170,3 +170,31 @@ export function extractGmailMessageText(
   visit(payload);
   return normalizeText(chunks.join("\n"));
 }
+
+export function extractGmailMessageHtml(
+  payload:
+    | {
+        mimeType?: string | null;
+        body?: { data?: string | null } | null;
+        parts?: Array<{
+          mimeType?: string | null;
+          body?: { data?: string | null } | null;
+          parts?: unknown[] | null;
+        }> | null;
+      }
+    | null
+    | undefined,
+): string | null {
+  if (!payload) return null;
+  const htmlChunks: string[] = [];
+  const visit = (part: typeof payload) => {
+    if (!part) return;
+    if (part.mimeType === "text/html" && part.body?.data) {
+      htmlChunks.push(decodeGmailBody(part.body.data));
+    }
+    for (const child of (part.parts || []) as (typeof payload)[]) visit(child);
+  };
+  visit(payload);
+  const combined = htmlChunks.join("\n").trim();
+  return combined || null;
+}

@@ -8,7 +8,7 @@
 
 - Next.js 16 uses `src/proxy.ts` (instead of `middleware.ts`) exporting `default auth(async (req) => ...)` and `config.matcher`.
 - Validates `sessionVersion` on authenticated requests (`validateSessionVersion()`), returns `401` on unauthenticated `/api/*`, redirects unauthenticated pages to `/auth/signin?callbackUrl=...`, redirects authenticated `/` or `/auth/signin` to `/dashboard`, and issues the `csrf-token` cookie (`httpOnly: false`, `sameSite: "lax"`, `maxAge: 3600`).
-- **Public Allowlist:** `/`, `/demo`, `/demo/*`, `/auth/signin`, `/auth/verify-request`, `/auth/reset-password`, `/auth/signout`, `/offline`, `/sw.js`, `/share/*`, `/api/share/*`, `/api/auth/*`, `/api/cron/*`, `/api/webhooks/*`, `/api/mcp`, `/api/integrations/google-drive/webhook*`, `/api/passwords/recovery/{verify,rekey}`, and `/api/dev-login` (when `NODE_ENV === "development"`).
+- **Public Allowlist:** `/`, `/demo`, `/demo/*`, `/auth/signin`, `/auth/verify-request`, `/auth/reset-password`, `/auth/signout`, `/offline`, `/sw.js`, `/share/*`, `/api/share/*`, `/api/auth/*`, `/api/cron/*`, `/api/webhooks/*`, `/api/mcp`, `/api/passwords/recovery/{verify,rekey}`, and `/api/dev-login` (when `NODE_ENV === "development"`).
 
 ## 2. Startup Hook (`src/instrumentation.ts`)
 
