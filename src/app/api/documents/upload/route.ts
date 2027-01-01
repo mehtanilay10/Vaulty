@@ -274,6 +274,28 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    try {
+      after(async () => {
+        const { evaluateAgentRulesForEvent } = await import("@/lib/agent/rules");
+        await evaluateAgentRulesForEvent({
+          userId: user.id,
+          trigger: "DOCUMENT_UPLOADED",
+          eventText: `${document.name} ${document.mimeType ?? ""}`,
+          contextSummary: [
+            `Document uploaded: "${document.name}"`,
+            document.mimeType ? `type ${document.mimeType}` : null,
+            document.sizeBytes ? `${document.sizeBytes} bytes` : null,
+            expiryDate ? `expiry ${expiryDate}` : null,
+            tagsInput ? `tags: ${tagsInput}` : null,
+          ]
+            .filter(Boolean)
+            .join(", "),
+        }).catch(() => {});
+      });
+    } catch {
+      // Outside request scope — skip rule evaluation
+    }
+
     revalidateDashboardCache();
     return NextResponse.json({ success: true, document }, { status: 201 });
   } catch (error) {

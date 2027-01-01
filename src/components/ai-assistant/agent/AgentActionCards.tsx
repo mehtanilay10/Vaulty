@@ -164,6 +164,50 @@ export function AgentRunMetricsBar({ metrics }: { metrics?: AgentRunMetrics | nu
   );
 }
 
+export function AgentStatsBar({
+  runCount,
+  toolCalls,
+  actionsProposed,
+  actionsExecuted,
+  avgDurationMs,
+}: {
+  runCount: number;
+  toolCalls: number;
+  actionsProposed: number;
+  actionsExecuted: number;
+  avgDurationMs: number;
+}) {
+  const { t } = useTranslation();
+  if (runCount === 0) return null;
+
+  const chips = [
+    { label: t(K.agent.statRuns), value: runCount },
+    { label: t(K.agent.chipToolCalls), value: toolCalls },
+    {
+      label: t(K.agent.statActions),
+      value: `${actionsExecuted}/${actionsProposed}`,
+    },
+    { label: t(K.agent.statAvgDuration), value: `${(avgDurationMs / 1000).toFixed(1)}s` },
+  ];
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-muted/40 px-2.5 py-2">
+      <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+        <Sparkles className="h-3 w-3 text-brand" />
+        {t(K.agent.statsTitle)}
+      </span>
+      {chips.map((chip) => (
+        <span
+          key={chip.label}
+          className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 text-[10.5px] text-text-secondary"
+        >
+          <span className="font-semibold text-text-primary">{chip.value}</span> {chip.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function AgentActionList({
   actions,
   onActionUpdated,

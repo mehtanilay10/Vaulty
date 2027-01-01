@@ -93,6 +93,7 @@ model User {
   notes                NotePage[]
   brokerConnections    BrokerConnection[]
   agentAutoApproveLowRisk Boolean @default(false)
+  timezone              String?       @db.VarChar(64)
   agentRuns            AgentRun[]
   agentActions         AgentAction[]
   agentMemories        AgentMemory[]
@@ -1382,6 +1383,9 @@ model AgentRule {
   instruction     String           @db.Text
   trigger         AgentRuleTrigger @default(EMAIL_RECEIVED)
   filterKeyword   String?          @db.VarChar(160)
+  scheduleTime    String?          @db.VarChar(5)
+  scheduleTimezone String?         @db.VarChar(64)
+  scheduleDaysOfWeek Int[]         @default([])
   isActive        Boolean          @default(true)
   lastTriggeredAt DateTime?
   triggerCount    Int              @default(0)

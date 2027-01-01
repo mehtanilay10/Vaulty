@@ -3208,6 +3208,10 @@ export const en = {
     chipDocsReferenced: "docs referenced",
     chipMemories: "memories used",
     runImpact: "Run impact",
+    statsTitle: "Agent activity",
+    statRuns: "runs",
+    statActions: "actions done/proposed",
+    statAvgDuration: "avg run",
     proposedActions: "Proposed Actions ({n})",
     humanLoop: "Human-in-the-loop",
     actionUpdateFailed: "Failed to update agent action.",
@@ -3320,6 +3324,9 @@ export const en = {
       triggerScheduled: "Daily schedule",
       keywordLabel: "Keyword filter (optional)",
       keywordPlaceholder: "e.g., DEWA, HDFC, salary, passport",
+      scheduleTimeLabel: "Time",
+      scheduleTimezoneLabel: "Timezone",
+      scheduleDaysLabel: "Repeat on (none = every day)",
       instructionLabel: "Instruction",
       instructionPlaceholder:
         "e.g., Extract the bill amount and due date, log a pending transaction, and create a reminder 3 days before due date.",
@@ -3770,10 +3777,13 @@ export const en = {
   },
   settings: {
     language: {
-      title: "Language",
-      description: "Choose the language used across the Vaulty interface.",
+      title: "Language & Region",
+      description: "Choose the language and timezone used across the Vaulty interface.",
       label: "Display language",
       helper: "Additional languages are on the roadmap.",
+      timezoneLabel: "Timezone",
+      timezoneHelper:
+        'Used for dates, reminders, and the Vaulty Agent\'s understanding of "today".',
     },
     title: "Settings",
     sidebarTitle: "Workspace settings",

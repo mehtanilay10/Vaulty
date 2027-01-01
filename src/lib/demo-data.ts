@@ -575,6 +575,7 @@ export function createInitialDemoStore(now = new Date()): DemoStore {
     inboundEmailEnabled: true,
     inboundAllowedSenders: ["statements@hdfcbank.net", "noreply@zerodha.com"],
     agentAutoApproveLowRisk: false,
+    timezone: "Asia/Dubai",
     onboardingCompletedAt: null,
     createdAt: addDays(now, -90),
     updatedAt: addDays(now, -1),

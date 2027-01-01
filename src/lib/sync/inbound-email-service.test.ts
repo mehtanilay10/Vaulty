@@ -16,6 +16,11 @@ vi.mock("@/lib/prisma", () => ({
     emailAttachment: {
       count: vi.fn().mockResolvedValue(0),
       create: vi.fn().mockResolvedValue({ id: "email-att-1" }),
+      update: vi.fn().mockResolvedValue({ id: "email-att-1" }),
+    },
+    agentRule: {
+      findMany: vi.fn().mockResolvedValue([]),
+      update: vi.fn().mockResolvedValue({}),
     },
     inboundEmailAttachment: {
       create: vi.fn().mockResolvedValue({ id: "att-1" }),
@@ -49,6 +54,12 @@ vi.mock("@/lib/audit-log", () => ({
 
 vi.mock("@/lib/notifications", () => ({
   createNotification: vi.fn().mockResolvedValue({}),
+}));
+
+vi.mock("@/lib/storage/r2", () => ({
+  isR2Configured: vi.fn().mockReturnValue(false),
+  buildEmailAttachmentR2Key: vi.fn(),
+  uploadToR2: vi.fn(),
 }));
 
 vi.mock("@/lib/sync/classify-multi-module-emails", () => ({

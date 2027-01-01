@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 import { executeAgentMission } from "@/lib/agent/missions";
-import { evaluateAgentRulesForEvent } from "@/lib/agent/rules";
+import { evaluateScheduledAgentRules } from "@/lib/agent/rules";
 import { AGENT_MISSIONS, type AgentMissionId } from "@/lib/agent/types";
 import { prisma } from "@/lib/prisma";
 
@@ -52,12 +52,7 @@ export async function GET(req: NextRequest) {
         userId: u.id,
         missionId,
       });
-      await evaluateAgentRulesForEvent({
-        userId: u.id,
-        trigger: "SCHEDULED",
-        eventText: `daily schedule ${todayKey}`,
-        contextSummary: `Scheduled daily Life-Ops check on ${todayKey}`,
-      }).catch(() => {});
+      await evaluateScheduledAgentRules(u.id).catch(() => {});
       briefingsGenerated++;
       actionsStaged += result.actions.length;
 

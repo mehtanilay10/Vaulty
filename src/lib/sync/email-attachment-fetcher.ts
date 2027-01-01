@@ -312,6 +312,17 @@ export async function uploadEmailDocumentToDrive(options: {
     console.warn("[uploadEmailDocumentToDrive] AI processing trigger error:", err);
   }
 
+  void import("@/lib/agent/rules")
+    .then(({ evaluateAgentRulesForEvent }) =>
+      evaluateAgentRulesForEvent({
+        userId: options.userId,
+        trigger: "DOCUMENT_UPLOADED",
+        eventText: `${doc.name} ${doc.mimeType ?? ""}`,
+        contextSummary: `Document imported from email: "${doc.name}" (${doc.mimeType ?? "unknown type"})`,
+      }),
+    )
+    .catch(() => {});
+
   return {
     documentId: doc.id,
     name: doc.name,

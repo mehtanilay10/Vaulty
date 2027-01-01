@@ -11,6 +11,7 @@ import {
   WEALTH_TRANSACTION_TYPES,
 } from "@/lib/constants";
 import { validateLinkedDocumentId, validateLinkedWealthAccountId } from "@/lib/cross-module-links";
+import { createNotification } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
 import { REMINDER_CATEGORIES, REMINDER_RECURRENCES, setReminderCompletion } from "@/lib/reminders";
 import {
@@ -38,7 +39,7 @@ import {
   validateDueDate,
 } from "@/lib/wealth";
 
-import { hybridSearchDocuments } from "./embeddings";
+import { computeLexicalVector, cosineSimilarity, hybridSearchDocuments } from "./embeddings";
 import type { AgentActionCard, AgentActionRisk, AgentReferencedDoc } from "./types";
 /**
  * Gemini function declarations exposed to the autonomous Vaulty Agent.
@@ -552,6 +553,21 @@ export const AGENT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
     },
   },
   {
+    name: "forget_memory",
+    description:
+      "Internal memory tool: delete remembered facts by memory ID (from recall_memories) or by keyword query. Use when the user asks you to forget something or a remembered fact is wrong.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        memoryId: { type: Type.STRING, description: "AgentMemory ID to delete." },
+        query: {
+          type: Type.STRING,
+          description: "Keyword matching memory content; deletes all matches (max 10).",
+        },
+      },
+    },
+  },
+  {
     name: "create_wealth_account",
     description:
       "Propose creating a new wealth/liability account (bank account, credit card, loan, deposit, asset, etc.) in the user's ledger (always requires user approval). PINs and credentials are never handled by the agent.",
@@ -664,6 +680,15 @@ export const RememberFactArgsSchema = z.object({
   content: z.string().trim().min(1).max(500),
   kind: z.enum(["fact", "preference", "goal", "entity"]).optional().default("fact"),
 });
+
+export const ForgetMemoryArgsSchema = z
+  .object({
+    memoryId: z.string().trim().min(1).max(128).optional(),
+    query: z.string().trim().min(1).max(200).optional(),
+  })
+  .refine((v) => Boolean(v.memoryId || v.query), {
+    message: "Provide memoryId or query.",
+  });
 
 export const CreateNoteArgsSchema = z.object({
   title: z.string().trim().min(1).max(200),
@@ -1123,21 +1148,10 @@ export async function executeReadTool(
 
     case "search_notes": {
       const parsed = SearchNotesSchema.parse(rawArgs);
-      const notes = await prisma.notePage.findMany({
-        where: {
-          userId,
-          isArchived: false,
-          ...(parsed.query
-            ? {
-                OR: [
-                  { title: { contains: parsed.query, mode: "insensitive" } },
-                  { content: { contains: parsed.query, mode: "insensitive" } },
-                ],
-              }
-            : {}),
-        },
+      const candidates = await prisma.notePage.findMany({
+        where: { userId, isArchived: false },
         orderBy: [{ isPinned: "desc" }, { updatedAt: "desc" }],
-        take: parsed.limit,
+        take: 200,
         select: {
           id: true,
           title: true,
@@ -1148,16 +1162,71 @@ export async function executeReadTool(
         },
       });
 
+      const queryLower = (parsed.query ?? "").toLowerCase().trim();
+      const queryWords = queryLower.split(/[\s,._\-/:]+/).filter((w) => w.length > 1);
+      const queryVec = queryLower ? computeLexicalVector(queryLower) : null;
+
+      const scored = candidates.map((note) => {
+        const titleLower = note.title.toLowerCase();
+        const contentLower = (note.content ?? "").toLowerCase();
+        let keywordScore = 0;
+        let wordHits = 0;
+        if (queryLower) {
+          if (titleLower.includes(queryLower)) keywordScore += 0.5;
+          if (contentLower.includes(queryLower)) keywordScore += 0.3;
+          for (const word of queryWords) {
+            let hit = false;
+            if (titleLower.includes(word)) {
+              keywordScore += 0.15;
+              hit = true;
+            }
+            if (contentLower.includes(word)) {
+              keywordScore += 0.08;
+              hit = true;
+            }
+            if (hit) wordHits++;
+          }
+        }
+        const semanticScore = queryVec
+          ? cosineSimilarity(
+              queryVec,
+              computeLexicalVector(`${note.title}\n${(note.content ?? "").slice(0, 8000)}`),
+            )
+          : 0;
+        const score = queryLower
+          ? Number((semanticScore * 0.5 + Math.min(keywordScore, 1) * 0.5).toFixed(4))
+          : 0;
+        const matchReason = !queryLower
+          ? "Recent note"
+          : semanticScore > 0.25 && wordHits > 0
+            ? "Semantic + keyword match"
+            : semanticScore > 0.25
+              ? "Semantic similarity match"
+              : wordHits > 0
+                ? "Keyword match"
+                : "Low relevance";
+        return { note, score, matchReason };
+      });
+
+      const filtered = queryLower ? scored.filter((s) => s.score > 0.03) : scored;
+      filtered.sort(
+        (a, b) => b.score - a.score || Number(b.note.isPinned) - Number(a.note.isPinned),
+      );
+      const top = filtered.slice(0, parsed.limit);
+
       return {
-        data: notes.map((n) => ({
-          id: n.id,
-          title: n.title,
-          isPinned: n.isPinned,
-          contentPreview: n.content ? n.content.slice(0, 600) : "",
-          todos: n.todos,
-          updatedAt: n.updatedAt.toISOString().slice(0, 10),
+        data: top.map((s) => ({
+          id: s.note.id,
+          title: s.note.title,
+          isPinned: s.note.isPinned,
+          isOwner: true,
+          score: s.score,
+          matchReason: s.matchReason,
+          contentPreview: s.note.content ? s.note.content.slice(0, 600) : "",
+          todos: s.note.todos,
+          updatedAt: s.note.updatedAt.toISOString().slice(0, 10),
         })),
-        summary: `Found ${notes.length} note(s)`,
+        summary: `Found ${top.length} note(s)`,
       };
     }
 
@@ -2078,11 +2147,123 @@ export async function runWriteToolExecution(params: {
   }
 }
 
-export function describeWriteProposal(
+interface ProposalEntityNames {
+  reminder: string | null;
+  document: string | null;
+  note: string | null;
+  transaction: string | null;
+  account: string | null;
+  importItem: string | null;
+}
+
+/**
+ * Best-effort lookup of human-readable entity names so approval cards show
+ * "Renew Passport" instead of raw IDs. Missing entities fall back to the ID.
+ */
+async function resolveProposalEntityNames(
+  userId: string | undefined,
+  rawArgs: Record<string, unknown>,
+): Promise<ProposalEntityNames> {
+  const names: ProposalEntityNames = {
+    reminder: null,
+    document: null,
+    note: null,
+    transaction: null,
+    account: null,
+    importItem: null,
+  };
+  if (!userId) return names;
+
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const reminderId = str(rawArgs.reminderId);
+  const documentId = str(rawArgs.documentId);
+  const noteId = str(rawArgs.noteId);
+  const transactionId = str(rawArgs.transactionId);
+  const accountId = str(rawArgs.accountId);
+  const importId = str(rawArgs.importId);
+  const kind = str(rawArgs.kind);
+
+  await Promise.all([
+    reminderId
+      ? prisma.reminder
+          .findFirst({ where: { id: reminderId, userId }, select: { title: true } })
+          .then((r) => {
+            names.reminder = r?.title ?? null;
+          })
+      : null,
+    documentId
+      ? prisma.document
+          .findFirst({ where: { id: documentId, ownerId: userId }, select: { name: true } })
+          .then((d) => {
+            names.document = d?.name ?? null;
+          })
+      : null,
+    noteId
+      ? prisma.notePage
+          .findFirst({ where: { id: noteId, userId }, select: { title: true } })
+          .then((n) => {
+            names.note = n?.title ?? null;
+          })
+      : null,
+    transactionId
+      ? prisma.wealthTransaction
+          .findFirst({
+            where: { id: transactionId, account: { ownerId: userId } },
+            select: { description: true },
+          })
+          .then((t) => {
+            names.transaction = t?.description ?? null;
+          })
+      : null,
+    accountId
+      ? prisma.wealthAccount
+          .findFirst({ where: { id: accountId, ownerId: userId }, select: { name: true } })
+          .then((a) => {
+            names.account = a?.name ?? null;
+          })
+      : null,
+    importId
+      ? (async () => {
+          const importKind = kind ?? "reminder";
+          if (importKind === "transaction") {
+            const r = await prisma.emailTransactionImport.findFirst({
+              where: { id: importId, ownerId: userId },
+              select: { description: true },
+            });
+            names.importItem = r?.description ?? null;
+          } else if (importKind === "document") {
+            const r = await prisma.emailDocumentImport.findFirst({
+              where: { id: importId, ownerId: userId },
+              select: { documentTitle: true },
+            });
+            names.importItem = r?.documentTitle ?? null;
+          } else {
+            const r = await prisma.emailReminderImport.findFirst({
+              where: { id: importId, ownerId: userId },
+              select: { title: true },
+            });
+            names.importItem = r?.title ?? null;
+          }
+        })()
+      : null,
+  ]);
+
+  return names;
+}
+
+export async function describeWriteProposal(
   toolName: WriteToolName,
   rawArgs: Record<string, unknown>,
-): { title: string; description: string; args: Record<string, unknown>; risk: AgentActionRisk } {
+  userId?: string,
+): Promise<{
+  title: string;
+  description: string;
+  args: Record<string, unknown>;
+  risk: AgentActionRisk;
+}> {
   const meta = WRITE_TOOL_META[toolName];
+  const names = await resolveProposalEntityNames(userId, rawArgs);
+  const quoted = (value: string | null, fallback: string) => (value ? `"${value}"` : fallback);
 
   switch (toolName) {
     case "create_reminder": {
@@ -2118,7 +2299,7 @@ export function describeWriteProposal(
       const parsed = LogTransactionArgsSchema.parse(rawArgs);
       return {
         title: `Log ${parsed.type} ${parsed.amount}`,
-        description: `Post a ${parsed.type.toLowerCase()} of ${parsed.amount} ("${parsed.description}") to wealth account ${parsed.accountId} and update its balance.`,
+        description: `Post a ${parsed.type.toLowerCase()} of ${parsed.amount} ("${parsed.description}") to wealth account ${quoted(names.account, parsed.accountId)} and update its balance.`,
         args: parsed,
         risk: meta.risk,
       };
@@ -2126,8 +2307,8 @@ export function describeWriteProposal(
     case "snooze_reminder": {
       const parsed = SnoozeReminderArgsSchema.parse(rawArgs);
       return {
-        title: `Snooze Reminder (+${parsed.days}d)`,
-        description: `Move reminder due date forward by ${parsed.days} day(s).`,
+        title: `Snooze Reminder${names.reminder ? `: ${names.reminder}` : ""} (+${parsed.days}d)`,
+        description: `Move reminder ${quoted(names.reminder, parsed.reminderId)} due date forward by ${parsed.days} day(s).`,
         args: parsed,
         risk: meta.risk,
       };
@@ -2136,7 +2317,7 @@ export function describeWriteProposal(
       const parsed = TagDocumentArgsSchema.parse(rawArgs);
       return {
         title: `Add Tag "#${parsed.tagName}"`,
-        description: `Attach tag "${parsed.tagName}" to document ${parsed.documentId}.`,
+        description: `Attach tag "${parsed.tagName}" to document ${quoted(names.document, parsed.documentId)}.`,
         args: parsed,
         risk: meta.risk,
       };
@@ -2145,7 +2326,7 @@ export function describeWriteProposal(
       const parsed = CategorizeTransactionArgsSchema.parse(rawArgs);
       return {
         title: `Categorize Transaction -> ${parsed.category}`,
-        description: `Update ledger transaction category to "${parsed.category}".`,
+        description: `Update category of transaction ${quoted(names.transaction, parsed.transactionId)} to "${parsed.category}".`,
         args: parsed,
         risk: meta.risk,
       };
@@ -2154,7 +2335,7 @@ export function describeWriteProposal(
       const parsed = ApproveEmailImportArgsSchema.parse(rawArgs);
       return {
         title: `Import Email Reminder`,
-        description: `Convert staged email reminder (${parsed.importId}) into an active reminder.`,
+        description: `Convert staged email reminder ${quoted(names.importItem, parsed.importId)} into an active reminder.`,
         args: parsed,
         risk: meta.risk,
       };
@@ -2163,7 +2344,7 @@ export function describeWriteProposal(
       const parsed = CompleteReminderArgsSchema.parse(rawArgs);
       return {
         title: parsed.completed === false ? "Reopen Reminder" : "Complete Reminder",
-        description: `Mark reminder ${parsed.reminderId} as ${parsed.completed === false ? "not done" : "done"} (recurring reminders advance to the next occurrence).`,
+        description: `Mark reminder ${quoted(names.reminder, parsed.reminderId)} as ${parsed.completed === false ? "not done" : "done"} (recurring reminders advance to the next occurrence).`,
         args: parsed,
         risk: meta.risk,
       };
@@ -2172,8 +2353,8 @@ export function describeWriteProposal(
       const parsed = UpdateReminderArgsSchema.parse(rawArgs);
       const fields = Object.keys(parsed).filter((k) => k !== "reminderId");
       return {
-        title: `Update Reminder (${fields.join(", ")})`,
-        description: `Update reminder ${parsed.reminderId} fields: ${fields.join(", ") || "none"}.`,
+        title: `Update Reminder${names.reminder ? `: ${names.reminder}` : ""} (${fields.join(", ")})`,
+        description: `Update reminder ${quoted(names.reminder, parsed.reminderId)} fields: ${fields.join(", ") || "none"}.`,
         args: parsed,
         risk: meta.risk,
       };
@@ -2181,8 +2362,8 @@ export function describeWriteProposal(
     case "cancel_reminder": {
       const parsed = CancelReminderArgsSchema.parse(rawArgs);
       return {
-        title: "Cancel Reminder",
-        description: `Deactivate reminder ${parsed.reminderId} so it stops notifying.`,
+        title: `Cancel Reminder${names.reminder ? `: ${names.reminder}` : ""}`,
+        description: `Deactivate reminder ${quoted(names.reminder, parsed.reminderId)} so it stops notifying.`,
         args: parsed,
         risk: meta.risk,
       };
@@ -2191,7 +2372,7 @@ export function describeWriteProposal(
       const parsed = ApproveEmailTransactionImportArgsSchema.parse(rawArgs);
       return {
         title: "Import Email Transaction",
-        description: `Post email-discovered transaction ${parsed.importId} to wealth account ${parsed.accountId} and update its balance.`,
+        description: `Post email-discovered transaction ${quoted(names.importItem, parsed.importId)} to wealth account ${quoted(names.account, parsed.accountId)} and update its balance.`,
         args: parsed,
         risk: meta.risk,
       };
@@ -2200,7 +2381,7 @@ export function describeWriteProposal(
       const parsed = ApproveEmailDocumentImportArgsSchema.parse(rawArgs);
       return {
         title: "Import Email Document",
-        description: `Fetch the email attachment for import ${parsed.importId} and save it to the vault via Google Drive.`,
+        description: `Fetch the email attachment ${quoted(names.importItem, parsed.importId)} and save it to the vault via Google Drive.`,
         args: parsed,
         risk: meta.risk,
       };
@@ -2209,7 +2390,7 @@ export function describeWriteProposal(
       const parsed = DismissEmailImportArgsSchema.parse(rawArgs);
       return {
         title: `Dismiss ${parsed.kind} Import`,
-        description: `Mark pending ${parsed.kind} import ${parsed.importId} as dismissed.`,
+        description: `Mark pending ${parsed.kind} import ${quoted(names.importItem, parsed.importId)} as dismissed.`,
         args: parsed,
         risk: meta.risk,
       };
@@ -2223,8 +2404,8 @@ export function describeWriteProposal(
         ...(parsed.tags !== undefined ? ["tags"] : []),
       ];
       return {
-        title: `Update Document${parsed.name ? `: ${parsed.name}` : ""}`,
-        description: `Update document ${parsed.documentId} fields: ${fields.join(", ") || "none"}.`,
+        title: `Update Document${parsed.name ? `: ${parsed.name}` : names.document ? `: ${names.document}` : ""}`,
+        description: `Update document ${quoted(names.document, parsed.documentId)} fields: ${fields.join(", ") || "none"}.`,
         args: parsed,
         risk: meta.risk,
       };
@@ -2233,8 +2414,8 @@ export function describeWriteProposal(
       const parsed = UpdateNoteArgsSchema.parse(rawArgs);
       const fields = Object.keys(parsed).filter((k) => k !== "noteId");
       return {
-        title: `Update Note${parsed.title ? `: ${parsed.title}` : ""}`,
-        description: `Update note ${parsed.noteId} fields: ${fields.join(", ") || "none"}.`,
+        title: `Update Note${parsed.title ? `: ${parsed.title}` : names.note ? `: ${names.note}` : ""}`,
+        description: `Update note ${quoted(names.note, parsed.noteId)} fields: ${fields.join(", ") || "none"}.`,
         args: parsed,
         risk: meta.risk,
       };
@@ -2242,8 +2423,8 @@ export function describeWriteProposal(
     case "delete_note": {
       const parsed = DeleteNoteArgsSchema.parse(rawArgs);
       return {
-        title: "Delete Note",
-        description: `Permanently delete note ${parsed.noteId}. This cannot be undone.`,
+        title: `Delete Note${names.note ? `: ${names.note}` : ""}`,
+        description: `Permanently delete note ${quoted(names.note, parsed.noteId)}. This cannot be undone.`,
         args: parsed,
         risk: meta.risk,
       };
@@ -2267,7 +2448,7 @@ export async function stageOrExecuteWriteTool(params: {
   rawArgs: Record<string, unknown>;
   autoApproveLowRisk: boolean;
 }): Promise<AgentActionCard> {
-  const proposal = describeWriteProposal(params.toolName, params.rawArgs);
+  const proposal = await describeWriteProposal(params.toolName, params.rawArgs, params.userId);
   const shouldAutoExecute = params.autoApproveLowRisk && proposal.risk === "LOW";
 
   if (shouldAutoExecute) {
@@ -2368,6 +2549,15 @@ export async function stageOrExecuteWriteTool(params: {
       status: "PENDING_APPROVAL",
     },
   });
+
+  void createNotification({
+    userId: params.userId,
+    type: "AGENT_APPROVAL",
+    title: "Vaulty Agent needs your approval",
+    message: `${proposal.title} is ready for review.`,
+    actionUrl: "/ai-assistant/agent",
+    idempotencyKey: `agent-approval:${params.runId}`,
+  }).catch(() => {});
 
   return {
     id: pending.id,

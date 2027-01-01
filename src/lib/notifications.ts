@@ -27,7 +27,10 @@ export type NotificationType =
   | "WEALTH_TRANSACTION_PENDING_REVIEW"
   | "WEALTH_ACCOUNT_MERGED"
   | "BROKER_RECONNECT_REQUIRED"
-  | "BROKER_SYNC_COMPLETED";
+  | "BROKER_SYNC_COMPLETED"
+  | "SYSTEM"
+  | "AGENT_APPROVAL"
+  | "AGENT_FINDING";
 
 export interface NotificationOptions {
   userId: string;

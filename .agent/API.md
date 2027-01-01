@@ -16,7 +16,7 @@ All **130** route handlers live under `src/app/api/`.
 - `/api/auth/[...nextauth]` — Auth.js v5 catch-all (Google OAuth + Resend magic links)
 - `GET /api/dev-login` — Development-only login bypass (`NODE_ENV === "development"`, `DEV_LOGIN_EMAIL`)
 - `DELETE /api/user/account` — Delete user account and cascade data
-- `PATCH /api/user/settings` — Update profile/preferences
+- `PATCH /api/user/settings` — Update profile/preferences (`defaultStorageProvider`, `timezone`)
 - `GET /api/user/stats` — Dashboard & Life-Admin readiness stats
 - `GET, POST /api/user/onboarding` — Onboarding state & starter pack setup
 - `GET, POST, DELETE /api/user/app-lock` — Configure/remove App Lock PIN & Passkey metadata
@@ -31,7 +31,8 @@ All **130** route handlers live under `src/app/api/`.
 
 - `POST /api/chat` — SSE streaming Gemini agent chat (`RATE_LIMITS.agentChat`)
 - `/api/chat/[sessionId]/messages` — Session message history
-- `GET, POST, PATCH /api/agent/missions` — List, run, and configure 8 proactive Life-Ops missions (`RATE_LIMITS.agentMissions`)
+- `GET, POST, PATCH /api/agent/missions` — List, run, and configure 8 proactive Life-Ops missions (`RATE_LIMITS.agentMissions`); GET also returns `metricsJson` rollups per run
+- `GET, POST /api/agent/rules`, `PATCH, DELETE /api/agent/rules/[id]` — CRUD for `AgentRule`s (`RATE_LIMITS.agentRules`); SCHEDULED rules accept `scheduleTime`/`scheduleTimezone`/`scheduleDaysOfWeek`
 - `/api/agent/actions/[id]` — Approve, reject, or execute proposed `AgentAction` (`RATE_LIMITS.agentActions`)
 - `GET, POST /api/agent/mcp-tokens` — List & issue scoped `McpToken`s (`RATE_LIMITS.mcpTokenManage`)
 - `/api/agent/mcp-tokens/[id]` — Revoke an `McpToken`

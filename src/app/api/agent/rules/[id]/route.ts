@@ -7,6 +7,7 @@ import { validateCSRFRequest } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS } from "@/lib/rate-limits";
 import { userRateLimitResponse } from "@/lib/security-rate-limit";
+import { isValidTimezone } from "@/lib/timezone";
 
 const UpdateRuleSchema = z
   .object({
@@ -14,6 +15,13 @@ const UpdateRuleSchema = z
     instruction: z.string().trim().min(5).max(2000).optional(),
     trigger: z.enum(["EMAIL_RECEIVED", "DOCUMENT_UPLOADED", "SCHEDULED"]).optional(),
     filterKeyword: z.string().trim().max(160).optional().nullable(),
+    scheduleTime: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "scheduleTime must be HH:mm (24h).")
+      .optional()
+      .nullable(),
+    scheduleTimezone: z.string().trim().max(64).optional().nullable(),
+    scheduleDaysOfWeek: z.array(z.number().int().min(0).max(6)).max(7).optional(),
     isActive: z.boolean().optional(),
   })
   .strict();
@@ -49,6 +57,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       return NextResponse.json({ error: "Invalid rule update payload." }, { status: 400 });
     }
 
+    if (parsed.data.scheduleTimezone && !isValidTimezone(parsed.data.scheduleTimezone)) {
+      return NextResponse.json({ error: "Invalid scheduleTimezone." }, { status: 400 });
+    }
+
     const rule = await prisma.agentRule.update({
       where: { id },
       data: {
@@ -57,6 +69,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         ...(parsed.data.trigger !== undefined ? { trigger: parsed.data.trigger } : {}),
         ...(parsed.data.filterKeyword !== undefined
           ? { filterKeyword: parsed.data.filterKeyword?.trim() || null }
+          : {}),
+        ...(parsed.data.scheduleTime !== undefined
+          ? { scheduleTime: parsed.data.scheduleTime || null }
+          : {}),
+        ...(parsed.data.scheduleTimezone !== undefined
+          ? { scheduleTimezone: parsed.data.scheduleTimezone || null }
+          : {}),
+        ...(parsed.data.scheduleDaysOfWeek !== undefined
+          ? { scheduleDaysOfWeek: [...new Set(parsed.data.scheduleDaysOfWeek)].sort() }
           : {}),
         ...(parsed.data.isActive !== undefined ? { isActive: parsed.data.isActive } : {}),
       },

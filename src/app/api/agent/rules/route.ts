@@ -7,6 +7,7 @@ import { validateCSRFRequest } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS } from "@/lib/rate-limits";
 import { userRateLimitResponse } from "@/lib/security-rate-limit";
+import { isValidTimezone } from "@/lib/timezone";
 
 const CreateRuleSchema = z
   .object({
@@ -14,6 +15,13 @@ const CreateRuleSchema = z
     instruction: z.string().trim().min(5).max(2000),
     trigger: z.enum(["EMAIL_RECEIVED", "DOCUMENT_UPLOADED", "SCHEDULED"]).default("EMAIL_RECEIVED"),
     filterKeyword: z.string().trim().max(160).optional().nullable(),
+    scheduleTime: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "scheduleTime must be HH:mm (24h).")
+      .optional()
+      .nullable(),
+    scheduleTimezone: z.string().trim().max(64).optional().nullable(),
+    scheduleDaysOfWeek: z.array(z.number().int().min(0).max(6)).max(7).optional().default([]),
     isActive: z.boolean().default(true),
   })
   .strict();
@@ -59,6 +67,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid rule payload." }, { status: 400 });
     }
 
+    const { scheduleTimezone, scheduleTime } = parsed.data;
+    if (scheduleTimezone && !isValidTimezone(scheduleTimezone)) {
+      return NextResponse.json({ error: "Invalid scheduleTimezone." }, { status: 400 });
+    }
+    if (scheduleTime && !scheduleTimezone) {
+      return NextResponse.json(
+        { error: "scheduleTimezone is required when scheduleTime is set." },
+        { status: 400 },
+      );
+    }
+
     const rule = await prisma.agentRule.create({
       data: {
         userId: user.id,
@@ -66,6 +85,12 @@ export async function POST(req: NextRequest) {
         instruction: parsed.data.instruction,
         trigger: parsed.data.trigger,
         filterKeyword: parsed.data.filterKeyword?.trim() || null,
+        scheduleTime: parsed.data.trigger === "SCHEDULED" ? scheduleTime || null : null,
+        scheduleTimezone: parsed.data.trigger === "SCHEDULED" ? scheduleTimezone || null : null,
+        scheduleDaysOfWeek:
+          parsed.data.trigger === "SCHEDULED"
+            ? [...new Set(parsed.data.scheduleDaysOfWeek)].sort()
+            : [],
         isActive: parsed.data.isActive,
       },
     });

@@ -20,6 +20,7 @@ import {
   AgentActionList,
   AgentPlanCard,
   AgentRunMetricsBar,
+  AgentStatsBar,
   AgentStepsTrace,
 } from "@/components/ai-assistant/agent/AgentActionCards";
 import { AgentRulesPanel } from "@/components/ai-assistant/agent/AgentRulesPanel";
@@ -115,6 +116,7 @@ interface MissionRunPayload {
   steps: AgentToolStep[];
   plan?: AgentPlanItem[] | null;
   metrics?: AgentRunMetrics | null;
+  durationMs?: number | null;
   actions: AgentActionCard[];
   createdAt: string;
 }
@@ -340,6 +342,21 @@ export function AgentClient() {
     <div className="flex h-full min-h-0 flex-col">
       <div className="shrink-0 space-y-2.5 px-3 pt-3">
         <p className="section-eyebrow px-1">{t(K.agent.runs)}</p>
+        {runs.length > 0 && (
+          <AgentStatsBar
+            runCount={runs.length}
+            toolCalls={runs.reduce((sum, r) => sum + (r.metrics?.toolsUsed ?? 0), 0)}
+            actionsProposed={runs.reduce(
+              (sum, r) => sum + (r.metrics?.writeActionsProposed ?? 0),
+              0,
+            )}
+            actionsExecuted={runs.reduce(
+              (sum, r) => sum + (r.metrics?.writeActionsExecuted ?? 0),
+              0,
+            )}
+            avgDurationMs={runs.reduce((sum, r) => sum + (r.durationMs ?? 0), 0) / runs.length}
+          />
+        )}
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto p-3">

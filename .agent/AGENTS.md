@@ -14,7 +14,7 @@ Read only the document(s) relevant to your task:
 | [**`ARCHITECTURE.md`**](./ARCHITECTURE.md)                                   | Runtime topology, auth/proxy, storage, AI/email/broker workers, MCP, i18n           |
 | [**`PROJECT_STRUCTURE.md`**](./PROJECT_STRUCTURE.md)                         | Annotated repository directory and file map                                         |
 | [**`API.md`**](./API.md)                                                     | Catalog of all 130 API route handlers under `src/app/api/`                          |
-| [**`DATA_MODEL.md`**](./DATA_MODEL.md)                                       | `prisma/schema.prisma` (47 models, 25 enums, 13 migrations)                         |
+| [**`DATA_MODEL.md`**](./DATA_MODEL.md)                                       | `prisma/schema.prisma` (51 models, 27 enums, 15 migrations)                         |
 | [**`SECURITY_AND_CRYPTO.md`**](./SECURITY_AND_CRYPTO.md)                     | Envelope encryption, App Lock, recovery, authz, CSRF, rate limits, AI boundary      |
 | [**`CODING_CONVENTIONS.md`**](./CODING_CONVENTIONS.md)                       | Server/client boundaries, Prisma `UNNEST`, Zod validation, `pdf-lib`, i18n usage    |
 | [**`NEXTJS_GUIDELINES.md`**](./NEXTJS_GUIDELINES.md)                         | Next.js 16 App Router, `src/proxy.ts`, `src/instrumentation.ts`, React 19 rules     |

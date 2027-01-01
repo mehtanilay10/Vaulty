@@ -26,9 +26,32 @@ interface AgentRuleItem {
   instruction: string;
   trigger: RuleTrigger;
   filterKeyword: string | null;
+  scheduleTime: string | null;
+  scheduleTimezone: string | null;
+  scheduleDaysOfWeek: number[];
   isActive: boolean;
   lastTriggeredAt: string | null;
   triggerCount: number;
+}
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+function defaultTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+function scheduleBadge(rule: AgentRuleItem): string | null {
+  if (rule.trigger !== "SCHEDULED") return null;
+  const days =
+    rule.scheduleDaysOfWeek.length > 0
+      ? rule.scheduleDaysOfWeek.map((d) => WEEKDAYS[d]).join(",")
+      : "Daily";
+  if (!rule.scheduleTime) return days;
+  return `${days} ${rule.scheduleTime}${rule.scheduleTimezone ? ` ${rule.scheduleTimezone}` : ""}`;
 }
 
 export function AgentRulesPanel() {
@@ -43,6 +66,9 @@ export function AgentRulesPanel() {
   const [trigger, setTrigger] = useState<RuleTrigger>("EMAIL_RECEIVED");
   const [filterKeyword, setFilterKeyword] = useState("");
   const [instruction, setInstruction] = useState("");
+  const [scheduleTime, setScheduleTime] = useState("");
+  const [scheduleTimezone, setScheduleTimezone] = useState(defaultTimezone);
+  const [scheduleDays, setScheduleDays] = useState<number[]>([]);
 
   const loadRules = useCallback(async () => {
     try {
@@ -73,6 +99,13 @@ export function AgentRulesPanel() {
           filterKeyword: filterKeyword.trim() || null,
           instruction: instruction.trim(),
           isActive: true,
+          ...(trigger === "SCHEDULED"
+            ? {
+                scheduleTime: scheduleTime || null,
+                scheduleTimezone: scheduleTime ? scheduleTimezone || null : null,
+                scheduleDaysOfWeek: scheduleDays,
+              }
+            : {}),
         }),
       });
       if (!res.ok) {
@@ -83,6 +116,8 @@ export function AgentRulesPanel() {
       setName("");
       setFilterKeyword("");
       setInstruction("");
+      setScheduleTime("");
+      setScheduleDays([]);
       toast(t(K.agent.rules.createdToast), "success");
       await loadRules();
     } finally {
@@ -169,6 +204,58 @@ export function AgentRulesPanel() {
             </div>
           </div>
 
+          {trigger === "SCHEDULED" && (
+            <div className="grid grid-cols-1 gap-3 rounded-xl border border-border-subtle bg-surface-muted/30 p-3 sm:grid-cols-3">
+              <div>
+                <Label htmlFor="agent-rule-time">{t(K.agent.rules.scheduleTimeLabel)}</Label>
+                <Input
+                  id="agent-rule-time"
+                  type="time"
+                  value={scheduleTime}
+                  onChange={(e) => setScheduleTime(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="agent-rule-tz">{t(K.agent.rules.scheduleTimezoneLabel)}</Label>
+                <Input
+                  id="agent-rule-tz"
+                  value={scheduleTimezone}
+                  onChange={(e) => setScheduleTimezone(e.target.value)}
+                  placeholder="e.g., Asia/Dubai"
+                  disabled={!scheduleTime}
+                />
+              </div>
+              <div>
+                <Label>{t(K.agent.rules.scheduleDaysLabel)}</Label>
+                <div className="flex flex-wrap gap-1 pt-1">
+                  {WEEKDAYS.map((day, idx) => {
+                    const active = scheduleDays.includes(idx);
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        onClick={() =>
+                          setScheduleDays((prev) =>
+                            prev.includes(idx)
+                              ? prev.filter((d) => d !== idx)
+                              : [...prev, idx].sort(),
+                          )
+                        }
+                        className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                          active
+                            ? "bg-brand text-white"
+                            : "bg-surface-muted text-text-secondary hover:bg-surface"
+                        }`}
+                      >
+                        {day}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
           <div>
             <Label htmlFor="agent-rule-instruction">{t(K.agent.rules.instructionLabel)}</Label>
             <Textarea
@@ -221,6 +308,9 @@ export function AgentRulesPanel() {
                       </Badge>
                       {rule.filterKeyword && (
                         <Badge variant="default">“{rule.filterKeyword}”</Badge>
+                      )}
+                      {scheduleBadge(rule) && (
+                        <Badge variant="default">{scheduleBadge(rule)}</Badge>
                       )}
                     </div>
                     <p className="text-xs leading-relaxed text-text-secondary">

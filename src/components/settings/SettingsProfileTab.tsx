@@ -12,6 +12,7 @@ import {
   Smartphone,
   Sun,
 } from "lucide-react";
+import { useState } from "react";
 
 import { SettingsSection } from "@/components/settings/SettingsPrimitives";
 import { Button } from "@/components/ui/Button";
@@ -20,6 +21,7 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Switch } from "@/components/ui/Switch";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { K, localeKeys, locales, useTranslation } from "@/i18n";
+import { csrfHeaders } from "@/lib/csrf-client";
 import { cn } from "@/lib/utils";
 import type { User as UserType } from "@/types";
 
@@ -47,6 +49,33 @@ export function SettingsProfileTab({
   onDownloadTakeout: () => void;
 }) {
   const { locale, setLocale, t } = useTranslation();
+  const browserTimezone = (() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    } catch {
+      return "UTC";
+    }
+  })();
+  const [timezone, setTimezone] = useState(user?.timezone || browserTimezone);
+  const [savingTimezone, setSavingTimezone] = useState(false);
+
+  const handleTimezoneChange = async (value: string) => {
+    const previous = timezone;
+    setTimezone(value);
+    setSavingTimezone(true);
+    try {
+      const res = await fetch("/api/user/settings", {
+        method: "PATCH",
+        headers: csrfHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ timezone: value || null }),
+      });
+      if (!res.ok) throw new Error("save failed");
+    } catch {
+      setTimezone(previous);
+    } finally {
+      setSavingTimezone(false);
+    }
+  };
 
   return (
     <>
@@ -216,6 +245,26 @@ export function SettingsProfileTab({
               ))}
             </select>
             <p className="mt-1.5 text-xs text-text-muted">{t(K.settings.language.helper)}</p>
+          </div>
+          <div>
+            <Label htmlFor="user-timezone">{t(K.settings.language.timezoneLabel)}</Label>
+            <input
+              id="user-timezone"
+              list="vaulty-timezones"
+              value={timezone}
+              onChange={(e) => void handleTimezoneChange(e.target.value)}
+              disabled={savingTimezone}
+              placeholder="e.g., Asia/Dubai"
+              className="mt-1.5 w-full rounded-lg border border-border-subtle bg-surface px-3 py-2 text-sm text-text-primary transition-colors focus:border-brand focus:outline-none"
+            />
+            <datalist id="vaulty-timezones">
+              {typeof Intl.supportedValuesOf === "function"
+                ? Intl.supportedValuesOf("timeZone").map((tz) => <option key={tz} value={tz} />)
+                : null}
+            </datalist>
+            <p className="mt-1.5 text-xs text-text-muted">
+              {t(K.settings.language.timezoneHelper)}
+            </p>
           </div>
         </div>
       </SettingsSection>

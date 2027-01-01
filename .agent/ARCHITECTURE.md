@@ -42,7 +42,7 @@ Browser (React 19 + Web Crypto + PWA public/sw.js)
 
 ### 4. Agent Runner & External MCP (`src/lib/agent/`, `src/lib/mcp/`)
 
-- **Agent (`runner.ts`, `tools.ts`, `missions.ts`):** Streams SSE events to `/api/chat`, logs `AgentRun` & `AgentAction` records, and runs scheduled briefings (`/api/cron/agent-briefing`).
+- **Agent (`runner.ts`, `tools.ts`, `missions.ts`, `rules.ts`, `embeddings.ts`):** Streams SSE events to `/api/chat`, logs `AgentRun` & `AgentAction` records, and runs scheduled briefings (`/api/cron/agent-briefing`). Read tools cover documents (hybrid semantic+keyword), notes (lexical-semantic scoring), reminders, email imports, wealth accounts, and broker connections; write tools are approval-gated (`PENDING_APPROVAL` → `AgentAction`, LOW risk can auto-execute via `agentAutoApproveLowRisk`) and cover reminders, notes, documents, tags, transactions, email-import approvals, and wealth accounts. `AgentRule`s fire on `EMAIL_RECEIVED`, `DOCUMENT_UPLOADED`, or `SCHEDULED` (per-rule `scheduleTime`/`scheduleTimezone`/`scheduleDaysOfWeek` via `evaluateScheduledAgentRules`). Internal `remember_fact`/`recall_memories`/`forget_memory` tools manage `AgentMemory`; the prompt is injected with the user's `User.timezone` local time (`src/lib/timezone.ts`). Staged approvals emit an `AGENT_APPROVAL` notification (web push when enabled).
 - **MCP Server (`src/lib/mcp/server.ts`, `tokens.ts`, `scopes.ts`, `/api/mcp`):** Streamable HTTP JSON-RPC 2.0 endpoint authenticated by SHA-256 hashed Bearer `McpToken`s with scoped permissions, expiry, and `RATE_LIMITS.mcpApi` throttling.
 
 ### 5. Email Auto-Sync, Brokers, Notifications & i18n

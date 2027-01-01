@@ -1,6 +1,6 @@
 # Vaulty — PostgreSQL & Prisma Data Model
 
-PostgreSQL database managed via Prisma `6.3`: **47 models**, **25 enums**, and **13 ordered migrations** under `prisma/migrations/`.
+PostgreSQL database managed via Prisma `6.3`: **51 models**, **27 enums**, and **15 ordered migrations** under `prisma/migrations/`.
 
 ## Migration Rules & History (`prisma/migrations/`)
 
@@ -21,6 +21,8 @@ Never hand-edit applied historical migrations. Modify `prisma/schema.prisma`, ru
 | `20261227083000_add_ai_agent_engine`           | `AgentRun`, `AgentAction`, `DocumentEmbedding`, `User.agentAutoApproveLowRisk`, `ChatMessage.agentRunId`, agent enums                         |
 | `20261227143500_add_mcp_tokens`                | `McpToken` (`tokenPrefix`, SHA-256 `tokenHash`, `scopes`, `expiresAt`, `lastUsedAt`, `lastUsedIp`, `revokedAt`)                               |
 | `20261227160000_agent_plan_memory_metrics`     | `AgentRun.planSummary`/`planJson`/`metricsJson` and `AgentMemory` (`kind`, `content`, `[userId, createdAt]`)                                  |
+| `20261228000000_agent_rule_schedules`          | `AgentRule.scheduleTime`/`scheduleTimezone`/`scheduleDaysOfWeek` (defensive: also creates `AgentRule`/`AgentRuleTrigger` where missing)       |
+| `20261228010000_user_timezone`                 | `User.timezone` (`VARCHAR(64)`) for locale-aware agent dates and scheduled rules                                                              |
 
 ---
 
@@ -28,7 +30,7 @@ Never hand-edit applied historical migrations. Modify `prisma/schema.prisma`, ru
 
 ### 1. Auth, Sessions & Rate Limiting (5)
 
-- `User`: Core identity (`email`, `sessionVersion` for JWT revocation, `onboardingCompletedAt`, `agentAutoApproveLowRisk`, App Lock PIN/Passkey fields, inbound email alias & `inboundAllowedSenders`).
+- `User`: Core identity (`email`, `sessionVersion` for JWT revocation, `onboardingCompletedAt`, `agentAutoApproveLowRisk`, `timezone`, App Lock PIN/Passkey fields, inbound email alias & `inboundAllowedSenders`).
 - `Account`, `Session`, `VerificationToken`: Auth.js v5 Prisma adapter tables.
 - `SecurityRateLimit`: Atomic PostgreSQL rate limiter (`key`, `attempts`, `windowStartedAt`, `blockedUntil`).
 
@@ -45,7 +47,7 @@ Never hand-edit applied historical migrations. Modify `prisma/schema.prisma`, ru
 - `SyncEvent`: Detailed `UPLOAD`/`DOWNLOAD`/`UPDATE`/`RENAME`/`MOVE`/`DELETE`/conflict log.
 - `AuditLog`: General security & action log (`action`, `userId`, `documentId` nullable `onDelete: SetNull`, `folderId`, `metadata`).
 
-### 3. Autonomous Agent & MCP (7)
+### 3. Autonomous Agent & MCP (9)
 
 - `ChatSession`, `ChatMessage`: Conversation threads (`ChatMessage.agentRunId`).
 - `AgentRun`: Execution trace (`status`: `AgentRunStatus`, `planSummary`, `planJson`, `metricsJson`; indexes `[userId, createdAt]`, `[sessionId]`).
@@ -53,6 +55,8 @@ Never hand-edit applied historical migrations. Modify `prisma/schema.prisma`, ru
 - `AgentMemory`: Durable user memory (`kind`, `content` `@db.Text`; capped at 300 rows/user with oldest-first eviction; latest 25 injected into prompt).
 - `DocumentEmbedding`: Vector embeddings (`model`, `dimensions`, `vectorJson`, `contentHash`) for hybrid cosine + keyword search.
 - `McpToken`: Scoped Bearer tokens (`name`, `tokenPrefix`, unique SHA-256 `tokenHash`, `scopes`, `expiresAt`, `lastUsedAt`, `lastUsedIp`, `revokedAt`).
+- `AgentRule`: Natural-language automation rules (`trigger`: `EMAIL_RECEIVED`/`DOCUMENT_UPLOADED`/`SCHEDULED`, `filterKeyword`, `scheduleTime`/`scheduleTimezone`/`scheduleDaysOfWeek`, `lastTriggeredAt`, `triggerCount`).
+- `EmergencyAccessGrant`: Break-glass household access (`status`: `EmergencyAccessStatus`, `waitingPeriodDays`, per-module `grant*` flags, `requestedAt`/`unlocksAt`/`resolvedAt`).
 
 ### 4. Wealth Ledger & Brokers (5)
 
