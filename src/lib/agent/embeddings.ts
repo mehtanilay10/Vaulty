@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { checkDocumentAccess } from "@/lib/authz";
 import { LOCAL_VECTOR_DIMENSIONS } from "@/lib/constants";
+import { getVisibleDocumentWhere } from "@/lib/document-visibility";
 import { generateTextEmbedding } from "@/lib/gemini";
 import { prisma } from "@/lib/prisma";
 
@@ -139,6 +140,8 @@ export interface HybridDocumentMatch {
   expiryDate: Date | null;
   summaryMarkdown: string | null;
   extractedText: string | null;
+  isOwner: boolean;
+  isShared: boolean;
   score: number;
   matchReason: string;
 }
@@ -156,13 +159,9 @@ export async function hybridSearchDocuments(params: {
   const queryLower = params.query.toLowerCase().trim();
   const queryWords = queryLower.split(/[\s,._\-/:]+/).filter((w) => w.length > 1);
 
+  const visibleWhere = await getVisibleDocumentWhere(params.userId);
   const candidates = await prisma.document.findMany({
-    where: {
-      OR: [
-        { ownerId: params.userId },
-        { folder: { shares: { some: { sharedWithUserId: params.userId } } } },
-      ],
-    },
+    where: visibleWhere,
     include: {
       folder: { select: { id: true, name: true } },
       tags: { include: { tag: { select: { name: true } } } },
@@ -282,6 +281,8 @@ export async function hybridSearchDocuments(params: {
         expiryDate: doc.expiryDate,
         summaryMarkdown: summary,
         extractedText: extracted,
+        isOwner: access.isOwner,
+        isShared: access.isShared,
         score: totalScore,
         matchReason: reason,
       });

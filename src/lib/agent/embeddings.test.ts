@@ -7,8 +7,10 @@ const { mockDocumentFindMany, mockCheckDocumentAccess } = vi.hoisted(() => ({
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    $queryRaw: vi.fn().mockResolvedValue([]),
     document: { findMany: mockDocumentFindMany },
     documentEmbedding: { findUnique: vi.fn(), upsert: vi.fn() },
+    familyMembership: { findMany: vi.fn().mockResolvedValue([]) },
   },
 }));
 
@@ -70,6 +72,9 @@ describe("agent/embeddings", () => {
 
     mockCheckDocumentAccess.mockImplementation(async (_uid: string, docId: string) => ({
       hasAccess: docId === "doc-ejari",
+      isOwner: docId === "doc-ejari",
+      isShared: false,
+      permission: docId === "doc-ejari" ? "OWNER" : "NONE",
     }));
 
     const results = await hybridSearchDocuments({

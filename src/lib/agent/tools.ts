@@ -1,9 +1,18 @@
 import { type FunctionDeclaration, Type } from "@google/genai";
 import { z } from "zod";
 
+import { createAuditLog } from "@/lib/audit-log";
 import { checkDocumentAccess } from "@/lib/authz";
+import { revalidateDashboardCache } from "@/lib/cache";
 import { WEALTH_TRANSACTION_TYPES } from "@/lib/constants";
+import { validateLinkedDocumentId, validateLinkedWealthAccountId } from "@/lib/cross-module-links";
 import { prisma } from "@/lib/prisma";
+import {
+  nextOccurrence,
+  REMINDER_CATEGORIES,
+  REMINDER_RECURRENCES,
+  setReminderCompletion,
+} from "@/lib/reminders";
 import {
   calculateWealthSummary,
   getBalanceDelta,
@@ -22,7 +31,7 @@ export const AGENT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
   {
     name: "search_documents",
     description:
-      "Hybrid semantic and keyword search across the user's documents, OCR extracted text, AI summaries, tags, and shared folders.",
+      "Hybrid semantic and keyword search across the user's documents, OCR extracted text, AI summaries, tags, and shared folders. Results include isOwner/isShared flags; only owned documents can be modified by write tools.",
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -329,6 +338,72 @@ export const AGENT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
       required: ["importId"],
     },
   },
+  {
+    name: "complete_reminder",
+    description:
+      "Propose marking a reminder as done or not done. For recurring reminders, completing advances the due date to the next future occurrence.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        reminderId: { type: Type.STRING, description: "ID of the reminder." },
+        completed: {
+          type: Type.BOOLEAN,
+          description: "True to mark done (default), false to mark not done.",
+        },
+      },
+      required: ["reminderId"],
+    },
+  },
+  {
+    name: "update_reminder",
+    description:
+      "Propose updating fields of an existing reminder (title, due date, recurrence, category, notification settings, linked document/account). Only provided fields change.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        reminderId: { type: Type.STRING, description: "ID of the reminder." },
+        title: { type: Type.STRING, description: "New title." },
+        description: { type: Type.STRING, description: "New description." },
+        category: {
+          type: Type.STRING,
+          description: `One of ${REMINDER_CATEGORIES.join(", ")}.`,
+        },
+        dueAt: { type: Type.STRING, description: "New ISO 8601 date (YYYY-MM-DD)." },
+        recurrence: {
+          type: Type.STRING,
+          description: `One of ${REMINDER_RECURRENCES.join(", ")}.`,
+        },
+        notifyDaysBefore: {
+          type: Type.ARRAY,
+          items: { type: Type.NUMBER },
+          description: "Days-before offsets for notifications (e.g. [7, 1, 0]).",
+        },
+        notifyInApp: { type: Type.BOOLEAN, description: "Send in-app notification." },
+        notifyByEmail: { type: Type.BOOLEAN, description: "Send email notification." },
+        documentId: {
+          type: Type.STRING,
+          description: "Linked document ID, or empty string to unlink.",
+        },
+        wealthAccountId: {
+          type: Type.STRING,
+          description: "Linked wealth account ID, or empty string to unlink.",
+        },
+      },
+      required: ["reminderId"],
+    },
+  },
+  {
+    name: "cancel_reminder",
+    description:
+      "Propose cancelling (deactivating) a reminder so it no longer notifies (always requires user approval).",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        reminderId: { type: Type.STRING, description: "ID of the reminder to cancel." },
+      },
+      required: ["reminderId"],
+    },
+  },
 ];
 
 const SearchDocsSchema = z.object({
@@ -428,6 +503,29 @@ export const ApproveEmailImportArgsSchema = z.object({
   importId: z.string().trim().min(1).max(128),
 });
 
+export const CompleteReminderArgsSchema = z.object({
+  reminderId: z.string().trim().min(1).max(128),
+  completed: z.boolean().optional().default(true),
+});
+
+export const UpdateReminderArgsSchema = z.object({
+  reminderId: z.string().trim().min(1).max(128),
+  title: z.string().trim().min(1).max(120).optional(),
+  description: z.string().trim().max(2000).nullable().optional(),
+  category: z.enum(REMINDER_CATEGORIES).optional(),
+  dueAt: z.string().trim().min(4).max(40).optional(),
+  recurrence: z.enum(REMINDER_RECURRENCES).optional(),
+  notifyDaysBefore: z.array(z.number().int().min(0).max(365)).min(1).max(8).optional(),
+  notifyInApp: z.boolean().optional(),
+  notifyByEmail: z.boolean().optional(),
+  documentId: z.string().trim().max(128).nullable().optional(),
+  wealthAccountId: z.string().trim().max(128).nullable().optional(),
+});
+
+export const CancelReminderArgsSchema = z.object({
+  reminderId: z.string().trim().min(1).max(128),
+});
+
 export type WriteToolName =
   | "create_reminder"
   | "create_note_checklist"
@@ -436,7 +534,10 @@ export type WriteToolName =
   | "snooze_reminder"
   | "tag_document"
   | "categorize_transaction"
-  | "approve_email_import";
+  | "approve_email_import"
+  | "complete_reminder"
+  | "update_reminder"
+  | "cancel_reminder";
 
 export const WRITE_TOOL_META: Record<
   WriteToolName,
@@ -450,6 +551,9 @@ export const WRITE_TOOL_META: Record<
   tag_document: { risk: "LOW", titlePrefix: "Tag Document" },
   categorize_transaction: { risk: "MEDIUM", titlePrefix: "Categorize Transaction" },
   approve_email_import: { risk: "MEDIUM", titlePrefix: "Import Email Reminder" },
+  complete_reminder: { risk: "LOW", titlePrefix: "Update Reminder" },
+  update_reminder: { risk: "MEDIUM", titlePrefix: "Update Reminder" },
+  cancel_reminder: { risk: "MEDIUM", titlePrefix: "Cancel Reminder" },
 };
 
 export function isWriteTool(toolName: string): toolName is WriteToolName {
@@ -482,6 +586,8 @@ export async function executeReadTool(
           folderName: m.folderName,
           tags: m.tags,
           expiryDate: m.expiryDate ? m.expiryDate.toISOString().slice(0, 10) : null,
+          isOwner: m.isOwner,
+          isShared: m.isShared,
           score: m.score,
           matchReason: m.matchReason,
           summary: m.summaryMarkdown ? m.summaryMarkdown.slice(0, 1200) : null,
@@ -1102,14 +1208,16 @@ export async function runWriteToolExecution(params: {
     case "snooze_reminder": {
       const parsed = SnoozeReminderArgsSchema.parse(args);
       const existing = await prisma.reminder.findFirst({
-        where: { id: parsed.reminderId, userId },
+        where: { id: parsed.reminderId, userId, isActive: true },
         select: { id: true, title: true, dueAt: true },
       });
       if (!existing) {
         throw new Error("Reminder not found or unauthorized.");
       }
 
-      const nextDue = new Date(existing.dueAt.getTime() + parsed.days * 86_400_000);
+      const now = new Date();
+      const base = existing.dueAt > now ? existing.dueAt : now;
+      const nextDue = new Date(base.getTime() + parsed.days * 86_400_000);
       const updated = await prisma.reminder.update({
         where: { id: existing.id },
         data: { dueAt: nextDue },
@@ -1121,6 +1229,113 @@ export async function runWriteToolExecution(params: {
         title: updated.title,
         newDueAt: updated.dueAt.toISOString().slice(0, 10),
       };
+    }
+
+    case "complete_reminder": {
+      const parsed = CompleteReminderArgsSchema.parse(args);
+      const updated = await setReminderCompletion({
+        userId,
+        reminderId: parsed.reminderId,
+        completed: parsed.completed,
+      });
+      return {
+        reminderId: updated.id,
+        title: updated.title,
+        isCompleted: updated.isCompleted,
+        dueAt: updated.dueAt.toISOString().slice(0, 10),
+        recurrence: updated.recurrence,
+      };
+    }
+
+    case "update_reminder": {
+      const parsed = UpdateReminderArgsSchema.parse(args);
+      const existing = await prisma.reminder.findFirst({
+        where: { id: parsed.reminderId, userId, isActive: true },
+        select: { id: true, title: true, notifyInApp: true, notifyByEmail: true },
+      });
+      if (!existing) {
+        throw new Error("Reminder not found or unauthorized.");
+      }
+
+      const data: Record<string, unknown> = {};
+      if (parsed.title !== undefined) data.title = parsed.title;
+      if (parsed.description !== undefined) {
+        data.description = parsed.description ? parsed.description : null;
+      }
+      if (parsed.category !== undefined) data.category = parsed.category;
+      if (parsed.dueAt !== undefined) {
+        const dueDate = new Date(parsed.dueAt);
+        if (Number.isNaN(dueDate.getTime())) {
+          throw new Error("Invalid dueAt date format.");
+        }
+        data.dueAt = dueDate;
+      }
+      if (parsed.recurrence !== undefined) data.recurrence = parsed.recurrence;
+      if (parsed.notifyDaysBefore !== undefined) {
+        data.notifyDaysBefore = [...new Set(parsed.notifyDaysBefore)].sort((a, b) => b - a);
+      }
+      if (parsed.notifyInApp !== undefined) data.notifyInApp = parsed.notifyInApp;
+      if (parsed.notifyByEmail !== undefined) data.notifyByEmail = parsed.notifyByEmail;
+
+      const effectiveInApp = parsed.notifyInApp ?? existing.notifyInApp;
+      const effectiveByEmail = parsed.notifyByEmail ?? existing.notifyByEmail;
+      if (!effectiveInApp && !effectiveByEmail) {
+        throw new Error("Choose at least one notification channel.");
+      }
+
+      if (parsed.documentId !== undefined) {
+        const docLink = await validateLinkedDocumentId(
+          userId,
+          parsed.documentId === "" ? null : parsed.documentId,
+        );
+        if (!docLink.ok) throw new Error(docLink.error);
+        data.documentId = docLink.documentId;
+      }
+      if (parsed.wealthAccountId !== undefined) {
+        const accLink = await validateLinkedWealthAccountId(
+          userId,
+          parsed.wealthAccountId === "" ? null : parsed.wealthAccountId,
+        );
+        if (!accLink.ok) throw new Error(accLink.error);
+        data.wealthAccountId = accLink.wealthAccountId;
+      }
+
+      if (Object.keys(data).length === 0) {
+        throw new Error("No reminder fields provided to update.");
+      }
+
+      const updated = await prisma.reminder.update({
+        where: { id: existing.id },
+        data,
+        select: { id: true, title: true, dueAt: true, recurrence: true, category: true },
+      });
+
+      return {
+        reminderId: updated.id,
+        title: updated.title,
+        dueAt: updated.dueAt.toISOString().slice(0, 10),
+        recurrence: updated.recurrence,
+        category: updated.category,
+        updatedFields: Object.keys(data),
+      };
+    }
+
+    case "cancel_reminder": {
+      const parsed = CancelReminderArgsSchema.parse(args);
+      const existing = await prisma.reminder.findFirst({
+        where: { id: parsed.reminderId, userId, isActive: true },
+        select: { id: true, title: true },
+      });
+      if (!existing) {
+        throw new Error("Reminder not found or unauthorized.");
+      }
+
+      await prisma.reminder.update({
+        where: { id: existing.id },
+        data: { isActive: false },
+      });
+
+      return { reminderId: existing.id, title: existing.title, cancelled: true };
     }
 
     case "tag_document": {
@@ -1179,32 +1394,56 @@ export async function runWriteToolExecution(params: {
         throw new Error("Pending email reminder import not found.");
       }
 
-      const createdReminder = await prisma.reminder.create({
-        data: {
-          userId,
-          title: pending.title,
-          description: pending.description,
-          category:
-            pending.category === "PAYMENT" ||
-            pending.category === "SUBSCRIPTION" ||
-            pending.category === "INSURANCE" ||
-            pending.category === "DOCUMENT"
-              ? pending.category
-              : "PERSONAL",
-          dueAt: pending.dueAt,
-        },
-        select: { id: true, title: true, dueAt: true },
+      const result = await prisma.$transaction(async (tx) => {
+        const createdReminder = await tx.reminder.create({
+          data: {
+            userId,
+            title: pending.title,
+            description: pending.description,
+            category:
+              pending.category === "PAYMENT" ||
+              pending.category === "SUBSCRIPTION" ||
+              pending.category === "INSURANCE" ||
+              pending.category === "DOCUMENT"
+                ? pending.category
+                : "PERSONAL",
+            dueAt: pending.dueAt,
+            recurrence: "NONE",
+            notifyDaysBefore: [7, 1, 0],
+            notifyInApp: true,
+            notifyByEmail: true,
+            isCompleted: false,
+            isActive: true,
+          },
+          select: { id: true, title: true, dueAt: true },
+        });
+
+        await tx.emailReminderImport.update({
+          where: { id: pending.id },
+          data: {
+            status: "IMPORTED",
+            importedReminderId: createdReminder.id,
+            importedAt: new Date(),
+          },
+        });
+
+        return createdReminder;
       });
 
-      await prisma.emailReminderImport.update({
-        where: { id: pending.id },
-        data: { status: "IMPORTED", importedReminderId: createdReminder.id },
+      await createAuditLog({
+        userId,
+        action: "EMAIL_REMINDER_IMPORT",
+        metadata: {
+          source: "vaulty-agent",
+          importId: pending.id,
+          reminderId: result.id,
+        },
       });
 
       return {
         importId: pending.id,
-        createdReminderId: createdReminder.id,
-        title: createdReminder.title,
+        createdReminderId: result.id,
+        title: result.title,
       };
     }
   }
@@ -1291,6 +1530,34 @@ export function describeWriteProposal(
         risk: meta.risk,
       };
     }
+    case "complete_reminder": {
+      const parsed = CompleteReminderArgsSchema.parse(rawArgs);
+      return {
+        title: parsed.completed === false ? "Reopen Reminder" : "Complete Reminder",
+        description: `Mark reminder ${parsed.reminderId} as ${parsed.completed === false ? "not done" : "done"} (recurring reminders advance to the next occurrence).`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
+    case "update_reminder": {
+      const parsed = UpdateReminderArgsSchema.parse(rawArgs);
+      const fields = Object.keys(parsed).filter((k) => k !== "reminderId");
+      return {
+        title: `Update Reminder (${fields.join(", ")})`,
+        description: `Update reminder ${parsed.reminderId} fields: ${fields.join(", ") || "none"}.`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
+    case "cancel_reminder": {
+      const parsed = CancelReminderArgsSchema.parse(rawArgs);
+      return {
+        title: "Cancel Reminder",
+        description: `Deactivate reminder ${parsed.reminderId} so it stops notifying.`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
   }
 }
 
@@ -1311,6 +1578,7 @@ export async function stageOrExecuteWriteTool(params: {
         args: proposal.args,
         userId: params.userId,
       });
+      revalidateDashboardCache();
       const created = await prisma.agentAction.create({
         data: {
           runId: params.runId,
@@ -1323,6 +1591,17 @@ export async function stageOrExecuteWriteTool(params: {
           status: "EXECUTED",
           resultJson: result as object,
           executedAt: new Date(),
+        },
+      });
+      await createAuditLog({
+        userId: params.userId,
+        action: "AGENT_ACTION_EXECUTED",
+        metadata: {
+          actionId: created.id,
+          runId: params.runId,
+          toolName: params.toolName,
+          risk: proposal.risk,
+          approvedBy: "auto",
         },
       });
       return {
@@ -1350,6 +1629,18 @@ export async function stageOrExecuteWriteTool(params: {
           risk: proposal.risk,
           status: "FAILED",
           errorMessage: message,
+        },
+      });
+      await createAuditLog({
+        userId: params.userId,
+        action: "AGENT_ACTION_FAILED",
+        metadata: {
+          actionId: failed.id,
+          runId: params.runId,
+          toolName: params.toolName,
+          risk: proposal.risk,
+          approvedBy: "auto",
+          error: message.slice(0, 300),
         },
       });
       return {
@@ -1414,6 +1705,7 @@ export async function executeAgentActionRecord(
       args: (action.argsJson as Record<string, unknown>) || {},
       userId,
     });
+    revalidateDashboardCache();
 
     const updated = await prisma.agentAction.update({
       where: { id: action.id },
@@ -1434,6 +1726,18 @@ export async function executeAgentActionRecord(
       });
     }
 
+    await createAuditLog({
+      userId,
+      action: "AGENT_ACTION_EXECUTED",
+      metadata: {
+        actionId: updated.id,
+        runId: updated.runId,
+        toolName: updated.toolName,
+        risk: updated.risk,
+        approvedBy: "user",
+      },
+    });
+
     return {
       id: updated.id,
       runId: updated.runId,
@@ -1451,6 +1755,29 @@ export async function executeAgentActionRecord(
     await prisma.agentAction.update({
       where: { id: action.id },
       data: { status: "FAILED", errorMessage: message },
+    });
+
+    const remainingPending = await prisma.agentAction.count({
+      where: { runId: action.runId, status: "PENDING_APPROVAL" },
+    });
+    if (remainingPending === 0) {
+      await prisma.agentRun.update({
+        where: { id: action.runId },
+        data: { status: "COMPLETED" },
+      });
+    }
+
+    await createAuditLog({
+      userId,
+      action: "AGENT_ACTION_FAILED",
+      metadata: {
+        actionId: action.id,
+        runId: action.runId,
+        toolName: action.toolName,
+        risk: action.risk,
+        approvedBy: "user",
+        error: message.slice(0, 300),
+      },
     });
     throw err;
   }
@@ -1484,6 +1811,17 @@ export async function rejectAgentActionRecord(
       data: { status: "COMPLETED" },
     });
   }
+
+  await createAuditLog({
+    userId,
+    action: "AGENT_ACTION_REJECTED",
+    metadata: {
+      actionId: updated.id,
+      runId: updated.runId,
+      toolName: updated.toolName,
+      risk: updated.risk,
+    },
+  });
 
   return {
     id: updated.id,

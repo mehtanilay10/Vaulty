@@ -47,6 +47,7 @@ vi.mock("@/lib/prisma", () => ({
       create: mockAgentRunCreate,
       update: mockAgentRunUpdate,
     },
+    auditLog: { create: vi.fn() },
     reminder: {
       create: mockReminderCreate,
       findMany: mockReminderFindMany,

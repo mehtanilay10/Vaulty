@@ -48,6 +48,9 @@ const TOOL_REQUIRED_SCOPE: Record<string, McpScope> = {
   tag_document: "actions:propose",
   categorize_transaction: "actions:propose",
   approve_email_import: "actions:propose",
+  complete_reminder: "actions:propose",
+  update_reminder: "actions:propose",
+  cancel_reminder: "actions:propose",
 };
 
 function hasToolAccess(toolName: string, scopes: McpScope[]): boolean {

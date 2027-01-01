@@ -6,6 +6,7 @@ import { revalidateDashboardCache } from "@/lib/cache";
 import { validateLinkedDocumentId, validateLinkedWealthAccountId } from "@/lib/cross-module-links";
 import { validateCSRFRequest } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
+import { nextOccurrence } from "@/lib/reminders";
 
 const categories = ["DOCUMENT", "PAYMENT", "INSURANCE", "SUBSCRIPTION", "PERSONAL"] as const;
 type ReminderCategory = (typeof categories)[number];
@@ -27,29 +28,6 @@ const reminderInput = z
   .refine((value) => value.notifyInApp || value.notifyByEmail, {
     message: "Choose at least one notification channel.",
   });
-
-function nextOccurrence(current: Date, recurrence: string) {
-  const next = new Date(current);
-  if (recurrence === "DAILY") next.setDate(next.getDate() + 1);
-  if (recurrence === "WEEKLY") next.setDate(next.getDate() + 7);
-  if (recurrence === "MONTHLY") {
-    const day = next.getDate();
-    next.setDate(1);
-    next.setMonth(next.getMonth() + 1);
-    const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
-    next.setDate(Math.min(day, lastDay));
-  }
-  if (recurrence === "YEARLY") {
-    const month = next.getMonth();
-    const day = next.getDate();
-    next.setDate(1);
-    next.setFullYear(next.getFullYear() + 1);
-    next.setMonth(month);
-    const lastDay = new Date(next.getFullYear(), month + 1, 0).getDate();
-    next.setDate(Math.min(day, lastDay));
-  }
-  return next;
-}
 
 export async function GET() {
   try {
