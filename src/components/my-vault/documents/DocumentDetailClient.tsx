@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -32,11 +31,14 @@ const CameraScanModal = dynamic(
     import("@/components/my-vault/documents/CameraScanModal").then((mod) => mod.CameraScanModal),
   { ssr: false },
 );
+const DocumentAiTabs = dynamic(
+  () => import("@/components/my-vault/documents/DocumentAiTabs").then((mod) => mod.DocumentAiTabs),
+  { ssr: false },
+);
 import {
   AlertTriangle,
   ArrowLeftRight,
   BellRing,
-  CloudOff,
   Download,
   Edit3,
   ExternalLink,
@@ -55,10 +57,9 @@ import {
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 
 import { useDemo } from "@/components/demo/DemoContext";
+import { DocumentPreviewPanel } from "@/components/my-vault/documents/DocumentPreviewPanel";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Alert } from "@/components/ui/Alert";
@@ -66,22 +67,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
-import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import type { DocumentWithRelations } from "@/types";
-
-// react-pdf/pdf.js reference browser-only APIs (for example DOMMatrix) at module
-// evaluation time, so the viewer must never be imported during server rendering.
-const DocumentViewer = dynamic(
-  () => import("@/components/ui/DocumentViewer").then((mod) => mod.DocumentViewer),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex items-center justify-center p-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand" />
-      </div>
-    ),
-  },
-);
 
 const REQUEST_TIMEOUT_MS = 30_000;
 
@@ -786,7 +772,7 @@ export function DocumentDetailClient({
                         {t(K.documents.detail.linkAccount)}
                       </Button>
                       <Link
-                        href={`/planning-sharing/reminders?action=new&documentId=${encodeURIComponent(document.id)}&category=DOCUMENT`}
+                        href={`/planning-sharing/reminders?action=new&documentId=${encodeURIComponent(document.id)}&category=DOCUMENT&title=${encodeURIComponent(`Renew ${document.name}`)}${document.expiryDate ? `&dueAt=${encodeURIComponent(new Date(document.expiryDate).toISOString().slice(0, 10))}` : ""}`}
                         className="btn btn-secondary inline-flex h-8 items-center gap-1 px-2.5 text-xs"
                       >
                         <BellRing className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
@@ -794,6 +780,21 @@ export function DocumentDetailClient({
                       </Link>
                     </div>
                   </div>
+
+                  {document.expiryDate && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-amber-500/5 px-5 py-2.5 text-xs">
+                      <span className="text-text-secondary">
+                        Expiry date detected ({formatDate(document.expiryDate)}). Track renewal in
+                        Reminders?
+                      </span>
+                      <Link
+                        href={`/planning-sharing/reminders?action=new&documentId=${encodeURIComponent(document.id)}&category=DOCUMENT&title=${encodeURIComponent(`Renew ${document.name}`)}&dueAt=${encodeURIComponent(new Date(document.expiryDate).toISOString().slice(0, 10))}`}
+                        className="font-semibold text-brand hover:underline"
+                      >
+                        Track renewal →
+                      </Link>
+                    </div>
+                  )}
 
                   {showAccountLinker && (
                     <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-surface-muted/40 px-5 py-3">
@@ -827,7 +828,7 @@ export function DocumentDetailClient({
                                 body: JSON.stringify({ documentId: document.id }),
                               },
                             );
-                            const data = await res.json();
+                            const data = await res.json().catch(() => ({}));
                             if (!res.ok)
                               throw new Error(data.error || t(K.documents.detail.linkFailed));
                             const matched = wealthAccountOptions.find(
@@ -996,129 +997,24 @@ export function DocumentDetailClient({
             </div>
           )}
 
-          <div
-            className={`flex h-[82vh] min-h-[680px] w-full items-center justify-center overflow-hidden rounded-xl border border-border-subtle bg-surface-muted md:h-[86vh] ${
-              activeTab === "preview" ? "" : "hidden"
-            }`}
-          >
-            <ErrorBoundary
-              fallback={
-                <div className="flex min-h-[360px] flex-col items-center justify-center space-y-3 p-8 text-center">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-danger/20 bg-danger/10 text-danger">
-                    <CloudOff className="h-8 w-8" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-semibold text-text-primary">
-                      {t(K.documents.detail.fileNotFoundTitle)}
-                    </h3>
-                    <p className="mt-1 max-w-md text-xs text-text-muted">
-                      {t(K.documents.detail.fileNotFoundDesc, { name: document.name })}
-                    </p>
-                  </div>
-                  {document.thumbnailUrl && (
-                    <div className="mt-2 max-w-xs rounded-xl border border-border-subtle bg-surface p-2 shadow-2xs">
-                      <p className="mb-1 text-[10px] font-medium text-text-muted">
-                        {t(K.documents.detail.cachedThumbnail)}
-                      </p>
-                      <Image
-                        src={document.thumbnailUrl}
-                        alt={document.name}
-                        width={320}
-                        height={192}
-                        unoptimized
-                        className="mx-auto max-h-48 w-auto rounded-lg border border-border-subtle object-contain"
-                      />
-                    </div>
-                  )}
-                  <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-                    <Button size="sm" variant="secondary" onClick={() => window.location.reload()}>
-                      <RefreshCw className="mr-1 h-3.5 w-3.5" />
-                      {t(K.documents.detail.retryPreview)}
-                    </Button>
-                    {isOwner && (
-                      <Button size="sm" onClick={() => setIsPropertiesOpen(true)}>
-                        <Edit3 className="mr-1 h-3.5 w-3.5" />
-                        {t(K.documents.detail.editProperties)}
-                      </Button>
-                    )}
-                    {isOwner && (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={handleDeleteDocument}
-                        className="text-danger hover:bg-danger/10"
-                      >
-                        <Trash2 className="mr-1 h-3.5 w-3.5" />
-                        {t(K.documents.detail.deleteDocument)}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              }
-            >
-              <DocumentViewer
-                fileUrl={fileProxyUrl}
-                mimeType={document.mimeType}
-                fileName={document.name}
-                thumbnailUrl={document.thumbnailUrl}
-                onEdit={isOwner ? () => setIsPropertiesOpen(true) : undefined}
-              />
-            </ErrorBoundary>
-          </div>
+          <DocumentPreviewPanel
+            active={activeTab === "preview"}
+            fileProxyUrl={fileProxyUrl}
+            mimeType={document.mimeType}
+            fileName={document.name}
+            thumbnailUrl={document.thumbnailUrl}
+            isOwner={isOwner}
+            onEditProperties={() => setIsPropertiesOpen(true)}
+            onDeleteDocument={handleDeleteDocument}
+          />
 
-          {activeTab === "summary" && (
-            <div className="space-y-4">
-              {document.aiProcessing?.summaryMarkdown ? (
-                <div className="prose prose-sm max-w-none rounded-xl border border-border-subtle bg-surface-muted/40 p-6 text-sm leading-relaxed text-text-primary">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                    {document.aiProcessing.summaryMarkdown}
-                  </ReactMarkdown>
-                </div>
-              ) : (
-                <div className="p-10 text-center text-xs italic text-text-muted">
-                  {t(K.documents.detail.noSummary)}
-                </div>
-              )}
-            </div>
-          )}
-
-          {activeTab === "interpretation" && (
-            <div className="space-y-4">
-              <Alert variant="warning" className="text-xs">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-                <span>{t(K.documents.detail.interpretationDisclaimer)}</span>
-              </Alert>
-
-              {document.aiProcessing?.interpretationMarkdown ? (
-                <div className="prose prose-sm max-w-none rounded-xl border border-border-subtle bg-surface-muted/40 p-6 text-sm leading-relaxed text-text-primary">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                    {document.aiProcessing.interpretationMarkdown}
-                  </ReactMarkdown>
-                </div>
-              ) : (
-                <div className="p-10 text-center text-xs italic text-text-muted">
-                  {t(K.documents.detail.noInterpretation)}
-                </div>
-              )}
-            </div>
-          )}
-
-          {activeTab === "text" && (
-            <div className="space-y-4">
-              <Alert variant="info" className="text-xs">
-                <FileCode className="h-4 w-4 shrink-0" />
-                <span>{t(K.documents.detail.ocrNotice)}</span>
-              </Alert>
-              {document.aiProcessing?.extractedText ? (
-                <pre className="max-h-[540px] overflow-y-auto whitespace-pre-wrap rounded-xl border border-border-subtle bg-surface-muted/50 p-5 font-mono text-xs leading-relaxed text-text-secondary">
-                  {document.aiProcessing.extractedText}
-                </pre>
-              ) : (
-                <div className="p-10 text-center text-xs italic text-text-muted">
-                  {t(K.documents.detail.noExtractedText)}
-                </div>
-              )}
-            </div>
+          {(activeTab === "summary" || activeTab === "interpretation" || activeTab === "text") && (
+            <DocumentAiTabs
+              activeTab={activeTab}
+              summaryMarkdown={document.aiProcessing?.summaryMarkdown}
+              interpretationMarkdown={document.aiProcessing?.interpretationMarkdown}
+              extractedText={document.aiProcessing?.extractedText}
+            />
           )}
         </div>
       </Card>

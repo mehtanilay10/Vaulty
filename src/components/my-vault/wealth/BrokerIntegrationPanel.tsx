@@ -595,7 +595,7 @@ export function BrokerIntegrationPanel({
                         {conn.authMode === "OAUTH_DAILY" && (
                           <a
                             href={connectHref}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand px-3 text-xs font-medium text-white shadow-2xs transition-colors hover:bg-brand-hover"
+                            className="btn btn-primary inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium"
                           >
                             <Link2 className="h-3.5 w-3.5" />
                             {needsReconnect

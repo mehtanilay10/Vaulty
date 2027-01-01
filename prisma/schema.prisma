@@ -96,6 +96,9 @@ model User {
   agentRuns            AgentRun[]
   agentActions         AgentAction[]
   agentMemories        AgentMemory[]
+  agentRules           AgentRule[]
+  emergencyAccessOwned EmergencyAccessGrant[] @relation("EmergencyAccessOwned")
+  emergencyAccessContact EmergencyAccessGrant[] @relation("EmergencyAccessContact")
   documentEmbeddings   DocumentEmbedding[]
   mcpTokens            McpToken[]
   onboardingCompletedAt DateTime?
@@ -1079,6 +1082,7 @@ model FamilyInvitation {
   shareCredentials Boolean                @default(false)
   shareReminders   Boolean                @default(false)
   shareNotes       Boolean                @default(false)
+  shareEmails      Boolean                @default(false)
   expiresAt        DateTime
   respondedAt      DateTime?
   createdAt        DateTime               @default(now())
@@ -1101,6 +1105,7 @@ model FamilyMembership {
   shareCredentials Boolean  @default(false)
   shareReminders   Boolean  @default(false)
   shareNotes       Boolean  @default(false)
+  shareEmails      Boolean  @default(false)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
@@ -1327,6 +1332,65 @@ model DocumentEmbedding {
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+enum EmergencyAccessStatus {
+  IDLE
+  PENDING
+  GRANTED
+  DENIED
+  CANCELLED
+}
+
+model EmergencyAccessGrant {
+  id                String                @id @default(cuid())
+  ownerId           String
+  contactId         String
+  waitingPeriodDays Int                   @default(7)
+  grantDocuments    Boolean               @default(true)
+  grantWealth       Boolean               @default(true)
+  grantReminders    Boolean               @default(true)
+  grantNotes        Boolean               @default(false)
+  grantEmails       Boolean               @default(false)
+  status            EmergencyAccessStatus @default(IDLE)
+  requestedAt       DateTime?
+  unlocksAt         DateTime?
+  resolvedAt        DateTime?
+  requestNote       String?               @db.Text
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  owner   User @relation("EmergencyAccessOwned", fields: [ownerId], references: [id], onDelete: Cascade)
+  contact User @relation("EmergencyAccessContact", fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, contactId])
+  @@index([ownerId])
+  @@index([contactId])
+  @@index([status, unlocksAt])
+}
+
+enum AgentRuleTrigger {
+  EMAIL_RECEIVED
+  DOCUMENT_UPLOADED
+  SCHEDULED
+}
+
+model AgentRule {
+  id              String           @id @default(cuid())
+  userId          String
+  name            String           @db.VarChar(120)
+  instruction     String           @db.Text
+  trigger         AgentRuleTrigger @default(EMAIL_RECEIVED)
+  filterKeyword   String?          @db.VarChar(160)
+  isActive        Boolean          @default(true)
+  lastTriggeredAt DateTime?
+  triggerCount    Int              @default(0)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isActive, trigger])
 }
 
 model McpToken {

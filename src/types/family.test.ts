@@ -19,6 +19,7 @@ describe("family module helpers", () => {
       shareCredentials: false,
       shareReminders: false,
       shareNotes: false,
+      shareEmails: false,
     });
     expect(hasAnyFamilyModule(emptyFamilyModuleFlags())).toBe(false);
   });
@@ -36,6 +37,7 @@ describe("family module helpers", () => {
       shareCredentials: false,
       shareReminders: false,
       shareNotes: false,
+      shareEmails: false,
     });
   });
 
@@ -53,6 +55,7 @@ describe("family module helpers", () => {
       shareCredentials: true,
       shareReminders: false,
       shareNotes: false,
+      shareEmails: false,
     };
 
     expect(familyModulesFromFlags(flags)).toEqual(["documents", "credentials"]);

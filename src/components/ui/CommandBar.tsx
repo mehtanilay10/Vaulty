@@ -48,19 +48,19 @@ type FlattenedEntry =
   | { kind: "custom"; key: string; node: React.ReactNode };
 
 const itemBase =
-  "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:text-current";
 
 function itemTone(opts: { primary: boolean; danger: boolean; active: boolean }) {
+  if (opts.active) {
+    return "bg-surface-muted text-text-primary border border-border font-semibold hover:bg-surface-muted/90";
+  }
   if (opts.primary) {
-    return "bg-brand text-white hover:bg-brand-hover active:scale-[0.98] shadow-xs";
+    return "bg-brand text-white border border-brand hover:bg-brand-hover active:bg-brand-hover shadow-fluent-2";
   }
   if (opts.danger) {
-    return "text-danger hover:bg-danger-subtle hover:text-danger active:bg-danger-subtle/90";
+    return "text-danger border border-transparent hover:bg-danger-subtle active:bg-danger-subtle/80";
   }
-  if (opts.active) {
-    return "bg-brand-subtle text-brand font-semibold hover:bg-brand-subtle/90";
-  }
-  return "text-text-secondary hover:bg-surface-muted/85 hover:text-text-primary active:bg-surface-muted";
+  return "text-text-primary border border-transparent hover:bg-surface-muted active:bg-surface-muted/80";
 }
 
 function flattenChildren(nodes: React.ReactNode, prefix = "cb"): FlattenedEntry[] {
@@ -193,8 +193,8 @@ export function CommandBar({
   return (
     <div
       className={cn(
-        "fluent-command-bar relative z-20 flex items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface/95 px-2 py-1.5 shadow-fluent-2 backdrop-blur-sm transition-colors",
-        compact ? "min-h-[40px] py-1" : "min-h-[46px]",
+        "fluent-command-bar relative z-20 -mx-3 flex w-[calc(100%+1.5rem)] items-center justify-between gap-2 rounded-none border-y border-border-subtle bg-surface px-3 py-1.5 transition-colors sm:-mx-4 sm:w-[calc(100%+2rem)] sm:px-4",
+        compact ? "min-h-[40px] py-1" : "min-h-[44px]",
         className,
       )}
       role="toolbar"

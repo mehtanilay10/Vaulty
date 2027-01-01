@@ -30,9 +30,11 @@ import {
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
+import { Button, IconButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { ResizableSplitPane } from "@/components/ui/ResizableSplitPane";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Switch } from "@/components/ui/Switch";
 import { K, useTranslation } from "@/i18n";
@@ -562,18 +564,20 @@ export function ChatClient({
 
   const renderSidebarBody = (isMobile = false) => (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 space-y-2.5 px-3 pt-3">
-        <Button
-          onClick={() => {
-            handleNewChat();
-            if (isMobile) setMobileDrawerOpen(false);
-          }}
-          className="w-full"
-        >
-          <Plus className="h-4 w-4" />
-          {t(K.agent.chat.newChat)}
-        </Button>
-      </div>
+      {isMobile && (
+        <div className="shrink-0 space-y-2.5 px-3 pt-3">
+          <Button
+            onClick={() => {
+              handleNewChat();
+              setMobileDrawerOpen(false);
+            }}
+            className="w-full"
+          >
+            <Plus className="h-4 w-4" />
+            {t(K.agent.chat.newChat)}
+          </Button>
+        </div>
+      )}
 
       <div className="flex-1 min-h-0 overflow-y-auto p-3">
         <p className="section-eyebrow px-1 pb-1">{t(K.agent.chat.chats)}</p>
@@ -608,260 +612,256 @@ export function ChatClient({
 
   return (
     <>
-      <div className="flex h-[calc(100dvh-11rem)] md:h-[calc(100dvh-7rem)] flex-col overflow-hidden">
+      <div className="flex h-[calc(100dvh-11rem)] md:h-[calc(100dvh-7rem)] flex-col">
         <div className="shrink-0 mb-3 space-y-2">
           <PageHeader
             title={t(K.agent.chat.title)}
             icon={<Sparkles className="h-5 w-5" strokeWidth={1.5} />}
-            actions={
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="hidden sm:block">{renderExecutionToggle(false)}</div>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setMobileDrawerOpen(true)}
-                  className="md:hidden"
-                >
-                  <History className="h-3.5 w-3.5 text-brand" />
-                  <span>{t(K.agent.chat.chats)}</span>
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={handleNewChat}
-                  className="hidden sm:flex"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  {t(K.agent.chat.newChat)}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setSidebarOpen(!sidebarOpen)}
-                  className="hidden md:flex"
-                  title={sidebarOpen ? t(K.agent.hidePanel) : t(K.agent.showPanel)}
-                  aria-label={sidebarOpen ? t(K.agent.hidePanel) : t(K.agent.showPanel)}
-                >
-                  {sidebarOpen ? (
-                    <PanelLeftClose className="h-3.5 w-3.5" />
-                  ) : (
-                    <PanelLeftOpen className="h-3.5 w-3.5" />
-                  )}
-                </Button>
-              </div>
-            }
           />
+          <CommandBar
+            mobileVisibleCount={2}
+            farItems={<div className="hidden sm:block">{renderExecutionToggle(false)}</div>}
+          >
+            <CommandBarButton icon={<Plus className="h-3.5 w-3.5" />} onClick={handleNewChat}>
+              {t(K.agent.chat.newChat)}
+            </CommandBarButton>
+            <CommandBarDivider className="md:hidden" />
+            <CommandBarButton
+              icon={<History className="h-3.5 w-3.5" />}
+              onClick={() => setMobileDrawerOpen(true)}
+              className="md:hidden"
+            >
+              {t(K.agent.chat.chats)}
+            </CommandBarButton>
+            <CommandBarDivider className="hidden md:block" />
+            <CommandBarButton
+              icon={
+                sidebarOpen ? (
+                  <PanelLeftClose className="h-3.5 w-3.5" />
+                ) : (
+                  <PanelLeftOpen className="h-3.5 w-3.5" />
+                )
+              }
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              title={sidebarOpen ? t(K.agent.hidePanel) : t(K.agent.showPanel)}
+              className="hidden md:inline-flex"
+            >
+              {sidebarOpen ? t(K.agent.hidePanel) : t(K.agent.showPanel)}
+            </CommandBarButton>
+          </CommandBar>
           <div className="sm:hidden">{renderExecutionToggle(true)}</div>
         </div>
 
-        <div className="flex flex-1 min-h-0 gap-4 overflow-hidden">
-          {sidebarOpen && (
-            <div className="hidden w-72 shrink-0 md:block h-full">
-              <Card className="h-full overflow-hidden p-0">{renderSidebarBody(false)}</Card>
-            </div>
-          )}
+        <ResizableSplitPane
+          storageKey="vaulty-chat-split"
+          defaultWidthLg={25}
+          defaultWidthMd={35}
+          minPanePercent={20}
+          leftVisible={sidebarOpen}
+          ariaLabel="Resize chat history and conversation"
+          className="overflow-hidden"
+          leftClassName="hidden md:flex h-full"
+          left={<Card className="h-full overflow-hidden p-0">{renderSidebarBody(false)}</Card>}
+          right={
+            <>
+              {error && (
+                <Alert variant="danger" className="mb-3 shrink-0" onDismiss={() => setError(null)}>
+                  <AlertTriangle className="w-5 h-5 shrink-0" />
+                  <span>{error}</span>
+                </Alert>
+              )}
 
-          <div className="flex-1 flex flex-col min-h-0 min-w-0">
-            {error && (
-              <Alert variant="danger" className="mb-3 shrink-0" onDismiss={() => setError(null)}>
-                <AlertTriangle className="w-5 h-5 shrink-0" />
-                <span>{error}</span>
-              </Alert>
-            )}
+              <Card className="flex-1 min-h-0 flex flex-col overflow-hidden p-0">
+                <div
+                  ref={messagesContainerRef}
+                  className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-4"
+                >
+                  {loadingMessages && <ChatMessagesSkeleton />}
 
-            <Card className="flex-1 min-h-0 flex flex-col overflow-hidden p-0">
-              <div
-                ref={messagesContainerRef}
-                className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-4"
-              >
-                {loadingMessages && <ChatMessagesSkeleton />}
-
-                {!loadingMessages && messages.length === 0 && !loading && (
-                  <div className="flex h-full flex-col items-center justify-center px-3 py-6 text-center">
-                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-brand/20 bg-brand-subtle text-brand">
-                      <Bot className="h-6 w-6" strokeWidth={1.5} />
-                    </div>
-                    <h3 className="mb-1.5 text-[18px] font-semibold tracking-tight text-text-primary">
-                      {t(K.agent.chat.emptyTitle)}
-                    </h3>
-                    <p className="max-w-lg text-[13px] leading-relaxed text-text-muted">
-                      {t(K.agent.chat.emptyDesc)}
-                    </p>
-                    <div className="mt-5 flex max-w-2xl flex-wrap justify-center gap-2">
-                      {suggestions.map((suggestion) => (
-                        <button
-                          key={suggestion}
-                          type="button"
-                          onClick={() => {
-                            setInput(suggestion);
-                            textareaRef.current?.focus();
-                          }}
-                          className="rounded-full border border-border-subtle bg-surface px-3.5 py-1.5 text-[11.5px] font-medium text-text-secondary shadow-2xs transition-colors hover:border-brand/40 hover:bg-brand-subtle hover:text-brand"
-                        >
-                          {suggestion}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {!loadingMessages &&
-                  messages.map((msg, idx) => (
-                    <div
-                      key={msg.id || `msg-${idx}-${msg.role}-${msg.content.slice(0, 16)}`}
-                      className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                    >
-                      <div
-                        className={`max-w-[92%] sm:max-w-[85%] rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 ${
-                          msg.role === "user"
-                            ? "rounded-br-sm bg-brand text-white shadow-xs"
-                            : "rounded-bl-sm border border-border-subtle bg-surface shadow-2xs"
-                        }`}
-                      >
-                        {msg.role === "user" ? (
-                          <p className="whitespace-pre-wrap text-sm text-white">{msg.content}</p>
-                        ) : (
-                          <>
-                            <AgentPlanCard plan={msg.plan} />
-                            {msg.steps && msg.steps.length > 0 && (
-                              <AgentStepsTrace steps={msg.steps} />
-                            )}
-                            <CustomMarkdown content={msg.content} />
-                            <AgentRunMetricsBar metrics={msg.metrics} />
-                            {msg.actions && msg.actions.length > 0 && (
-                              <AgentActionList actions={msg.actions} />
-                            )}
-                          </>
-                        )}
-                        {msg.role === "assistant" &&
-                          msg.referencedDocs &&
-                          msg.referencedDocs.length > 0 && (
-                            <div className="mt-3 border-t border-border-subtle pt-2.5">
-                              <p className="mb-1.5 font-mono text-[11px] font-medium text-text-muted">
-                                {t(K.agent.sources, {
-                                  n: msg.referencedDocs.length,
-                                })}
-                              </p>
-                              <div className="flex flex-wrap gap-1.5">
-                                {msg.referencedDocs.map((doc) => (
-                                  <Link
-                                    key={doc.id}
-                                    href={`/my-vault/documents/${doc.id}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex max-w-full items-center gap-1 rounded-md border border-border-subtle bg-surface-muted px-2 py-1 text-[11px] text-text-secondary transition-colors hover:border-brand/40 hover:text-brand"
-                                  >
-                                    <FileText className="h-3 w-3 shrink-0" />
-                                    <span className="truncate">{doc.name}</span>
-                                  </Link>
-                                ))}
-                              </div>
-                            </div>
-                          )}
+                  {!loadingMessages && messages.length === 0 && !loading && (
+                    <div className="flex h-full flex-col items-center justify-center px-3 py-6 text-center">
+                      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-brand/20 bg-brand-subtle text-brand">
+                        <Bot className="h-6 w-6" strokeWidth={1.5} />
+                      </div>
+                      <h3 className="mb-1.5 text-[18px] font-semibold tracking-tight text-text-primary">
+                        {t(K.agent.chat.emptyTitle)}
+                      </h3>
+                      <p className="max-w-lg text-[13px] leading-relaxed text-text-muted">
+                        {t(K.agent.chat.emptyDesc)}
+                      </p>
+                      <div className="mt-5 flex max-w-2xl flex-wrap justify-center gap-2">
+                        {suggestions.map((suggestion) => (
+                          <button
+                            key={suggestion}
+                            type="button"
+                            onClick={() => {
+                              setInput(suggestion);
+                              textareaRef.current?.focus();
+                            }}
+                            className="rounded-full border border-border-subtle bg-surface px-3.5 py-1.5 text-[11.5px] font-medium text-text-secondary shadow-2xs transition-colors hover:border-brand/40 hover:bg-brand-subtle hover:text-brand"
+                          >
+                            {suggestion}
+                          </button>
+                        ))}
                       </div>
                     </div>
-                  ))}
+                  )}
 
-                {loading && (
-                  <div className="flex justify-start">
-                    <div className="max-w-[92%] sm:max-w-[85%] rounded-2xl rounded-bl-sm border border-border-subtle bg-surface px-4 py-3 shadow-2xs">
-                      {livePlan.length > 0 && <AgentPlanCard plan={livePlan} />}
-                      {liveSteps.length > 0 && (
-                        <AgentStepsTrace steps={liveSteps} defaultExpanded />
-                      )}
-                      {liveStreamText ? (
-                        <CustomMarkdown content={liveStreamText} />
-                      ) : (
-                        <div className="flex items-center gap-2 text-xs text-text-muted">
-                          <LoadingSpinner className="h-4 w-4 text-brand" />
-                          <span>{t(K.agent.chat.reasoning)}</span>
+                  {!loadingMessages &&
+                    messages.map((msg, idx) => (
+                      <div
+                        key={msg.id || `msg-${idx}-${msg.role}-${msg.content.slice(0, 16)}`}
+                        className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+                      >
+                        <div
+                          className={`max-w-[92%] sm:max-w-[85%] rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 ${
+                            msg.role === "user"
+                              ? "rounded-br-sm bg-brand text-white shadow-xs"
+                              : "rounded-bl-sm border border-border-subtle bg-surface shadow-2xs"
+                          }`}
+                        >
+                          {msg.role === "user" ? (
+                            <p className="whitespace-pre-wrap text-sm text-white">{msg.content}</p>
+                          ) : (
+                            <>
+                              <AgentPlanCard plan={msg.plan} />
+                              {msg.steps && msg.steps.length > 0 && (
+                                <AgentStepsTrace steps={msg.steps} />
+                              )}
+                              <CustomMarkdown content={msg.content} />
+                              <AgentRunMetricsBar metrics={msg.metrics} />
+                              {msg.actions && msg.actions.length > 0 && (
+                                <AgentActionList actions={msg.actions} />
+                              )}
+                            </>
+                          )}
+                          {msg.role === "assistant" &&
+                            msg.referencedDocs &&
+                            msg.referencedDocs.length > 0 && (
+                              <div className="mt-3 border-t border-border-subtle pt-2.5">
+                                <p className="mb-1.5 font-mono text-[11px] font-medium text-text-muted">
+                                  {t(K.agent.sources, {
+                                    n: msg.referencedDocs.length,
+                                  })}
+                                </p>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {msg.referencedDocs.map((doc) => (
+                                    <Link
+                                      key={doc.id}
+                                      href={`/my-vault/documents/${doc.id}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex max-w-full items-center gap-1 rounded-md border border-border-subtle bg-surface-muted px-2 py-1 text-[11px] text-text-secondary transition-colors hover:border-brand/40 hover:text-brand"
+                                    >
+                                      <FileText className="h-3 w-3 shrink-0" />
+                                      <span className="truncate">{doc.name}</span>
+                                    </Link>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                         </div>
-                      )}
-                      {liveActions.length > 0 && <AgentActionList actions={liveActions} />}
-                      {liveSources.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {liveSources.map((doc) => (
-                            <span
-                              key={doc.id}
-                              className="inline-flex items-center gap-1 rounded border border-border-subtle bg-surface-muted px-2 py-0.5 text-[10.5px] text-text-muted"
-                            >
-                              <FileText className="h-3 w-3" />
-                              {doc.name}
-                            </span>
-                          ))}
-                        </div>
-                      )}
+                      </div>
+                    ))}
+
+                  {loading && (
+                    <div className="flex justify-start">
+                      <div className="max-w-[92%] sm:max-w-[85%] rounded-2xl rounded-bl-sm border border-border-subtle bg-surface px-4 py-3 shadow-2xs">
+                        {livePlan.length > 0 && <AgentPlanCard plan={livePlan} />}
+                        {liveSteps.length > 0 && (
+                          <AgentStepsTrace steps={liveSteps} defaultExpanded />
+                        )}
+                        {liveStreamText ? (
+                          <CustomMarkdown content={liveStreamText} />
+                        ) : (
+                          <div className="flex items-center gap-2 text-xs text-text-muted">
+                            <LoadingSpinner className="h-4 w-4 text-brand" />
+                            <span>{t(K.agent.chat.reasoning)}</span>
+                          </div>
+                        )}
+                        {liveActions.length > 0 && <AgentActionList actions={liveActions} />}
+                        {liveSources.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {liveSources.map((doc) => (
+                              <span
+                                key={doc.id}
+                                className="inline-flex items-center gap-1 rounded border border-border-subtle bg-surface-muted px-2 py-0.5 text-[10.5px] text-text-muted"
+                              >
+                                <FileText className="h-3 w-3" />
+                                {doc.name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  <div ref={messagesEndRef} />
+                </div>
+
+                <div className="border-t border-border-subtle bg-surface px-3 py-3 sm:px-4">
+                  <div className="flex items-end gap-2">
+                    <textarea
+                      ref={textareaRef}
+                      value={input}
+                      onChange={(e) => {
+                        setInput(e.target.value);
+                        autoResize();
+                      }}
+                      onKeyDown={handleKeyDown}
+                      placeholder={t(K.agent.chat.placeholder)}
+                      className="input min-h-[76px] flex-1 resize-none px-3 py-2.5 text-sm leading-relaxed"
+                      rows={3}
+                      disabled={loading || loadingMessages}
+                    />
+                    <div className="flex flex-col gap-2 shrink-0">
+                      <IconButton
+                        type="button"
+                        variant={isListening ? "danger" : "primary"}
+                        size="md"
+                        onClick={toggleListening}
+                        disabled={isMicDisabled}
+                        title={
+                          !micSupported
+                            ? t(K.agent.chat.voiceUnsupportedTitle)
+                            : isListening
+                              ? t(K.agent.chat.stopVoice)
+                              : t(K.agent.chat.startVoice)
+                        }
+                        aria-label={
+                          isListening
+                            ? t(K.agent.chat.voiceStopAria)
+                            : t(K.agent.chat.voiceStartAria)
+                        }
+                      >
+                        {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                      </IconButton>
+                      <Button
+                        onClick={() => void handleSend()}
+                        disabled={loading || loadingMessages || !input.trim()}
+                        className="h-9 w-9 px-0"
+                        aria-label={t(K.agent.chat.sendAria)}
+                      >
+                        {loading ? (
+                          <LoadingSpinner className="w-4 h-4" />
+                        ) : (
+                          <Send className="h-4 h-4" />
+                        )}
+                      </Button>
                     </div>
                   </div>
-                )}
-
-                <div ref={messagesEndRef} />
-              </div>
-
-              <div className="border-t border-border-subtle bg-surface px-3 py-3 sm:px-4">
-                <div className="flex items-end gap-2">
-                  <textarea
-                    ref={textareaRef}
-                    value={input}
-                    onChange={(e) => {
-                      setInput(e.target.value);
-                      autoResize();
-                    }}
-                    onKeyDown={handleKeyDown}
-                    placeholder={t(K.agent.chat.placeholder)}
-                    className="input min-h-[76px] flex-1 resize-none px-3 py-2.5 text-sm leading-relaxed"
-                    rows={3}
-                    disabled={loading || loadingMessages}
-                  />
-                  <div className="flex flex-col gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={toggleListening}
-                      disabled={isMicDisabled}
-                      className={cn(
-                        "inline-flex h-9 w-9 items-center justify-center rounded-md font-medium shadow-fluent-2 transition-colors",
-                        isListening
-                          ? "bg-danger text-white"
-                          : "bg-brand text-white hover:bg-brand-hover",
-                        "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-brand",
-                      )}
-                      title={
-                        !micSupported
-                          ? t(K.agent.chat.voiceUnsupportedTitle)
-                          : isListening
-                            ? t(K.agent.chat.stopVoice)
-                            : t(K.agent.chat.startVoice)
-                      }
-                      aria-label={
-                        isListening ? t(K.agent.chat.voiceStopAria) : t(K.agent.chat.voiceStartAria)
-                      }
-                    >
-                      {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                    </button>
-                    <Button
-                      onClick={() => void handleSend()}
-                      disabled={loading || loadingMessages || !input.trim()}
-                      className="h-9 w-9 px-0"
-                      aria-label={t(K.agent.chat.sendAria)}
-                    >
-                      {loading ? (
-                        <LoadingSpinner className="w-4 h-4" />
-                      ) : (
-                        <Send className="h-4 h-4" />
-                      )}
-                    </Button>
-                  </div>
+                  {isListening && (
+                    <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-danger">
+                      <span className="h-1.5 w-1.5 rounded-full bg-danger" />
+                      {t(K.agent.chat.listening)}
+                    </p>
+                  )}
                 </div>
-                {isListening && (
-                  <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-danger">
-                    <span className="h-1.5 w-1.5 rounded-full bg-danger" />
-                    {t(K.agent.chat.listening)}
-                  </p>
-                )}
-              </div>
-            </Card>
-          </div>
-        </div>
+              </Card>
+            </>
+          }
+        />
       </div>
 
       {mobileDrawerOpen && (

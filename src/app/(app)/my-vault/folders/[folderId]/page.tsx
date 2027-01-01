@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { FolderDetailClient } from "@/components/my-vault/folders/FolderDetailClient";
 import { checkFolderAccess } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
+import { serializePrisma } from "@/lib/serialize";
 
 export default async function FolderDetailPage({
   params,
@@ -53,13 +54,24 @@ export default async function FolderDetailPage({
     notFound();
   }
 
-  // Construct breadcrumb hierarchy in a single batch query
+  // Construct breadcrumb hierarchy and folder tree in a single batch query
+  const allFolders = access.isOwner
+    ? await prisma.folder.findMany({
+        where: { ownerId: folder.ownerId },
+        select: { id: true, name: true, parentId: true },
+        orderBy: { name: "asc" },
+      })
+    : [];
+
   const breadcrumbs = [{ id: folder.id, name: folder.name }];
   if (folder.parentId) {
-    const ownerFolders = await prisma.folder.findMany({
-      where: { ownerId: folder.ownerId },
-      select: { id: true, name: true, parentId: true },
-    });
+    const ownerFolders =
+      allFolders.length > 0
+        ? allFolders
+        : await prisma.folder.findMany({
+            where: { ownerId: folder.ownerId },
+            select: { id: true, name: true, parentId: true },
+          });
     const folderMap = new Map(ownerFolders.map((f) => [f.id, f]));
     let cursor: string | null = folder.parentId;
     const visited = new Set<string>();
@@ -74,9 +86,10 @@ export default async function FolderDetailPage({
 
   return (
     <FolderDetailClient
-      folder={JSON.parse(JSON.stringify(folder))}
+      folder={serializePrisma(folder)}
       breadcrumbs={breadcrumbs}
       isOwner={access.isOwner}
+      allFolders={allFolders}
     />
   );
 }

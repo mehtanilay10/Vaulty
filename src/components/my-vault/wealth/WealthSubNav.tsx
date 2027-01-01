@@ -8,6 +8,7 @@ import { createContext, useContext } from "react";
 import { useDemo } from "@/components/demo/DemoContext";
 import { K, useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { startViewTransition } from "@/lib/view-transition";
 
 const WEALTH_PAGES = [
   { href: "/my-vault/wealth", labelKey: K.wealth.subnav.overview, icon: LayoutGrid },
@@ -59,7 +60,11 @@ export function WealthSubNav() {
               <button
                 key={item.href}
                 type="button"
-                onClick={() => tabs.onSelect(item.href)}
+                onClick={() => {
+                  if (!active) {
+                    startViewTransition(() => tabs.onSelect(item.href));
+                  }
+                }}
                 aria-current={active ? "page" : undefined}
                 className={itemClassName(active)}
               >

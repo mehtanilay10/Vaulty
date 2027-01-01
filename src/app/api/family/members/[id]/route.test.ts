@@ -65,6 +65,7 @@ describe("PATCH /api/family/members/[id]", () => {
         shareCredentials: false,
         shareReminders: false,
         shareNotes: true,
+        shareEmails: false,
       },
     });
   });

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { auth } from "@/auth";
 import { DocumentsClient } from "@/components/my-vault/documents/DocumentsClient";
 import { prisma } from "@/lib/prisma";
+import { serializePrisma } from "@/lib/serialize";
 
 export default async function DocumentLibraryPage() {
   const session = await auth();
@@ -10,7 +11,7 @@ export default async function DocumentLibraryPage() {
 
   const userId = session.user.id;
 
-  const [documents, totalDocuments] = await Promise.all([
+  const [documents, totalDocuments, folders] = await Promise.all([
     prisma.document.findMany({
       where: { ownerId: userId },
       include: {
@@ -24,20 +25,19 @@ export default async function DocumentLibraryPage() {
       take: 50,
     }),
     prisma.document.count({ where: { ownerId: userId } }),
+    prisma.folder.findMany({
+      where: { ownerId: userId },
+      select: { id: true, name: true, parentId: true },
+      orderBy: { name: "asc" },
+    }),
   ]);
-
-  const folders = await prisma.folder.findMany({
-    where: { ownerId: userId },
-    select: { id: true, name: true, parentId: true },
-    orderBy: { name: "asc" },
-  });
 
   return (
     <>
       <Suspense fallback={null}>
         <DocumentsClient
-          initialDocuments={JSON.parse(JSON.stringify(documents))}
-          folders={JSON.parse(JSON.stringify(folders))}
+          initialDocuments={serializePrisma(documents)}
+          folders={folders}
           currentUserId={userId}
           initialHasMore={totalDocuments > documents.length}
           initialTotal={totalDocuments}

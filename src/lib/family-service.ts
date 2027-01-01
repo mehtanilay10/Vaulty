@@ -101,6 +101,7 @@ function serializeInvitation(invitation: {
   shareCredentials: boolean;
   shareReminders: boolean;
   shareNotes: boolean;
+  shareEmails?: boolean;
   expiresAt: Date;
   respondedAt: Date | null;
   createdAt: Date;
@@ -115,6 +116,7 @@ function serializeInvitation(invitation: {
     shareCredentials: invitation.shareCredentials,
     shareReminders: invitation.shareReminders,
     shareNotes: invitation.shareNotes,
+    shareEmails: Boolean(invitation.shareEmails),
     expiresAt: invitation.expiresAt.toISOString(),
     respondedAt: invitation.respondedAt?.toISOString() ?? null,
     createdAt: invitation.createdAt.toISOString(),
@@ -135,6 +137,7 @@ function serializeMembership(membership: {
   shareCredentials: boolean;
   shareReminders: boolean;
   shareNotes: boolean;
+  shareEmails?: boolean;
   createdAt: Date;
   updatedAt: Date;
   owner?: UserSelect | null;
@@ -155,6 +158,7 @@ function serializeMembership(membership: {
     shareCredentials: membership.shareCredentials,
     shareReminders: membership.shareReminders,
     shareNotes: membership.shareNotes,
+    shareEmails: Boolean(membership.shareEmails),
     createdAt: membership.createdAt.toISOString(),
     updatedAt: membership.updatedAt.toISOString(),
     owner: serializeUser(membership.owner),
@@ -172,6 +176,7 @@ function flagData(flags: FamilyModuleFlags) {
     shareCredentials: flags.shareCredentials,
     shareReminders: flags.shareReminders,
     shareNotes: flags.shareNotes,
+    shareEmails: flags.shareEmails,
   };
 }
 
@@ -1482,4 +1487,48 @@ export async function deleteWrappedFamilyCredentialKey(input: {
   });
 
   return { success: deleted.count > 0 };
+}
+
+export async function getFamilySharedEmails(memberId: string, ownerId?: string) {
+  const memberships = await prisma.familyMembership.findMany({
+    where: {
+      memberId,
+      ...(ownerId ? { ownerId } : {}),
+      shareEmails: true,
+    },
+    include: {
+      owner: { select: { id: true, name: true, email: true, image: true } },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return Promise.all(
+    memberships.map(async (membership) => {
+      const emails = await prisma.emailMessage.findMany({
+        where: { ownerId: membership.ownerId },
+        orderBy: { receivedAt: "desc" },
+        take: 100,
+        select: {
+          id: true,
+          sourceProvider: true,
+          fromAddress: true,
+          fromName: true,
+          subject: true,
+          snippet: true,
+          receivedAt: true,
+          isStarred: true,
+          hasAttachments: true,
+        },
+      });
+
+      return {
+        membershipId: membership.id,
+        owner: serializeUser(membership.owner),
+        emails: emails.map((email) => ({
+          ...email,
+          receivedAt: email.receivedAt.toISOString(),
+        })),
+      };
+    }),
+  );
 }

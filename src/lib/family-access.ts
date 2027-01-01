@@ -18,6 +18,7 @@ export interface FamilyMembershipAccess {
   shareCredentials: boolean;
   shareReminders: boolean;
   shareNotes: boolean;
+  shareEmails: boolean;
 }
 
 export type FamilyAccessDenialReason = "NOT_FOUND" | "MODULE_NOT_SHARED";
@@ -31,7 +32,12 @@ export interface FamilyModuleAccessResult {
 export function familyMembershipAllowsModule(
   membership: Pick<
     FamilyMembershipAccess,
-    "shareDocuments" | "shareWealth" | "shareCredentials" | "shareReminders" | "shareNotes"
+    | "shareDocuments"
+    | "shareWealth"
+    | "shareCredentials"
+    | "shareReminders"
+    | "shareNotes"
+    | "shareEmails"
   >,
   module: FamilyModule,
 ): boolean {
@@ -52,6 +58,7 @@ export async function getFamilyMembershipForOwner(memberId: string, ownerId: str
       shareCredentials: true,
       shareReminders: true,
       shareNotes: true,
+      shareEmails: true,
     },
   });
 
@@ -66,6 +73,7 @@ export async function getFamilyMembershipForOwner(memberId: string, ownerId: str
     shareCredentials: membership.shareCredentials,
     shareReminders: membership.shareReminders,
     shareNotes: membership.shareNotes,
+    shareEmails: membership.shareEmails,
   };
 }
 

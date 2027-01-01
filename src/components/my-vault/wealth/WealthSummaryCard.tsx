@@ -58,7 +58,7 @@ export function WealthSummaryCard({
         </div>
 
         <div className="my-4">
-          <p className="font-mono text-3xl font-semibold tracking-tight tabular-nums text-text-primary">
+          <p className="privacy-sensitive font-mono text-3xl font-semibold tracking-tight tabular-nums text-text-primary">
             {format(netWorth)}
           </p>
         </div>
@@ -104,7 +104,7 @@ export function WealthSummaryCard({
             </span>
           </div>
           <div className="mt-3">
-            <p className="font-mono text-xl font-medium tracking-tight tabular-nums text-success">
+            <p className="privacy-sensitive font-mono text-xl font-medium tracking-tight tabular-nums text-success">
               {format(totalAssets)}
             </p>
             <p className="mt-1 text-[11px] text-text-muted">{t(K.wealth.summary.assetsHint)}</p>
@@ -121,7 +121,7 @@ export function WealthSummaryCard({
             </span>
           </div>
           <div className="mt-3">
-            <p className="font-mono text-xl font-medium tracking-tight tabular-nums text-danger">
+            <p className="privacy-sensitive font-mono text-xl font-medium tracking-tight tabular-nums text-danger">
               {format(totalLiabilities)}
             </p>
             <p className="mt-1 text-[11px] text-text-muted">
@@ -144,7 +144,7 @@ export function WealthSummaryCard({
               </span>
             </div>
             <div className="mt-3">
-              <p className="font-mono text-xl font-medium tracking-tight tabular-nums text-text-primary">
+              <p className="privacy-sensitive font-mono text-xl font-medium tracking-tight tabular-nums text-text-primary">
                 {format(totalPhysicalAssets)}
               </p>
               <p className="mt-1 text-[11px] text-text-muted">

@@ -2,7 +2,7 @@
 
 import { AlertTriangle, Check, RefreshCw, Sparkles, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { useDemo } from "@/components/demo/DemoContext";
 import { Alert } from "@/components/ui/Alert";
@@ -60,8 +60,10 @@ export function DocumentPropertiesModal({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const storageLabel = "Google Drive";
 
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
+  const [prevDocument, setPrevDocument] = useState(document);
+
+  if (document !== prevDocument) {
+    setPrevDocument(document);
     if (document) {
       setDocName(document.name);
       setTargetFolderId(document.folderId || "");
@@ -76,8 +78,7 @@ export function DocumentPropertiesModal({
         }
       });
     }
-  }, [document]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  }
 
   if (!document) {
     return null;

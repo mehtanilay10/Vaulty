@@ -563,7 +563,7 @@ export function AccountDetailClient({
                       : t(K.wealth.accountDetail.currentBalance)}
                 </dt>
                 <dd
-                  className={`text-lg font-semibold ${
+                  className={`privacy-sensitive text-lg font-semibold ${
                     liability ? "text-danger" : "text-text-primary"
                   }`}
                 >
@@ -576,7 +576,7 @@ export function AccountDetailClient({
                   <dt className="text-[11px] text-text-muted">
                     {t(K.wealth.accountDetail.creditLimit)}
                   </dt>
-                  <dd className="text-[13px] font-medium text-text-primary">
+                  <dd className="privacy-sensitive text-[13px] font-medium text-text-primary">
                     {formatCurrency(account.creditLimit, account.currency)}
                   </dd>
                 </div>

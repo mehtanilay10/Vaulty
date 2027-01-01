@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { getCurrentUser } from "@/auth";
 import {
   decryptOutlookRefreshToken,
   encryptOutlookRefreshToken,
@@ -17,7 +18,8 @@ export async function GET(req: NextRequest) {
   }
   const code = req.nextUrl.searchParams.get("code");
   const userId = verifyOutlookOAuthState(req.nextUrl.searchParams.get("state"));
-  if (!code || !userId) {
+  const currentUser = await getCurrentUser();
+  if (!code || !userId || !currentUser || currentUser.id !== userId) {
     callbackUrl.searchParams.set("outlook_error", "invalid_callback");
     return NextResponse.redirect(callbackUrl);
   }

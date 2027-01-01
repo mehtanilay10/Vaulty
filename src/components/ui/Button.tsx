@@ -23,9 +23,9 @@ export function Button({
   };
 
   const sizes = {
-    sm: "h-8 px-3 text-xs",
-    md: "h-9 px-3.5 text-[13px]",
-    lg: "h-10 px-4 text-sm",
+    sm: "h-9 sm:h-8 px-3 text-xs",
+    md: "h-10 sm:h-9 px-3.5 text-[13px]",
+    lg: "h-11 sm:h-10 px-4 text-sm",
   };
 
   return (
@@ -56,9 +56,9 @@ export function IconButton({
   };
 
   const sizes = {
-    sm: "h-8 w-8 text-xs",
-    md: "h-9 w-9 text-[13px]",
-    lg: "h-10 w-10 text-sm",
+    sm: "h-9 w-9 sm:h-8 sm:w-8 text-xs",
+    md: "h-10 w-10 sm:h-9 sm:w-9 text-[13px]",
+    lg: "h-11 w-11 sm:h-10 sm:w-10 text-sm",
   };
 
   return (

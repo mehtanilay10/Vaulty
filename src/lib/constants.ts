@@ -216,6 +216,7 @@ export const FAMILY_MODULES: FamilyModule[] = [
   "credentials",
   "reminders",
   "notes",
+  "emails",
 ];
 
 export const FAMILY_MODULE_LABELS: Record<FamilyModule, string> = {
@@ -224,6 +225,7 @@ export const FAMILY_MODULE_LABELS: Record<FamilyModule, string> = {
   credentials: "Credentials",
   reminders: "Reminders",
   notes: "Notes",
+  emails: "Emails",
 };
 
 export const FAMILY_MODULE_DESCRIPTIONS: Record<FamilyModule, string> = {
@@ -232,6 +234,7 @@ export const FAMILY_MODULE_DESCRIPTIONS: Record<FamilyModule, string> = {
   credentials: "View the owner's app and bank credentials (read-only, end-to-end encrypted).",
   reminders: "View upcoming bill payment due dates, renewals and task reminders (read-only).",
   notes: "View the owner's personal note pages, to-dos and image attachments (read-only).",
+  emails: "View the owner's synced emails and attachments (read-only).",
 };
 
 export const FAMILY_MODULE_FIELD: Record<FamilyModule, keyof FamilyModuleFlags> = {
@@ -240,6 +243,7 @@ export const FAMILY_MODULE_FIELD: Record<FamilyModule, keyof FamilyModuleFlags> 
   credentials: "shareCredentials",
   reminders: "shareReminders",
   notes: "shareNotes",
+  emails: "shareEmails",
 };
 
 export const FAMILY_INVITATION_TTL_DAYS = 7;
@@ -454,7 +458,7 @@ export const ARABIC_SCRIPT_PATTERN =
 export const NOTE_TASK_LINE_PATTERN = /^\s*(?:[-*+]|\d+\.)\s+\[([ xX])\]\s+(.*)$/gm;
 
 // Cache, Rate Limits & Database Resilience
-export const SESSION_CACHE_TTL_MS = 1_000;
+export const SESSION_CACHE_TTL_MS = 15_000;
 export const REQUEST_CACHE_TTL_MS = 30_000;
 export const REQUEST_CACHE_MAX_ENTRIES = 500;
 export const MAX_FOLDER_DEPTH = 50;

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { getCurrentUser } from "@/auth";
 import {
   exchangeCodeForTokens,
   setupGoogleDriveConnection,
@@ -22,7 +23,8 @@ export async function GET(req: NextRequest) {
     const origin = req.nextUrl.origin;
     const searchParams = req.nextUrl.searchParams;
     const userId = verifyGoogleDriveOAuthState(searchParams.get("state"));
-    if (!userId) {
+    const currentUser = await getCurrentUser();
+    if (!userId || !currentUser || currentUser.id !== userId) {
       return NextResponse.redirect(new URL("/settings?drive_error=invalid_state", origin));
     }
 

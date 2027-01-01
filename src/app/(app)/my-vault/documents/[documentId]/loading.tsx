@@ -17,7 +17,7 @@ export default function DocumentDetailLoading() {
             <Skeleton className="h-7 w-72 max-w-full" />
           </div>
         </div>
-        <Skeleton className="h-[46px] w-full rounded-xl" />
+        <Skeleton className="-mx-3 h-[44px] w-[calc(100%+1.5rem)] rounded-none sm:-mx-4 sm:w-[calc(100%+2rem)]" />
       </div>
 
       {/* Unified Tabbed Viewer (Document status | Original document | Summary | Interpretation | Text) */}

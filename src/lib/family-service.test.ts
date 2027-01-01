@@ -75,6 +75,7 @@ function flags(overrides: Record<string, boolean> = {}): FamilyModuleFlags {
     shareCredentials: false,
     shareReminders: false,
     shareNotes: false,
+    shareEmails: false,
     ...overrides,
   };
 }
@@ -634,6 +635,7 @@ describe("updateFamilyInvitation", () => {
         shareCredentials: true,
         shareReminders: false,
         shareNotes: false,
+        shareEmails: false,
       },
     });
     expect(result.shareDocuments).toBe(false);
@@ -767,6 +769,7 @@ describe("updateFamilyMembership", () => {
           shareCredentials: false,
           shareReminders: false,
           shareNotes: false,
+          shareEmails: false,
         },
       }),
     );

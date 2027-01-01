@@ -26,3 +26,11 @@ Start at [`.agent/AGENTS.md`](.agent/AGENTS.md), or jump directly to the authori
 - **Local Setup & Scripts:** [`.agent/DEVELOPMENT.md`](.agent/DEVELOPMENT.md)
 - **Env Vars & Headers:** [`.agent/ENVIRONMENT_AND_CONFIGURATION.md`](.agent/ENVIRONMENT_AND_CONFIGURATION.md)
 - **Deployment, Cron & CI:** [`.agent/DEPLOYMENT_AND_OPERATIONS.md`](.agent/DEPLOYMENT_AND_OPERATIONS.md)
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

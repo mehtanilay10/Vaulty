@@ -6,6 +6,9 @@ import { useEffect, useState } from "react";
 
 import { useDemo } from "@/components/demo/DemoContext";
 import { Blade } from "@/components/ui/Blade";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
@@ -37,37 +40,44 @@ export function FolderPropertiesModal({
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  async function searchUsers() {
-    try {
-      const res = await fetch(`/api/users/search?q=${encodeURIComponent(userQuery.trim())}`);
-      if (res.ok) {
-        const data = await res.json();
-        setSearchResults(data.users || []);
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  }
-
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
+  const [prevFolder, setPrevFolder] = useState(folder);
+  if (folder !== prevFolder) {
+    setPrevFolder(folder);
     if (folder) {
       setFolderName(folder.name);
       setShares(folder.shares || []);
     }
-  }, [folder]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  }
 
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
-    if (userQuery.trim().length >= 2) {
-      searchUsers();
-    } else {
+  const [prevQueryReady, setPrevQueryReady] = useState(() => userQuery.trim().length >= 2);
+  const queryReady = userQuery.trim().length >= 2;
+  if (queryReady !== prevQueryReady) {
+    setPrevQueryReady(queryReady);
+    if (!queryReady) {
       setSearchResults([]);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }
+
+  useEffect(() => {
+    const trimmed = userQuery.trim();
+    if (trimmed.length < 2) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/users/search?q=${encodeURIComponent(trimmed)}`);
+        if (res.ok && active) {
+          const data = await res.json();
+          setSearchResults(data.users || []);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }, 150);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [userQuery]);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleRename = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -209,21 +219,22 @@ export function FolderPropertiesModal({
         {activeTab === "general" && (
           <div className="space-y-6">
             <form onSubmit={handleRename} className="space-y-3">
-              <label className="block text-xs font-semibold text-text-secondary">
+              <Label htmlFor="folder-properties-name" className="mb-0 text-xs">
                 {t(K.folders.properties.folderName)}
-              </label>
+              </Label>
               <div className="flex gap-2">
-                <input
+                <Input
+                  id="folder-properties-name"
                   type="text"
                   value={folderName}
                   onChange={(e) => setFolderName(e.target.value)}
                   disabled={!isOwner}
-                  className="input flex-1 px-4 py-2.5 text-sm disabled:opacity-60"
+                  className="flex-1"
                 />
                 {isOwner && (
-                  <button type="submit" className="btn btn-primary px-4 py-2.5 text-xs">
+                  <Button type="submit" variant="primary" size="md">
                     {t(K.folders.properties.save)}
-                  </button>
+                  </Button>
                 )}
               </div>
             </form>
@@ -269,17 +280,23 @@ export function FolderPropertiesModal({
                       {t(K.folders.properties.confirmDeleteDesc, { name: folder.name })}
                     </p>
                     <div className="flex items-center gap-2 pt-1">
-                      <button
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
                         onClick={() => setConfirmDelete(false)}
-                        className="flex-1 py-2 rounded-xl bg-surface-muted text-text-secondary text-xs font-medium hover:bg-surface-muted transition-colors flex items-center justify-center gap-1.5"
+                        className="flex-1"
                       >
                         <X className="w-3.5 h-3.5" />
                         {t(K.folders.properties.cancel)}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        size="sm"
                         onClick={handleDeleteFolder}
                         disabled={isDeleting}
-                        className="flex-1 py-2 rounded-xl bg-danger hover:bg-danger text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
+                        className="flex-1"
                       >
                         {isDeleting ? (
                           t(K.folders.properties.deleting)
@@ -289,7 +306,7 @@ export function FolderPropertiesModal({
                             {t(K.folders.properties.permanentlyDelete)}
                           </>
                         )}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -310,17 +327,18 @@ export function FolderPropertiesModal({
             ) : (
               <>
                 <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-text-secondary">
+                  <Label htmlFor="folder-properties-share-search" className="mb-0 text-xs">
                     {t(K.folders.properties.shareWithUser)}
-                  </label>
+                  </Label>
                   <div className="relative">
-                    <Search className="w-4 h-4 text-text-muted absolute left-3.5 top-3 pointer-events-none" />
-                    <input
+                    <Search className="w-4 h-4 text-text-muted absolute left-3 top-2.5 pointer-events-none" />
+                    <Input
+                      id="folder-properties-share-search"
                       type="text"
                       value={userQuery}
                       onChange={(e) => setUserQuery(e.target.value)}
                       placeholder={t(K.folders.properties.searchPlaceholder)}
-                      className="input w-full pl-10 pr-4 py-2.5 text-sm placeholder:text-text-muted"
+                      className="pl-9"
                     />
                   </div>
 
@@ -341,13 +359,16 @@ export function FolderPropertiesModal({
                             </div>
                           </div>
 
-                          <button
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
                             onClick={() => handleShareWithUser(u.id)}
-                            className="px-3 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-medium flex items-center gap-1 transition-colors shrink-0 cursor-pointer"
+                            className="shrink-0"
                           >
                             <UserPlus className="w-3.5 h-3.5" />
                             <span>{t(K.folders.properties.share)}</span>
-                          </button>
+                          </Button>
                         </div>
                       ))}
                     </div>

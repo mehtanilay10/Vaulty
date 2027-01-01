@@ -112,7 +112,7 @@ export function DocumentsOverviewClient({
         <CommandBar>
           <CommandBarButton
             primary
-            icon={<Upload className="h-3.5 w-3.5 text-white" />}
+            icon={<Upload className="h-3.5 w-3.5" />}
             onClick={openUpload}
             disabled={!isConnected}
           >

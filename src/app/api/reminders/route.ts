@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/auth";
+import { revalidateDashboardCache } from "@/lib/cache";
 import { validateLinkedDocumentId, validateLinkedWealthAccountId } from "@/lib/cross-module-links";
 import { validateCSRFRequest } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
@@ -112,6 +113,7 @@ export async function POST(req: NextRequest) {
         wealthAccount: { select: { id: true, name: true, type: true } },
       },
     });
+    revalidateDashboardCache();
     return NextResponse.json({ reminder }, { status: 201 });
   } catch (error) {
     console.error("POST /api/reminders error:", error);
@@ -173,6 +175,7 @@ export async function PATCH(req: NextRequest) {
         where: { id: reminder.id },
         data: { isCompleted, dueAt: nextDueAt },
       });
+      revalidateDashboardCache();
       return NextResponse.json({ reminder: updated });
     }
     const editData: Record<string, unknown> = {};
@@ -267,6 +270,7 @@ export async function PATCH(req: NextRequest) {
         wealthAccount: { select: { id: true, name: true, type: true } },
       },
     });
+    revalidateDashboardCache();
     return NextResponse.json({ reminder: updated });
   } catch (error) {
     console.error("PATCH /api/reminders error:", error);

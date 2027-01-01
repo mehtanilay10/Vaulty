@@ -10,6 +10,7 @@ import {
   FileText,
   LayoutDashboard,
   Lock,
+  Mail,
   Pin,
   Plus,
   ShieldCheck,
@@ -114,6 +115,11 @@ export interface DashboardOverviewProps {
     recent: DashboardNotePreview[];
   };
   initialDriveConnected?: boolean;
+  emailImports?: {
+    documents: number;
+    transactions: number;
+    reminders: number;
+  };
   readiness?: {
     onboardingCompletedAt: string | null;
     hasRecovery: boolean;
@@ -165,6 +171,7 @@ export function DashboardOverviewClient({
   wealth,
   notes,
   initialDriveConnected = false,
+  emailImports,
   readiness,
 }: DashboardOverviewProps) {
   const { isConnected: liveIsConnected } = useGoogleDriveStatus();
@@ -178,8 +185,15 @@ export function DashboardOverviewClient({
 
   const credentialCount = credentials.appCount + credentials.bankCount;
   const authenticatorCount = credentials.authenticatorCount ?? 0;
+  const pendingEmailDocs = emailImports?.documents ?? 0;
+  const pendingEmailTx = emailImports?.transactions ?? 0;
+  const pendingEmailRem = emailImports?.reminders ?? 0;
+  const pendingEmailTotal = pendingEmailDocs + pendingEmailTx + pendingEmailRem;
   const attentionCount =
-    customReminders.length + documents.expiring.length + wealth.reminders.length;
+    customReminders.length +
+    documents.expiring.length +
+    wealth.reminders.length +
+    pendingEmailTotal;
 
   const combinedAlerts = [
     ...documents.expiring.map((doc) => ({
@@ -261,7 +275,11 @@ export function DashboardOverviewClient({
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t(K.nav.dashboard)} icon={<LayoutDashboard className="h-5 w-5" />} />
+      <PageHeader
+        editorial
+        title={t(K.nav.dashboard)}
+        icon={<LayoutDashboard className="h-5 w-5" />}
+      />
 
       <LifeAdminChecklist
         foldersCount={documents.folders}
@@ -274,6 +292,40 @@ export function DashboardOverviewClient({
         isDriveConnected={isConnected}
         initialOnboardingCompletedAt={readiness?.onboardingCompletedAt ?? null}
       />
+
+      {pendingEmailTotal > 0 && (
+        <section aria-label="Email Sync">
+          <Link
+            href="/connections/email-sync"
+            className="card group flex items-center justify-between gap-3 border-brand/25 bg-brand-subtle/20 px-4 py-3 transition-colors hover:border-brand/50"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand-subtle text-brand">
+                <Mail className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-text-primary">
+                  {pendingEmailTotal} pending email {pendingEmailTotal === 1 ? "import" : "imports"}
+                </p>
+                <p className="truncate text-xs text-text-muted">
+                  {[
+                    pendingEmailDocs > 0 ? `${pendingEmailDocs} docs` : null,
+                    pendingEmailTx > 0 ? `${pendingEmailTx} transactions` : null,
+                    pendingEmailRem > 0 ? `${pendingEmailRem} bills` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}{" "}
+                  — Review &amp; Import
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Badge variant="info">Email Sync</Badge>
+              <ChevronRight className="h-4 w-4 text-text-muted transition-transform group-hover:translate-x-0.5" />
+            </div>
+          </Link>
+        </section>
+      )}
 
       {/* Responsive Module Cards — 3 cards row 1 + 2 cards row 2 on desktop */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-6">
@@ -288,7 +340,7 @@ export function DashboardOverviewClient({
                 <h2 className="text-[14px] font-semibold text-text-primary">
                   {t(K.nav.documents)}
                 </h2>
-                <p className="text-[11px] text-text-muted">{t(K.dashboard.documents.subtitle)}</p>
+                <p className="text-xs text-text-muted">{t(K.dashboard.documents.subtitle)}</p>
               </div>
             </div>
             <Link
@@ -305,7 +357,7 @@ export function DashboardOverviewClient({
                 <p className="font-mono text-base font-semibold tabular-nums text-brand">
                   {documents.total}
                 </p>
-                <p className="text-[10.5px] font-medium text-text-muted">
+                <p className="text-xs font-medium text-text-muted">
                   {t(K.dashboard.documents.statDocuments)}
                 </p>
               </div>
@@ -313,7 +365,7 @@ export function DashboardOverviewClient({
                 <p className="font-mono text-base font-semibold tabular-nums text-text-primary">
                   {documents.folders}
                 </p>
-                <p className="text-[10.5px] font-medium text-text-muted">
+                <p className="text-xs font-medium text-text-muted">
                   {t(K.dashboard.documents.statFolders)}
                 </p>
               </div>
@@ -321,7 +373,7 @@ export function DashboardOverviewClient({
                 <p className="font-mono text-base font-semibold tabular-nums text-success">
                   {documents.aiSummaries}
                 </p>
-                <p className="text-[10.5px] font-medium text-text-muted">
+                <p className="text-xs font-medium text-text-muted">
                   {t(K.dashboard.documents.aiReady)}
                 </p>
               </div>
@@ -330,9 +382,16 @@ export function DashboardOverviewClient({
             <div className="mt-4 flex-1 space-y-1">
               <p className="section-eyebrow px-1 pb-1">{t(K.dashboard.documents.recentUploads)}</p>
               {documents.recent.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-border-subtle bg-surface-muted/30 px-4 py-6 text-center text-xs text-text-muted">
-                  {t(K.dashboard.documents.emptyUploads)}
-                </div>
+                <Link
+                  href="/my-vault/documents"
+                  className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-border-subtle bg-surface-muted/30 px-4 py-6 text-center text-xs text-text-muted transition-colors hover:border-brand/40 hover:text-text-primary"
+                >
+                  <span>{t(K.dashboard.documents.emptyUploads)}</span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-brand">
+                    <Plus className="h-3.5 w-3.5" />
+                    {t(K.dashboard.documents.open)}
+                  </span>
+                </Link>
               ) : (
                 documents.recent.slice(0, 3).map((doc) => (
                   <Link
@@ -347,7 +406,7 @@ export function DashboardOverviewClient({
                       <p className="truncate text-[12.5px] font-semibold text-text-primary">
                         {doc.name}
                       </p>
-                      <p className="truncate text-[10.5px] text-text-muted">
+                      <p className="truncate text-xs text-text-muted">
                         {doc.folder?.name || t(K.dashboard.urgency.unfiled)} ·{" "}
                         {formatDate(doc.createdAt)}
                       </p>
@@ -403,18 +462,18 @@ export function DashboardOverviewClient({
                     className="rounded-lg border border-border-subtle bg-surface-muted/50 px-3 py-2"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-medium text-text-muted">
+                      <span className="text-xs font-medium text-text-muted">
                         {t(K.dashboard.wealth.netWorthShort, { currency: total.currency })}
                       </span>
-                      <span className="font-mono text-sm font-semibold tabular-nums text-text-primary">
+                      <span className="privacy-sensitive font-mono text-sm font-semibold tabular-nums text-text-primary">
                         {formatCurrency(total.netWorth, total.currency)}
                       </span>
                     </div>
-                    <div className="mt-1 flex items-center justify-between text-[11px] text-text-muted">
-                      <span className="text-success tabular-nums">
+                    <div className="mt-1 flex items-center justify-between text-xs text-text-muted">
+                      <span className="privacy-sensitive text-success tabular-nums">
                         +{formatCurrency(total.totalAssets, total.currency)}
                       </span>
-                      <span className="text-danger tabular-nums">
+                      <span className="privacy-sensitive text-danger tabular-nums">
                         -{formatCurrency(total.totalLiabilities, total.currency)}
                       </span>
                     </div>
@@ -426,7 +485,7 @@ export function DashboardOverviewClient({
                 <p className="section-eyebrow">
                   {t(K.dashboard.wealth.netWorth, { currency: primaryCurrency })}
                 </p>
-                <p className="mt-1 font-mono text-2xl font-medium leading-8 tracking-tight tabular-nums text-text-primary">
+                <p className="privacy-sensitive mt-1 font-mono text-2xl font-medium leading-8 tracking-tight tabular-nums text-text-primary">
                   {formatCurrency(primaryNetWorth, primaryCurrency)}
                 </p>
 
@@ -441,18 +500,18 @@ export function DashboardOverviewClient({
 
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <div className="rounded-lg border border-border-subtle bg-surface-muted/45 px-2.5 py-2">
-                    <p className="text-[11px] font-medium text-text-muted">
+                    <p className="text-xs font-medium text-text-muted">
                       {t(K.dashboard.wealth.assets)}
                     </p>
-                    <p className="mt-0.5 truncate font-mono text-xs font-medium tabular-nums text-success">
+                    <p className="privacy-sensitive mt-0.5 truncate font-mono text-xs font-medium tabular-nums text-success">
                       {formatCurrency(primaryAssets, primaryCurrency)}
                     </p>
                   </div>
                   <div className="rounded-lg border border-border-subtle bg-surface-muted/45 px-2.5 py-2">
-                    <p className="text-[11px] font-medium text-text-muted">
+                    <p className="text-xs font-medium text-text-muted">
                       {t(K.dashboard.wealth.liabilities)}
                     </p>
-                    <p className="mt-0.5 truncate font-mono text-xs font-medium tabular-nums text-danger">
+                    <p className="privacy-sensitive mt-0.5 truncate font-mono text-xs font-medium tabular-nums text-danger">
                       {formatCurrency(primaryLiabilities, primaryCurrency)}
                     </p>
                   </div>
@@ -462,9 +521,16 @@ export function DashboardOverviewClient({
 
             <div className="mt-4 flex-1 space-y-1 border-t border-border-subtle pt-3">
               {wealth.accounts.length === 0 ? (
-                <div className="py-4 text-center text-xs text-text-muted">
-                  {t(K.dashboard.wealth.empty)}
-                </div>
+                <Link
+                  href="/my-vault/wealth/accounts?action=new"
+                  className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-border-subtle bg-surface-muted/30 px-4 py-5 text-center text-xs text-text-muted transition-colors hover:border-brand/40 hover:text-text-primary"
+                >
+                  <span>{t(K.dashboard.wealth.empty)}</span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-brand">
+                    <Plus className="h-3.5 w-3.5" />
+                    {t(K.common.open)}
+                  </span>
+                </Link>
               ) : (
                 wealth.accounts.slice(0, 2).map((account) => {
                   const liability = isLiabilityType(account.type);
@@ -493,14 +559,14 @@ export function DashboardOverviewClient({
                           <p className="truncate text-xs font-medium text-text-primary">
                             {account.name}
                           </p>
-                          <p className="truncate text-[11px] capitalize text-text-muted">
+                          <p className="truncate text-xs capitalize text-text-muted">
                             {account.type.replace(/_/g, " ").toLowerCase()}
                           </p>
                         </div>
                       </div>
                       <span
                         className={cn(
-                          "shrink-0 font-mono text-xs font-medium tabular-nums",
+                          "privacy-sensitive shrink-0 font-mono text-xs font-medium tabular-nums",
                           liability ? "text-danger" : "text-text-primary",
                         )}
                       >
@@ -556,7 +622,7 @@ export function DashboardOverviewClient({
                 <p className="text-xs font-medium text-text-primary">
                   {t(K.dashboard.credentials.noVaultTitle)}
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-text-muted">
+                <p className="mt-1 text-xs leading-relaxed text-text-muted">
                   {t(K.dashboard.credentials.noVaultBody)}
                 </p>
               </div>
@@ -570,7 +636,7 @@ export function DashboardOverviewClient({
                     <p className="font-mono text-base font-medium tabular-nums text-text-primary">
                       {credentials.appCount}
                     </p>
-                    <p className="text-[11px] font-medium text-text-muted">
+                    <p className="text-xs font-medium text-text-muted">
                       {t(K.dashboard.credentials.apps)}
                     </p>
                   </Link>
@@ -581,7 +647,7 @@ export function DashboardOverviewClient({
                     <p className="font-mono text-base font-medium tabular-nums text-text-primary">
                       {credentials.bankCount}
                     </p>
-                    <p className="text-[11px] font-medium text-text-muted">
+                    <p className="text-xs font-medium text-text-muted">
                       {t(K.dashboard.credentials.banks)}
                     </p>
                   </Link>
@@ -592,7 +658,7 @@ export function DashboardOverviewClient({
                     <p className="font-mono text-base font-medium tabular-nums text-brand">
                       {authenticatorCount}
                     </p>
-                    <p className="text-[11px] font-medium text-text-muted">2FA</p>
+                    <p className="text-xs font-medium text-text-muted">2FA</p>
                   </Link>
                 </div>
 
@@ -602,9 +668,7 @@ export function DashboardOverviewClient({
                       <ShieldCheck className="h-3.5 w-3.5 text-success" strokeWidth={1.5} />
                       {t(K.dashboard.credentials.cipher)}
                     </dt>
-                    <dd className="font-mono text-[11px] font-medium text-text-primary">
-                      AES-256-GCM
-                    </dd>
+                    <dd className="font-mono text-xs font-medium text-text-primary">AES-256-GCM</dd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2.5">
                     <dt className="flex items-center gap-1.5 text-text-muted">
@@ -670,7 +734,7 @@ export function DashboardOverviewClient({
                 <p className="font-mono text-base font-medium tabular-nums text-text-primary">
                   {customReminders.length}
                 </p>
-                <p className="text-[11px] font-medium text-text-muted">
+                <p className="text-xs font-medium text-text-muted">
                   {t(K.dashboard.reminders.tasks)}
                 </p>
               </div>
@@ -678,7 +742,7 @@ export function DashboardOverviewClient({
                 <p className="font-mono text-base font-medium tabular-nums text-warning">
                   {documents.expiring.length}
                 </p>
-                <p className="text-[11px] font-medium text-text-muted">
+                <p className="text-xs font-medium text-text-muted">
                   {t(K.dashboard.reminders.expiring)}
                 </p>
               </div>
@@ -686,7 +750,7 @@ export function DashboardOverviewClient({
                 <p className="font-mono text-base font-medium tabular-nums text-danger">
                   {wealth.reminders.length}
                 </p>
-                <p className="text-[11px] font-medium text-text-muted">
+                <p className="text-xs font-medium text-text-muted">
                   {t(K.dashboard.reminders.dues)}
                 </p>
               </div>
@@ -715,7 +779,7 @@ export function DashboardOverviewClient({
                         <p className="truncate text-xs font-medium text-text-primary">
                           {item.title}
                         </p>
-                        <p className="truncate font-mono text-[11px] tabular-nums text-text-muted">
+                        <p className="truncate font-mono text-xs tabular-nums text-text-muted">
                           {item.sub}
                         </p>
                       </div>
@@ -770,23 +834,19 @@ export function DashboardOverviewClient({
                 <p className="font-mono text-base font-medium tabular-nums text-text-primary">
                   {notesSummary.total}
                 </p>
-                <p className="text-[11px] font-medium text-text-muted">
-                  {t(K.dashboard.notes.pages)}
-                </p>
+                <p className="text-xs font-medium text-text-muted">{t(K.dashboard.notes.pages)}</p>
               </div>
               <div className="px-2 py-2.5">
                 <p className="font-mono text-base font-medium tabular-nums text-teal-600 dark:text-teal-400">
                   {notesSummary.pinnedCount}
                 </p>
-                <p className="text-[11px] font-medium text-text-muted">
-                  {t(K.dashboard.notes.pinned)}
-                </p>
+                <p className="text-xs font-medium text-text-muted">{t(K.dashboard.notes.pinned)}</p>
               </div>
               <div className="px-2 py-2.5">
                 <p className="font-mono text-base font-medium tabular-nums text-brand">
                   {openTasksCount}
                 </p>
-                <p className="text-[11px] font-medium text-text-muted">
+                <p className="text-xs font-medium text-text-muted">
                   {t(K.dashboard.notes.openTasks)}
                 </p>
               </div>
@@ -797,7 +857,7 @@ export function DashboardOverviewClient({
                 <p className="section-eyebrow">{t(K.dashboard.notes.recentPinned)}</p>
                 <Link
                   href="/my-vault/notes?action=new"
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-brand hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
                 >
                   <Plus className="h-3 w-3" /> {t(K.dashboard.notes.newNote)}
                 </Link>
@@ -838,7 +898,7 @@ export function DashboardOverviewClient({
                           <p className="truncate text-xs font-medium text-text-primary">
                             {note.title}
                           </p>
-                          <p className="truncate text-[11px] text-text-muted">
+                          <p className="truncate text-xs text-text-muted">
                             {note.snippet ||
                               t(K.dashboard.notes.updatedOn, {
                                 date: formatDate(note.updatedAt),
@@ -848,7 +908,7 @@ export function DashboardOverviewClient({
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         {note.checklistTotal > 0 && (
-                          <span className="inline-flex items-center gap-1 rounded border border-border-subtle bg-surface-muted px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-text-secondary">
+                          <span className="inline-flex items-center gap-1 rounded border border-border-subtle bg-surface-muted px-1.5 py-0.5 font-mono text-xs tabular-nums text-text-secondary">
                             <CheckSquare className="h-3 w-3 text-teal-600 dark:text-teal-400" />
                             {note.checklistCompleted}/{note.checklistTotal}
                           </span>

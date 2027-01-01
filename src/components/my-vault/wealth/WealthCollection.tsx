@@ -177,7 +177,7 @@ export function WealthCollection({
                     </span>
                   </div>
                   {group.subtotal && (
-                    <span className="font-mono text-xs font-medium tabular-nums text-text-secondary">
+                    <span className="privacy-sensitive font-mono text-xs font-medium tabular-nums text-text-secondary">
                       {group.subtotal}
                     </span>
                   )}

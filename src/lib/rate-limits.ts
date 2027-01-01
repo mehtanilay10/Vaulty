@@ -61,6 +61,8 @@ export const RATE_LIMITS = {
   agentChat: preset("agent-chat", "agent-chat", 30, MINUTE_MS),
   agentMissions: preset("agent-missions", "agent-missions", 20, MINUTE_MS),
   agentActions: preset("agent-actions", "agent-actions", 30, MINUTE_MS),
+  agentRules: preset("agent-rules", "agent-rules", 30, MINUTE_MS),
+  emergencyAccess: preset("emergency-access", "emergency-access", 20, MINUTE_MS),
   mcpApi: preset("mcp-api", "mcp-api", 60, MINUTE_MS),
   mcpTokenManage: preset("mcp-token-manage", "mcp-token-manage", 20, MINUTE_MS),
 

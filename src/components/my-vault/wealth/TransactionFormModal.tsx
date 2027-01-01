@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertCircle, ArrowLeftRight, Check, FileText, Info, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { Blade } from "@/components/ui/Blade";
@@ -146,35 +146,37 @@ export function TransactionFormModal({
   const [error, setError] = useState<string | null>(null);
 
   const isEdit = !!transaction;
+  const resetKey = isOpen ? `${transaction?.id ?? "new"}:${accountType}` : "closed";
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
 
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
-    if (!isOpen) return;
-    if (transaction) {
-      setForm({
-        type: transaction.type,
-        amount: String(transaction.amount),
-        description: transaction.description,
-        date: new Date(transaction.date).toISOString().slice(0, 10),
-        category: transaction.category || "",
-        referenceNumber: transaction.referenceNumber || "",
-        notes: transaction.notes || "",
-        documentId: transaction.documentId ?? transaction.document?.id ?? null,
-      });
-    } else {
-      setForm({
-        type: getDefaultType(accountType),
-        amount: "",
-        description: "",
-        date: todayInputValue(),
-        category: "",
-        referenceNumber: "",
-        notes: "",
-        documentId: null,
-      });
+  if (resetKey !== prevResetKey) {
+    setPrevResetKey(resetKey);
+    if (isOpen) {
+      if (transaction) {
+        setForm({
+          type: transaction.type,
+          amount: String(transaction.amount),
+          description: transaction.description,
+          date: new Date(transaction.date).toISOString().slice(0, 10),
+          category: transaction.category || "",
+          referenceNumber: transaction.referenceNumber || "",
+          notes: transaction.notes || "",
+          documentId: transaction.documentId ?? transaction.document?.id ?? null,
+        });
+      } else {
+        setForm({
+          type: getDefaultType(accountType),
+          amount: "",
+          description: "",
+          date: todayInputValue(),
+          category: "",
+          referenceNumber: "",
+          notes: "",
+          documentId: null,
+        });
+      }
     }
-  }, [isOpen, transaction, accountType]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  }
 
   const update = (field: keyof TransactionFormState, value: string) => {
     setForm((current) => ({ ...current, [field]: value }));

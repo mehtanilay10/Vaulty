@@ -20,7 +20,7 @@ export default function WealthLoading() {
           <Skeleton className="h-5 w-20" />
           <Skeleton className="h-5 w-20" />
         </div>
-        <Skeleton className="h-[46px] w-full rounded-xl" />
+        <Skeleton className="-mx-3 h-[44px] w-[calc(100%+1.5rem)] rounded-none sm:-mx-4 sm:w-[calc(100%+2rem)]" />
       </div>
 
       {/* Asymmetric Balance Sheet Hero */}

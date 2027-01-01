@@ -1,33 +1,15 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
-import {
-  AlertCircle,
-  ArrowLeft,
-  Camera,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  FileCheck,
-  Layers,
-  Plus,
-  RotateCw,
-  ScanText,
-  Sparkles,
-  Trash2,
-  Upload,
-  X,
-} from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, Plus, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { CameraScanCaptureStep } from "@/components/my-vault/documents/CameraScanCaptureStep";
+import { CameraScanCropStep } from "@/components/my-vault/documents/CameraScanCropStep";
+import { CameraScanReviewStep } from "@/components/my-vault/documents/CameraScanReviewStep";
 import { Alert } from "@/components/ui/Alert";
 import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
-import { Checkbox } from "@/components/ui/Checkbox";
-import { FolderTreeSelect } from "@/components/ui/FolderTreeSelect";
-import { Input } from "@/components/ui/Input";
-import { Label } from "@/components/ui/Label";
-import { type MultiSelectOption, MultiSelectPills } from "@/components/ui/MultiSelectPills";
+import { type MultiSelectOption } from "@/components/ui/MultiSelectPills";
 import { K, type TranslationKey, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { stitchBlobsToPdf } from "@/lib/scanner/pdf-stitcher";
@@ -139,18 +121,6 @@ export function CameraScanModal({
   const [step, setStep] = useState<Step>("capture");
   const [filter, setFilter] = useState<ScanFilter>("document");
 
-  const getLiveFilterStyle = (f: ScanFilter) => {
-    switch (f) {
-      case "grayscale":
-        return "grayscale(100%) contrast(125%)";
-      case "document":
-        return "grayscale(25%) contrast(175%) brightness(115%)";
-      case "color":
-      default:
-        return "none";
-    }
-  };
-
   const autoDetectCornersForImage = (img: HTMLImageElement) => {
     try {
       const maxDim = 320;
@@ -255,24 +225,25 @@ export function CameraScanModal({
   useEffect(() => {
     if (isOpen && !targetDocumentId) {
       fetch("/api/folders")
-        .then((res) => res.json())
+        .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
+          if (!data) return;
           setFolders(data.folders || []);
-          if (!selectedFolderId && data.folders?.length > 0) {
-            setSelectedFolderId(data.folders[0].id);
-          }
+          setSelectedFolderId((prev) =>
+            !prev && data.folders?.length > 0 ? data.folders[0].id : prev,
+          );
         })
         .catch(() => {});
     }
-  }, [isOpen, selectedFolderId, targetDocumentId]);
+  }, [isOpen, targetDocumentId]);
 
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
+  const [prevInitialFolderId, setPrevInitialFolderId] = useState(initialFolderId);
+  if (initialFolderId !== prevInitialFolderId) {
+    setPrevInitialFolderId(initialFolderId);
     if (initialFolderId) {
       setSelectedFolderId(initialFolderId);
     }
-  }, [initialFolderId]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  }
 
   // Auto-trigger camera file picker on initial open if in capture step
   useEffect(() => {
@@ -902,494 +873,79 @@ export function CameraScanModal({
 
       {/* STEP 1: CAPTURE */}
       {step === "capture" && (
-        <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
-          <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-brand-subtle text-brand shadow-sm mb-4">
-            <Camera className="h-10 w-10" />
-          </div>
-          <h3 className="text-lg font-semibold text-text-primary mb-1">
-            {targetDocumentId
-              ? t(K.documents.scan.scanAdditionalPage)
-              : pages.length > 0
-                ? t(K.documents.scan.titleScanPage, { n: pages.length + 1 })
-                : t(K.documents.scan.titleScanner)}
-          </h3>
-          <p className="text-sm text-text-muted max-w-sm mb-6">
-            {targetDocumentId
-              ? t(K.documents.scan.descAppendCapture, {
-                  name: targetDocumentName || t(K.documents.scan.descAppendFallback),
-                })
-              : pages.length > 0
-                ? t(K.documents.scan.descCapturePage, { n: pages.length + 1 })
-                : t(K.documents.scan.descCaptureFirst)}
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3 w-full max-w-xs">
-            <Button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="w-full justify-center"
-            >
-              <Camera className="w-4 h-4" />
-              {pages.length > 0
-                ? t(K.documents.scan.capturePage, { n: pages.length + 1 })
-                : t(K.documents.scan.openCamera)}
-            </Button>
-          </div>
-          {pages.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setStep("review")}
-              className="mt-4 text-xs font-medium text-brand hover:underline"
-            >
-              {t(K.documents.scan.backToReview, {
-                n: pages.length,
-                plural:
-                  pages.length === 1 ? t(K.documents.scan.pageWord) : t(K.documents.scan.pagesWord),
-              })}
-            </button>
-          )}
-        </div>
+        <CameraScanCaptureStep
+          targetDocumentId={targetDocumentId}
+          targetDocumentName={targetDocumentName}
+          pageCount={pages.length}
+          onOpenCamera={() => fileInputRef.current?.click()}
+          onBackToReview={() => setStep("review")}
+        />
       )}
 
       {/* STEP 2: CROP & PERSPECTIVE ADJUST */}
       {step === "crop" && rawImageSrc && (
-        <div className="space-y-4">
-          {/* Controls toolbar: multi-line with Filter and Crop on separate lines */}
-          <div className="space-y-2.5 rounded-xl border border-border-subtle bg-surface-muted/50 p-3">
-            {/* Line 1: Filter */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle/60 pb-2.5">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-semibold text-text-secondary mr-1">
-                  {t(K.documents.scan.filterLabel)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setFilter("document")}
-                  className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors ${
-                    filter === "document"
-                      ? "bg-brand text-white shadow-xs font-semibold"
-                      : "text-text-secondary hover:bg-surface"
-                  }`}
-                >
-                  {t(K.documents.scan.filterDocument)}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFilter("color")}
-                  className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors ${
-                    filter === "color"
-                      ? "bg-brand text-white shadow-xs font-semibold"
-                      : "text-text-secondary hover:bg-surface"
-                  }`}
-                >
-                  {t(K.documents.scan.filterColor)}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFilter("grayscale")}
-                  className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors ${
-                    filter === "grayscale"
-                      ? "bg-brand text-white shadow-xs font-semibold"
-                      : "text-text-secondary hover:bg-surface"
-                  }`}
-                >
-                  {t(K.documents.scan.filterBw)}
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleRotate}
-                  title={t(K.documents.scan.rotateTitle)}
-                  aria-label={t(K.documents.scan.rotateAria)}
-                  className="flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 text-xs text-text-secondary hover:bg-surface-muted transition-colors shadow-2xs"
-                >
-                  <RotateCw className="h-3.5 w-3.5" />
-                  <span>{t(K.documents.scan.rotate90)}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleResetCorners}
-                  title={t(K.documents.scan.resetTitle)}
-                  aria-label={t(K.documents.scan.resetAria)}
-                  className="flex items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 text-xs text-text-secondary hover:bg-surface-muted transition-colors shadow-2xs"
-                >
-                  {t(K.documents.scan.reset)}
-                </button>
-              </div>
-            </div>
-
-            {/* Line 2: Crop & Presets */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs font-semibold text-text-secondary mr-1">
-                  {t(K.documents.scan.cropLabel)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (imageElementRef.current) {
-                      autoDetectCornersForImage(imageElementRef.current);
-                    }
-                  }}
-                  title={t(K.documents.scan.autoCropTitle)}
-                  aria-label={t(K.documents.scan.autoCropAria)}
-                  className="flex items-center gap-1 rounded-lg border border-brand/40 bg-brand-subtle px-2.5 py-1 text-xs font-medium text-brand hover:bg-brand/20 transition-colors shadow-2xs"
-                >
-                  <ScanText className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />
-                  <span>{t(K.documents.scan.autoCrop)}</span>
-                </button>
-
-                {aspectPresets.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => applyAspectPreset(preset.id)}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors ${
-                      aspectPreset === preset.id
-                        ? "bg-surface border border-border-subtle text-brand font-semibold shadow-2xs"
-                        : "text-text-muted hover:text-text-primary hover:bg-surface/50"
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Interactive crop canvas container */}
-          <div className="relative overflow-hidden rounded-xl border border-border-subtle bg-black/90 p-4 flex items-center justify-center min-h-[360px] max-h-[64vh]">
-            <div
-              ref={cropContainerRef}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              className="relative inline-block touch-none select-none max-h-[58vh]"
-            >
-              <img
-                ref={imageElementRef}
-                src={rawImageSrc}
-                alt={t(K.documents.scan.imgAlt)}
-                className="max-h-[58vh] max-w-full w-auto object-contain pointer-events-none rounded shadow-md block"
-                style={{
-                  transform: `rotate(${rotationDegrees}deg)`,
-                  filter: getLiveFilterStyle(filter),
-                  transition: "transform 0.15s ease, filter 0.2s ease",
-                }}
-              />
-
-              {/* SVG Overlay displaying quad polygon and connection lines */}
-              <svg
-                className="absolute inset-0 h-full w-full pointer-events-none"
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-              >
-                <polygon
-                  points={`
-                    ${corners.topLeft.x * 100},${corners.topLeft.y * 100}
-                    ${corners.topRight.x * 100},${corners.topRight.y * 100}
-                    ${corners.bottomRight.x * 100},${corners.bottomRight.y * 100}
-                    ${corners.bottomLeft.x * 100},${corners.bottomLeft.y * 100}
-                  `}
-                  fill="rgba(37, 99, 235, 0.22)"
-                  stroke="rgb(37, 99, 235)"
-                  strokeWidth="1.5"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
-
-              {/* 4 Interactive Corner Pins */}
-              {(
-                [
-                  { key: "topLeft", pt: corners.topLeft, label: t(K.documents.scan.cornerTl) },
-                  { key: "topRight", pt: corners.topRight, label: t(K.documents.scan.cornerTr) },
-                  {
-                    key: "bottomRight",
-                    pt: corners.bottomRight,
-                    label: t(K.documents.scan.cornerBr),
-                  },
-                  {
-                    key: "bottomLeft",
-                    pt: corners.bottomLeft,
-                    label: t(K.documents.scan.cornerBl),
-                  },
-                ] as const
-              ).map(({ key, pt, label }) => (
-                <div
-                  key={key}
-                  role="slider"
-                  tabIndex={0}
-                  aria-label={label}
-                  aria-valuenow={Math.round(pt.x * 100)}
-                  onKeyDown={(e) => handleKeyDown(key, e)}
-                  onPointerDown={(e) => handlePointerDown(key, e)}
-                  style={{
-                    left: `${pt.x * 100}%`,
-                    top: `${pt.y * 100}%`,
-                    transform: "translate(-50%, -50%)",
-                  }}
-                  className={`absolute z-10 flex h-11 w-11 items-center justify-center cursor-grab active:cursor-grabbing touch-none ${
-                    activeCorner === key ? "scale-110" : ""
-                  } transition-transform`}
-                >
-                  <div className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-brand shadow-lg ring-2 ring-brand/40">
-                    <div className="h-1.5 w-1.5 rounded-full bg-white" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between text-xs text-text-muted">
-            <span>
-              {pages.length > 0
-                ? t(K.documents.scan.editingPageN, { n: pages.length + 1 })
-                : t(K.documents.scan.editingPage1)}
-            </span>
-            <span>{t(K.documents.scan.dragCorners)}</span>
-          </div>
-        </div>
+        <CameraScanCropStep
+          rawImageSrc={rawImageSrc}
+          filter={filter}
+          onFilterChange={setFilter}
+          rotationDegrees={rotationDegrees}
+          onRotate={handleRotate}
+          onResetCorners={handleResetCorners}
+          onAutoDetectCorners={() => {
+            if (imageElementRef.current) {
+              autoDetectCornersForImage(imageElementRef.current);
+            }
+          }}
+          aspectPresets={aspectPresets}
+          aspectPreset={aspectPreset}
+          onApplyAspectPreset={applyAspectPreset}
+          cropContainerRef={cropContainerRef}
+          imageElementRef={imageElementRef}
+          corners={corners}
+          activeCorner={activeCorner}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerDown={handlePointerDown}
+          onKeyDown={handleKeyDown}
+          pageCount={pages.length}
+        />
       )}
 
       {/* STEP 3: REVIEW & UPLOAD */}
       {step === "review" && (
-        <div className="space-y-4">
-          {/* Multi-page banner */}
-          <div className="flex items-center justify-between rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-800 dark:text-emerald-300">
-            <div className="flex items-center gap-2">
-              <FileCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-              <span>
-                <strong>
-                  {targetDocumentId
-                    ? t(K.documents.scan.readyToAppend, {
-                        n: pages.length,
-                        plural:
-                          pages.length === 1
-                            ? t(K.documents.scan.pageWord)
-                            : t(K.documents.scan.pagesWord),
-                      })
-                    : pages.length > 1
-                      ? t(K.documents.scan.multiPdf, { n: pages.length })
-                      : t(K.documents.scan.enhanced)}
-                </strong>
-                {" · "}
-                {t(K.documents.scan.totalKb, {
-                  kb: (totalSize / 1024).toFixed(0),
-                })}
-                {savingsPct !== null &&
-                  savingsPct > 0 &&
-                  t(K.documents.scan.smallerPct, { pct: savingsPct })}
-              </span>
-            </div>
-            {pages.length > 1 && (
-              <span className="flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
-                <Layers className="h-3.5 w-3.5" />
-                PDF
-              </span>
-            )}
-          </div>
-
-          {/* Scanned Pages Strip / Carousel */}
-          {pages.length > 0 && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-text-secondary">
-                  {t(K.documents.scan.pagesLabel, { n: pages.length })}
-                </span>
-                <span className="text-[11px] text-text-muted">
-                  {t(K.documents.scan.dragReorder)}
-                </span>
-              </div>
-              <div className="flex gap-2.5 overflow-x-auto pb-2 pt-1 scrollbar-thin">
-                {pages.map((page, idx) => (
-                  <div
-                    key={page.id}
-                    draggable
-                    onDragStart={(e) => handleDragStart(e, idx)}
-                    onDragOver={handleDragOver}
-                    onDrop={(e) => handleDrop(e, idx)}
-                    onDragEnd={() => setDraggedPageIndex(null)}
-                    onClick={() => setActiveReviewPageIndex(idx)}
-                    className={`relative group shrink-0 rounded-xl border p-1.5 cursor-grab active:cursor-grabbing transition-[border-color,background-color,opacity] duration-150 ${
-                      draggedPageIndex === idx
-                        ? "opacity-40 border-dashed border-brand scale-95"
-                        : activeReviewPageIndex === idx
-                          ? "border-brand ring-2 ring-brand/20 bg-surface shadow-sm"
-                          : "border-border-subtle bg-surface-muted/30 hover:border-border"
-                    }`}
-                  >
-                    <div className="relative h-24 w-18 overflow-hidden rounded-lg bg-surface">
-                      <img
-                        src={page.previewUrl || page.thumbnail}
-                        alt={t(K.documents.scan.pageAlt, { n: idx + 1 })}
-                        className="h-full w-full object-cover pointer-events-none"
-                      />
-                      <span className="absolute bottom-1 left-1 rounded bg-black/75 px-1 py-0.5 text-[10px] font-bold text-white leading-none">
-                        p.{idx + 1}
-                      </span>
-                    </div>
-
-                    {/* Page action controls */}
-                    <div className="mt-1 flex items-center justify-between gap-1 px-0.5">
-                      <button
-                        type="button"
-                        disabled={idx === 0}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleMovePage(idx, "left");
-                        }}
-                        className="p-0.5 text-text-muted hover:text-text-primary disabled:opacity-30"
-                        title={t(K.documents.scan.moveLeft)}
-                      >
-                        <ChevronLeft className="h-3 w-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeletePage(idx);
-                        }}
-                        className="p-0.5 text-text-muted hover:text-danger"
-                        title={t(K.documents.scan.deletePage)}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={idx === pages.length - 1}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleMovePage(idx, "right");
-                        }}
-                        className="p-0.5 text-text-muted hover:text-text-primary disabled:opacity-30"
-                        title={t(K.documents.scan.moveRight)}
-                      >
-                        <ChevronRight className="h-3 w-3" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-
-                {/* Add Page Card */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRawImageSrc(null);
-                    setStep("capture");
-                  }}
-                  className="flex h-[126px] w-18 shrink-0 flex-col items-center justify-center rounded-xl border-2 border-dashed border-border-subtle bg-surface-muted/20 text-text-muted transition-colors hover:border-brand hover:text-brand"
-                >
-                  <Plus className="h-5 w-5 mb-1" />
-                  <span className="text-[10px] font-medium">{t(K.documents.scan.addPageBtn)}</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Active page large preview */}
-          {pages[activeReviewPageIndex] && (
-            <div className="flex flex-col items-center justify-center overflow-hidden rounded-xl border border-border-subtle bg-surface-muted/30 p-3 sm:p-4">
-              <div className="text-[11px] font-medium text-text-muted mb-2">
-                {t(K.documents.scan.pagePreview, {
-                  n: activeReviewPageIndex + 1,
-                  kb: (pages[activeReviewPageIndex].size / 1024).toFixed(0),
-                })}
-              </div>
-              <img
-                src={
-                  pages[activeReviewPageIndex].previewUrl || pages[activeReviewPageIndex].thumbnail
-                }
-                alt={t(K.documents.scan.previewAlt, { n: activeReviewPageIndex + 1 })}
-                className="max-h-72 sm:max-h-80 w-auto max-w-full object-contain rounded-lg shadow-sm border border-border-subtle bg-white"
-              />
-            </div>
-          )}
-
-          {/* Metadata Form (only when creating a new document, hidden in append mode) */}
-          {!targetDocumentId && (
-            <div className="space-y-3">
-              <div>
-                <Label>{t(K.documents.scan.docTitleLabel)}</Label>
-                <Input
-                  value={docName}
-                  onChange={(e) => setDocName(e.target.value)}
-                  placeholder={t(K.documents.scan.docTitlePlaceholder)}
-                  className="w-full"
-                />
-              </div>
-
-              <div>
-                <Label>{t(K.documents.scan.folderLabel)}</Label>
-                <FolderTreeSelect
-                  folders={folders}
-                  value={selectedFolderId}
-                  onChange={setSelectedFolderId}
-                  placeholder={t(K.documents.scan.folderPlaceholder)}
-                />
-              </div>
-
-              <div>
-                <Label>{t(K.documents.scan.tagsLabel)}</Label>
-                <MultiSelectPills
-                  options={tagSuggestions}
-                  value={tags}
-                  onChange={(values) => setTags(values.map(String))}
-                  allowCustom
-                  placeholder={t(K.documents.scan.tagsPlaceholder)}
-                />
-              </div>
-
-              <div>
-                <Label>{t(K.documents.scan.expiryLabel)}</Label>
-                <Input
-                  type="date"
-                  value={expiryDate}
-                  onChange={(e) => setExpiryDate(e.target.value)}
-                  className="w-full"
-                />
-              </div>
-
-              <div className="flex items-center gap-2 pt-1">
-                <Checkbox
-                  id="camera-scan-generate-ai"
-                  checked={generateAi}
-                  onChange={(e) => setGenerateAi(e.target.checked)}
-                />
-                <label
-                  htmlFor="camera-scan-generate-ai"
-                  className="flex items-center gap-1.5 text-xs text-text-secondary cursor-pointer"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-brand" strokeWidth={1.5} />
-                  <span>{t(K.documents.scan.aiCheckbox)}</span>
-                </label>
-              </div>
-            </div>
-          )}
-
-          {targetDocumentId && (
-            <div className="rounded-xl border border-sky-500/20 bg-sky-500/10 p-3 text-xs text-sky-800 dark:text-sky-300">
-              <p className="flex items-center gap-1.5 font-medium">
-                <Sparkles className="h-4 w-4 text-brand shrink-0" strokeWidth={1.5} />
-                <span>{t(K.documents.scan.appendNotice)}</span>
-              </p>
-            </div>
-          )}
-
-          {isUploading && (
-            <div className="space-y-1.5 pt-2" role="status" aria-live="polite">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
-                <div
-                  className="h-full rounded-full bg-brand transition-[width] duration-150"
-                  style={{ width: `${uploadProgress}%` }}
-                />
-              </div>
-              <p className="text-xs text-text-muted text-right">
-                {t(K.documents.scan.savingPct, { pct: uploadProgress })}
-              </p>
-            </div>
-          )}
-        </div>
+        <CameraScanReviewStep
+          targetDocumentId={targetDocumentId}
+          pages={pages}
+          totalSize={totalSize}
+          savingsPct={savingsPct}
+          draggedPageIndex={draggedPageIndex}
+          activeReviewPageIndex={activeReviewPageIndex}
+          onSelectPage={setActiveReviewPageIndex}
+          onDragStart={handleDragStart}
+          onDragOver={handleDragOver}
+          onDrop={handleDrop}
+          onDragEnd={() => setDraggedPageIndex(null)}
+          onMovePage={handleMovePage}
+          onDeletePage={handleDeletePage}
+          onAddPage={() => {
+            setRawImageSrc(null);
+            setStep("capture");
+          }}
+          docName={docName}
+          onDocNameChange={setDocName}
+          folders={folders}
+          selectedFolderId={selectedFolderId}
+          onSelectFolderId={setSelectedFolderId}
+          tagSuggestions={tagSuggestions}
+          tags={tags}
+          onTagsChange={setTags}
+          expiryDate={expiryDate}
+          onExpiryDateChange={setExpiryDate}
+          generateAi={generateAi}
+          onGenerateAiChange={setGenerateAi}
+          isUploading={isUploading}
+          uploadProgress={uploadProgress}
+        />
       )}
     </Blade>
   );

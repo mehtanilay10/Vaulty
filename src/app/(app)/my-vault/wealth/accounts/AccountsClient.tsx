@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 
 import { useDemo } from "@/components/demo/DemoContext";
 import { AccountList } from "@/components/my-vault/wealth/AccountList";
@@ -98,12 +98,23 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
   const router = useRouter();
   const demo = useDemo();
   const searchParams = useSearchParams();
-  const [isAddOpen, setIsAddOpen] = useState(false);
-  const [isAddAssetOpen, setIsAddAssetOpen] = useState(false);
+  const searchParamsKey = searchParams.toString();
+  const [prevSearchParamsKey, setPrevSearchParamsKey] = useState(searchParamsKey);
+  const [isAddOpen, setIsAddOpen] = useState(
+    () => searchParams.get("action") === "new" && searchParams.get("kind") !== "asset",
+  );
+  const [isAddAssetOpen, setIsAddAssetOpen] = useState(
+    () => searchParams.get("action") === "new" && searchParams.get("kind") === "asset",
+  );
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
 
-  const [scopeTab, setScopeTab] = useState<ScopeTab>("ALL");
+  const [scopeTab, setScopeTab] = useState<ScopeTab>(() => {
+    const tabParam = searchParams.get("tab");
+    if (tabParam === "liabilities") return "LIABILITIES";
+    if (tabParam === "accounts" || tabParam === "financial") return "ACCOUNTS";
+    return "ALL";
+  });
   const [selectedType, setSelectedType] = useState<string>("ALL");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -118,8 +129,8 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
 
   const openAddAccount = () => setIsAddOpen(true);
 
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
+  if (searchParamsKey !== prevSearchParamsKey) {
+    setPrevSearchParamsKey(searchParamsKey);
     const tabParam = searchParams.get("tab");
     if (tabParam === "liabilities") {
       setScopeTab("LIABILITIES");
@@ -136,8 +147,7 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
         setIsAddOpen(true);
       }
     }
-  }, [searchParams]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  }
 
   // Exclude physical assets from the Accounts & Liabilities ledger page (they have `/my-vault/wealth/assets`)
   const nonPhysicalAccounts = useMemo(
@@ -374,7 +384,7 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
                   <p className="text-[11px] font-medium text-text-muted">
                     {t(K.wealth.accountsPage.activeAccounts)}
                   </p>
-                  <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-success">
+                  <p className="privacy-sensitive mt-0.5 font-mono text-base font-semibold tabular-nums text-success">
                     {formatCurrency(tot.totalAssets, tot.currency)}
                   </p>
                 </div>
@@ -387,7 +397,7 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
                   <p className="text-[11px] font-medium text-text-muted">
                     {t(K.wealth.accountsPage.activeLiabilities)}
                   </p>
-                  <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-danger">
+                  <p className="privacy-sensitive mt-0.5 font-mono text-base font-semibold tabular-nums text-danger">
                     {formatCurrency(tot.totalLiabilities, tot.currency)}
                   </p>
                 </div>
@@ -402,7 +412,7 @@ export function AccountsClient({ accounts }: AccountsClientProps) {
                   <p className="text-[11px] font-medium text-text-muted">
                     {t(K.wealth.accountsPage.netAccountBalance)}
                   </p>
-                  <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-text-primary">
+                  <p className="privacy-sensitive mt-0.5 font-mono text-base font-semibold tabular-nums text-text-primary">
                     {formatCurrency(tot.netWorth, tot.currency)}
                   </p>
                 </div>

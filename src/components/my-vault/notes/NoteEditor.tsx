@@ -30,6 +30,11 @@ import type { ChangeEvent, KeyboardEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { NoteMarkdown } from "@/components/my-vault/notes/NoteMarkdown";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/Label";
+import { Modal } from "@/components/ui/Modal";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { K, type TranslationKey, useTranslation } from "@/i18n";
 import { NOTE_CONTENT_EXTENSIONS } from "@/lib/note-markdown";
 import { cn } from "@/lib/utils";
@@ -316,17 +321,31 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
     [handleInsertImageFile],
   );
 
+  const [linkModalOpen, setLinkModalOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("https://");
+
   const handleInsertLink = useCallback(() => {
     if (!editor || editor.isDestroyed) return;
     if (editor.isActive("link")) {
       editor.chain().focus().unsetLink().run();
       return;
     }
-    const url = window.prompt(t(K.notes.editor.linkPrompt), "https://");
-    if (url) {
-      editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
-    }
-  }, [editor, t]);
+    setLinkUrl("https://");
+    setLinkModalOpen(true);
+  }, [editor]);
+
+  const handleConfirmLink = useCallback(
+    (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!editor || editor.isDestroyed) return;
+      const trimmed = linkUrl.trim();
+      if (trimmed) {
+        editor.chain().focus().extendMarkRange("link").setLink({ href: trimmed }).run();
+      }
+      setLinkModalOpen(false);
+    },
+    [editor, linkUrl],
+  );
 
   const applyBlockType = useCallback(
     (value: string) => {
@@ -713,8 +732,13 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           (editor ? (
             <EditorContent editor={editor} className="note-editor px-6 py-6 sm:px-8" />
           ) : (
-            <div className="px-6 py-6 sm:px-8 text-sm text-text-muted">
-              {t(K.notes.editor.loadingEditor)}
+            <div
+              className="space-y-3 px-6 py-6 sm:px-8"
+              aria-label={t(K.notes.editor.loadingEditor)}
+            >
+              <Skeleton className="h-5 w-2/5 rounded-md" />
+              <Skeleton className="h-4 w-full rounded-md" />
+              <Skeleton className="h-4 w-4/5 rounded-md" />
             </div>
           ))}
 
@@ -745,6 +769,36 @@ export function NoteEditor({ content, onChange }: NoteEditorProps) {
           </div>
         )}
       </div>
+
+      <Modal
+        open={linkModalOpen}
+        onClose={() => setLinkModalOpen(false)}
+        title={t(K.notes.editor.linkPrompt)}
+        maxWidth="sm"
+      >
+        <form onSubmit={handleConfirmLink} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="note-editor-link-url">{t(K.notes.editor.linkUrlLabel)}</Label>
+            <Input
+              id="note-editor-link-url"
+              type="url"
+              value={linkUrl}
+              onChange={(e) => setLinkUrl(e.target.value)}
+              placeholder={t(K.notes.editor.linkUrlPlaceholder)}
+              autoFocus
+              required
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setLinkModalOpen(false)}>
+              {t(K.notes.editor.linkCancel)}
+            </Button>
+            <Button type="submit" variant="primary">
+              {t(K.notes.editor.linkInsert)}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

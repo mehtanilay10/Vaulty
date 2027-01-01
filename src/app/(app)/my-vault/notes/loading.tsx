@@ -7,7 +7,7 @@ export default function NotesLoading() {
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5">
             <Skeleton className="h-3 w-16" />
-            <span className="text-text-muted/50 text-xs">/</span>
+            <span className="text-xs text-text-muted/50">/</span>
             <Skeleton className="h-3 w-12" />
           </div>
           <div className="flex items-center gap-3">
@@ -15,20 +15,13 @@ export default function NotesLoading() {
             <Skeleton className="h-7 w-28" />
           </div>
         </div>
-        <Skeleton className="h-[46px] w-full rounded-xl" />
+        <Skeleton className="-mx-3 h-[44px] w-[calc(100%+1.5rem)] rounded-none sm:-mx-4 sm:w-[calc(100%+2rem)]" />
       </div>
 
-      <div className="flex h-[calc(100vh-225px)] min-h-[580px] flex-col gap-4 lg:flex-row">
-        <div className="card flex w-full shrink-0 flex-col overflow-hidden p-0 lg:w-80">
-          <div className="space-y-2.5 border-b border-border-subtle p-3">
-            <Skeleton className="h-8.5 w-full rounded-lg" />
-            <div className="flex justify-between px-1">
-              <Skeleton className="h-3 w-20" />
-              <Skeleton className="h-3 w-14" />
-            </div>
-          </div>
+      <div className="flex h-[calc(100vh-225px)] min-h-[600px] flex-col gap-2 md:flex-row">
+        <div className="card flex w-full shrink-0 flex-col overflow-hidden p-0 md:w-[35%] lg:w-[25%]">
           <div className="divide-y divide-border-subtle">
-            {Array.from({ length: 6 }).map((_, i) => (
+            {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="space-y-2 p-3">
                 <Skeleton className="h-3.5 w-3/4" />
                 <Skeleton className="h-2.5 w-20" />
@@ -37,7 +30,7 @@ export default function NotesLoading() {
           </div>
         </div>
 
-        <div className="card hidden flex-1 flex-col overflow-hidden p-0 lg:flex">
+        <div className="card hidden flex-1 flex-col overflow-hidden p-0 md:flex">
           <div className="flex items-center justify-between border-b border-border-subtle px-6 py-4">
             <div className="space-y-2">
               <Skeleton className="h-7 w-64" />

@@ -20,6 +20,7 @@ import {
   Trash2,
   Users,
   Wallet,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -48,7 +49,9 @@ import { Switch } from "@/components/ui/Switch";
 import { Textarea } from "@/components/ui/Textarea";
 import { K, type TFunc, type TranslationKey, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
+import type { DetectedRecurringItem } from "@/lib/recurring-detector";
 import { cn } from "@/lib/utils";
+import { startViewTransition } from "@/lib/view-transition";
 import type { LinkedDocumentDTO } from "@/types";
 
 type Category = "DOCUMENT" | "PAYMENT" | "INSURANCE" | "SUBSCRIPTION" | "PERSONAL";
@@ -346,42 +349,61 @@ export function RemindersClient({
   initialReminders,
   initialView = "list",
   hasFamilyReminders = false,
+  detectedRecurring = [],
 }: {
   initialReminders?: Reminder[];
   initialView?: "list" | "calendar";
   hasFamilyReminders?: boolean;
+  detectedRecurring?: DetectedRecurringItem[];
 } = {}) {
   const { t } = useTranslation();
   const { toast, confirmAction } = useFeedback();
   const searchParams = useSearchParams();
+  const searchParamsKey = searchParams.toString();
+  const [prevSearchParamsKey, setPrevSearchParamsKey] = useState(searchParamsKey);
   const [viewMode, setViewMode] = useState<"list" | "calendar">(initialView);
   const [items, setItems] = useState<Reminder[]>(initialReminders ?? []);
   const [loading, setLoading] = useState(initialReminders === undefined);
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(() => searchParams.get("action") === "new");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [view, setView] = useState<"upcoming" | "completed">("upcoming");
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(() =>
+    searchParams.get("action") === "new" ? searchParams.get("title") || "" : "",
+  );
   const [description, setDescription] = useState("");
-  const [category, setCategory] = useState<Category>("PERSONAL");
-  const [dueAt, setDueAt] = useState("");
+  const [category, setCategory] = useState<Category>(() => {
+    if (searchParams.get("action") !== "new") return "PERSONAL";
+    const preCat = searchParams.get("category");
+    return preCat &&
+      ["DOCUMENT", "PAYMENT", "INSURANCE", "SUBSCRIPTION", "PERSONAL"].includes(preCat)
+      ? (preCat as Category)
+      : "PERSONAL";
+  });
+  const [dueAt, setDueAt] = useState(() =>
+    searchParams.get("action") === "new" ? searchParams.get("dueAt") || "" : "",
+  );
   const [recurrence, setRecurrence] = useState<Recurrence>("NONE");
   const [notifyDaysBefore, setNotifyDaysBefore] = useState<number[]>([7, 1, 0]);
   const [notifyInApp, setNotifyInApp] = useState(true);
   const [notifyByEmail, setNotifyByEmail] = useState(true);
-  const [documentId, setDocumentId] = useState<string | null>(null);
+  const [documentId, setDocumentId] = useState<string | null>(() =>
+    searchParams.get("action") === "new" ? searchParams.get("documentId") || null : null,
+  );
   const [linkedDocument, setLinkedDocument] = useState<LinkedDocumentDTO | null>(null);
-  const [wealthAccountId, setWealthAccountId] = useState<string>("");
+  const [wealthAccountId, setWealthAccountId] = useState<string>(() =>
+    searchParams.get("action") === "new" ? searchParams.get("wealthAccountId") || "" : "",
+  );
   const [wealthAccounts, setWealthAccounts] = useState<WealthAccountOption[]>([]);
 
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
+  if (searchParamsKey !== prevSearchParamsKey) {
+    setPrevSearchParamsKey(searchParamsKey);
     if (searchParams.get("action") === "new") {
       setEditingId(null);
       setTitle(searchParams.get("title") || "");
       setDescription("");
-      setDueAt("");
+      setDueAt(searchParams.get("dueAt") || "");
       const preCat = searchParams.get("category");
       if (
         preCat &&
@@ -389,15 +411,12 @@ export function RemindersClient({
       ) {
         setCategory(preCat as Category);
       }
-      const preDocId = searchParams.get("documentId");
-      setDocumentId(preDocId || null);
+      setDocumentId(searchParams.get("documentId") || null);
       setLinkedDocument(null);
-      const preAccountId = searchParams.get("wealthAccountId");
-      setWealthAccountId(preAccountId || "");
+      setWealthAccountId(searchParams.get("wealthAccountId") || "");
       setShowForm(true);
     }
-  }, [searchParams]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  }
 
   useEffect(() => {
     if (!showForm || wealthAccounts.length > 0) return;
@@ -635,6 +654,59 @@ export function RemindersClient({
     }));
   }, [items]);
 
+  const [dismissedRecurring, setDismissedRecurring] = useState<Record<string, number>>(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      const raw = localStorage.getItem("vaulty-dismissed-recurring");
+      return raw ? (JSON.parse(raw) as Record<string, number>) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const [nowTs] = useState(() => Date.now());
+  const untrackedRecurring = useMemo(() => {
+    const trackedTitles = new Set(items.map((r) => r.title.trim().toLowerCase()));
+    return detectedRecurring.filter((item) => {
+      if (trackedTitles.has(item.title.trim().toLowerCase())) return false;
+      const hiddenUntil = dismissedRecurring[item.key];
+      if (hiddenUntil && (hiddenUntil === -1 || hiddenUntil > nowTs)) return false;
+      return true;
+    });
+  }, [detectedRecurring, items, dismissedRecurring, nowTs]);
+
+  const handleDismissRecurring = (key: string, snoozeDays?: number) => {
+    const until = snoozeDays ? Date.now() + snoozeDays * 86_400_000 : -1;
+    setDismissedRecurring((prev) => {
+      const next = { ...prev, [key]: until };
+      try {
+        localStorage.setItem("vaulty-dismissed-recurring", JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    toast(
+      snoozeDays ? `Snoozed for ${snoozeDays} days` : "Dismissed detected subscription",
+      "info",
+    );
+  };
+
+  const handleTrackRecurring = (item: DetectedRecurringItem) => {
+    setEditingId(null);
+    setTitle(item.title);
+    setDescription(
+      item.accountName
+        ? `Auto-detected from ${item.accountName} (${item.occurrences} charges)`
+        : "Auto-detected from synced email",
+    );
+    setCategory(item.category);
+    setDueAt(item.nextDueAt.slice(0, 10));
+    setRecurrence(item.cadence);
+    setWealthAccountId(item.accountId || "");
+    setDocumentId(null);
+    setLinkedDocument(null);
+    setShowForm(true);
+  };
+
   return (
     <>
       <div className="space-y-3">
@@ -738,6 +810,75 @@ export function RemindersClient({
             />
           </section>
 
+          {untrackedRecurring.length > 0 && (
+            <Card className="p-4">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-md bg-brand-subtle text-brand">
+                    <Repeat2 className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h2 className="text-sm font-semibold text-text-primary">
+                      Detected Subscriptions &amp; Renewals ({untrackedRecurring.length})
+                    </h2>
+                    <p className="text-xs text-text-muted">
+                      Derived from your bank statements and synced emails
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {untrackedRecurring.slice(0, 6).map((item) => (
+                  <div
+                    key={item.key}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-border-subtle bg-surface-muted/40 px-3 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-text-primary">
+                        {item.title}
+                      </p>
+                      <p className="truncate text-xs text-text-muted">
+                        {item.cadence === "YEARLY" ? "Yearly" : "Monthly"}
+                        {item.amount !== null && item.currency
+                          ? ` · ${item.currency} ${item.amount.toLocaleString()}`
+                          : ""}
+                        {` · Next ${item.nextDueAt.slice(0, 10)}`}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => handleTrackRecurring(item)}
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Track
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleDismissRecurring(item.key, 30)}
+                        title="Snooze for 30 days"
+                        aria-label={`Snooze ${item.title} for 30 days`}
+                      >
+                        <Clock3 className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleDismissRecurring(item.key)}
+                        title="Dismiss"
+                        aria-label={`Dismiss ${item.title}`}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
             <Card className="overflow-hidden p-0">
               <div className="flex flex-col gap-3 border-b border-border-subtle px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -760,7 +901,9 @@ export function RemindersClient({
                     type="button"
                     role="tab"
                     aria-selected={view === "upcoming"}
-                    onClick={() => setView("upcoming")}
+                    onClick={() => {
+                      if (view !== "upcoming") startViewTransition(() => setView("upcoming"));
+                    }}
                     className={cn(
                       "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors",
                       view === "upcoming"
@@ -777,7 +920,9 @@ export function RemindersClient({
                     type="button"
                     role="tab"
                     aria-selected={view === "completed"}
-                    onClick={() => setView("completed")}
+                    onClick={() => {
+                      if (view !== "completed") startViewTransition(() => setView("completed"));
+                    }}
                     className={cn(
                       "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors",
                       view === "completed"

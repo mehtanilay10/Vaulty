@@ -17,7 +17,7 @@ export function AppFooter({ className }: { className?: string }) {
       )}
       aria-label="App footer"
     >
-      <div className="mx-auto flex max-w-[1480px] flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6 lg:px-7">
+      <div className="flex w-full flex-col items-center justify-between gap-2 px-3 sm:flex-row sm:px-4">
         <p className="text-xs text-text-muted text-left">
           {t(K.shell.footer.rights, { year: currentYear })}
         </p>

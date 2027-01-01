@@ -75,6 +75,6 @@ Always reuse the 30 primitives in `src/components/ui/` rather than hand-rolling 
 
 - **Top Bar (`h-14` / `56px`, `Navbar.tsx`):** Sidebar collapse toggle, `VaultLogo`, centered search trigger (`Ctrl K` -> `CommandPalette.tsx`), theme toggle, Upload / Camera Scan split CTA, `NotificationsBell`, `KeyboardShortcutsModal` (`?`), and User profile menu (App Lock + Sign Out).
 - **Collapsible Sidebar (`w-60` / `w-[72px]`, `Sidebar.tsx`):** Synced across tabs via `useSyncExternalStore` + `localStorage("vaulty-sidebar-collapsed")`.
-- **Content Area:** `max-w-[1440px]`, `px-4 py-5 sm:px-6 lg:px-8`, `animate-fade-up`, and `AppFooter`.
+- **Content Area:** Full width (`w-full`), `px-3 py-4 sm:px-4`, `animate-fade-up`, and `AppFooter`.
 - **Mobile Nav (`MobileNav.tsx`):** Fixed 4-slot bottom bar (`Home`, `Documents`, `AI`, `More`) + full tools & quick-actions bottom sheet.
 - **3D Landing Showcase (`ScrollStage.tsx`):** Sticky 5-chapter orbital tour (`520vh` track) for Documents, Wealth, Credentials, Reminders, and Notes with CSS `scroll()` progress bar, `view()` hero depth handoff, and Pause/Resume motion toggle (`prefers-reduced-motion` safe). `SiteFooter` renders on standalone external pages (`/share/*`).

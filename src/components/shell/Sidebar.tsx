@@ -25,8 +25,10 @@ interface SidebarItem {
   nameKey: TranslationKey;
   href: string;
   icon: React.ElementType;
-  dotColor?: string;
-  activeText?: string;
+  dotColor: string;
+  activeText: string;
+  activeBg: string;
+  activeBorder: string;
 }
 
 interface SidebarGroup {
@@ -40,6 +42,8 @@ const dashboardItem: SidebarItem = {
   icon: LayoutDashboard,
   dotColor: "bg-brand",
   activeText: "text-brand",
+  activeBg: "bg-brand-subtle",
+  activeBorder: "border-brand/35",
 };
 
 const primaryGroups: SidebarGroup[] = [
@@ -52,6 +56,8 @@ const primaryGroups: SidebarGroup[] = [
         icon: FileText,
         dotColor: "bg-brand",
         activeText: "text-brand",
+        activeBg: "bg-brand-subtle",
+        activeBorder: "border-brand/35",
       },
       {
         nameKey: K.nav.credentials,
@@ -59,6 +65,8 @@ const primaryGroups: SidebarGroup[] = [
         icon: Lock,
         dotColor: "bg-purple-600 dark:bg-purple-400",
         activeText: "text-purple-600 dark:text-purple-400",
+        activeBg: "bg-purple-500/10",
+        activeBorder: "border-purple-500/35",
       },
       {
         nameKey: K.nav.wealth,
@@ -66,6 +74,8 @@ const primaryGroups: SidebarGroup[] = [
         icon: Wallet,
         dotColor: "bg-emerald-600 dark:bg-emerald-400",
         activeText: "text-emerald-600 dark:text-emerald-400",
+        activeBg: "bg-emerald-500/10",
+        activeBorder: "border-emerald-500/35",
       },
       {
         nameKey: K.nav.notes,
@@ -73,13 +83,17 @@ const primaryGroups: SidebarGroup[] = [
         icon: StickyNote,
         dotColor: "bg-teal-600 dark:bg-teal-400",
         activeText: "text-teal-600 dark:text-teal-400",
+        activeBg: "bg-teal-500/10",
+        activeBorder: "border-teal-500/35",
       },
       {
         nameKey: K.nav.emails,
         href: "/my-vault/emails",
         icon: Inbox,
-        dotColor: "bg-blue-600 dark:bg-blue-400",
-        activeText: "text-blue-600 dark:text-blue-400",
+        dotColor: "bg-sky-600 dark:bg-sky-400",
+        activeText: "text-sky-600 dark:text-sky-400",
+        activeBg: "bg-sky-500/10",
+        activeBorder: "border-sky-500/35",
       },
     ],
   },
@@ -90,8 +104,10 @@ const primaryGroups: SidebarGroup[] = [
         nameKey: K.nav.reminders,
         href: "/planning-sharing/reminders",
         icon: BellRing,
-        dotColor: "bg-amber-600 dark:bg-amber-400",
-        activeText: "text-amber-600 dark:text-amber-400",
+        dotColor: "bg-orange-600 dark:bg-orange-400",
+        activeText: "text-orange-600 dark:text-orange-400",
+        activeBg: "bg-orange-500/10",
+        activeBorder: "border-orange-500/35",
       },
       {
         nameKey: K.nav.family,
@@ -99,6 +115,8 @@ const primaryGroups: SidebarGroup[] = [
         icon: Users,
         dotColor: "bg-rose-600 dark:bg-rose-400",
         activeText: "text-rose-600 dark:text-rose-400",
+        activeBg: "bg-rose-500/10",
+        activeBorder: "border-rose-500/35",
       },
     ],
   },
@@ -111,6 +129,8 @@ const primaryGroups: SidebarGroup[] = [
         icon: Bot,
         dotColor: "bg-brand",
         activeText: "text-brand",
+        activeBg: "bg-brand-subtle",
+        activeBorder: "border-brand/35",
       },
       {
         nameKey: K.nav.aiChat,
@@ -118,6 +138,8 @@ const primaryGroups: SidebarGroup[] = [
         icon: Sparkles,
         dotColor: "bg-cyan-600 dark:bg-cyan-400",
         activeText: "text-cyan-600 dark:text-cyan-400",
+        activeBg: "bg-cyan-500/10",
+        activeBorder: "border-cyan-500/35",
       },
     ],
   },
@@ -130,13 +152,17 @@ const primaryGroups: SidebarGroup[] = [
         icon: Mail,
         dotColor: "bg-indigo-600 dark:bg-indigo-400",
         activeText: "text-indigo-600 dark:text-indigo-400",
+        activeBg: "bg-indigo-500/10",
+        activeBorder: "border-indigo-500/35",
       },
       {
         nameKey: K.nav.mcpAccess,
         href: "/connections/mcp",
         icon: Plug,
-        dotColor: "bg-sky-600 dark:bg-sky-400",
-        activeText: "text-sky-600 dark:text-sky-400",
+        dotColor: "bg-violet-600 dark:bg-violet-400",
+        activeText: "text-violet-600 dark:text-violet-400",
+        activeBg: "bg-violet-500/10",
+        activeBorder: "border-violet-500/35",
       },
     ],
   },
@@ -177,16 +203,16 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
           "group relative flex h-9 items-center rounded-lg text-[13.5px] transition-colors duration-150",
           collapsed ? "justify-center px-2" : "gap-2.5 px-2.5",
           active
-            ? "bg-surface font-medium text-text-primary border border-border-subtle"
-            : "font-normal text-text-secondary hover:bg-surface-muted/75 hover:text-text-primary border border-transparent",
+            ? cn("bg-surface/80 font-medium", item.activeText)
+            : "font-normal text-text-secondary hover:bg-surface-muted/75 hover:text-text-primary",
         )}
       >
         {active && (
           <span
             aria-hidden="true"
             className={cn(
-              "absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full",
-              item.dotColor || "bg-brand",
+              "absolute right-0 top-1.5 bottom-1.5 w-[3px] rounded-l-full",
+              item.dotColor,
             )}
           />
         )}
@@ -194,8 +220,9 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
           strokeWidth={1.5}
           className={cn(
             "h-4 w-4 shrink-0 transition-[color,opacity] duration-150",
-            item.activeText || "text-brand",
-            active ? "opacity-100" : "opacity-85 group-hover:opacity-100",
+            active
+              ? cn("opacity-100", item.activeText)
+              : "text-text-muted opacity-85 group-hover:text-text-primary group-hover:opacity-100",
           )}
         />
         {!collapsed && <span className="truncate">{name}</span>}

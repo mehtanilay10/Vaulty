@@ -1,16 +1,20 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 import { useUpload } from "@/app/contexts/UploadContext";
 import { AppFooter } from "@/components/shell/AppFooter";
-import { CommandPalette } from "@/components/shell/CommandPalette";
 import { MobileNav } from "@/components/shell/MobileNav";
 import { Navbar } from "@/components/shell/Navbar";
 import { OfflineBanner } from "@/components/shell/OfflineBanner";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { useGoogleDriveStatus } from "@/hooks/useGoogleDriveStatus";
+
+const CommandPalette = dynamic(
+  () => import("@/components/shell/CommandPalette").then((mod) => mod.CommandPalette),
+  { ssr: false },
+);
 
 const CameraScanModal = dynamic(
   () =>
@@ -68,8 +72,20 @@ export function AppShell({
     window.dispatchEvent(new Event(SIDEBAR_CHANGE_EVENT));
   };
 
+  useEffect(() => {
+    const onToggleSidebar = () => {
+      const next = !getSidebarSnapshot();
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {}
+      window.dispatchEvent(new Event(SIDEBAR_CHANGE_EVENT));
+    };
+    window.addEventListener("vaulty:toggle-sidebar", onToggleSidebar);
+    return () => window.removeEventListener("vaulty:toggle-sidebar", onToggleSidebar);
+  }, []);
+
   return (
-    <div className="app-shell-root flex min-h-[calc(100svh-5.5rem)] flex-col bg-background text-text-primary">
+    <div className="app-shell-root flex min-h-dvh flex-col bg-background text-text-primary">
       <Navbar
         onOpenUpload={openUpload}
         onOpenScan={openCamera}
@@ -83,9 +99,9 @@ export function AppShell({
         <Sidebar collapsed={sidebarCollapsed} />
 
         <main
-          className={`flex min-h-[calc(100vh-3.5rem)] flex-col justify-between min-w-0 flex-1 pb-20 transition-[margin] duration-200 md:pb-0 ${sidebarCollapsed ? "md:ml-[72px]" : "md:ml-60"}`}
+          className={`flex min-h-[calc(100dvh-3.5rem)] flex-col justify-between min-w-0 flex-1 pb-20 transition-[margin] duration-200 md:pb-0 ${sidebarCollapsed ? "md:ml-[72px]" : "md:ml-60"}`}
         >
-          <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 flex-1">
+          <div className="w-full flex-1 px-3 py-4 sm:px-4">
             {topBanner && <div className="mb-5">{topBanner}</div>}
             <div className="animate-fade-up space-y-5">{children}</div>
           </div>

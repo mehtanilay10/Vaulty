@@ -41,6 +41,7 @@ describe("family access isolation", () => {
       shareCredentials: true,
       shareReminders: false,
       shareNotes: false,
+      shareEmails: false,
     };
     expect(familyMembershipAllowsModule(membership, "documents")).toBe(true);
     expect(familyMembershipAllowsModule(membership, "wealth")).toBe(false);

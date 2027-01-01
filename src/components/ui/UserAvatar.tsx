@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
+import { User } from "lucide-react";
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -21,9 +22,17 @@ const SIZES = {
   xl: "h-14 w-14 text-xl font-bold",
 };
 
+const ICON_SIZES = {
+  xs: "h-3 w-3",
+  sm: "h-3.5 w-3.5",
+  md: "h-4 w-4",
+  lg: "h-5 w-5",
+  xl: "h-7 w-7",
+};
+
 export function UserAvatar({ src, name, email, size = "md", className }: UserAvatarProps) {
   const [hasError, setHasError] = useState(false);
-  const letter = (name?.[0] || email?.[0] || "U").toUpperCase();
+  const initial = (name?.trim()?.[0] || email?.trim()?.[0])?.toUpperCase() ?? null;
 
   if (src && !hasError) {
     return (
@@ -49,7 +58,7 @@ export function UserAvatar({ src, name, email, size = "md", className }: UserAva
       )}
       aria-label={name || email || "User Avatar"}
     >
-      {letter}
+      {initial ?? <User className={ICON_SIZES[size]} strokeWidth={1.75} />}
     </div>
   );
 }

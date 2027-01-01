@@ -4,6 +4,7 @@ import jsQR from "jsqr";
 import { AlertCircle, Camera, CheckCircle2, KeyRound, RefreshCw, Scan, Upload } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -28,6 +29,7 @@ interface QRScannerModalProps {
 
 export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalProps) {
   const { t } = useTranslation();
+  const { toast } = useFeedback();
   const [mode, setMode] = useState<"camera" | "upload" | "manual">("camera");
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
@@ -51,8 +53,8 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
   const streamRef = useRef<MediaStream | null>(null);
   const animationFrameRef = useRef<number | null>(null);
 
-  // Stop camera stream cleanly
-  const stopCamera = useCallback(() => {
+  // Stop camera hardware streams without touching React state
+  const stopCameraStreams = useCallback(() => {
     if (animationFrameRef.current) {
       cancelAnimationFrame(animationFrameRef.current);
       animationFrameRef.current = null;
@@ -61,8 +63,13 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
-    setIsScanning(false);
   }, []);
+
+  // Stop camera stream cleanly
+  const stopCamera = useCallback(() => {
+    stopCameraStreams();
+    setIsScanning(false);
+  }, [stopCameraStreams]);
 
   // Parse decoded QR text
   const processDecodedString = useCallback(
@@ -188,21 +195,34 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
     };
   }, [isScanning, mode, processDecodedString]);
 
-  // Lifecycle when modal opens/closes
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
-    if (isOpen) {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  const [prevMode, setPrevMode] = useState(mode);
+  if (isOpen !== prevIsOpen || mode !== prevMode) {
+    setPrevIsOpen(isOpen);
+    setPrevMode(mode);
+    if (isOpen !== prevIsOpen && isOpen) {
       setDetectedAccount(null);
       setManualError(null);
-      if (mode === "camera") {
-        startCamera();
-      }
-    } else {
-      stopCamera();
     }
-    return () => stopCamera();
-  }, [isOpen, mode, startCamera, stopCamera]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+    if (!isOpen || mode !== "camera") {
+      setIsScanning(false);
+    }
+  }
+
+  // Lifecycle when modal opens/closes
+  useEffect(() => {
+    if (isOpen && mode === "camera") {
+      const timer = setTimeout(() => {
+        void startCamera();
+      }, 0);
+      return () => {
+        clearTimeout(timer);
+        stopCameraStreams();
+      };
+    }
+    stopCameraStreams();
+    return () => stopCameraStreams();
+  }, [isOpen, mode, startCamera, stopCameraStreams]);
 
   // Handle uploaded image file for QR
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -225,10 +245,10 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
         if (code && code.data) {
           const success = await processDecodedString(code.data);
           if (!success) {
-            alert(t(K.credentials.qr.alertInvalidQr));
+            toast(t(K.credentials.qr.alertInvalidQr), "error");
           }
         } else {
-          alert(t(K.credentials.qr.alertNoQr));
+          toast(t(K.credentials.qr.alertNoQr), "error");
         }
       };
       img.src = evt.target?.result as string;
@@ -236,34 +256,46 @@ export function QRScannerModal({ isOpen, onClose, onScanned }: QRScannerModalPro
     reader.readAsDataURL(file);
   };
 
+  const [prevManualSecretEmpty, setPrevManualSecretEmpty] = useState(() => !manualSecret.trim());
+  const isManualSecretEmpty = !manualSecret.trim();
+  if (isManualSecretEmpty !== prevManualSecretEmpty) {
+    setPrevManualSecretEmpty(isManualSecretEmpty);
+    if (isManualSecretEmpty) {
+      setPreviewCode(null);
+    }
+  }
+
   // Live TOTP generator for manual entry preview
-  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!manualSecret.trim()) {
-      setPreviewCode(null);
       return;
     }
 
+    let active = true;
     const updatePreview = async () => {
       try {
         const code = await generateTOTP(manualSecret.trim());
+        if (!active) return;
         setPreviewCode(code);
         setManualError(null);
       } catch {
+        if (!active) return;
         setPreviewCode(null);
         setManualError(t(K.credentials.qr.errSecretFormat));
       }
     };
 
-    updatePreview();
+    void updatePreview();
     const interval = setInterval(() => {
       setRemainingSec(getTOTPRemainingSeconds());
-      updatePreview();
+      void updatePreview();
     }, 1000);
 
-    return () => clearInterval(interval);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, [manualSecret, t]);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Confirm and submit scanned account
   const handleConfirmAccount = () => {

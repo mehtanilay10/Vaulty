@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/auth";
+import { revalidateDashboardCache } from "@/lib/cache";
 import { validateCSRFRequest } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
 
@@ -87,6 +88,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    revalidateDashboardCache();
     return NextResponse.json({ note }, { status: 201 });
   } catch (error) {
     console.error("POST /api/notes error:", error);

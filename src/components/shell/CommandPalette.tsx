@@ -203,6 +203,7 @@ export function CommandPalette() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const gChordRef = useRef<number>(0);
 
   useEffect(() => {
     const openPalette = () => {
@@ -211,10 +212,28 @@ export function CommandPalette() {
       setIsOpen(true);
     };
 
+    const GO_ROUTES: Record<string, string> = {
+      d: "/dashboard",
+      f: "/my-vault/documents",
+      w: "/my-vault/wealth",
+      p: "/my-vault/credentials",
+      n: "/my-vault/notes",
+      e: "/my-vault/emails",
+      r: "/planning-sharing/reminders",
+      y: "/planning-sharing/family",
+      c: "/ai-assistant/chat",
+      a: "/ai-assistant/agent",
+      m: "/connections/email-sync",
+      s: "/settings",
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const isInput =
-        target?.tagName === "INPUT" || target?.tagName === "TEXTAREA" || target?.isContentEditable;
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.tagName === "SELECT" ||
+        target?.isContentEditable;
 
       if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
@@ -222,9 +241,50 @@ export function CommandPalette() {
         return;
       }
 
-      if (!isInput && e.key === "/" && !isOpen) {
+      if (isInput || isOpen) return;
+
+      if (e.key === "/") {
         e.preventDefault();
         openPalette();
+        return;
+      }
+
+      if (e.key === "?") {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent("vaulty:open-shortcuts"));
+        return;
+      }
+
+      if (e.key === "[" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent("vaulty:toggle-sidebar"));
+        return;
+      }
+
+      if ((e.key === "m" || e.key === "M") && e.altKey) {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent("vaulty:toggle-privacy-mask"));
+        return;
+      }
+
+      const now = Date.now();
+      const lower = e.key.toLowerCase();
+      if (lower === "g" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        gChordRef.current = now;
+        return;
+      }
+
+      if (gChordRef.current && now - gChordRef.current < 1000) {
+        const dest = GO_ROUTES[lower];
+        gChordRef.current = 0;
+        if (dest) {
+          e.preventDefault();
+          if (demo.isDemo) {
+            demo.navigate(dest);
+          } else {
+            router.push(dest);
+          }
+        }
       }
     };
 
@@ -234,7 +294,7 @@ export function CommandPalette() {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("vaulty:open-command-palette", openPalette);
     };
-  }, [isOpen]);
+  }, [isOpen, demo, router]);
 
   useEffect(() => {
     const dialog = dialogRef.current;

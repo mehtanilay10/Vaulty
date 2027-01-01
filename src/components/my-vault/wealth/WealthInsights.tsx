@@ -77,10 +77,10 @@ function NetWorthSparkline({ points, currency }: { points: NetWorthPoint[]; curr
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="font-mono text-xl font-semibold tabular-nums text-text-primary">
+        <p className="privacy-sensitive font-mono text-xl font-semibold tabular-nums text-text-primary">
           {formatCurrency(last.netWorth, currency)}
         </p>
-        <Badge variant={delta >= 0 ? "success" : "danger"}>
+        <Badge variant={delta >= 0 ? "success" : "danger"} className="privacy-sensitive">
           {delta >= 0 ? "+" : ""}
           {formatCurrency(delta, currency)} ({deltaPct >= 0 ? "+" : ""}
           {deltaPct.toFixed(1)}%)
@@ -240,7 +240,7 @@ export function WealthInsights({
             </p>
           </div>
           {resolvedTab === "spending" && (
-            <span className="font-mono text-sm font-semibold tabular-nums text-text-primary">
+            <span className="privacy-sensitive font-mono text-sm font-semibold tabular-nums text-text-primary">
               {formatCurrency(data.spending.total, spendingCurrency)}
             </span>
           )}
@@ -277,7 +277,7 @@ export function WealthInsights({
                 <div key={cat.category}>
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-text-secondary">{cat.category}</span>
-                    <span className="font-mono tabular-nums text-text-primary">
+                    <span className="privacy-sensitive font-mono tabular-nums text-text-primary">
                       {formatCurrency(cat.amount, spendingCurrency)}
                       <span className="ml-1 text-text-muted">({cat.count})</span>
                     </span>
@@ -311,7 +311,7 @@ export function WealthInsights({
                       })}
                     </p>
                   </div>
-                  <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-text-primary">
+                  <span className="privacy-sensitive shrink-0 font-mono text-xs font-semibold tabular-nums text-text-primary">
                     {formatCurrency(r.averageAmount, r.currency)}
                   </span>
                 </div>
@@ -375,7 +375,7 @@ export function WealthInsights({
                 {t(K.wealth.insights.desc.spending)}
               </h3>
             </div>
-            <span className="font-mono text-sm font-semibold tabular-nums text-text-primary">
+            <span className="privacy-sensitive font-mono text-sm font-semibold tabular-nums text-text-primary">
               {formatCurrency(data.spending.total, spendingCurrency)}
             </span>
           </div>
@@ -384,7 +384,7 @@ export function WealthInsights({
               <div key={cat.category}>
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-text-secondary">{cat.category}</span>
-                  <span className="font-mono tabular-nums text-text-primary">
+                  <span className="privacy-sensitive font-mono tabular-nums text-text-primary">
                     {formatCurrency(cat.amount, spendingCurrency)}
                     <span className="ml-1 text-text-muted">({cat.count})</span>
                   </span>
@@ -424,7 +424,7 @@ export function WealthInsights({
                     })}
                   </p>
                 </div>
-                <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-text-primary">
+                <span className="privacy-sensitive shrink-0 font-mono text-xs font-semibold tabular-nums text-text-primary">
                   {formatCurrency(r.averageAmount, r.currency)}
                 </span>
               </div>

@@ -86,13 +86,14 @@ export function UploadModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
+  const [prevInitialFolderId, setPrevInitialFolderId] = useState(initialFolderId);
+
+  if (initialFolderId !== prevInitialFolderId) {
+    setPrevInitialFolderId(initialFolderId);
     if (initialFolderId) {
       setSelectedFolderId(initialFolderId);
     }
-  }, [initialFolderId]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  }
 
   async function fetchFolders() {
     try {

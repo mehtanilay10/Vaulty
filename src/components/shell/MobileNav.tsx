@@ -14,6 +14,7 @@ import {
   Mail,
   Menu,
   Plug,
+  Search,
   Settings,
   Share2,
   ShieldCheck,
@@ -87,7 +88,6 @@ export function MobileNav({
   const navTabs: NavTab[] = [
     { nameKey: K.nav.home, href: "/dashboard", icon: LayoutDashboard },
     { nameKey: K.nav.documents, href: "/my-vault/documents", icon: FileText },
-    { nameKey: K.nav.aiChat, href: "/ai-assistant/chat", icon: Sparkles },
   ];
 
   const sheetGroups: SheetGroup[] = [
@@ -134,7 +134,7 @@ export function MobileNav({
           descKey: K.shell.mobileNav.itemDescriptions.emails,
           href: "/my-vault/emails",
           icon: Inbox,
-          accent: "text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/20",
+          accent: "text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/20",
         },
       ],
     },
@@ -146,7 +146,7 @@ export function MobileNav({
           descKey: K.shell.mobileNav.itemDescriptions.reminders,
           href: "/planning-sharing/reminders",
           icon: BellRing,
-          accent: "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
+          accent: "text-orange-600 dark:text-orange-400 bg-orange-500/10 border-orange-500/20",
         },
         {
           nameKey: K.nav.family,
@@ -186,7 +186,7 @@ export function MobileNav({
           descKey: K.shell.mobileNav.itemDescriptions.mcpAccess,
           href: "/connections/mcp",
           icon: Plug,
-          accent: "text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/20",
+          accent: "text-violet-600 dark:text-violet-400 bg-violet-500/10 border-violet-500/20",
         },
       ],
     },
@@ -205,7 +205,7 @@ export function MobileNav({
           descKey: K.shell.mobileNav.itemDescriptions.notifications,
           href: "/notifications",
           icon: Bell,
-          accent: "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
+          accent: "text-orange-600 dark:text-orange-400 bg-orange-500/10 border-orange-500/20",
         },
         {
           nameKey: K.nav.settings,
@@ -366,7 +366,7 @@ export function MobileNav({
                 }}
                 className="flex flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface-muted/60 p-2.5 text-center transition-colors hover:bg-surface-muted"
               >
-                <Bell className="mb-1 h-4 w-4 text-amber-600 dark:text-amber-400" />
+                <Bell className="mb-1 h-4 w-4 text-orange-600 dark:text-orange-400" />
                 <span className="text-[11px] font-medium text-text-primary">
                   {t(K.shell.mobileNav.addReminder)}
                 </span>
@@ -472,6 +472,18 @@ export function MobileNav({
               </Link>
             );
           })}
+
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("vaulty:open-command-palette"))}
+            aria-label={t(K.nav.search)}
+            className="flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] font-medium text-text-muted transition-colors hover:text-text-secondary"
+          >
+            <span className="flex h-8 w-11 items-center justify-center rounded-lg transition-colors">
+              <Search className="h-[18px] w-[18px]" />
+            </span>
+            <span className="leading-tight">{t(K.nav.search)}</span>
+          </button>
 
           <button
             type="button"

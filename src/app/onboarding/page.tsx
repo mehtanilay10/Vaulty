@@ -31,7 +31,12 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
   ] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
-      select: { onboardingCompletedAt: true },
+      select: {
+        onboardingCompletedAt: true,
+        inboundEmailToken: true,
+        inboundEmailSlug: true,
+        inboundEmailEnabled: true,
+      },
     }),
     prisma.passwordVault.findUnique({
       where: { userId },
@@ -57,6 +62,12 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
     redirect("/dashboard");
   }
 
+  const inboundDomain = process.env.INBOUND_EMAIL_DOMAIN || "inbound.example.com";
+  const initialInboundEmail =
+    user?.inboundEmailToken && user?.inboundEmailSlug
+      ? `${user.inboundEmailSlug}+${user.inboundEmailToken}@${inboundDomain}`
+      : null;
+
   return (
     <AppLockProvider>
       <OnboardingWizard
@@ -69,6 +80,8 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
         hasEmailSync={
           gmailConnection?.status === "CONNECTED" || outlookConnection?.status === "CONNECTED"
         }
+        initialInboundEmail={initialInboundEmail}
+        initialInboundEnabled={Boolean(user?.inboundEmailEnabled)}
         documentCount={documentCount}
         accountCount={accountCount}
       />

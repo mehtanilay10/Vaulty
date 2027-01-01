@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { getCurrentUser } from "@/auth";
 import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
 import { decryptBrokerSecret, encryptBrokerSecret } from "@/lib/broker/crypto";
 import { syncBrokerConnection } from "@/lib/broker/sync-engine";
@@ -19,10 +20,18 @@ export async function GET(req: NextRequest) {
   }
 
   const verified = verifyOAuthStatePayload(stateParam);
+  const currentUser = await getCurrentUser();
   const connectionId = verified?.extra?.connectionId;
   const stateProvider = verified?.extra?.provider;
 
-  if (!verified || !requestToken || !connectionId || stateProvider !== "ZERODHA") {
+  if (
+    !verified ||
+    !currentUser ||
+    currentUser.id !== verified.userId ||
+    !requestToken ||
+    !connectionId ||
+    stateProvider !== "ZERODHA"
+  ) {
     redirectUrl.searchParams.set("broker_error", "zerodha_invalid_callback");
     return NextResponse.redirect(redirectUrl);
   }

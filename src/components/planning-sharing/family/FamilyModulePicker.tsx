@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, FileText, Lock, StickyNote, Wallet } from "lucide-react";
+import { BellRing, FileText, Inbox, Lock, StickyNote, Wallet } from "lucide-react";
 
 import { Checkbox } from "@/components/ui/Checkbox";
 import { useTranslation } from "@/i18n";
@@ -38,13 +38,18 @@ const MODULE_CONFIG: Record<
   },
   reminders: {
     icon: BellRing,
-    iconTile: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-    checkedClass: "border-amber-500/30 bg-amber-500/5",
+    iconTile: "bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20",
+    checkedClass: "border-orange-500/30 bg-orange-500/5",
   },
   notes: {
     icon: StickyNote,
     iconTile: "bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20",
     checkedClass: "border-teal-500/30 bg-teal-500/5",
+  },
+  emails: {
+    icon: Inbox,
+    iconTile: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20",
+    checkedClass: "border-sky-500/30 bg-sky-500/5",
   },
 };
 

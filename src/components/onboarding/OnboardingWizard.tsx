@@ -1,8 +1,10 @@
 "use client";
 
 import {
+  Check,
   CheckCircle2,
   ChevronRight,
+  Copy,
   Eye,
   EyeOff,
   FileText,
@@ -17,7 +19,10 @@ import {
   Wallet,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useSession } from "next-auth/react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+const emptySubscribe = () => () => {};
 
 import { useAppLock } from "@/components/app-lock/AppLockProvider";
 import { Alert } from "@/components/ui/Alert";
@@ -43,6 +48,8 @@ interface OnboardingWizardProps {
   initialDriveConnected: boolean;
   driveConnectError?: string | null;
   hasEmailSync: boolean;
+  initialInboundEmail?: string | null;
+  initialInboundEnabled?: boolean;
   documentCount: number;
   accountCount: number;
 }
@@ -59,10 +66,13 @@ export function OnboardingWizard({
   initialDriveConnected,
   driveConnectError,
   hasEmailSync,
+  initialInboundEmail = null,
+  initialInboundEnabled = false,
   documentCount,
   accountCount,
 }: OnboardingWizardProps) {
   const router = useRouter();
+  const { update: updateSession } = useSession();
   const appLock = useAppLock();
   const { t } = useTranslation();
 
@@ -70,7 +80,13 @@ export function OnboardingWizard({
   const stepRestored = useRef(false);
   const [hasVault, setHasVault] = useState(initialHasVault);
   const driveConnected = initialDriveConnected;
-  const [hasLocalPasskey, setHasLocalPasskey] = useState(false);
+  const [passkeyRegistered, setPasskeyRegistered] = useState(false);
+  const storedLocalPasskey = useSyncExternalStore(
+    emptySubscribe,
+    () => !!localStorage.getItem(PASSKEY_STORAGE_KEY),
+    () => false,
+  );
+  const hasLocalPasskey = passkeyRegistered || storedLocalPasskey;
 
   const [masterPassword, setMasterPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -78,6 +94,10 @@ export function OnboardingWizard({
   const [showConfirm, setShowConfirm] = useState(false);
   const [vaultErrors, setVaultErrors] = useState<string[]>([]);
   const [vaultSubmitting, setVaultSubmitting] = useState(false);
+  const [inboundEmail, setInboundEmail] = useState<string | null>(initialInboundEmail);
+  const [inboundEnabled, setInboundEnabled] = useState(initialInboundEnabled);
+  const [inboundLoading, setInboundLoading] = useState(false);
+  const [inboundCopied, setInboundCopied] = useState(false);
 
   const [pin, setPin] = useState("");
   const [pinConfirm, setPinConfirm] = useState("");
@@ -94,29 +114,23 @@ export function OnboardingWizard({
   // App Lock convenience unlock right after the user sets a PIN.
   const vaultKeyRef = useRef<CryptoKey | null>(null);
 
-  /* eslint-disable react-hooks/set-state-in-effect -- device-local lock state
-     and step restoration must sync from localStorage/sessionStorage after mount. */
-  useEffect(() => {
-    setHasLocalPasskey(!!localStorage.getItem(PASSKEY_STORAGE_KEY));
-    if (appLock.hasPin) setAppLockDone(true);
-  }, [appLock.hasPin]);
-
   // Survive full-page redirects (e.g. Google Drive OAuth) mid-wizard.
   useEffect(() => {
     if (stepRestored.current) return;
     stepRestored.current = true;
     const stored = Number(sessionStorage.getItem("vaulty_onboarding_step"));
     if (Number.isInteger(stored) && stored > 0 && stored < STEPS.length) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restore step from sessionStorage after hydration
       setStepIndex(stored);
     }
   }, []);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     sessionStorage.setItem("vaulty_onboarding_step", String(stepIndex));
   }, [stepIndex]);
 
-  const appLockAlreadyConfigured = hasAppLockPin || hasLocalPasskey || appLockDone;
+  const appLockAlreadyConfigured =
+    hasAppLockPin || hasLocalPasskey || appLockDone || appLock.hasPin;
 
   const goNext = () => setStepIndex((i) => Math.min(i + 1, STEPS.length - 1));
   const goBack = () => setStepIndex((i) => Math.max(i - 1, 0));
@@ -131,6 +145,7 @@ export function OnboardingWizard({
         body: JSON.stringify({ completed: true }),
       });
       if (!res.ok) throw new Error(t(K.onboarding.finish.failedFinish));
+      await updateSession({ onboardingCompleted: true }).catch(() => {});
       sessionStorage.removeItem("vaulty_onboarding_step");
       router.push("/dashboard");
       router.refresh();
@@ -228,7 +243,7 @@ export function OnboardingWizard({
     setAppLockSubmitting(true);
     try {
       await appLock.setupWebAuthn();
-      setHasLocalPasskey(true);
+      setPasskeyRegistered(true);
       setAppLockDone(true);
       goNext();
     } catch (error) {
@@ -662,6 +677,89 @@ export function OnboardingWizard({
                     </Button>
                   )}
                 </div>
+              </div>
+
+              <div className="rounded-xl border border-border-subtle bg-surface-muted/40 p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-info-subtle text-info">
+                      <Mail className="h-4.5 w-4.5" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold text-text-primary">
+                        {t(K.onboarding.finish.inboundTitle)}
+                      </p>
+                      <p className="text-[11.5px] text-text-muted">
+                        {inboundEnabled
+                          ? t(K.onboarding.finish.inboundEnabled)
+                          : t(K.onboarding.finish.inboundSubtitle)}
+                      </p>
+                    </div>
+                  </div>
+                  {inboundEnabled ? (
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={inboundLoading}
+                      onClick={async () => {
+                        setInboundLoading(true);
+                        try {
+                          if (!inboundEmail) {
+                            const getRes = await fetch("/api/settings/inbound-email");
+                            if (getRes.ok) {
+                              const data = (await getRes.json()) as {
+                                forwardingAddress?: string;
+                              };
+                              if (data.forwardingAddress) setInboundEmail(data.forwardingAddress);
+                            }
+                          }
+                          const patchRes = await fetch("/api/settings/inbound-email", {
+                            method: "PATCH",
+                            headers: csrfHeaders({ "Content-Type": "application/json" }),
+                            body: JSON.stringify({ enabled: true }),
+                          });
+                          if (patchRes.ok) {
+                            setInboundEnabled(true);
+                          }
+                        } finally {
+                          setInboundLoading(false);
+                        }
+                      }}
+                    >
+                      {inboundLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      {t(K.onboarding.finish.inboundEnable)}
+                    </Button>
+                  )}
+                </div>
+
+                {inboundEmail && (
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface px-3 py-2">
+                    <code className="truncate font-mono text-[11.5px] text-text-primary">
+                      {inboundEmail}
+                    </code>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(inboundEmail);
+                        setInboundCopied(true);
+                        setTimeout(() => setInboundCopied(false), 2000);
+                      }}
+                    >
+                      {inboundCopied ? (
+                        <Check className="h-3.5 w-3.5 text-success" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      {inboundCopied
+                        ? t(K.onboarding.finish.inboundCopied)
+                        : t(K.onboarding.finish.inboundCopy)}
+                    </Button>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">

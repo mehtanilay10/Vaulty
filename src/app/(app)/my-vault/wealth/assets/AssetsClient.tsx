@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 
 import { AssetList } from "@/components/my-vault/wealth/AssetList";
 import { WealthSubNav } from "@/components/my-vault/wealth/WealthSubNav";
@@ -75,7 +75,9 @@ export function AssetsClient({ assets }: AssetsClientProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [isAddAssetOpen, setIsAddAssetOpen] = useState(false);
+  const searchParamsKey = searchParams.toString();
+  const [prevSearchParamsKey, setPrevSearchParamsKey] = useState(searchParamsKey);
+  const [isAddAssetOpen, setIsAddAssetOpen] = useState(() => searchParams.get("action") === "new");
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [selectedType, setSelectedType] = useState<string>("ALL");
@@ -87,13 +89,12 @@ export function AssetsClient({ assets }: AssetsClientProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
+  if (searchParamsKey !== prevSearchParamsKey) {
+    setPrevSearchParamsKey(searchParamsKey);
     if (searchParams.get("action") === "new") {
       setIsAddAssetOpen(true);
     }
-  }, [searchParams]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  }
 
   const availableTypeChips = useMemo(() => {
     const map = new Map<string, number>();
@@ -284,7 +285,7 @@ export function AssetsClient({ assets }: AssetsClientProps) {
                     })}
                   </span>
                 </div>
-                <p className="font-mono text-2xl font-semibold tracking-tight tabular-nums text-text-primary">
+                <p className="privacy-sensitive font-mono text-2xl font-semibold tracking-tight tabular-nums text-text-primary">
                   {formatCurrency(tot.totalPhysicalAssets, tot.currency)}
                 </p>
               </div>
@@ -298,7 +299,7 @@ export function AssetsClient({ assets }: AssetsClientProps) {
                       <span className="font-medium text-text-secondary">
                         {formatWealthAccountType(item.type)}
                       </span>
-                      <span className="font-mono font-medium tabular-nums text-text-primary">
+                      <span className="privacy-sensitive font-mono font-medium tabular-nums text-text-primary">
                         {formatCurrency(item.amount, tot.currency)}
                       </span>
                       <span className="font-mono text-[11px] text-text-muted">

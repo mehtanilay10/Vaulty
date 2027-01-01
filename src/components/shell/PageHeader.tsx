@@ -111,8 +111,18 @@ const STATIC_CRUMBS: Record<string, CrumbDef[]> = {
     { labelKey: K.nav.wealth, href: "/my-vault/wealth" },
     { labelKey: K.nav.transactions },
   ],
+  "/my-vault/wealth/email-sync": [
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.wealth, href: "/my-vault/wealth" },
+    { labelKey: K.nav.emailSync },
+  ],
   "/planning-sharing/family": [
     { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.family },
+  ],
+  "/planning-sharing/family/accept": [
+    { labelKey: K.nav.dashboard, href: "/dashboard" },
+    { labelKey: K.nav.family, href: "/planning-sharing/family" },
     { labelKey: K.nav.family },
   ],
 };
@@ -120,6 +130,7 @@ const STATIC_CRUMBS: Record<string, CrumbDef[]> = {
 const FAMILY_MODULE_LABEL_KEYS: Partial<Record<string, TranslationKey>> = {
   credentials: K.nav.credentials,
   documents: K.nav.documents,
+  emails: K.nav.emails,
   notes: K.nav.notes,
   reminders: K.nav.reminders,
   wealth: K.nav.wealth,
@@ -131,11 +142,44 @@ function crumbsForPath(pathname: string): CrumbDef[] | undefined {
   if (exact) return exact;
 
   const segments = normalized.split("/").filter(Boolean);
+  if (segments[0] === "my-vault" && segments[1] === "documents" && segments.length === 3) {
+    return [
+      { labelKey: K.nav.dashboard, href: "/dashboard" },
+      { labelKey: K.nav.documents, href: "/my-vault/documents" },
+      { labelKey: K.nav.library, href: "/my-vault/documents/library" },
+    ];
+  }
+  if (segments[0] === "my-vault" && segments[1] === "folders" && segments.length === 3) {
+    return [
+      { labelKey: K.nav.dashboard, href: "/dashboard" },
+      { labelKey: K.nav.documents, href: "/my-vault/documents" },
+      { labelKey: K.nav.folders, href: "/my-vault/folders" },
+    ];
+  }
+  if (
+    segments[0] === "my-vault" &&
+    segments[1] === "wealth" &&
+    segments[2] === "accounts" &&
+    segments.length === 4
+  ) {
+    return [
+      { labelKey: K.nav.dashboard, href: "/dashboard" },
+      { labelKey: K.nav.wealth, href: "/my-vault/wealth" },
+      { labelKey: K.nav.accounts, href: "/my-vault/wealth/accounts" },
+    ];
+  }
   if (segments[0] === "planning-sharing" && segments[1] === "family") {
+    if (segments[2] === "wealth" && segments[3] === "accounts" && segments.length === 5) {
+      return [
+        { labelKey: K.nav.family, href: "/planning-sharing/family" },
+        { labelKey: K.nav.wealth, href: "/planning-sharing/family/wealth" },
+        { labelKey: K.nav.accounts },
+      ];
+    }
     const moduleLabelKey =
       segments.length === 3 ? FAMILY_MODULE_LABEL_KEYS[segments[2]] : undefined;
     const ownerModuleLabelKey =
-      segments.length === 4 ? FAMILY_MODULE_LABEL_KEYS[segments[3]] : undefined;
+      segments.length >= 4 ? FAMILY_MODULE_LABEL_KEYS[segments[3]] : undefined;
     const labelKey = moduleLabelKey ?? ownerModuleLabelKey;
     if (labelKey) {
       return [{ labelKey: K.nav.family, href: "/planning-sharing/family" }, { labelKey }];
@@ -153,6 +197,7 @@ interface PageHeaderProps {
   className?: string;
   compact?: boolean;
   truncateTitle?: boolean;
+  editorial?: boolean;
 }
 
 export function PageHeader({
@@ -164,6 +209,7 @@ export function PageHeader({
   className,
   compact = false,
   truncateTitle = false,
+  editorial = false,
 }: PageHeaderProps) {
   const pathname = usePathname();
   const demo = useDemo();
@@ -197,9 +243,14 @@ export function PageHeader({
           <div className="min-w-0">
             <h1
               className={cn(
-                "font-semibold tracking-tight text-text-primary",
+                "tracking-tight text-text-primary",
                 truncateTitle ? "truncate" : "break-words",
-                compact ? "text-base leading-6" : "text-lg sm:text-[1.3rem] leading-7",
+                editorial
+                  ? "font-editorial font-medium text-2xl sm:text-[1.75rem] leading-tight"
+                  : cn(
+                      "font-semibold",
+                      compact ? "text-base leading-6" : "text-lg sm:text-[1.3rem] leading-7",
+                    ),
               )}
             >
               {title}

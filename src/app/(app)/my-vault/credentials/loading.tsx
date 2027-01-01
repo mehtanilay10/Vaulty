@@ -15,7 +15,7 @@ export default function CredentialsLoading() {
             <Skeleton className="h-7 w-40" />
           </div>
         </div>
-        <Skeleton className="h-[46px] w-full rounded-xl" />
+        <Skeleton className="-mx-3 h-[44px] w-[calc(100%+1.5rem)] rounded-none sm:-mx-4 sm:w-[calc(100%+2rem)]" />
       </div>
 
       {/* 3 Tabs (py-2.5 ≈ h-10) with count badges */}

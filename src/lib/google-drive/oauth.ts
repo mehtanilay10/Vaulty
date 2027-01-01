@@ -32,23 +32,18 @@ export function decryptDriveRefreshToken(value: string): string {
   }
   const [version, ivValue, tagValue, encryptedValue] = value.split(".");
   if (version !== "v1" || !ivValue || !tagValue || !encryptedValue) {
-    return value;
+    throw new Error("Invalid encrypted Google Drive refresh token format.");
   }
-  try {
-    const decipher = createDecipheriv(
-      "aes-256-gcm",
-      driveEncryptionKey(),
-      Buffer.from(ivValue, "base64url"),
-    );
-    decipher.setAuthTag(Buffer.from(tagValue, "base64url"));
-    return Buffer.concat([
-      decipher.update(Buffer.from(encryptedValue, "base64url")),
-      decipher.final(),
-    ]).toString("utf8");
-  } catch (error) {
-    console.error("Failed to decrypt Google Drive refresh token:", error);
-    return value;
-  }
+  const decipher = createDecipheriv(
+    "aes-256-gcm",
+    driveEncryptionKey(),
+    Buffer.from(ivValue, "base64url"),
+  );
+  decipher.setAuthTag(Buffer.from(tagValue, "base64url"));
+  return Buffer.concat([
+    decipher.update(Buffer.from(encryptedValue, "base64url")),
+    decipher.final(),
+  ]).toString("utf8");
 }
 
 export function createGoogleDriveAuthUrl(userId: string): string {

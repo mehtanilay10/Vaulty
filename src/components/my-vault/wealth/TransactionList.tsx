@@ -159,7 +159,7 @@ export function TransactionList({
               <div className="ml-auto flex shrink-0 items-center gap-3">
                 <div className="min-w-[110px] text-right">
                   <p
-                    className={`font-mono text-[13px] font-semibold tabular-nums ${
+                    className={`privacy-sensitive font-mono text-[13px] font-semibold tabular-nums ${
                       positive ? "text-success" : "text-danger"
                     }`}
                   >

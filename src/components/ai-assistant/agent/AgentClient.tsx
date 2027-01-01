@@ -22,15 +22,18 @@ import {
   AgentRunMetricsBar,
   AgentStepsTrace,
 } from "@/components/ai-assistant/agent/AgentActionCards";
+import { AgentRulesPanel } from "@/components/ai-assistant/agent/AgentRulesPanel";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { ResizableSplitPane } from "@/components/ui/ResizableSplitPane";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Switch } from "@/components/ui/Switch";
+import { Tab, Tabs } from "@/components/ui/Tabs";
 import { K, type TranslationKey, useTranslation } from "@/i18n";
 import {
   AGENT_MISSIONS,
@@ -154,6 +157,7 @@ export function AgentClient() {
   const [togglingAutoApprove, setTogglingAutoApprove] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"missions" | "rules">("missions");
   const [error, setError] = useState<string | null>(null);
 
   const messagesContainerRef = useRef<HTMLDivElement>(null);
@@ -400,188 +404,230 @@ export function AgentClient() {
 
   return (
     <>
-      <div className="flex h-[calc(100dvh-11rem)] md:h-[calc(100dvh-7rem)] flex-col overflow-hidden">
+      <div className="flex h-[calc(100dvh-11rem)] md:h-[calc(100dvh-7rem)] flex-col">
         <div className="shrink-0 mb-3 space-y-2">
           <PageHeader
             title={t(K.agent.title)}
             icon={<Bot className="h-5 w-5" strokeWidth={1.5} />}
-            actions={
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="hidden sm:block">{renderExecutionToggle(false)}</div>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setMobileDrawerOpen(true)}
-                  className="md:hidden"
-                >
-                  <History className="h-3.5 w-3.5 text-brand" />
-                  <span>{t(K.agent.runs)}</span>
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setSidebarOpen(!sidebarOpen)}
-                  className="hidden md:flex"
-                  title={sidebarOpen ? t(K.agent.hidePanel) : t(K.agent.showPanel)}
-                  aria-label={sidebarOpen ? t(K.agent.hidePanel) : t(K.agent.showPanel)}
-                >
-                  {sidebarOpen ? (
-                    <PanelLeftClose className="h-3.5 w-3.5" />
-                  ) : (
-                    <PanelLeftOpen className="h-3.5 w-3.5" />
-                  )}
-                </Button>
-              </div>
-            }
           />
+          <CommandBar
+            mobileVisibleCount={2}
+            farItems={<div className="hidden sm:block">{renderExecutionToggle(false)}</div>}
+          >
+            <CommandBarButton
+              icon={<History className="h-3.5 w-3.5" />}
+              onClick={() => setMobileDrawerOpen(true)}
+              className="md:hidden"
+            >
+              {t(K.agent.runs)}
+            </CommandBarButton>
+            <CommandBarButton
+              icon={
+                sidebarOpen ? (
+                  <PanelLeftClose className="h-3.5 w-3.5" />
+                ) : (
+                  <PanelLeftOpen className="h-3.5 w-3.5" />
+                )
+              }
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              title={sidebarOpen ? t(K.agent.hidePanel) : t(K.agent.showPanel)}
+              className="hidden md:inline-flex"
+            >
+              {sidebarOpen ? t(K.agent.hidePanel) : t(K.agent.showPanel)}
+            </CommandBarButton>
+            <CommandBarDivider />
+            <CommandBarButton
+              item={{
+                key: "ai-chat",
+                label: t(K.nav.aiChat),
+                href: "/ai-assistant/chat",
+                icon: <Sparkles className="h-3.5 w-3.5" />,
+              }}
+            />
+          </CommandBar>
           <div className="sm:hidden">{renderExecutionToggle(true)}</div>
+          <Tabs value={activeTab}>
+            <Tab
+              value="missions"
+              active={activeTab === "missions"}
+              onClick={() => setActiveTab("missions")}
+              icon={<Bot className="h-3.5 w-3.5" />}
+            >
+              {t(K.agent.rules.tabMissions)}
+            </Tab>
+            <Tab
+              value="rules"
+              active={activeTab === "rules"}
+              onClick={() => setActiveTab("rules")}
+              icon={<Sparkles className="h-3.5 w-3.5" />}
+            >
+              {t(K.agent.rules.tabRules)}
+            </Tab>
+          </Tabs>
         </div>
 
-        <div className="flex flex-1 min-h-0 gap-4 overflow-hidden">
-          {sidebarOpen && (
-            <div className="hidden w-72 shrink-0 md:block h-full">
-              <Card className="h-full overflow-hidden p-0">{renderSidebarBody(false)}</Card>
-            </div>
-          )}
-
-          <div className="flex-1 flex flex-col min-h-0 min-w-0">
-            {error && (
-              <Alert variant="danger" className="mb-3 shrink-0" onDismiss={() => setError(null)}>
-                {error}
-              </Alert>
-            )}
-
-            <Card className="flex-1 min-h-0 flex flex-col overflow-hidden p-0">
-              <div
-                ref={messagesContainerRef}
-                className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-4"
-              >
-                {loading && <AgentThreadSkeleton />}
-
-                {!loading && pendingActions.length > 0 && (
-                  <div className="flex justify-start">
-                    <div className="max-w-[92%] sm:max-w-[85%] rounded-2xl rounded-bl-sm border border-warning/40 bg-warning-subtle/40 px-3.5 py-2.5 shadow-2xs sm:px-4 sm:py-3">
-                      <p className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-text-primary">
-                        <Sparkles className="h-3.5 w-3.5 text-brand" />
-                        {t(K.agent.pendingApprovals, {
-                          n: pendingActions.length,
-                        })}
-                      </p>
-                      <AgentActionList
-                        actions={pendingActions}
-                        onActionUpdated={() => {
-                          void loadMissions();
-                        }}
-                      />
-                    </div>
-                  </div>
+        {activeTab === "rules" ? (
+          <div className="flex-1 min-h-0 overflow-y-auto pb-4">
+            <AgentRulesPanel />
+          </div>
+        ) : (
+          <ResizableSplitPane
+            storageKey="vaulty-agent-split"
+            defaultWidthLg={25}
+            defaultWidthMd={35}
+            minPanePercent={20}
+            leftVisible={sidebarOpen}
+            ariaLabel="Resize agent runs and mission thread"
+            className="overflow-hidden"
+            leftClassName="hidden md:flex h-full"
+            left={<Card className="h-full overflow-hidden p-0">{renderSidebarBody(false)}</Card>}
+            right={
+              <>
+                {error && (
+                  <Alert
+                    variant="danger"
+                    className="mb-3 shrink-0"
+                    onDismiss={() => setError(null)}
+                  >
+                    {error}
+                  </Alert>
                 )}
 
-                {!loading && !viewingRun && !runningMission && (
-                  <div className="flex h-full flex-col items-center justify-center px-3 py-6 text-center">
-                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-brand/20 bg-brand-subtle text-brand">
-                      <Bot className="h-6 w-6" strokeWidth={1.5} />
-                    </div>
-                    <h3 className="mb-1.5 text-[18px] font-semibold tracking-tight text-text-primary">
-                      {t(K.agent.emptyTitle)}
-                    </h3>
-                    <p className="max-w-lg text-[13px] leading-relaxed text-text-muted">
-                      {t(K.agent.emptyDesc)}
-                    </p>
-                    <div className="mt-5 flex max-w-2xl flex-wrap justify-center gap-2">
-                      {AGENT_MISSIONS.map((mission) => (
-                        <button
-                          key={mission.id}
-                          type="button"
-                          onClick={() => void handleRunMission(mission.id)}
-                          className="rounded-full border border-border-subtle bg-surface px-3.5 py-1.5 text-[11.5px] font-medium text-text-secondary shadow-2xs transition-colors hover:border-brand/40 hover:bg-brand-subtle hover:text-brand"
-                        >
-                          {missionShortTitle(t, mission.id)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <Card className="flex-1 min-h-0 flex flex-col overflow-hidden p-0">
+                  <div
+                    ref={messagesContainerRef}
+                    className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-4"
+                  >
+                    {loading && <AgentThreadSkeleton />}
 
-                {runningMission && (
-                  <>
-                    <div className="flex justify-end">
-                      <div className="max-w-[92%] sm:max-w-[85%] rounded-2xl rounded-br-sm bg-brand px-3.5 py-2.5 text-sm text-white shadow-xs sm:px-4 sm:py-3">
-                        {missionTitle(t, runningMission)}
-                      </div>
-                    </div>
-                    <div className="flex justify-start">
-                      <div className="max-w-[92%] sm:max-w-[85%] rounded-2xl rounded-bl-sm border border-border-subtle bg-surface px-4 py-3 shadow-2xs">
-                        <div className="flex items-center gap-2 text-xs text-text-muted">
-                          <LoadingSpinner className="h-4 w-4 text-brand" />
-                          <span>{t(K.agent.running)}</span>
+                    {!loading && pendingActions.length > 0 && (
+                      <div className="flex justify-start">
+                        <div className="max-w-[92%] sm:max-w-[85%] rounded-2xl rounded-bl-sm border border-warning/40 bg-warning-subtle/40 px-3.5 py-2.5 shadow-2xs sm:px-4 sm:py-3">
+                          <p className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-text-primary">
+                            <Sparkles className="h-3.5 w-3.5 text-brand" />
+                            {t(K.agent.pendingApprovals, {
+                              n: pendingActions.length,
+                            })}
+                          </p>
+                          <AgentActionList
+                            actions={pendingActions}
+                            onActionUpdated={() => {
+                              void loadMissions();
+                            }}
+                          />
                         </div>
                       </div>
-                    </div>
-                  </>
-                )}
+                    )}
 
-                {viewingRun && !runningMission && (
-                  <>
-                    <div className="flex justify-end">
-                      <div className="max-w-[92%] sm:max-w-[85%] rounded-2xl rounded-br-sm bg-brand px-3.5 py-2.5 text-sm text-white shadow-xs sm:px-4 sm:py-3">
-                        <p className="font-medium">{missionTitle(t, viewingRun.missionType)}</p>
-                        {viewingRun.status !== "COMPLETED" && (
-                          <p className="mt-1 flex items-center gap-1.5 text-[11px] font-normal text-white/80">
-                            <Badge
-                              variant={
-                                viewingRun.status === "AWAITING_APPROVAL" ? "warning" : "default"
-                              }
+                    {!loading && !viewingRun && !runningMission && (
+                      <div className="flex h-full flex-col items-center justify-center px-3 py-6 text-center">
+                        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-brand/20 bg-brand-subtle text-brand">
+                          <Bot className="h-6 w-6" strokeWidth={1.5} />
+                        </div>
+                        <h3 className="mb-1.5 text-[18px] font-semibold tracking-tight text-text-primary">
+                          {t(K.agent.emptyTitle)}
+                        </h3>
+                        <p className="max-w-lg text-[13px] leading-relaxed text-text-muted">
+                          {t(K.agent.emptyDesc)}
+                        </p>
+                        <div className="mt-5 flex max-w-2xl flex-wrap justify-center gap-2">
+                          {AGENT_MISSIONS.map((mission) => (
+                            <button
+                              key={mission.id}
+                              type="button"
+                              onClick={() => void handleRunMission(mission.id)}
+                              className="rounded-full border border-border-subtle bg-surface px-3.5 py-1.5 text-[11.5px] font-medium text-text-secondary shadow-2xs transition-colors hover:border-brand/40 hover:bg-brand-subtle hover:text-brand"
                             >
-                              {viewingRun.status}
-                            </Badge>
-                          </p>
-                        )}
+                              {missionShortTitle(t, mission.id)}
+                            </button>
+                          ))}
+                        </div>
                       </div>
+                    )}
+
+                    {runningMission && (
+                      <>
+                        <div className="flex justify-end">
+                          <div className="max-w-[92%] sm:max-w-[85%] rounded-2xl rounded-br-sm bg-brand px-3.5 py-2.5 text-sm text-white shadow-xs sm:px-4 sm:py-3">
+                            {missionTitle(t, runningMission)}
+                          </div>
+                        </div>
+                        <div className="flex justify-start">
+                          <div className="max-w-[92%] sm:max-w-[85%] rounded-2xl rounded-bl-sm border border-border-subtle bg-surface px-4 py-3 shadow-2xs">
+                            <div className="flex items-center gap-2 text-xs text-text-muted">
+                              <LoadingSpinner className="h-4 w-4 text-brand" />
+                              <span>{t(K.agent.running)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {viewingRun && !runningMission && (
+                      <>
+                        <div className="flex justify-end">
+                          <div className="max-w-[92%] sm:max-w-[85%] rounded-2xl rounded-br-sm bg-brand px-3.5 py-2.5 text-sm text-white shadow-xs sm:px-4 sm:py-3">
+                            <p className="font-medium">{missionTitle(t, viewingRun.missionType)}</p>
+                            {viewingRun.status !== "COMPLETED" && (
+                              <p className="mt-1 flex items-center gap-1.5 text-[11px] font-normal text-white/80">
+                                <Badge
+                                  variant={
+                                    viewingRun.status === "AWAITING_APPROVAL"
+                                      ? "warning"
+                                      : "default"
+                                  }
+                                >
+                                  {viewingRun.status}
+                                </Badge>
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        {renderAssistantBubble({
+                          plan: viewingRun.plan ?? null,
+                          steps: viewingRun.steps ?? [],
+                          content: activeResult
+                            ? activeResult.response
+                            : (selectedRun?.finalResponse ?? ""),
+                          metrics: viewingRun.metrics ?? null,
+                          actions: viewingRun.actions ?? [],
+                          referencedDocs: activeResult?.referencedDocs,
+                        })}
+                      </>
+                    )}
+
+                    <div ref={messagesEndRef} />
+                  </div>
+
+                  <div className="border-t border-border-subtle bg-surface px-3 py-3 sm:px-4">
+                    <p className="section-eyebrow mb-2">{t(K.agent.launchWorkflow)}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {AGENT_MISSIONS.map((mission) => {
+                        const isRunning = runningMission === mission.id;
+                        return (
+                          <button
+                            key={mission.id}
+                            type="button"
+                            disabled={Boolean(runningMission)}
+                            onClick={() => void handleRunMission(mission.id)}
+                            title={missionDescription(t, mission)}
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-3 py-1.5 text-[11.5px] font-medium text-text-secondary shadow-2xs transition-colors hover:border-brand/40 hover:bg-brand-subtle hover:text-brand disabled:cursor-not-allowed disabled:opacity-50",
+                              isRunning && "border-brand/40 bg-brand-subtle text-brand",
+                            )}
+                          >
+                            {isRunning && <LoadingSpinner className="h-3 w-3 text-brand" />}
+                            {missionShortTitle(t, mission.id)}
+                          </button>
+                        );
+                      })}
                     </div>
-                    {renderAssistantBubble({
-                      plan: viewingRun.plan ?? null,
-                      steps: viewingRun.steps ?? [],
-                      content: activeResult
-                        ? activeResult.response
-                        : (selectedRun?.finalResponse ?? ""),
-                      metrics: viewingRun.metrics ?? null,
-                      actions: viewingRun.actions ?? [],
-                      referencedDocs: activeResult?.referencedDocs,
-                    })}
-                  </>
-                )}
-
-                <div ref={messagesEndRef} />
-              </div>
-
-              <div className="border-t border-border-subtle bg-surface px-3 py-3 sm:px-4">
-                <p className="section-eyebrow mb-2">{t(K.agent.launchWorkflow)}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {AGENT_MISSIONS.map((mission) => {
-                    const isRunning = runningMission === mission.id;
-                    return (
-                      <button
-                        key={mission.id}
-                        type="button"
-                        disabled={Boolean(runningMission)}
-                        onClick={() => void handleRunMission(mission.id)}
-                        title={missionDescription(t, mission)}
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-3 py-1.5 text-[11.5px] font-medium text-text-secondary shadow-2xs transition-colors hover:border-brand/40 hover:bg-brand-subtle hover:text-brand disabled:cursor-not-allowed disabled:opacity-50",
-                          isRunning && "border-brand/40 bg-brand-subtle text-brand",
-                        )}
-                      >
-                        {isRunning && <LoadingSpinner className="h-3 w-3 text-brand" />}
-                        {missionShortTitle(t, mission.id)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </Card>
-          </div>
-        </div>
+                  </div>
+                </Card>
+              </>
+            }
+          />
+        )}
       </div>
 
       {mobileDrawerOpen && (

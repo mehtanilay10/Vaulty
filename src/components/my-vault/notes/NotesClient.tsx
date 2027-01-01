@@ -15,18 +15,24 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { NoteEditor } from "@/components/my-vault/notes/NoteEditor";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
+import { ResizableSplitPane } from "@/components/ui/ResizableSplitPane";
 import { K, type TranslationKey, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { cn } from "@/lib/utils";
 import type { NotePageItem } from "@/types/notes";
+
+const NoteEditor = dynamic(
+  () => import("@/components/my-vault/notes/NoteEditor").then((mod) => mod.NoteEditor),
+  { ssr: false },
+);
 
 const NOTE_COLORS = [
   {
@@ -125,8 +131,9 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
 
   // Pages state
   const [notes, setNotes] = useState<NotePageItem[]>(initialNotes);
+  const initialActiveNote = initialNotes.length > 0 ? initialNotes[0] : null;
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(
-    initialNotes.length > 0 ? initialNotes[0].id : null,
+    initialActiveNote ? initialActiveNote.id : null,
   );
   const [searchQuery, setSearchQuery] = useState("");
   const [filterPinnedOnly, setFilterPinnedOnly] = useState(false);
@@ -139,10 +146,10 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
     [notes, selectedNoteId],
   );
 
-  const [draftTitle, setDraftTitle] = useState("");
-  const [draftColor, setDraftColor] = useState<string | null>(null);
-  const [draftIsPinned, setDraftIsPinned] = useState(false);
-  const [draftContent, setDraftContent] = useState("");
+  const [draftTitle, setDraftTitle] = useState(initialActiveNote?.title || "");
+  const [draftColor, setDraftColor] = useState<string | null>(initialActiveNote?.color || null);
+  const [draftIsPinned, setDraftIsPinned] = useState(initialActiveNote?.isPinned || false);
+  const [draftContent, setDraftContent] = useState(initialActiveNote?.content || "");
   const [savingStatus, setSavingStatus] = useState<"saved" | "saving" | "unsaved">("saved");
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
 
@@ -155,35 +162,35 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
 
   // Latest draft snapshot for debounced saves (avoids stale closures)
   const draftRef = useRef({
-    title: "",
-    color: null as string | null,
-    isPinned: false,
-    content: "",
+    title: initialActiveNote?.title || "",
+    color: (initialActiveNote?.color || null) as string | null,
+    isPinned: initialActiveNote?.isPinned || false,
+    content: initialActiveNote?.content || "",
   });
 
-  /* eslint-disable react-hooks/set-state-in-effect */
-  // Sync draft when the selected note changes (not on every save echo)
-  useEffect(() => {
+  const [prevSelectedNoteId, setPrevSelectedNoteId] = useState(selectedNoteId);
+  if (selectedNoteId !== prevSelectedNoteId) {
+    setPrevSelectedNoteId(selectedNoteId);
     const note = notes.find((n) => n.id === selectedNoteId) || null;
     if (note) {
       setDraftTitle(note.title || "");
       setDraftColor(note.color || null);
       setDraftIsPinned(note.isPinned || false);
-
       setDraftContent(note.content || "");
-      dirtyRef.current = false;
       setSavingStatus("saved");
     } else {
       setDraftTitle("");
       setDraftColor(null);
       setDraftIsPinned(false);
       setDraftContent("");
-      dirtyRef.current = false;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }
+
+  // Keep dirtyRef and draftRef in sync for debounced saves
+  useEffect(() => {
+    dirtyRef.current = false;
   }, [selectedNoteId]);
 
-  // Keep draft snapshot ref in sync for debounced saves
   useEffect(() => {
     draftRef.current = {
       title: draftTitle,
@@ -192,7 +199,6 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
       content: draftContent,
     };
   }, [draftTitle, draftColor, draftIsPinned, draftContent]);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Filtered notes list (flat pages)
   const filteredNotes = useMemo(() => {
@@ -419,13 +425,45 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
           }
         />
 
-        <CommandBar>
+        <CommandBar
+          farItems={
+            <div className="flex items-center gap-2">
+              <div className="relative w-36 sm:w-56">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setSelectedNoteId(null);
+                  }}
+                  placeholder={t(K.notes.searchPlaceholder)}
+                  className="h-7 w-full rounded-md border border-border-subtle bg-surface-muted/70 pl-8 pr-2.5 text-xs text-text-primary placeholder:text-text-muted focus:border-brand focus:outline-none"
+                />
+              </div>
+              <span className="hidden font-mono text-[11px] tabular-nums text-text-muted sm:inline">
+                {t(K.notes.pagesCount, { n: filteredNotes.length })}
+              </span>
+            </div>
+          }
+        >
           <CommandBarButton
             primary
-            icon={<Plus className="h-3.5 w-3.5 text-white" />}
+            icon={<Plus className="h-3.5 w-3.5" />}
             onClick={handleCreatePage}
           >
             {t(K.notes.newPage)}
+          </CommandBarButton>
+          <CommandBarDivider />
+          <CommandBarButton
+            icon={<Pin className="h-3.5 w-3.5" />}
+            active={filterPinnedOnly}
+            onClick={() => {
+              setFilterPinnedOnly((prev) => !prev);
+              setSelectedNoteId(null);
+            }}
+          >
+            {t(K.notes.pinnedOnly)}
           </CommandBarButton>
           {hasFamilyNotes && (
             <>
@@ -444,244 +482,216 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
       </div>
 
       {/* Main split canvas: Page Index (Left) | Editorial Canvas (Right) */}
-      <div className="flex h-[calc(100vh-225px)] min-h-[600px] flex-col gap-4 lg:flex-row">
-        {/* Left Pane: Flat List of Pages */}
-        <div
-          className={cn(
-            "w-full shrink-0 flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-xs lg:w-80",
-            mobileView === "editor" ? "hidden" : "flex",
-            sidebarOpen ? "lg:flex" : "lg:hidden",
-          )}
-        >
-          {/* Top search & filter */}
-          <div className="space-y-2.5 border-b border-border-subtle bg-surface p-3">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t(K.notes.searchPlaceholder)}
-                className="h-8.5 w-full rounded-lg border border-border-subtle bg-surface-muted/60 pl-8.5 pr-3 text-xs text-text-primary focus:border-brand focus:outline-none"
-              />
-            </div>
-            <div className="flex items-center justify-between px-1 text-xs">
-              <button
-                type="button"
-                onClick={() => setFilterPinnedOnly((prev) => !prev)}
-                className={cn(
-                  "inline-flex items-center gap-1 font-medium transition-colors",
-                  filterPinnedOnly ? "text-brand" : "text-text-muted hover:text-text-primary",
-                )}
-              >
-                <Pin className="h-3 w-3" />
-                {t(K.notes.pinnedOnly)}
-              </button>
-              <span className="font-mono text-[11px] tabular-nums text-text-muted">
-                {t(K.notes.pagesCount, { n: filteredNotes.length })}
-              </span>
-            </div>
-          </div>
+      <ResizableSplitPane
+        storageKey="vaulty-notes-split"
+        defaultWidthLg={25}
+        defaultWidthMd={35}
+        minPanePercent={20}
+        leftVisible={sidebarOpen}
+        mobileActivePane={mobileView === "editor" ? "right" : "left"}
+        ariaLabel="Resize notes list and editor"
+        className="h-[calc(100vh-225px)] min-h-[600px]"
+        leftClassName="overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-xs"
+        left={
+          <div className="flex h-full flex-col overflow-hidden">
+            {/* Flat Pages List */}
+            <div className="flex-1 overflow-y-auto divide-y divide-border-subtle/50">
+              {filteredNotes.length === 0 ? (
+                <div className="p-6 text-center text-xs text-text-muted">
+                  <StickyNote className="h-8 w-8 mx-auto text-text-muted/50 mb-2" />
+                  <p className="font-semibold text-text-secondary">{t(K.notes.noPagesTitle)}</p>
+                  <p className="mt-1">{t(K.notes.noPagesDesc)}</p>
+                </div>
+              ) : (
+                filteredNotes.map((note) => {
+                  const isSelected = note.id === selectedNoteId;
+                  const noteColor = note.color || null;
+                  const borderLeftStyle = noteColor
+                    ? { borderLeftColor: noteColor, borderLeftWidth: "4px" }
+                    : {};
 
-          {/* Flat Pages List */}
-          <div className="flex-1 overflow-y-auto divide-y divide-border-subtle/50">
-            {filteredNotes.length === 0 ? (
-              <div className="p-6 text-center text-xs text-text-muted">
-                <StickyNote className="h-8 w-8 mx-auto text-text-muted/50 mb-2" />
-                <p className="font-semibold text-text-secondary">{t(K.notes.noPagesTitle)}</p>
-                <p className="mt-1">{t(K.notes.noPagesDesc)}</p>
-              </div>
-            ) : (
-              filteredNotes.map((note) => {
-                const isSelected = note.id === selectedNoteId;
-                const noteColor = note.color || null;
-                const borderLeftStyle = noteColor
-                  ? { borderLeftColor: noteColor, borderLeftWidth: "4px" }
-                  : {};
-
-                return (
-                  <div
-                    key={note.id}
-                    onClick={() => {
-                      flushPendingSave();
-                      setSelectedNoteId(note.id);
-                      setMobileView("editor");
-                    }}
-                    style={borderLeftStyle}
-                    className={cn(
-                      "group p-3 cursor-pointer transition-colors relative text-left",
-                      isSelected
-                        ? "bg-brand/10 border-l-4 border-l-brand"
-                        : "hover:bg-surface-muted/70",
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-1">
-                      <h4
-                        className={cn(
-                          "text-xs font-semibold truncate flex-1",
-                          isSelected ? "text-brand" : "text-text-primary",
-                        )}
-                      >
-                        {note.title || t(K.notes.untitledPage)}
-                      </h4>
-                      {note.isPinned && (
-                        <Pin className="h-3 w-3 text-amber-500 fill-amber-500 shrink-0 ml-1" />
+                  return (
+                    <div
+                      key={note.id}
+                      onClick={() => {
+                        flushPendingSave();
+                        setSelectedNoteId(note.id);
+                        setMobileView("editor");
+                      }}
+                      style={borderLeftStyle}
+                      className={cn(
+                        "group p-3 cursor-pointer transition-colors relative text-left",
+                        isSelected
+                          ? "bg-brand/10 border-l-4 border-l-brand"
+                          : "hover:bg-surface-muted/70",
                       )}
-                    </div>
+                    >
+                      <div className="flex items-start justify-between gap-1">
+                        <h4
+                          className={cn(
+                            "text-xs font-semibold truncate flex-1",
+                            isSelected ? "text-brand" : "text-text-primary",
+                          )}
+                        >
+                          {note.title || t(K.notes.untitledPage)}
+                        </h4>
+                        {note.isPinned && (
+                          <Pin className="h-3 w-3 text-amber-500 fill-amber-500 shrink-0 ml-1" />
+                        )}
+                      </div>
 
-                    <div className="mt-1 flex items-center justify-between text-[11px] text-text-muted">
-                      <span>{formatShortDate(note.updatedAt)}</span>
-                      <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={(e) => handleTogglePin(note.id, note.isPinned, e)}
-                          className="p-1 hover:text-amber-500 transition-colors"
-                          title={note.isPinned ? t(K.notes.unpin) : t(K.notes.pin)}
-                        >
-                          <Pin className="h-3 w-3" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => handleDeletePage(note.id, e)}
-                          className="p-1 hover:text-danger transition-colors"
-                          title={t(K.notes.delete)}
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
+                      <div className="mt-1 flex items-center justify-between text-[11px] text-text-muted">
+                        <span>{formatShortDate(note.updatedAt)}</span>
+                        <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={(e) => handleTogglePin(note.id, note.isPinned, e)}
+                            className="p-1 hover:text-amber-500 transition-colors"
+                            title={note.isPinned ? t(K.notes.unpin) : t(K.notes.pin)}
+                          >
+                            <Pin className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => handleDeletePage(note.id, e)}
+                            className="p-1 hover:text-danger transition-colors"
+                            title={t(K.notes.delete)}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })
-            )}
+                  );
+                })
+              )}
+            </div>
           </div>
-        </div>
-
-        {/* Right Pane: The OneNote Page Canvas */}
-        <div
-          className={cn(
-            "flex-1 flex flex-col rounded-xl border border-border-subtle bg-surface shadow-xs overflow-hidden",
-            mobileView === "list" ? "hidden lg:flex" : "flex",
-          )}
-        >
-          {activeNote ? (
-            <>
-              {/* Page Header Bar (Title, timestamp, save status, pin, color, back) */}
-              <div className="p-4 sm:px-6 border-b border-border-subtle bg-surface/80">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 lg:hidden">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setMobileView("list")}
-                      className="px-2"
-                    >
-                      <ArrowLeft className="h-4 w-4 mr-1" /> {t(K.notes.back)}
-                    </Button>
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <input
-                      type="text"
-                      value={draftTitle}
-                      onChange={handleTitleChange}
-                      placeholder={t(K.notes.pageTitlePlaceholder)}
-                      className="w-full text-xl sm:text-2xl font-bold tracking-tight text-text-primary bg-transparent border-none outline-none focus:ring-0 placeholder:text-text-muted/60"
-                    />
-                    <div className="flex items-center gap-2 text-xs text-text-muted mt-0.5">
-                      <Calendar className="h-3 w-3" />
-                      <span>{formatNoteDate(activeNote.updatedAt)}</span>
+        }
+        rightClassName="overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-xs"
+        right={
+          <>
+            {activeNote ? (
+              <>
+                {/* Page Header Bar (Title, timestamp, save status, pin, color, back) */}
+                <div className="p-4 sm:px-6 border-b border-border-subtle bg-surface/80">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 md:hidden">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setMobileView("list")}
+                        className="px-2"
+                      >
+                        <ArrowLeft className="h-4 w-4 mr-1" /> {t(K.notes.back)}
+                      </Button>
                     </div>
-                  </div>
 
-                  {/* Actions & Saving state */}
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[11px] text-text-muted font-medium">
-                      {savingStatus === "saving" ? (
-                        <span className="flex items-center gap-1 text-brand">
-                          <Loader2 className="h-3 w-3 animate-spin" /> {t(K.notes.saving)}
-                        </span>
-                      ) : savingStatus === "saved" ? (
-                        <span className="flex items-center gap-1 text-success">
-                          <Check className="h-3 w-3" /> {t(K.notes.saved)}
-                        </span>
-                      ) : (
-                        <span className="text-amber-500">{t(K.notes.unsaved)}</span>
-                      )}
-                    </span>
+                    <div className="flex-1 min-w-0">
+                      <input
+                        type="text"
+                        value={draftTitle}
+                        onChange={handleTitleChange}
+                        placeholder={t(K.notes.pageTitlePlaceholder)}
+                        className="w-full text-xl sm:text-2xl font-bold tracking-tight text-text-primary bg-transparent border-none outline-none focus:ring-0 placeholder:text-text-muted/60"
+                      />
+                      <div className="flex items-center gap-2 text-xs text-text-muted mt-0.5">
+                        <Calendar className="h-3 w-3" />
+                        <span>{formatNoteDate(activeNote.updatedAt)}</span>
+                      </div>
+                    </div>
 
-                    {/* Color picker button */}
-                    <div className="relative">
+                    {/* Actions & Saving state */}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-[11px] text-text-muted font-medium">
+                        {savingStatus === "saving" ? (
+                          <span className="flex items-center gap-1 text-brand">
+                            <Loader2 className="h-3 w-3 animate-spin" /> {t(K.notes.saving)}
+                          </span>
+                        ) : savingStatus === "saved" ? (
+                          <span className="flex items-center gap-1 text-success">
+                            <Check className="h-3 w-3" /> {t(K.notes.saved)}
+                          </span>
+                        ) : (
+                          <span className="text-amber-500">{t(K.notes.unsaved)}</span>
+                        )}
+                      </span>
+
+                      {/* Color picker button */}
+                      <div className="relative">
+                        <button
+                          type="button"
+                          onClick={() => setColorPickerOpen((prev) => !prev)}
+                          className="p-1.5 rounded-lg border border-border-subtle text-text-muted hover:text-text-primary hover:bg-surface-muted transition-colors"
+                          title={t(K.notes.colorAccent)}
+                        >
+                          <Palette className="h-4 w-4" />
+                        </button>
+
+                        {colorPickerOpen && (
+                          <div className="absolute right-0 top-8 z-20 flex gap-1 rounded-lg border border-border-subtle bg-surface p-1.5 shadow-lg">
+                            {NOTE_COLORS.map((c) => (
+                              <button
+                                key={c.key}
+                                type="button"
+                                onClick={() => handleColorChange(c.value)}
+                                className={cn(
+                                  "h-5 w-5 rounded-full border border-border-subtle transition-colors",
+                                  c.bgClass,
+                                  draftColor === c.value && "ring-2 ring-brand",
+                                )}
+                                title={t(NOTE_COLOR_LABEL_KEYS[c.key])}
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
                       <button
                         type="button"
-                        onClick={() => setColorPickerOpen((prev) => !prev)}
-                        className="p-1.5 rounded-lg border border-border-subtle text-text-muted hover:text-text-primary hover:bg-surface-muted transition-colors"
-                        title={t(K.notes.colorAccent)}
+                        onClick={() => handleTogglePin(activeNote.id, draftIsPinned)}
+                        className={cn(
+                          "p-1.5 rounded-lg border border-border-subtle transition-colors",
+                          draftIsPinned
+                            ? "bg-amber-500/10 text-amber-500 border-amber-500/30"
+                            : "text-text-muted hover:text-text-primary hover:bg-surface-muted",
+                        )}
+                        title={draftIsPinned ? t(K.notes.unpinPage) : t(K.notes.pinPage)}
                       >
-                        <Palette className="h-4 w-4" />
+                        <Pin className="h-4 w-4" />
                       </button>
 
-                      {colorPickerOpen && (
-                        <div className="absolute right-0 top-8 z-20 flex gap-1 rounded-lg border border-border-subtle bg-surface p-1.5 shadow-lg">
-                          {NOTE_COLORS.map((c) => (
-                            <button
-                              key={c.key}
-                              type="button"
-                              onClick={() => handleColorChange(c.value)}
-                              className={cn(
-                                "h-5 w-5 rounded-full border border-border-subtle transition-colors",
-                                c.bgClass,
-                                draftColor === c.value && "ring-2 ring-brand",
-                              )}
-                              title={t(NOTE_COLOR_LABEL_KEYS[c.key])}
-                            />
-                          ))}
-                        </div>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePage(activeNote.id)}
+                        className="p-1.5 rounded-lg border border-border-subtle text-text-muted hover:text-danger hover:bg-danger-subtle transition-colors"
+                        title={t(K.notes.deletePage)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleTogglePin(activeNote.id, draftIsPinned)}
-                      className={cn(
-                        "p-1.5 rounded-lg border border-border-subtle transition-colors",
-                        draftIsPinned
-                          ? "bg-amber-500/10 text-amber-500 border-amber-500/30"
-                          : "text-text-muted hover:text-text-primary hover:bg-surface-muted",
-                      )}
-                      title={draftIsPinned ? t(K.notes.unpinPage) : t(K.notes.pinPage)}
-                    >
-                      <Pin className="h-4 w-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDeletePage(activeNote.id)}
-                      className="p-1.5 rounded-lg border border-border-subtle text-text-muted hover:text-danger hover:bg-danger-subtle transition-colors"
-                      title={t(K.notes.deletePage)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
                   </div>
                 </div>
-              </div>
 
-              {/* Markdown-backed note editor: rich text / markdown source / preview */}
-              <NoteEditor content={draftContent} onChange={handleContentChange} />
-            </>
-          ) : (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-text-muted">
-              <StickyNote className="h-12 w-12 text-brand/30 mb-3" />
-              <h3 className="text-base font-semibold text-text-primary">{t(K.notes.emptyTitle)}</h3>
-              <p className="text-xs text-text-muted max-w-sm mt-1">{t(K.notes.emptyDesc)}</p>
-              <Button onClick={handleCreatePage} className="mt-4" size="sm">
-                <Plus className="h-4 w-4 mr-1" />
-                {t(K.notes.createFirstPage)}
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
+                {/* Markdown-backed note editor: rich text / markdown source / preview */}
+                <NoteEditor content={draftContent} onChange={handleContentChange} />
+              </>
+            ) : (
+              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-text-muted">
+                <StickyNote className="h-12 w-12 text-brand/30 mb-3" />
+                <h3 className="text-base font-semibold text-text-primary">
+                  {t(K.notes.emptyTitle)}
+                </h3>
+                <p className="text-xs text-text-muted max-w-sm mt-1">{t(K.notes.emptyDesc)}</p>
+                <Button onClick={handleCreatePage} className="mt-4" size="sm">
+                  <Plus className="h-4 w-4 mr-1" />
+                  {t(K.notes.createFirstPage)}
+                </Button>
+              </div>
+            )}
+          </>
+        }
+      />
     </div>
   );
 }

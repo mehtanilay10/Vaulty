@@ -42,6 +42,10 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
+import {
+  type FolderTreeItem,
+  FolderTreeSidebar,
+} from "@/components/my-vault/folders/FolderTreeSidebar";
 import { AiStatusBadge } from "@/components/ui/AiStatusBadge";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -56,10 +60,12 @@ export function FolderDetailClient({
   folder,
   breadcrumbs,
   isOwner,
+  allFolders = [],
 }: {
   folder: FolderWithCounts;
   breadcrumbs: { id: string; name: string }[];
   isOwner: boolean;
+  allFolders?: FolderTreeItem[];
 }) {
   const { t, formatDate } = useTranslation();
   const router = useRouter();
@@ -162,121 +168,133 @@ export function FolderDetailClient({
         </div>
       </div>
 
-      {folder.children && folder.children.length > 0 && (
-        <section className="space-y-3">
-          <SectionHeader
-            icon={<Layers className="h-4 w-4" />}
-            title={t(K.folders.detail.subfolders)}
-            description={t(K.folders.detail.subfoldersDesc)}
-            count={folder.children.length}
+      <div className="mt-5 flex items-start gap-5">
+        {isOwner && allFolders.length > 0 && (
+          <FolderTreeSidebar
+            folders={allFolders}
+            activeFolderId={folder.id}
+            hrefForFolder={(id) => `/my-vault/folders/${id}`}
+            allDocumentsHref="/my-vault/documents/library"
           />
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
-            {folder.children.map((sub) => (
-              <Link
-                key={sub.id}
-                href={`/my-vault/folders/${sub.id}`}
-                className="group flex items-center gap-3 rounded-xl border border-border-subtle bg-surface p-3.5 shadow-xs transition-[background-color,border-color,box-shadow] duration-150 hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
-              >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-muted text-brand transition-colors group-hover:border-brand/25 group-hover:bg-brand-subtle">
-                  <Folder className="h-4 w-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-[13px] font-semibold text-text-primary group-hover:text-brand">
-                    {sub.name}
-                  </h3>
-                  <p className="font-mono text-[11px] tabular-nums text-text-muted">
-                    {t(K.folders.detail.filesCount, { n: sub._count?.documents || 0 })}
-                  </p>
-                </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="space-y-3">
-        <SectionHeader
-          icon={<FileText className="h-4 w-4" />}
-          title={t(K.folders.detail.filesInFolder)}
-          description={t(K.folders.detail.filesInFolderDesc)}
-          count={folder.documents?.length || 0}
-        />
-
-        {folder.documents?.length === 0 ? (
-          <Card className="p-0">
-            <EmptyState
-              icon={<FileText className="h-6 w-6" />}
-              title={t(K.folders.detail.emptyTitle)}
-              description={t(K.folders.detail.emptyDesc)}
-              action={
-                isOwner && isConnected ? (
-                  <Button onClick={openUpload}>
-                    <Upload className="h-4 w-4" />
-                    {t(K.folders.detail.uploadTo, { name: folder.name })}
-                  </Button>
-                ) : undefined
-              }
-            />
-          </Card>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {(folder.documents ?? []).map((doc) => (
-              <Link
-                key={doc.id}
-                href={
-                  isFamily && owner?.id
-                    ? `/planning-sharing/family/${owner.id}/documents/${doc.id}`
-                    : `/my-vault/documents/${doc.id}`
-                }
-                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-4 shadow-xs transition-[background-color,border-color,box-shadow] duration-150 hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
-              >
-                <div>
-                  <div className="mb-3 flex items-start justify-between gap-2">
-                    {doc.thumbnailUrl ? (
-                      <img
-                        src={doc.thumbnailUrl}
-                        alt=""
-                        className="h-10 w-10 rounded-lg border border-border-subtle object-cover shadow-2xs"
-                      />
-                    ) : (
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border-subtle bg-surface-muted text-brand transition-colors group-hover:border-brand/25 group-hover:bg-brand-subtle">
-                        <FileText className="h-5 w-5" />
-                      </div>
-                    )}
-                    <AiStatusBadge
-                      status={doc.aiProcessing?.status}
-                      createdAt={doc.aiProcessing?.createdAt}
-                    />
-                  </div>
-
-                  <h3 className="mb-1 truncate text-[13.5px] font-semibold tracking-tight text-text-primary group-hover:text-brand">
-                    {doc.name}
-                  </h3>
-
-                  {doc.tags?.length > 0 && (
-                    <div className="mb-3 flex flex-wrap gap-1">
-                      {doc.tags.map((tag) => (
-                        <span
-                          key={tag.tag.id}
-                          className="rounded-full border border-border-subtle bg-surface-muted px-2 py-0.5 font-mono text-[10px] text-text-secondary"
-                        >
-                          #{tag.tag.name}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="mt-3 flex items-center justify-between border-t border-border-subtle pt-2.5 font-mono text-[11px] tabular-nums text-text-muted">
-                  <span>{formatDate(doc.createdAt)}</span>
-                  <span>{Math.round(doc.sizeBytes / 1024)} KB</span>
-                </div>
-              </Link>
-            ))}
-          </div>
         )}
-      </section>
+        <div className="min-w-0 flex-1 space-y-6">
+          {folder.children && folder.children.length > 0 && (
+            <section className="space-y-3">
+              <SectionHeader
+                icon={<Layers className="h-4 w-4" />}
+                title={t(K.folders.detail.subfolders)}
+                description={t(K.folders.detail.subfoldersDesc)}
+                count={folder.children.length}
+              />
+              <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
+                {folder.children.map((sub) => (
+                  <Link
+                    key={sub.id}
+                    href={`/my-vault/folders/${sub.id}`}
+                    className="group flex items-center gap-3 rounded-xl border border-border-subtle bg-surface p-3.5 shadow-xs transition-[background-color,border-color,box-shadow] duration-150 hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
+                  >
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-muted text-brand transition-colors group-hover:border-brand/25 group-hover:bg-brand-subtle">
+                      <Folder className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-[13px] font-semibold text-text-primary group-hover:text-brand">
+                        {sub.name}
+                      </h3>
+                      <p className="font-mono text-[11px] tabular-nums text-text-muted">
+                        {t(K.folders.detail.filesCount, { n: sub._count?.documents || 0 })}
+                      </p>
+                    </div>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="space-y-3">
+            <SectionHeader
+              icon={<FileText className="h-4 w-4" />}
+              title={t(K.folders.detail.filesInFolder)}
+              description={t(K.folders.detail.filesInFolderDesc)}
+              count={folder.documents?.length || 0}
+            />
+
+            {folder.documents?.length === 0 ? (
+              <Card className="p-0">
+                <EmptyState
+                  icon={<FileText className="h-6 w-6" />}
+                  title={t(K.folders.detail.emptyTitle)}
+                  description={t(K.folders.detail.emptyDesc)}
+                  action={
+                    isOwner && isConnected ? (
+                      <Button onClick={openUpload}>
+                        <Upload className="h-4 w-4" />
+                        {t(K.folders.detail.uploadTo, { name: folder.name })}
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {(folder.documents ?? []).map((doc) => (
+                  <Link
+                    key={doc.id}
+                    href={
+                      isFamily && owner?.id
+                        ? `/planning-sharing/family/${owner.id}/documents/${doc.id}`
+                        : `/my-vault/documents/${doc.id}`
+                    }
+                    className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface p-4 shadow-xs transition-[background-color,border-color,box-shadow] duration-150 hover:border-border-strong hover:bg-surface-elevated hover:shadow-sm"
+                  >
+                    <div>
+                      <div className="mb-3 flex items-start justify-between gap-2">
+                        {doc.thumbnailUrl ? (
+                          <img
+                            src={doc.thumbnailUrl}
+                            alt=""
+                            className="h-10 w-10 rounded-lg border border-border-subtle object-cover shadow-2xs"
+                          />
+                        ) : (
+                          <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border-subtle bg-surface-muted text-brand transition-colors group-hover:border-brand/25 group-hover:bg-brand-subtle">
+                            <FileText className="h-5 w-5" />
+                          </div>
+                        )}
+                        <AiStatusBadge
+                          status={doc.aiProcessing?.status}
+                          createdAt={doc.aiProcessing?.createdAt}
+                        />
+                      </div>
+
+                      <h3 className="mb-1 truncate text-[13.5px] font-semibold tracking-tight text-text-primary group-hover:text-brand">
+                        {doc.name}
+                      </h3>
+
+                      {doc.tags?.length > 0 && (
+                        <div className="mb-3 flex flex-wrap gap-1">
+                          {doc.tags.map((tag) => (
+                            <span
+                              key={tag.tag.id}
+                              className="rounded-full border border-border-subtle bg-surface-muted px-2 py-0.5 font-mono text-[10px] text-text-secondary"
+                            >
+                              #{tag.tag.name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between border-t border-border-subtle pt-2.5 font-mono text-[11px] tabular-nums text-text-muted">
+                      <span>{formatDate(doc.createdAt)}</span>
+                      <span>{Math.round(doc.sizeBytes / 1024)} KB</span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
 
       <CreateFolderModal
         isOpen={isCreateSubfolderOpen}

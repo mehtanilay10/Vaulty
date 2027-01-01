@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, FileText, Lock, StickyNote, Wallet } from "lucide-react";
+import { BellRing, FileText, Inbox, Lock, StickyNote, Wallet } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { K, useTranslationSafe } from "@/i18n";
@@ -13,14 +13,19 @@ const ICONS = {
   credentials: Lock,
   reminders: BellRing,
   notes: StickyNote,
+  emails: Inbox,
 };
 
-const MODULE_VARIANTS: Record<FamilyModule, "brand" | "emerald" | "violet" | "amber" | "info"> = {
+const MODULE_VARIANTS: Record<
+  FamilyModule,
+  "brand" | "emerald" | "violet" | "amber" | "info" | "sky"
+> = {
   documents: "brand",
   wealth: "emerald",
   credentials: "violet",
   reminders: "amber",
   notes: "info",
+  emails: "sky",
 };
 
 export function FamilyModuleBadges({

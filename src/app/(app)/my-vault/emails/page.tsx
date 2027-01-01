@@ -10,7 +10,7 @@ export default async function EmailsPage() {
 
   const userId = session.user.id;
 
-  const [emails, total, unreadCount, inboxCount, gmailConn, outlookConn] = await Promise.all([
+  const [emails, total, unreadCount, gmailConn, outlookConn] = await Promise.all([
     prisma.emailMessage.findMany({
       where: { ownerId: userId, isArchived: false },
       orderBy: { receivedAt: "desc" },
@@ -40,9 +40,6 @@ export default async function EmailsPage() {
     prisma.emailMessage.count({
       where: { ownerId: userId, isArchived: false, isRead: false },
     }),
-    prisma.emailMessage.count({
-      where: { ownerId: userId, isArchived: false },
-    }),
     prisma.gmailConnection.findUnique({
       where: { ownerId: userId },
       select: { status: true },
@@ -68,7 +65,7 @@ export default async function EmailsPage() {
         initialEmails={serializedEmails}
         initialTotal={total}
         initialUnreadCount={unreadCount}
-        initialInboxCount={inboxCount}
+        initialInboxCount={total}
         hasConnectedAccount={hasConnectedAccount}
       />
     </Suspense>

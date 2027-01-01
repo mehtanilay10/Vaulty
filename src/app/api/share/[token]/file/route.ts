@@ -139,9 +139,21 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
           }
         }
 
+        const safeInlineMimes = new Set([
+          "application/pdf",
+          "image/png",
+          "image/jpeg",
+          "image/jpg",
+          "image/webp",
+          "image/gif",
+        ]);
+        const resolvedMime = (doc.mimeType || "application/octet-stream").toLowerCase();
+        const disposition = safeInlineMimes.has(resolvedMime) ? "inline" : "attachment";
+
         const responseHeaders: Record<string, string> = {
           "Content-Type": doc.mimeType,
-          "Content-Disposition": `inline; filename="${encodeURIComponent(doc.name)}"`,
+          "Content-Disposition": `${disposition}; filename="${encodeURIComponent(doc.name)}"`,
+          "Content-Security-Policy": "default-src 'none'; sandbox",
           "Cache-Control": "private, no-store, max-age=0",
           Pragma: "no-cache",
           "X-Content-Type-Options": "nosniff",

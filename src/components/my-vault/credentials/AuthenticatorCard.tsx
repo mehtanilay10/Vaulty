@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy, Edit, Eye, EyeOff, ShieldCheck, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { Card } from "@/components/ui/Card";
@@ -142,35 +142,36 @@ export function AuthenticatorCard({
     };
   }, [credential, encryptionKey, initialDisplayName, initialDisplayUsername]);
 
-  // Compute live TOTP code and countdown timer
-  const refreshTOTP = useCallback(async () => {
-    if (!decryptedSecret) return;
-    try {
-      const code = await generateTOTP(decryptedSecret);
-      setTotpCode(code);
-      setRemainingSeconds(getTOTPRemainingSeconds());
-    } catch {
-      setTotpCode("");
-    }
-  }, [decryptedSecret]);
-
-  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!decryptedSecret) return;
 
-    refreshTOTP();
+    let active = true;
+    const syncTOTP = async () => {
+      try {
+        const code = await generateTOTP(decryptedSecret);
+        if (!active) return;
+        setTotpCode(code);
+        setRemainingSeconds(getTOTPRemainingSeconds());
+      } catch {
+        if (active) setTotpCode("");
+      }
+    };
+
+    void syncTOTP();
     const interval = setInterval(() => {
       const rem = getTOTPRemainingSeconds();
       setRemainingSeconds(rem);
       // Refresh code on cycle reset
       if (rem === 30 || rem === 29) {
-        refreshTOTP();
+        void syncTOTP();
       }
     }, 1000);
 
-    return () => clearInterval(interval);
-  }, [decryptedSecret, refreshTOTP]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [decryptedSecret]);
 
   const resolvedName =
     initialDisplayName ||

@@ -1,7 +1,8 @@
 "use client";
 
 import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, Search, X } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { K, useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -62,8 +63,43 @@ export function FolderTreeSelect({
     return initial;
   });
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const listboxId = useId();
+  const [menuStyle, setMenuStyle] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    width: number;
+  } | null>(null);
+
+  const updateMenuPosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const menuWidth = Math.min(Math.max(rect.width, 260), 420);
+    const viewportW = window.innerWidth;
+    const viewportH = window.innerHeight;
+    const left = Math.max(8, Math.min(rect.left, viewportW - menuWidth - 8));
+    const spaceBelow = viewportH - rect.bottom - 8;
+    const spaceAbove = rect.top - 8;
+    const openUpward = spaceBelow < 260 && spaceAbove > spaceBelow;
+
+    if (openUpward) {
+      setMenuStyle({
+        bottom: viewportH - rect.top + 6,
+        left,
+        width: menuWidth,
+      });
+    } else {
+      setMenuStyle({
+        top: rect.bottom + 6,
+        left,
+        width: menuWidth,
+      });
+    }
+  }, []);
 
   // Build folder map & tree
   const { folderMap, rootNodes, flatList } = useMemo(() => {
@@ -137,11 +173,16 @@ export function FolderTreeSelect({
     return { folderMap: map, rootNodes: roots, flatList: flat };
   }, [folders]);
 
-  // Close when clicking outside
+  // Close when clicking outside and keep portal position synced on scroll/resize
   useEffect(() => {
     if (!isOpen) return;
     function handleClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        (!menuRef.current || !menuRef.current.contains(target))
+      ) {
         setIsOpen(false);
       }
     }
@@ -152,11 +193,15 @@ export function FolderTreeSelect({
     }
     document.addEventListener("mousedown", handleClickOutside);
     document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", updateMenuPosition);
+    window.addEventListener("scroll", updateMenuPosition, true);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", updateMenuPosition);
+      window.removeEventListener("scroll", updateMenuPosition, true);
     };
-  }, [isOpen]);
+  }, [isOpen, updateMenuPosition]);
 
   // Auto-focus search input when opened
   useEffect(() => {
@@ -299,9 +344,16 @@ export function FolderTreeSelect({
     <div ref={containerRef} className={cn("relative inline-block w-full text-left", className)}>
       {/* Trigger Button */}
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => {
+          setIsOpen((prev) => {
+            const next = !prev;
+            if (next) updateMenuPosition();
+            return next;
+          });
+        }}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-controls={listboxId}
@@ -330,95 +382,107 @@ export function FolderTreeSelect({
         />
       </button>
 
-      {/* Popover Tree Menu */}
-      {isOpen && (
-        <div
-          id={listboxId}
-          role="listbox"
-          tabIndex={-1}
-          className="absolute left-0 top-full z-[100] mt-1.5 w-full min-w-[260px] max-w-[420px] rounded-lg border border-border-subtle bg-surface-elevated p-1.5 shadow-fluent-16 animate-fade-in focus:outline-none"
-        >
-          {/* Quick Search */}
-          {folders.length > 5 && (
-            <div className="relative mb-1.5 px-1 pt-0.5">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t(K.common.folderPicker.searchFolders)}
-                className="w-full rounded-md border border-border-subtle bg-surface-muted/60 pl-8 pr-7 py-1 text-xs text-text-primary placeholder:text-text-muted focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary"
+      {/* Popover Tree Menu (portaled to body so overflow-hidden parents never clip it) */}
+      {isOpen &&
+        menuStyle &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={menuRef}
+            id={listboxId}
+            role="listbox"
+            tabIndex={-1}
+            style={{
+              position: "fixed",
+              top: menuStyle.top,
+              bottom: menuStyle.bottom,
+              left: menuStyle.left,
+              width: menuStyle.width,
+            }}
+            className="z-[100] rounded-lg border border-border-subtle bg-surface-elevated p-1.5 shadow-fluent-16 animate-fade-in focus:outline-none"
+          >
+            {/* Quick Search */}
+            {folders.length > 5 && (
+              <div className="relative mb-1.5 px-1 pt-0.5">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t(K.common.folderPicker.searchFolders)}
+                  className="w-full rounded-md border border-border-subtle bg-surface-muted/60 pl-8 pr-7 py-1 text-xs text-text-primary placeholder:text-text-muted focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Scrollable Tree Container */}
+            <div className="max-h-64 overflow-y-auto px-0.5 py-0.5 space-y-0.5">
+              {/* Special Top Option: All Folders */}
+              {allOptionLabel && !query && (
+                <div
+                  role="option"
+                  aria-selected={value === ""}
+                  onClick={() => handleSelect("")}
+                  className={cn(
+                    "flex items-center gap-2 px-2.5 py-1.5 rounded-md cursor-pointer text-xs transition-colors",
+                    value === ""
+                      ? "bg-brand/10 text-brand font-semibold"
+                      : "text-text-primary hover:bg-surface-muted",
+                  )}
                 >
-                  <X className="h-3 w-3" />
-                </button>
+                  <Folder className="h-4 w-4 text-text-muted shrink-0" />
+                  <span className="truncate flex-1">{allOptionLabel}</span>
+                  {value === "" && <Check className="h-3.5 w-3.5 shrink-0 text-brand" />}
+                </div>
+              )}
+
+              {/* Special Top Option: Root Folder (no parent) */}
+              {rootOptionLabel && !query && (
+                <div
+                  role="option"
+                  aria-selected={value === ""}
+                  onClick={() => handleSelect("")}
+                  className={cn(
+                    "flex items-center gap-2 px-2.5 py-1.5 rounded-md cursor-pointer text-xs transition-colors",
+                    value === ""
+                      ? "bg-brand/10 text-brand font-semibold"
+                      : "text-text-primary hover:bg-surface-muted",
+                  )}
+                >
+                  <Folder className="h-4 w-4 text-text-muted shrink-0" />
+                  <span className="truncate flex-1">{rootOptionLabel}</span>
+                  {value === "" && <Check className="h-3.5 w-3.5 shrink-0 text-brand" />}
+                </div>
+              )}
+
+              {/* Tree Nodes */}
+              {rootNodes.map(renderNode)}
+
+              {/* Empty States */}
+              {rootNodes.length === 0 && (
+                <p className="px-3 py-4 text-center text-xs text-text-muted">
+                  {t(K.common.noFolders)}
+                </p>
+              )}
+              {rootNodes.length > 0 && query && searchMatchedIds && searchMatchedIds.size === 0 && (
+                <p className="px-3 py-4 text-center text-xs text-text-muted">
+                  {t(K.common.folderPicker.noMatching)}
+                </p>
               )}
             </div>
-          )}
-
-          {/* Scrollable Tree Container */}
-          <div className="max-h-64 overflow-y-auto px-0.5 py-0.5 space-y-0.5">
-            {/* Special Top Option: All Folders */}
-            {allOptionLabel && !query && (
-              <div
-                role="option"
-                aria-selected={value === ""}
-                onClick={() => handleSelect("")}
-                className={cn(
-                  "flex items-center gap-2 px-2.5 py-1.5 rounded-md cursor-pointer text-xs transition-colors",
-                  value === ""
-                    ? "bg-brand/10 text-brand font-semibold"
-                    : "text-text-primary hover:bg-surface-muted",
-                )}
-              >
-                <Folder className="h-4 w-4 text-text-muted shrink-0" />
-                <span className="truncate flex-1">{allOptionLabel}</span>
-                {value === "" && <Check className="h-3.5 w-3.5 shrink-0 text-brand" />}
-              </div>
-            )}
-
-            {/* Special Top Option: Root Folder (no parent) */}
-            {rootOptionLabel && !query && (
-              <div
-                role="option"
-                aria-selected={value === ""}
-                onClick={() => handleSelect("")}
-                className={cn(
-                  "flex items-center gap-2 px-2.5 py-1.5 rounded-md cursor-pointer text-xs transition-colors",
-                  value === ""
-                    ? "bg-brand/10 text-brand font-semibold"
-                    : "text-text-primary hover:bg-surface-muted",
-                )}
-              >
-                <Folder className="h-4 w-4 text-text-muted shrink-0" />
-                <span className="truncate flex-1">{rootOptionLabel}</span>
-                {value === "" && <Check className="h-3.5 w-3.5 shrink-0 text-brand" />}
-              </div>
-            )}
-
-            {/* Tree Nodes */}
-            {rootNodes.map(renderNode)}
-
-            {/* Empty States */}
-            {rootNodes.length === 0 && (
-              <p className="px-3 py-4 text-center text-xs text-text-muted">
-                {t(K.common.noFolders)}
-              </p>
-            )}
-            {rootNodes.length > 0 && query && searchMatchedIds && searchMatchedIds.size === 0 && (
-              <p className="px-3 py-4 text-center text-xs text-text-muted">
-                {t(K.common.folderPicker.noMatching)}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

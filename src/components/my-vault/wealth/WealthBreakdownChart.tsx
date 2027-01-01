@@ -83,7 +83,7 @@ export function WealthBreakdownChart({
           <p className="mt-0.5 text-xs text-text-muted">{t(K.wealth.chart.breakdownByType)}</p>
         </div>
         {compact && total > 0 && (
-          <span className="font-mono text-sm font-medium tabular-nums text-text-primary">
+          <span className="privacy-sensitive font-mono text-sm font-medium tabular-nums text-text-primary">
             {formatCurrency(total, currency)}
           </span>
         )}
@@ -176,7 +176,7 @@ export function WealthBreakdownChart({
                       </span>
                     </div>
                     <div className="flex shrink-0 items-baseline gap-2.5 text-right font-mono tabular-nums">
-                      <span className="text-xs font-medium text-text-primary">
+                      <span className="privacy-sensitive text-xs font-medium text-text-primary">
                         {formatCurrency(item.amount, currency)}
                       </span>
                       <span className="w-11 text-[11px] text-text-muted">

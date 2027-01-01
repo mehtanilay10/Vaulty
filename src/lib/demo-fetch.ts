@@ -1744,6 +1744,7 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
         shareCredentials: Boolean(body.shareCredentials),
         shareReminders: Boolean(body.shareReminders),
         shareNotes: Boolean(body.shareNotes),
+        shareEmails: Boolean(body.shareEmails),
         expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
         respondedAt: null,
         createdAt: nowIso,

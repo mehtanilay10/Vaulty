@@ -24,6 +24,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
+import { EmergencyAccessPanel } from "@/components/planning-sharing/family/EmergencyAccessPanel";
 import { FamilyModuleBadges } from "@/components/planning-sharing/family/FamilyModuleBadges";
 import { FamilyModulePicker } from "@/components/planning-sharing/family/FamilyModulePicker";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
@@ -129,7 +130,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
   } | null>(null);
   const [shareLink, setShareLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [keyState, setKeyState] = useState<KeyState>("idle");
+  const [asyncKeyState, setAsyncKeyState] = useState<"syncing" | "ready" | "error">("syncing");
 
   const credentialSharingActive = useMemo(() => {
     return (
@@ -142,30 +143,35 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
     );
   }, [overview]);
 
-  /* eslint-disable react-hooks/set-state-in-effect */
+  const canSyncFamilyKeys =
+    credentialSharingActive &&
+    overview.hasVault &&
+    appUnlocked &&
+    isUnlocked &&
+    Boolean(encryptionKey);
+
+  const keyState: KeyState = !credentialSharingActive
+    ? "idle"
+    : !overview.hasVault
+      ? "no-vault"
+      : !appUnlocked || !isUnlocked || !encryptionKey
+        ? "locked"
+        : asyncKeyState;
+
+  const [prevCanSync, setPrevCanSync] = useState(canSyncFamilyKeys);
+  if (canSyncFamilyKeys !== prevCanSync) {
+    setPrevCanSync(canSyncFamilyKeys);
+    if (canSyncFamilyKeys) {
+      setAsyncKeyState("syncing");
+    }
+  }
+
   useEffect(() => {
-    if (!credentialSharingActive) {
-      setKeyState("idle");
-      return;
-    }
-
-    if (!overview.hasVault) {
-      setKeyState("no-vault");
-      return;
-    }
-
-    if (!appUnlocked) {
-      setKeyState("locked");
-      return;
-    }
-
-    if (!isUnlocked || !encryptionKey) {
-      setKeyState("locked");
+    if (!canSyncFamilyKeys || !encryptionKey) {
       return;
     }
 
     const controller = new AbortController();
-    setKeyState("syncing");
 
     (async () => {
       try {
@@ -179,21 +185,20 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
           csrfHeaders({ "Content-Type": "application/json" }),
           controller.signal,
         );
-        if (!controller.signal.aborted) setKeyState("ready");
+        if (!controller.signal.aborted) setAsyncKeyState("ready");
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") {
           return;
         }
         console.error("Family credential key sync failed:", error);
-        if (!controller.signal.aborted) setKeyState("error");
+        if (!controller.signal.aborted) setAsyncKeyState("error");
       }
     })();
 
     return () => {
       controller.abort();
     };
-  }, [credentialSharingActive, overview.hasVault, isUnlocked, encryptionKey, appUnlocked]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  }, [canSyncFamilyKeys, encryptionKey]);
 
   const openInvite = () => {
     setInviteEmail("");
@@ -209,6 +214,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
       shareCredentials: invitation.shareCredentials,
       shareReminders: invitation.shareReminders,
       shareNotes: invitation.shareNotes,
+      shareEmails: invitation.shareEmails,
     });
     setSharingTarget({ kind: "invitation", invitation });
   };
@@ -220,6 +226,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
       shareCredentials: membership.shareCredentials,
       shareReminders: membership.shareReminders,
       shareNotes: membership.shareNotes,
+      shareEmails: membership.shareEmails,
     });
     setSharingTarget({ kind: "membership", membership });
   };
@@ -902,6 +909,18 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
                               <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
                             </Link>
                           )}
+                          {membership.shareEmails && (
+                            <Link
+                              href={`/planning-sharing/family/${membership.ownerId}/emails`}
+                              className="group flex items-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-medium text-text-secondary transition-[background-color,border-color,color] duration-150 hover:border-sky-500/40 hover:bg-sky-500/10 hover:text-sky-600 dark:hover:text-sky-400"
+                            >
+                              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                                <FileText className="h-3.5 w-3.5 shrink-0" />
+                              </span>
+                              <span className="truncate">{t(K.family.modules.emails.label)}</span>
+                              <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
+                            </Link>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -920,6 +939,8 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
           </Card>
         </div>
       </div>
+
+      <EmergencyAccessPanel ownedMemberships={overview.ownedMemberships} />
 
       <Blade
         open={!!sharingTarget}

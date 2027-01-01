@@ -10,6 +10,13 @@ vi.mock("@/lib/prisma", () => ({
       findFirst: vi.fn(),
       findMany: vi.fn(),
     },
+    emailMessage: {
+      upsert: vi.fn().mockResolvedValue({ id: "email-1" }),
+    },
+    emailAttachment: {
+      count: vi.fn().mockResolvedValue(0),
+      create: vi.fn().mockResolvedValue({ id: "email-att-1" }),
+    },
     inboundEmailAttachment: {
       create: vi.fn().mockResolvedValue({ id: "att-1" }),
     },

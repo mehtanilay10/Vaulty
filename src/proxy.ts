@@ -22,6 +22,7 @@ export default auth(async (req) => {
     "/offline",
     ...(isDev ? ["/api/dev-login"] : []),
     "/sw.js",
+    "/pdf.worker.min.mjs",
   ];
   const isPublicRoute =
     publicRoutes.includes(pathname) ||

@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getCurrentUser } from "@/auth";
 import { readJsonRecord } from "@/lib/api-validation";
+import { revalidateDashboardCache } from "@/lib/cache";
 import {
   DEFAULT_EXPIRY_NOTIFY_DAYS,
   DEFAULT_PAYMENT_NOTIFY_DAYS,
@@ -284,6 +285,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    revalidateDashboardCache();
     return NextResponse.json({ account: withDecryptedPin(account) }, { status: 201 });
   } catch (error) {
     console.error("POST /api/wealth/accounts error:", error);

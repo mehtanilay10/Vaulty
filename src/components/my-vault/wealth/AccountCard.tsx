@@ -291,7 +291,7 @@ export function AccountCard({ account, selectable, selected, onToggleSelect }: A
       <div className="mt-auto border-t border-border-subtle pt-3">
         <p
           className={cn(
-            "font-mono text-lg font-medium tracking-tight tabular-nums leading-6",
+            "privacy-sensitive font-mono text-lg font-medium tracking-tight tabular-nums leading-6",
             meta.liability ? "text-danger" : "text-text-primary",
           )}
         >
@@ -388,7 +388,7 @@ export function AccountRow({ account, selectable, selected, onToggleSelect }: Ac
         <div className="text-right">
           <p
             className={cn(
-              "font-mono text-sm font-semibold tabular-nums",
+              "privacy-sensitive font-mono text-sm font-semibold tabular-nums",
               meta.liability ? "text-danger" : "text-text-primary",
             )}
           >

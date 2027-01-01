@@ -932,8 +932,16 @@ export function EmailSyncClient({
           <Card className="p-5 flex flex-col justify-between space-y-4">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-red-500/10 flex items-center justify-center text-red-600 font-bold text-sm">
-                  G
+                <div className="h-10 w-10 rounded-xl bg-red-500/10 flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+                    <path
+                      fill="#4285F4"
+                      d="M2 6.5v11A1.5 1.5 0 0 0 3.5 19H6V9.7L12 14l6-4.3V19h2.5a1.5 1.5 0 0 0 1.5-1.5v-11A1.5 1.5 0 0 0 20.5 5H20l-8 5.8L4 5h-.5A1.5 1.5 0 0 0 2 6.5Z"
+                    />
+                    <path fill="#34A853" d="M18 19h2.5a1.5 1.5 0 0 0 1.5-1.5v-11l-4 2.9V19Z" />
+                    <path fill="#FBBC05" d="M2 6.5v11A1.5 1.5 0 0 0 3.5 19H6V9.4l-4-2.9Z" />
+                    <path fill="#EA4335" d="M6 9.7 12 14l6-4.3V5h-1.2L12 8.5 7.2 5H6v4.7Z" />
+                  </svg>
                 </div>
                 <div>
                   <h3 className="font-semibold text-sm text-text-primary">
@@ -1022,8 +1030,20 @@ export function EmailSyncClient({
           <Card className="p-5 flex flex-col justify-between space-y-4">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-600 font-bold text-sm">
-                  O
+                <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+                    <path
+                      fill="#0364B8"
+                      d="M14 4h6.5A1.5 1.5 0 0 1 22 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14V4Z"
+                    />
+                    <path fill="#28A8EA" d="M14 8.5h8v4.5h-8V8.5Z" />
+                    <path fill="#0078D4" d="M14 13h8v5.5a1.5 1.5 0 0 1-1.5 1.5H14v-7Z" />
+                    <rect x="2" y="6" width="12" height="12" rx="2" fill="#0F6CBD" />
+                    <path
+                      fill="#FFFFFF"
+                      d="M8 9.2c-1.55 0-2.75 1.18-2.75 2.8s1.2 2.8 2.75 2.8 2.75-1.18 2.75-2.8S9.55 9.2 8 9.2Zm0 4.3c-.75 0-1.3-.62-1.3-1.5s.55-1.5 1.3-1.5 1.3.62 1.3 1.5-.55 1.5-1.3 1.5Z"
+                    />
+                  </svg>
                 </div>
                 <div>
                   <h3 className="font-semibold text-sm text-text-primary">

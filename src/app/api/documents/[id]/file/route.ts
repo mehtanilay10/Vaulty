@@ -96,9 +96,21 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           folderId: doc.folderId,
         });
 
+        const safeInlineMimes = new Set([
+          "application/pdf",
+          "image/png",
+          "image/jpeg",
+          "image/jpg",
+          "image/webp",
+          "image/gif",
+        ]);
+        const resolvedMime = (doc.mimeType || "application/octet-stream").toLowerCase();
+        const disposition = safeInlineMimes.has(resolvedMime) ? "inline" : "attachment";
+
         const responseHeaders: Record<string, string> = {
           "Content-Type": doc.mimeType || "application/octet-stream",
-          "Content-Disposition": `inline; filename="${encodeURIComponent(doc.name)}"`,
+          "Content-Disposition": `${disposition}; filename="${encodeURIComponent(doc.name)}"`,
+          "Content-Security-Policy": "default-src 'none'; sandbox",
           "Cache-Control": "private, no-store, max-age=0",
           Pragma: "no-cache",
           "X-Content-Type-Options": "nosniff",
@@ -153,6 +165,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
             headers: {
               "Content-Type": mimeMatch || "image/jpeg",
               "Content-Disposition": `inline; filename="${encodeURIComponent(doc.name)}"`,
+              "Content-Security-Policy": "default-src 'none'; sandbox",
+              "X-Content-Type-Options": "nosniff",
               "Cache-Control": "private, max-age=3600",
             },
           });

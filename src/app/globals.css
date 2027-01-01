@@ -1448,3 +1448,14 @@
     transform: none;
   }
 }
+
+/* Global Privacy Mask mode (toggled from Navbar) */
+:root[data-privacy="masked"] .privacy-sensitive {
+  filter: blur(6px);
+  user-select: none;
+  transition: filter 150ms ease;
+}
+
+:root[data-privacy="masked"] .privacy-sensitive:hover {
+  filter: blur(0);
+}

@@ -5,7 +5,8 @@
  * imported from route handlers, server components, client components and tests.
  */
 
-export type FamilyModule = "documents" | "wealth" | "credentials" | "reminders" | "notes";
+export type FamilyModule =
+  "documents" | "wealth" | "credentials" | "reminders" | "notes" | "emails";
 
 export interface FamilyModuleFlags {
   shareDocuments: boolean;
@@ -13,6 +14,7 @@ export interface FamilyModuleFlags {
   shareCredentials: boolean;
   shareReminders: boolean;
   shareNotes: boolean;
+  shareEmails: boolean;
 }
 
 export type FamilyInvitationStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "REVOKED" | "EXPIRED";
@@ -26,6 +28,7 @@ export function emptyFamilyModuleFlags(): FamilyModuleFlags {
     shareCredentials: false,
     shareReminders: false,
     shareNotes: false,
+    shareEmails: false,
   };
 }
 
@@ -57,6 +60,7 @@ export function parseFamilyModuleFlags(value: unknown): FamilyModuleFlags | null
     shareCredentials: input.shareCredentials === true,
     shareReminders: input.shareReminders === true,
     shareNotes: input.shareNotes === true,
+    shareEmails: input.shareEmails === true,
   };
 
   return hasAnyFamilyModule(flags) ? flags : null;
@@ -69,7 +73,8 @@ export function hasAnyFamilyModule(flags: FamilyModuleFlags): boolean {
     flags.shareWealth ||
     flags.shareCredentials ||
     flags.shareReminders ||
-    flags.shareNotes,
+    flags.shareNotes ||
+    flags.shareEmails,
   );
 }
 

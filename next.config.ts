@@ -4,12 +4,12 @@ const isDev = process.env.NODE_ENV === "development";
 
 const cspHeader = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://va.vercel-scripts.com${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data: https://lh3.googleusercontent.com https://*.googleusercontent.com https://drive.google.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://cdnjs.cloudflare.com https://va.vercel-scripts.com https://vitals.vercel-insights.com",
-  "worker-src 'self' blob: https://cdnjs.cloudflare.com",
+  "connect-src 'self' https://va.vercel-scripts.com https://vitals.vercel-insights.com",
+  "worker-src 'self' blob:",
   "media-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
@@ -87,10 +87,6 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "lh3.googleusercontent.com",
-      },
-      {
-        protocol: "https",
-        hostname: "cdnjs.cloudflare.com",
       },
     ],
   },

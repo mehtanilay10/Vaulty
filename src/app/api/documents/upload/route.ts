@@ -5,6 +5,7 @@ import { ensureAiJobAndProcessing } from "@/lib/ai/job-service";
 import { processSingleAiJobById } from "@/lib/ai/worker";
 import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
 import { checkFolderAccess } from "@/lib/authz";
+import { revalidateDashboardCache } from "@/lib/cache";
 import {
   GEMINI_MODEL,
   MAX_UPLOAD_FOLDER_DEPTH,
@@ -273,6 +274,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    revalidateDashboardCache();
     return NextResponse.json({ success: true, document }, { status: 201 });
   } catch (error) {
     console.error("POST /api/documents/upload error:", error);

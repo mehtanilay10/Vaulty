@@ -24,9 +24,20 @@ export default async function WealthTransactionsPage() {
     take: 200,
   });
 
+  const serializedTransactions = transactions.map((tx) => ({
+    ...tx,
+    amount: Number(tx.amount),
+    balanceAfter: Number(tx.balanceAfter ?? 0),
+    units: tx.units === null ? null : Number(tx.units),
+    navPrice: tx.navPrice === null ? null : Number(tx.navPrice),
+    date: tx.date.toISOString(),
+    createdAt: tx.createdAt.toISOString(),
+    updatedAt: tx.updatedAt.toISOString(),
+  }));
+
   return (
     <>
-      <TransactionsClient transactions={JSON.parse(JSON.stringify(transactions))} />
+      <TransactionsClient transactions={serializedTransactions} />
     </>
   );
 }

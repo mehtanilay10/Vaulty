@@ -2,29 +2,24 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 export default function AgentLoading() {
   return (
-    <div className="flex h-[calc(100dvh-11rem)] md:h-[calc(100dvh-7rem)] flex-col overflow-hidden">
-      {/* PageHeader — breadcrumbs + icon/title + controls */}
-      <div className="shrink-0 mb-3 space-y-2">
+    <div className="flex h-[calc(100dvh-11rem)] flex-col md:h-[calc(100dvh-7rem)]">
+      <div className="mb-3 shrink-0 space-y-2">
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5">
             <Skeleton className="h-3 w-16" />
-            <span className="text-text-muted/50 text-xs">/</span>
+            <span className="text-xs text-text-muted/50">/</span>
             <Skeleton className="h-3 w-16" />
           </div>
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <Skeleton className="h-9 w-9 rounded-lg" />
-              <Skeleton className="h-7 w-28" />
-            </div>
-            <Skeleton className="hidden h-9 w-64 rounded-lg sm:block" />
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-9 w-9 rounded-lg" />
+            <Skeleton className="h-7 w-28" />
           </div>
         </div>
-        <Skeleton className="h-10 w-full rounded-lg sm:hidden" />
+        <Skeleton className="-mx-3 h-[44px] w-[calc(100%+1.5rem)] rounded-none sm:-mx-4 sm:w-[calc(100%+2rem)]" />
       </div>
 
-      <div className="flex flex-1 min-h-0 gap-4 overflow-hidden">
-        {/* Runs sidebar */}
-        <div className="hidden w-72 shrink-0 md:block h-full">
+      <div className="flex min-h-0 flex-1 gap-2 overflow-hidden">
+        <div className="hidden h-full shrink-0 md:block md:w-[35%] lg:w-[25%]">
           <div className="h-full rounded-xl border border-border-subtle bg-surface p-3">
             <Skeleton className="mb-3 h-3 w-12" />
             <div className="space-y-2">
@@ -38,8 +33,7 @@ export default function AgentLoading() {
           </div>
         </div>
 
-        {/* Thread card */}
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface">
           <div className="flex-1 min-h-0 space-y-4 overflow-y-auto p-3 sm:p-4">
             <div className="flex justify-end">
               <Skeleton className="h-10 w-56 rounded-2xl rounded-br-sm sm:w-72" />
@@ -55,7 +49,6 @@ export default function AgentLoading() {
               </div>
             </div>
           </div>
-          {/* Workflow launcher footer */}
           <div className="border-t border-border-subtle px-3 py-3 sm:px-4">
             <Skeleton className="mb-2 h-3 w-28" />
             <div className="flex flex-wrap gap-1.5">

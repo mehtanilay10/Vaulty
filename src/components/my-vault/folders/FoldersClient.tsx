@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { useUpload } from "@/app/contexts/UploadContext";
 import { UploadModal } from "@/components/my-vault/documents/UploadModal";
@@ -35,6 +35,7 @@ import {
   resolveFolderTemplatePack,
 } from "@/lib/folder-templates";
 import { cn } from "@/lib/utils";
+import { startViewTransition } from "@/lib/view-transition";
 import type { FolderWithCounts } from "@/types";
 
 const PACK_LABEL_KEYS: Record<string, { label: TranslationKey; subtitle: TranslationKey }> = {
@@ -59,11 +60,12 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
   const { closeUpload, isOpen: isUploadOpen } = useUpload();
   const { isConnected } = useGoogleDriveStatus();
 
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
+  const [prevInitialFolders, setPrevInitialFolders] = useState(initialFolders);
+
+  if (initialFolders !== prevInitialFolders) {
+    setPrevInitialFolders(initialFolders);
     setFolders(initialFolders);
-  }, [initialFolders]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  }
 
   const existingFolderNames = new Set(folders.map((f) => f.name.trim().toLowerCase()));
   const visibleTemplates = resolveFolderTemplatePack(activePack);
@@ -149,7 +151,9 @@ export function FoldersClient({ initialFolders }: { initialFolders: FolderWithCo
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => handleSelectPack(pack.id)}
+              onClick={() => {
+                if (!active) startViewTransition(() => handleSelectPack(pack.id));
+              }}
               className={cn(
                 "rounded-lg border px-3 py-1.5 text-left transition-colors",
                 active

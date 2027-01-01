@@ -16,7 +16,7 @@ export default function FamilyLoading() {
             <Skeleton className="h-7 w-32" />
           </div>
         </div>
-        <Skeleton className="h-[46px] w-full rounded-xl" />
+        <Skeleton className="-mx-3 h-[44px] w-[calc(100%+1.5rem)] rounded-none sm:-mx-4 sm:w-[calc(100%+2rem)]" />
       </div>
 
       {/* 3 StatCards — members / pending / shared with you */}

@@ -208,23 +208,11 @@ export function PasswordsClient({
   }, [demo.isDemo, vaultUnlocked, appUnlocked, unlockVault, refreshCredentials]);
 
   const searchParams = useSearchParams();
+  const syncKey = `${mode}:${searchParams.toString()}`;
+  const [prevSyncKey, setPrevSyncKey] = useState(syncKey);
 
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
-    if (mode === "bank") {
-      setCurrentTab("bank");
-      setActiveTab("BANK");
-      setFormType("BANK");
-    } else if (mode === "authenticator") {
-      setCurrentTab("authenticator");
-    } else {
-      setCurrentTab("account");
-      setActiveTab("APP");
-      setFormType("APP");
-    }
-  }, [mode]);
-
-  useEffect(() => {
+  if (syncKey !== prevSyncKey) {
+    setPrevSyncKey(syncKey);
     const tabParam = searchParams.get("tab");
     if (tabParam === "BANK" || tabParam === "bank") {
       setCurrentTab("bank");
@@ -236,7 +224,18 @@ export function PasswordsClient({
       setCurrentTab("account");
       setActiveTab("APP");
       setFormType("APP");
+    } else if (mode === "bank") {
+      setCurrentTab("bank");
+      setActiveTab("BANK");
+      setFormType("BANK");
+    } else if (mode === "authenticator") {
+      setCurrentTab("authenticator");
+    } else {
+      setCurrentTab("account");
+      setActiveTab("APP");
+      setFormType("APP");
     }
+
     const action = searchParams.get("action");
     if (action === "new") {
       if (tabParam === "AUTH" || tabParam === "authenticator" || mode === "authenticator") {
@@ -251,8 +250,7 @@ export function PasswordsClient({
         setIsFormOpen(true);
       }
     }
-  }, [searchParams, mode]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  }
 
   // Decrypt credential metadata (name, username, url) in memory for search, display, and sorting.
   useEffect(() => {
@@ -486,7 +484,7 @@ export function PasswordsClient({
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ masterPassword: inlinePassword }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.error || t(K.credentials.client.errIncorrectMaster));
       }
@@ -816,58 +814,6 @@ export function PasswordsClient({
       <div className="space-y-3">
         <PageHeader title={pageTitle} icon={<Lock className="h-5 w-5" />} />
 
-        <CommandBar>
-          {currentTab === "authenticator" ? (
-            <>
-              <CommandBarButton
-                primary
-                icon={<Camera className="mr-1 h-3.5 w-3.5 text-white" />}
-                onClick={() => setIsQRScannerOpen(true)}
-              >
-                {t(K.credentials.client.scanQr)}
-              </CommandBarButton>
-              <CommandBarButton
-                icon={<Plus className="mr-1 h-3.5 w-3.5" />}
-                onClick={() => handleAddCredential("APP", true)}
-              >
-                {t(K.credentials.client.addManually)}
-              </CommandBarButton>
-            </>
-          ) : (
-            <CommandBarButton
-              primary
-              icon={<Plus className="mr-1 h-3.5 w-3.5 text-white" />}
-              onClick={() => handleAddCredential(activeTab)}
-            >
-              {activeTab === "BANK"
-                ? t(K.credentials.client.addBankCredential)
-                : t(K.credentials.client.addAppCredential)}
-            </CommandBarButton>
-          )}
-          <CommandBarDivider />
-          <CommandBarButton
-            icon={
-              hasRecoverySetup ? (
-                <ShieldCheck className="h-3.5 w-3.5 text-success" />
-              ) : (
-                <Key className="h-3.5 w-3.5" />
-              )
-            }
-            onClick={() => setIsRecoveryModalOpen(true)}
-            title={
-              hasRecoverySetup
-                ? t(K.credentials.client.recoveryActiveTitle)
-                : t(K.credentials.client.recoverySetupTitle)
-            }
-          >
-            {hasRecoverySetup
-              ? t(K.credentials.client.recoveryActive)
-              : t(K.credentials.client.recoverySetup)}
-          </CommandBarButton>
-        </CommandBar>
-      </div>
-
-      <div>
         <Tabs>
           <Tab
             value="account"
@@ -899,6 +845,56 @@ export function PasswordsClient({
             </span>
           </Tab>
         </Tabs>
+
+        <CommandBar>
+          {currentTab === "authenticator" ? (
+            <>
+              <CommandBarButton
+                primary
+                icon={<Camera className="mr-1 h-3.5 w-3.5" />}
+                onClick={() => setIsQRScannerOpen(true)}
+              >
+                {t(K.credentials.client.scanQr)}
+              </CommandBarButton>
+              <CommandBarButton
+                icon={<Plus className="mr-1 h-3.5 w-3.5" />}
+                onClick={() => handleAddCredential("APP", true)}
+              >
+                {t(K.credentials.client.addManually)}
+              </CommandBarButton>
+            </>
+          ) : (
+            <CommandBarButton
+              primary
+              icon={<Plus className="mr-1 h-3.5 w-3.5" />}
+              onClick={() => handleAddCredential(activeTab)}
+            >
+              {activeTab === "BANK"
+                ? t(K.credentials.client.addBankCredential)
+                : t(K.credentials.client.addAppCredential)}
+            </CommandBarButton>
+          )}
+          <CommandBarDivider />
+          <CommandBarButton
+            icon={
+              hasRecoverySetup ? (
+                <ShieldCheck className="h-3.5 w-3.5" />
+              ) : (
+                <Key className="h-3.5 w-3.5" />
+              )
+            }
+            onClick={() => setIsRecoveryModalOpen(true)}
+            title={
+              hasRecoverySetup
+                ? t(K.credentials.client.recoveryActiveTitle)
+                : t(K.credentials.client.recoverySetupTitle)
+            }
+          >
+            {hasRecoverySetup
+              ? t(K.credentials.client.recoveryActive)
+              : t(K.credentials.client.recoverySetup)}
+          </CommandBarButton>
+        </CommandBar>
       </div>
 
       {currentTab === "authenticator" ? (

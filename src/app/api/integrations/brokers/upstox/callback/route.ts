@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { getCurrentUser } from "@/auth";
 import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-log";
 import { decryptBrokerSecret, encryptBrokerSecret } from "@/lib/broker/crypto";
 import { syncBrokerConnection } from "@/lib/broker/sync-engine";
@@ -18,10 +19,18 @@ export async function GET(req: NextRequest) {
   const code = req.nextUrl.searchParams.get("code");
   const stateParam = req.nextUrl.searchParams.get("state");
   const verified = verifyOAuthStatePayload(stateParam);
+  const currentUser = await getCurrentUser();
   const connectionId = verified?.extra?.connectionId;
   const stateProvider = verified?.extra?.provider;
 
-  if (!verified || !code || !connectionId || stateProvider !== "UPSTOX") {
+  if (
+    !verified ||
+    !currentUser ||
+    currentUser.id !== verified.userId ||
+    !code ||
+    !connectionId ||
+    stateProvider !== "UPSTOX"
+  ) {
     redirectUrl.searchParams.set("broker_error", "upstox_invalid_callback");
     return NextResponse.redirect(redirectUrl);
   }

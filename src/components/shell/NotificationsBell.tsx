@@ -54,18 +54,19 @@ function getSafeNotificationUrl(value?: string | null): string | null {
 export function NotificationsBell() {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [hasLoaded, setHasLoaded] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const lastFetchedAtRef = useRef<number>(0);
   const { t, formatDate } = useTranslation();
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const fetchNotifications = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await fetch("/api/notifications");
       if (res.ok) {
+        lastFetchedAtRef.current = Date.now();
         const data = await res.json();
         setNotifications(data.notifications || []);
       }
@@ -77,20 +78,42 @@ export function NotificationsBell() {
     }
   }, []);
 
-  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    fetchNotifications();
+    let active = true;
+    const loadInitial = async () => {
+      try {
+        const res = await fetch("/api/notifications");
+        if (res.ok && active) {
+          lastFetchedAtRef.current = Date.now();
+          const data = await res.json();
+          setNotifications(data.notifications || []);
+        }
+      } catch {
+        // ignore
+      } finally {
+        if (active) {
+          setLoading(false);
+          setHasLoaded(true);
+        }
+      }
+    };
+    void loadInitial();
     const refreshId = window.setInterval(fetchNotifications, 60_000);
     const refreshOnFocus = () => {
-      if (document.visibilityState === "visible") fetchNotifications();
+      if (
+        document.visibilityState === "visible" &&
+        Date.now() - lastFetchedAtRef.current >= 30_000
+      ) {
+        void fetchNotifications();
+      }
     };
     window.addEventListener("focus", refreshOnFocus);
     return () => {
+      active = false;
       window.clearInterval(refreshId);
       window.removeEventListener("focus", refreshOnFocus);
     };
   }, [fetchNotifications]);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     if (!open) return;

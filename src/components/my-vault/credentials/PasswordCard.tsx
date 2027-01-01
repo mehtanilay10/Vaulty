@@ -117,10 +117,19 @@ export function PasswordCard({
     };
   }, []);
 
-  /* eslint-disable react-hooks/set-state-in-effect */
+  const [prevTotpActive, setPrevTotpActive] = useState(() =>
+    Boolean(isExpanded && decryptedData.totpSecret),
+  );
+  const totpActive = Boolean(isExpanded && decryptedData.totpSecret);
+  if (totpActive !== prevTotpActive) {
+    setPrevTotpActive(totpActive);
+    if (!totpActive) {
+      setTotpCode("");
+    }
+  }
+
   useEffect(() => {
     if (!isExpanded || !decryptedData.totpSecret) {
-      setTotpCode("");
       return;
     }
 
@@ -147,7 +156,6 @@ export function PasswordCard({
       clearInterval(interval);
     };
   }, [isExpanded, decryptedData.totpSecret]);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleCopyTOTP = async () => {
     if (!totpCode) return;
@@ -607,7 +615,7 @@ export function PasswordCard({
 
                       <div className="mt-2.5 flex items-center justify-between">
                         <div className="flex items-baseline gap-2">
-                          <span className="font-mono text-2xl font-bold tracking-wider text-text-primary">
+                          <span className="privacy-sensitive font-mono text-2xl font-bold tracking-wider text-text-primary">
                             {totpCode
                               ? totpCode.length === 6
                                 ? `${totpCode.slice(0, 3)} ${totpCode.slice(3)}`

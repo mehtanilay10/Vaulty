@@ -78,36 +78,35 @@ export function FamilyCredentialsClient({
   const [groups] = useState(initialGroups);
   const [ownerKeys, setOwnerKeys] = useState<Record<string, CryptoKey>>({});
   const [failedMemberships, setFailedMemberships] = useState<string[]>([]);
-  const [keyState, setKeyState] = useState<KeyState>("idle");
+  const [asyncKeyState, setAsyncKeyState] = useState<"preparing" | "ready" | "error">("preparing");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const anyWrappedKey = groups.some((group) => !!group.wrappedKey);
+  const canSyncKeys =
+    hasVault && anyWrappedKey && appUnlocked && isUnlocked && Boolean(encryptionKey);
+  const keyState: KeyState =
+    !hasVault || !anyWrappedKey
+      ? "idle"
+      : !appUnlocked || !isUnlocked || !encryptionKey
+        ? "locked"
+        : asyncKeyState;
 
-  /* eslint-disable react-hooks/set-state-in-effect */
+  const syncKey = canSyncKeys ? `${groups.map((g) => g.membershipId).join(",")}` : "";
+  const [prevSyncKey, setPrevSyncKey] = useState(syncKey);
+  if (syncKey !== prevSyncKey) {
+    setPrevSyncKey(syncKey);
+    if (syncKey) {
+      setAsyncKeyState("preparing");
+      setErrorMessage(null);
+    }
+  }
+
   useEffect(() => {
-    if (!hasVault) {
-      setKeyState("idle");
-      return;
-    }
-
-    if (!anyWrappedKey) {
-      setKeyState("idle");
-      return;
-    }
-
-    if (!appUnlocked) {
-      setKeyState("locked");
-      return;
-    }
-
-    if (!isUnlocked || !encryptionKey) {
-      setKeyState("locked");
+    if (!canSyncKeys || !encryptionKey) {
       return;
     }
 
     let cancelled = false;
-    setKeyState("preparing");
-    setErrorMessage(null);
 
     const prepare = async () => {
       try {
@@ -158,7 +157,7 @@ export function FamilyCredentialsClient({
         if (!cancelled) {
           setOwnerKeys(unwrapped);
           setFailedMemberships(failed);
-          setKeyState("ready");
+          setAsyncKeyState("ready");
         }
       } catch (error) {
         console.error("Failed to prepare family credential keys:", error);
@@ -166,18 +165,17 @@ export function FamilyCredentialsClient({
           setErrorMessage(
             error instanceof Error ? error.message : t(K.family.credentials.prepareFailed),
           );
-          setKeyState("error");
+          setAsyncKeyState("error");
         }
       }
     };
 
-    prepare();
+    void prepare();
 
     return () => {
       cancelled = true;
     };
-  }, [anyWrappedKey, hasVault, appUnlocked, isUnlocked, encryptionKey, groups, t]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  }, [canSyncKeys, encryptionKey, groups, t]);
 
   return (
     <>

@@ -98,16 +98,54 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       // optional credentials-vault setup. Route guards handle onboarding.
       return true;
     },
-    async jwt({ token, user, account }) {
+    async redirect({ url, baseUrl }) {
+      if (url.startsWith("/") && !url.startsWith("//") && !url.startsWith("/\\")) {
+        return `${baseUrl}${url}`;
+      }
+      try {
+        const parsed = new URL(url);
+        if (parsed.origin === new URL(baseUrl).origin) {
+          return url;
+        }
+      } catch {
+        // Fall back to baseUrl on malformed URLs
+      }
+      return baseUrl;
+    },
+    async jwt({ token, user, account, trigger, session }) {
       if (user) {
         token.id = user.id;
       } else if (!token.id && token.email) {
         const dbUser = await prisma.user.findUnique({
           where: { email: token.email },
-          select: { id: true },
+          select: { id: true, onboardingCompletedAt: true },
         });
         if (dbUser) {
           token.id = dbUser.id;
+          token.onboardingCompleted = Boolean(dbUser.onboardingCompletedAt);
+        }
+      }
+
+      if (
+        trigger === "update" &&
+        session &&
+        typeof session === "object" &&
+        "onboardingCompleted" in session
+      ) {
+        token.onboardingCompleted = Boolean(
+          (session as { onboardingCompleted?: boolean }).onboardingCompleted,
+        );
+      }
+
+      if (token.id && token.onboardingCompleted === undefined) {
+        try {
+          const dbUser = await prisma.user.findUnique({
+            where: { id: token.id as string },
+            select: { onboardingCompletedAt: true },
+          });
+          token.onboardingCompleted = Boolean(dbUser?.onboardingCompletedAt);
+        } catch {
+          // Leave undefined so layout fallback can check if needed
         }
       }
 
@@ -162,6 +200,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (session.user && token.id) {
         session.user.id = token.id as string;
         session.user.sessionVersion = token.sessionVersion as number;
+        session.user.onboardingCompleted = Boolean(token.onboardingCompleted);
       }
       return session;
     },

@@ -5,6 +5,8 @@ import {
   Building2,
   Camera,
   ChevronDown,
+  Eye,
+  EyeOff,
   Gem,
   Globe,
   Keyboard,
@@ -21,7 +23,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useDemo } from "@/components/demo/DemoContext";
 import { VaultLogo } from "@/components/icons/VaultLogo";
@@ -30,6 +32,7 @@ import { NotificationsBell } from "@/components/shell/NotificationsBell";
 import { Dropdown, DropdownItem } from "@/components/ui/Dropdown";
 import { PWAInstallButton } from "@/components/ui/PWAInstallButton";
 import { UserAvatar } from "@/components/ui/UserAvatar";
+import { useIsMac } from "@/hooks/useIsMac";
 import { K, useTranslation } from "@/i18n";
 
 import { ThemeToggle } from "./ThemeToggle";
@@ -52,12 +55,51 @@ export function Navbar({
   const { t } = useTranslation();
   const router = useRouter();
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
+  const [privacyMasked, setPrivacyMasked] = useState(false);
+  const isMac = useIsMac();
   const SidebarToggleIcon = sidebarCollapsed ? PanelLeftOpen : PanelLeftClose;
   const activeUser = demo.isDemo && demo.demoUser ? demo.demoUser : session?.user;
 
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("vaulty-privacy-mask") === "true";
+      if (saved) {
+        document.documentElement.dataset.privacy = "masked";
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- sync persisted privacy mask after hydration
+        setPrivacyMasked(true);
+      }
+    } catch {}
+  }, []);
+
+  const togglePrivacyMask = () => {
+    setPrivacyMasked((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("vaulty-privacy-mask", String(next));
+        if (next) {
+          document.documentElement.dataset.privacy = "masked";
+        } else {
+          delete document.documentElement.dataset.privacy;
+        }
+      } catch {}
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const onOpenShortcuts = () => setShowShortcutsModal(true);
+    const onTogglePrivacy = () => togglePrivacyMask();
+    window.addEventListener("vaulty:open-shortcuts", onOpenShortcuts);
+    window.addEventListener("vaulty:toggle-privacy-mask", onTogglePrivacy);
+    return () => {
+      window.removeEventListener("vaulty:open-shortcuts", onOpenShortcuts);
+      window.removeEventListener("vaulty:toggle-privacy-mask", onTogglePrivacy);
+    };
+  }, []);
+
   return (
     <>
-      <header className="command-bar fixed left-0 right-0 top-0 z-40 flex h-14 items-center justify-between px-3 sm:px-5">
+      <header className="command-bar fixed left-0 right-0 top-0 z-40 grid h-14 grid-cols-[auto_1fr_auto] items-center gap-2 px-3 sm:gap-4 sm:px-5">
         <div className="relative z-20 flex items-center gap-2">
           {onToggleSidebar && (
             <button
@@ -100,13 +142,13 @@ export function Navbar({
         </div>
 
         {/* Desktop Centered Search Trigger */}
-        <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 hidden w-full max-w-xs -translate-x-1/2 -translate-y-1/2 sm:block sm:max-w-sm lg:max-w-md">
+        <div className="hidden min-w-0 justify-center sm:flex">
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent("vaulty:open-command-palette"))}
             aria-label={t(K.shell.userMenu.searchVault)}
             title={t(K.shell.userMenu.searchTitle)}
-            className="pointer-events-auto group flex h-9 w-full items-center justify-between rounded-lg border border-border bg-surface/90 px-3 text-left text-[13px] text-text-muted transition-colors hover:border-text-muted hover:bg-surface"
+            className="group flex h-9 w-full max-w-md items-center justify-between rounded-lg border border-border bg-surface/90 px-3 text-left text-[13px] text-text-muted transition-colors hover:border-text-muted hover:bg-surface"
           >
             <span className="flex items-center gap-2 truncate">
               <Search
@@ -116,7 +158,7 @@ export function Navbar({
               <span className="truncate">{t(K.nav.search)}</span>
             </span>
             <kbd className="hidden shrink-0 rounded border border-border-subtle bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] font-medium text-text-muted sm:inline-block">
-              Ctrl K
+              {isMac ? "⌘ K" : "Ctrl K"}
             </kbd>
           </button>
         </div>
@@ -135,6 +177,29 @@ export function Navbar({
           <div className="hidden sm:inline-flex">
             <ThemeToggle />
           </div>
+
+          <button
+            type="button"
+            onClick={togglePrivacyMask}
+            aria-pressed={privacyMasked}
+            aria-label={
+              privacyMasked
+                ? t(K.shell.userMenu.showSensitiveAmounts)
+                : t(K.shell.userMenu.maskSensitiveAmounts)
+            }
+            title={
+              privacyMasked
+                ? t(K.shell.userMenu.showSensitiveAmounts)
+                : t(K.shell.userMenu.maskSensitiveAmounts)
+            }
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
+          >
+            {privacyMasked ? (
+              <EyeOff className="pointer-events-none h-4 w-4 text-brand" />
+            ) : (
+              <Eye className="pointer-events-none h-4 w-4" />
+            )}
+          </button>
 
           {onOpenUpload && (
             <div className="inline-flex items-center rounded-lg shadow-fluent-2">
@@ -318,7 +383,7 @@ export function Navbar({
                   <DropdownItem href="/planning-sharing/reminders?action=new">
                     <Bell
                       strokeWidth={1.5}
-                      className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0"
+                      className="h-4 w-4 text-orange-600 dark:text-orange-400 shrink-0"
                     />
                     <div className="flex flex-col text-left">
                       <span className="font-medium text-text-primary">
@@ -356,9 +421,13 @@ export function Navbar({
           >
             <div className="border-b border-border-subtle px-2.5 py-2 mb-1">
               <p className="truncate text-[13px] font-semibold text-text-primary">
-                {activeUser?.name || t(K.shell.userMenu.userAccount)}
+                {activeUser?.name ||
+                  activeUser?.email?.split("@")[0] ||
+                  t(K.shell.userMenu.userAccount)}
               </p>
-              <p className="truncate text-[11px] text-text-muted">{activeUser?.email}</p>
+              {activeUser?.email && (
+                <p className="truncate text-[11px] text-text-muted">{activeUser.email}</p>
+              )}
             </div>
             {demo.isDemo ? (
               <>

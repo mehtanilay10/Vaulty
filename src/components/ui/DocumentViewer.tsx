@@ -23,7 +23,7 @@ import { Document, Page, pdfjs } from "react-pdf";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { K, useTranslation } from "@/i18n";
 
-pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.mjs`;
+pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
 interface DocumentViewerProps {
   fileUrl: string;
@@ -52,18 +52,18 @@ export function DocumentViewer({
   const [retryKey, setRetryKey] = useState(0);
 
   const isImage = mimeType.startsWith("image/");
+  const [prevFileUrl, setPrevFileUrl] = useState<string>(fileUrl);
   const [activeImageSrc, setActiveImageSrc] = useState<string>(fileUrl);
   const [imageLoading, setImageLoading] = useState(true);
   const [imageError, setImageError] = useState(false);
 
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
+  if (fileUrl !== prevFileUrl) {
+    setPrevFileUrl(fileUrl);
     setActiveImageSrc(fileUrl);
     setImageLoading(true);
     setImageError(false);
     setError(null);
-  }, [fileUrl]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  }
 
   // Measure container and auto-fit to width on document load
   const fitToWidth = useCallback(() => {

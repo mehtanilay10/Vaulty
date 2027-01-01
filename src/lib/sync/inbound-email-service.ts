@@ -1,3 +1,4 @@
+import { evaluateAgentRulesForEvent } from "@/lib/agent/rules";
 import { createAuditLog } from "@/lib/audit-log";
 import { processFinancialPdfAttachments } from "@/lib/email-statement-attachments";
 import { createNotification } from "@/lib/notifications";
@@ -333,7 +334,17 @@ export async function processInboundEmail(
     },
   });
 
-  // 5. In-App Notification if items were staged
+  // 5. Evaluate user's Life-Ops Rules for incoming email
+  await evaluateAgentRulesForEvent({
+    userId,
+    trigger: "EMAIL_RECEIVED",
+    eventText: `${from} ${subject} ${textBody || ""}`.slice(0, 4000),
+    contextSummary: `Inbound email from ${from} with subject "${subject}"`,
+  }).catch((err) => {
+    console.warn("[inbound-email] Life-Ops rule evaluation failed:", err);
+  });
+
+  // 6. In-App Notification if items were staged
   const summaryParts: string[] = [];
   if (transactionsExtracted > 0) summaryParts.push(`${transactionsExtracted} transaction(s)`);
   if (documentsDiscovered > 0) summaryParts.push(`${documentsDiscovered} document(s)`);
