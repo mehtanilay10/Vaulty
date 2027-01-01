@@ -1,10 +1,15 @@
 import { type FunctionDeclaration, Type } from "@google/genai";
+import { type WealthAccountType } from "@prisma/client";
 import { z } from "zod";
 
 import { createAuditLog } from "@/lib/audit-log";
 import { checkDocumentAccess } from "@/lib/authz";
 import { revalidateDashboardCache } from "@/lib/cache";
-import { WEALTH_TRANSACTION_TYPES } from "@/lib/constants";
+import {
+  WEALTH_ACCOUNT_STATUSES,
+  WEALTH_ACCOUNT_TYPES,
+  WEALTH_TRANSACTION_TYPES,
+} from "@/lib/constants";
 import { validateLinkedDocumentId, validateLinkedWealthAccountId } from "@/lib/cross-module-links";
 import { prisma } from "@/lib/prisma";
 import { REMINDER_CATEGORIES, REMINDER_RECURRENCES, setReminderCompletion } from "@/lib/reminders";
@@ -19,6 +24,18 @@ import {
   getBalanceDelta,
   getStoredTransactionAmount,
   isPhysicalAssetType,
+  isValidAccountNumber,
+  isValidCurrency,
+  isValidInterestRate,
+  isValidTenureMonths,
+  normalizeCurrency,
+  normalizeOptionalString,
+  normalizeStringArray,
+  normalizeWealthAccountType,
+  parseOptionalDate,
+  parseOptionalInteger,
+  parseOptionalNumber,
+  validateDueDate,
 } from "@/lib/wealth";
 
 import { hybridSearchDocuments } from "./embeddings";
@@ -237,6 +254,19 @@ export const AGENT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
         amount: { type: Type.NUMBER, description: "Transaction amount (positive number)." },
         description: { type: Type.STRING, description: "Merchant or transaction description." },
         category: { type: Type.STRING, description: "Optional category label." },
+        subcategory: { type: Type.STRING, description: "Optional subcategory label." },
+        referenceNumber: {
+          type: Type.STRING,
+          description: "Optional bank/merchant reference or UTR number.",
+        },
+        currency: {
+          type: Type.STRING,
+          description: "Optional 3-letter currency override (defaults to account currency).",
+        },
+        documentId: {
+          type: Type.STRING,
+          description: "Optional linked document ID (receipt/invoice) the user can access.",
+        },
         date: {
           type: Type.STRING,
           description: "Optional ISO date (YYYY-MM-DD); defaults to today.",
@@ -453,6 +483,113 @@ export const AGENT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
       required: ["kind", "importId"],
     },
   },
+  {
+    name: "update_document",
+    description:
+      "Propose updating an owned document's name, expiry date, folder, or tag set (always requires user approval). Only provided fields change; tags replace the full set.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        documentId: { type: Type.STRING, description: "Document ID (must be owned by the user)." },
+        name: { type: Type.STRING, description: "New document name." },
+        expiryDate: {
+          type: Type.STRING,
+          description: "New expiry date YYYY-MM-DD, or 'null' to clear it.",
+        },
+        folderId: {
+          type: Type.STRING,
+          description: "Destination folder ID owned by the user.",
+        },
+        tags: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+          description: "Full replacement tag list (lowercased).",
+        },
+      },
+      required: ["documentId"],
+    },
+  },
+  {
+    name: "update_note",
+    description:
+      "Propose updating an owned note's title, Markdown content, checklist items, pin/archive state, or color (always requires user approval). Only provided fields change.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        noteId: { type: Type.STRING, description: "NotePage ID (must be owned by the user)." },
+        title: { type: Type.STRING, description: "New note title." },
+        content: { type: Type.STRING, description: "New Markdown content." },
+        todos: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              id: { type: Type.STRING, description: "Existing todo ID to preserve." },
+              text: { type: Type.STRING, description: "Checklist item text." },
+              completed: { type: Type.BOOLEAN, description: "Whether the item is done." },
+            },
+            required: ["text"],
+          },
+          description: "Full replacement checklist (omit to keep existing todos).",
+        },
+        isPinned: { type: Type.BOOLEAN, description: "Pin or unpin the note." },
+        isArchived: { type: Type.BOOLEAN, description: "Archive or unarchive the note." },
+        color: { type: Type.STRING, description: "Note color label." },
+      },
+      required: ["noteId"],
+    },
+  },
+  {
+    name: "delete_note",
+    description:
+      "Propose permanently deleting an owned note (always requires user approval; destructive).",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        noteId: { type: Type.STRING, description: "NotePage ID to delete." },
+      },
+      required: ["noteId"],
+    },
+  },
+  {
+    name: "create_wealth_account",
+    description:
+      "Propose creating a new wealth/liability account (bank account, credit card, loan, deposit, asset, etc.) in the user's ledger (always requires user approval). PINs and credentials are never handled by the agent.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        name: { type: Type.STRING, description: "Account display name." },
+        type: {
+          type: Type.STRING,
+          description: `Account type: one of ${WEALTH_ACCOUNT_TYPES.join(", ")}.`,
+        },
+        status: {
+          type: Type.STRING,
+          description: `Account status: one of ${WEALTH_ACCOUNT_STATUSES.join(", ")} (default ACTIVE).`,
+        },
+        currency: { type: Type.STRING, description: "3-letter currency code (default INR)." },
+        currentBalance: { type: Type.NUMBER, description: "Opening balance (default 0)." },
+        creditLimit: { type: Type.NUMBER, description: "Credit limit for cards/overdrafts." },
+        interestRate: { type: Type.NUMBER, description: "Interest rate percent (0-100)." },
+        emiAmount: { type: Type.NUMBER, description: "Monthly EMI amount for loans." },
+        tenureMonths: { type: Type.NUMBER, description: "Tenure in months (1-1200)." },
+        accountNumber: { type: Type.STRING, description: "Account/card number." },
+        bankName: { type: Type.STRING, description: "Bank or institution name." },
+        startDate: { type: Type.STRING, description: "Start date YYYY-MM-DD." },
+        endDate: { type: Type.STRING, description: "End/maturity date YYYY-MM-DD." },
+        expiryDate: { type: Type.STRING, description: "Expiry date YYYY-MM-DD." },
+        dueDate: { type: Type.NUMBER, description: "Payment due day of month (1-31)." },
+        notes: { type: Type.STRING, description: "Optional notes." },
+        category: { type: Type.STRING, description: "Optional category label." },
+        tags: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+          description: "Optional organizational tags.",
+        },
+      },
+      required: ["name", "type"],
+    },
+  },
 ];
 
 const SearchDocsSchema = z.object({
@@ -544,6 +681,10 @@ export const LogTransactionArgsSchema = z.object({
   amount: z.coerce.number().positive().max(1e12),
   description: z.string().trim().min(1).max(300),
   category: z.string().trim().max(80).optional(),
+  subcategory: z.string().trim().max(80).optional(),
+  referenceNumber: z.string().trim().max(80).optional(),
+  currency: z.string().trim().max(3).optional(),
+  documentId: z.string().trim().min(1).max(128).optional(),
   date: z.string().trim().max(40).optional(),
   notes: z.string().trim().max(2000).optional(),
 });
@@ -590,6 +731,57 @@ export const DismissEmailImportArgsSchema = z.object({
   importId: z.string().trim().min(1).max(128),
 });
 
+export const UpdateDocumentArgsSchema = z.object({
+  documentId: z.string().trim().min(1).max(128),
+  name: z.string().trim().min(1).max(300).optional(),
+  expiryDate: z.string().trim().max(40).optional(),
+  folderId: z.string().trim().min(1).max(128).optional(),
+  tags: z.array(z.string().trim().min(1).max(48)).max(20).optional(),
+});
+
+const NoteTodoSchema = z.object({
+  id: z.string().trim().max(128).optional(),
+  text: z.string().trim().min(1).max(500),
+  completed: z.boolean().optional().default(false),
+});
+
+export const UpdateNoteArgsSchema = z.object({
+  noteId: z.string().trim().min(1).max(128),
+  title: z.string().trim().min(1).max(200).optional(),
+  content: z.string().max(100000).nullable().optional(),
+  todos: z.array(NoteTodoSchema).max(50).nullable().optional(),
+  isPinned: z.boolean().optional(),
+  isArchived: z.boolean().optional(),
+  color: z.string().trim().max(50).nullable().optional(),
+});
+
+export const DeleteNoteArgsSchema = z.object({
+  noteId: z.string().trim().min(1).max(128),
+});
+
+export const CreateWealthAccountArgsSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  type: z.enum(WEALTH_ACCOUNT_TYPES),
+  status: z.enum(WEALTH_ACCOUNT_STATUSES).optional().default("ACTIVE"),
+  currency: z.string().trim().max(3).optional(),
+  currentBalance: z.coerce.number().optional(),
+  creditLimit: z.coerce.number().min(0).optional(),
+  interestRate: z.coerce.number().min(0).max(100).optional(),
+  emiAmount: z.coerce.number().min(0).optional(),
+  maturityAmount: z.coerce.number().min(0).optional(),
+  tenureMonths: z.coerce.number().int().min(1).max(1200).optional(),
+  accountNumber: z.string().trim().max(40).optional(),
+  bankName: z.string().trim().max(120).optional(),
+  branchName: z.string().trim().max(120).optional(),
+  startDate: z.string().trim().max(40).optional(),
+  endDate: z.string().trim().max(40).optional(),
+  expiryDate: z.string().trim().max(40).optional(),
+  dueDate: z.coerce.number().int().min(1).max(31).optional(),
+  notes: z.string().trim().max(2000).optional(),
+  category: z.string().trim().max(80).optional(),
+  tags: z.array(z.string().trim().min(1).max(48)).max(20).optional(),
+});
+
 export type WriteToolName =
   | "create_reminder"
   | "create_note_checklist"
@@ -604,7 +796,11 @@ export type WriteToolName =
   | "cancel_reminder"
   | "approve_email_transaction_import"
   | "approve_email_document_import"
-  | "dismiss_email_import";
+  | "dismiss_email_import"
+  | "update_document"
+  | "update_note"
+  | "delete_note"
+  | "create_wealth_account";
 
 export const WRITE_TOOL_META: Record<
   WriteToolName,
@@ -627,6 +823,10 @@ export const WRITE_TOOL_META: Record<
   },
   approve_email_document_import: { risk: "MEDIUM", titlePrefix: "Import Email Document" },
   dismiss_email_import: { risk: "MEDIUM", titlePrefix: "Dismiss Email Import" },
+  update_document: { risk: "MEDIUM", titlePrefix: "Update Document" },
+  update_note: { risk: "MEDIUM", titlePrefix: "Update Note" },
+  delete_note: { risk: "HIGH", titlePrefix: "Delete Note" },
+  create_wealth_account: { risk: "MEDIUM", titlePrefix: "Create Wealth Account" },
 };
 
 export function isWriteTool(toolName: string): toolName is WriteToolName {
@@ -1216,6 +1416,16 @@ export async function runWriteToolExecution(params: {
       if (Number.isNaN(txDate.getTime())) {
         throw new Error("Invalid transaction date format.");
       }
+      if (parsed.currency !== undefined && !isValidCurrency(parsed.currency)) {
+        throw new Error("A valid 3-letter currency code is required.");
+      }
+
+      const docLink = parsed.documentId
+        ? await validateLinkedDocumentId(userId, parsed.documentId)
+        : { ok: true as const, documentId: null };
+      if (!docLink.ok) {
+        throw new Error(docLink.error);
+      }
 
       const result = await prisma.$transaction(async (tx) => {
         const account = await tx.wealthAccount.findFirst({
@@ -1249,12 +1459,15 @@ export async function runWriteToolExecution(params: {
             accountId: account.id,
             type: parsed.type as (typeof WEALTH_TRANSACTION_TYPES)[number],
             amount: storedAmount.toFixed(2),
-            currency: account.currency,
+            currency: parsed.currency ? normalizeCurrency(parsed.currency) : account.currency,
             description: parsed.description,
+            referenceNumber: normalizeOptionalString(parsed.referenceNumber),
             date: txDate,
             balanceAfter: balanceAfter.toFixed(2),
             category: parsed.category || null,
+            subcategory: normalizeOptionalString(parsed.subcategory),
             notes: parsed.notes || null,
+            documentId: docLink.documentId,
           },
           select: { id: true, description: true, amount: true, type: true },
         });
@@ -1606,6 +1819,262 @@ export async function runWriteToolExecution(params: {
       }
       return { importId: parsed.importId, kind: parsed.kind, dismissed: true };
     }
+
+    case "update_document": {
+      const parsed = UpdateDocumentArgsSchema.parse(args);
+      const access = await checkDocumentAccess(userId, parsed.documentId);
+      if (!access.hasAccess) {
+        throw new Error("Document not found or unauthorized.");
+      }
+      if (!access.isOwner) {
+        throw new Error("Only the document owner can modify document properties.");
+      }
+
+      const updateData: { name?: string; folderId?: string; expiryDate?: Date | null } = {};
+      if (parsed.name !== undefined) updateData.name = parsed.name;
+
+      if (parsed.expiryDate !== undefined) {
+        if (parsed.expiryDate === "null" || parsed.expiryDate === "") {
+          updateData.expiryDate = null;
+        } else {
+          const expiry = new Date(parsed.expiryDate);
+          if (Number.isNaN(expiry.getTime())) {
+            throw new Error("Invalid expiryDate format (use YYYY-MM-DD).");
+          }
+          updateData.expiryDate = expiry;
+        }
+      }
+
+      if (parsed.folderId !== undefined) {
+        const folder = await prisma.folder.findFirst({
+          where: { id: parsed.folderId, ownerId: userId },
+          select: { id: true },
+        });
+        if (!folder) {
+          throw new Error("Destination folder not found or not owned by the user.");
+        }
+        updateData.folderId = folder.id;
+      }
+
+      const hasFieldUpdates = Object.keys(updateData).length > 0;
+      if (!hasFieldUpdates && parsed.tags === undefined) {
+        throw new Error("No document fields provided to update.");
+      }
+
+      let tagIds: string[] = [];
+      if (parsed.tags !== undefined) {
+        const normalizedTags = [
+          ...new Set(parsed.tags.map((t) => t.trim().toLowerCase()).filter(Boolean)),
+        ];
+        if (normalizedTags.length > 0) {
+          const existingTags = await prisma.tag.findMany({
+            where: { name: { in: normalizedTags } },
+            select: { id: true, name: true },
+          });
+          const existingMap = new Map(existingTags.map((t) => [t.name, t.id]));
+          const missingNames = normalizedTags.filter((name) => !existingMap.has(name));
+          if (missingNames.length > 0) {
+            await prisma.tag.createMany({
+              data: missingNames.map((name) => ({ name })),
+              skipDuplicates: true,
+            });
+            const createdTags = await prisma.tag.findMany({
+              where: { name: { in: missingNames } },
+              select: { id: true, name: true },
+            });
+            for (const t of createdTags) existingMap.set(t.name, t.id);
+          }
+          tagIds = normalizedTags
+            .map((name) => existingMap.get(name))
+            .filter((tId): tId is string => Boolean(tId));
+        }
+      }
+
+      const updated = await prisma.$transaction(async (tx) => {
+        if (parsed.tags !== undefined) {
+          await tx.documentTag.deleteMany({ where: { documentId: parsed.documentId } });
+          if (tagIds.length > 0) {
+            await tx.documentTag.createMany({
+              data: tagIds.map((tagId) => ({ documentId: parsed.documentId, tagId })),
+              skipDuplicates: true,
+            });
+          }
+        }
+        return tx.document.update({
+          where: { id: parsed.documentId },
+          data: updateData,
+          select: { id: true, name: true, expiryDate: true, folderId: true },
+        });
+      });
+
+      return {
+        documentId: updated.id,
+        name: updated.name,
+        expiryDate: updated.expiryDate?.toISOString().slice(0, 10) || null,
+        folderId: updated.folderId,
+        tagsReplaced: parsed.tags !== undefined,
+        updatedFields: [...Object.keys(updateData), ...(parsed.tags !== undefined ? ["tags"] : [])],
+      };
+    }
+
+    case "update_note": {
+      const parsed = UpdateNoteArgsSchema.parse(args);
+      const existing = await prisma.notePage.findFirst({
+        where: { id: parsed.noteId, userId },
+        select: { id: true, title: true },
+      });
+      if (!existing) {
+        throw new Error("Note not found or unauthorized.");
+      }
+
+      const data: Record<string, unknown> = {};
+      if (parsed.title !== undefined) data.title = parsed.title;
+      if (parsed.content !== undefined) data.content = parsed.content;
+      if (parsed.isPinned !== undefined) data.isPinned = parsed.isPinned;
+      if (parsed.isArchived !== undefined) data.isArchived = parsed.isArchived;
+      if (parsed.color !== undefined) data.color = parsed.color;
+      if (parsed.todos !== undefined) {
+        data.todos = parsed.todos
+          ? parsed.todos.map((todo, idx) => ({
+              id: todo.id || `todo-${Date.now()}-${idx}`,
+              text: todo.text,
+              completed: todo.completed,
+            }))
+          : null;
+      }
+
+      if (Object.keys(data).length === 0) {
+        throw new Error("No note fields provided to update.");
+      }
+
+      const updated = await prisma.notePage.update({
+        where: { id: existing.id },
+        data,
+        select: { id: true, title: true, isPinned: true, isArchived: true },
+      });
+
+      return {
+        noteId: updated.id,
+        title: updated.title,
+        isPinned: updated.isPinned,
+        isArchived: updated.isArchived,
+        updatedFields: Object.keys(data),
+      };
+    }
+
+    case "delete_note": {
+      const parsed = DeleteNoteArgsSchema.parse(args);
+      const existing = await prisma.notePage.findFirst({
+        where: { id: parsed.noteId, userId },
+        select: { id: true, title: true },
+      });
+      if (!existing) {
+        throw new Error("Note not found or unauthorized.");
+      }
+
+      await prisma.notePage.delete({ where: { id: existing.id } });
+      return { noteId: existing.id, title: existing.title, deleted: true };
+    }
+
+    case "create_wealth_account": {
+      const parsed = CreateWealthAccountArgsSchema.parse(args);
+      const type = normalizeWealthAccountType(parsed.type);
+
+      if (
+        parsed.currency !== undefined &&
+        parsed.currency !== "" &&
+        !isValidCurrency(parsed.currency)
+      ) {
+        throw new Error("A valid 3-letter currency code is required.");
+      }
+      const accountNumber = normalizeOptionalString(parsed.accountNumber);
+      if (accountNumber && !isValidAccountNumber(accountNumber)) {
+        throw new Error(
+          "Account number must be between 4 and 34 alphanumeric characters, spaces, or hyphens.",
+        );
+      }
+      if (parsed.tenureMonths !== undefined && !isValidTenureMonths(parsed.tenureMonths)) {
+        throw new Error("Tenure months must be an integer between 1 and 1200.");
+      }
+      if (parsed.interestRate !== undefined && !isValidInterestRate(parsed.interestRate)) {
+        throw new Error("Interest rate must be between 0 and 100 percent.");
+      }
+
+      const startDate = parseOptionalDate(parsed.startDate);
+      const endDate = parseOptionalDate(parsed.endDate);
+      const expiryDate = parseOptionalDate(parsed.expiryDate);
+      if (parsed.startDate && !startDate) throw new Error("Invalid startDate format.");
+      if (parsed.endDate && !endDate) throw new Error("Invalid endDate format.");
+      if (parsed.expiryDate && !expiryDate) throw new Error("Invalid expiryDate format.");
+      if (startDate && endDate && endDate.getTime() < startDate.getTime()) {
+        throw new Error("End date cannot be earlier than start date.");
+      }
+
+      const dueDate = parsed.dueDate ?? null;
+      const dueDateValidation = validateDueDate(dueDate, startDate);
+      if (!dueDateValidation.valid) {
+        throw new Error(dueDateValidation.error || "Invalid due date.");
+      }
+
+      const account = await prisma.wealthAccount.create({
+        data: {
+          ownerId: userId,
+          name: parsed.name.trim(),
+          type: type as WealthAccountType,
+          status: parsed.status,
+          accountNumber,
+          bankName: normalizeOptionalString(parsed.bankName),
+          branchName: normalizeOptionalString(parsed.branchName),
+          currentBalance: (parseOptionalNumber(parsed.currentBalance) ?? 0).toFixed(2),
+          currency: normalizeCurrency(parsed.currency),
+          creditLimit:
+            parsed.creditLimit === undefined
+              ? null
+              : (parseOptionalNumber(parsed.creditLimit)?.toFixed(2) ?? null),
+          interestRate:
+            parsed.interestRate === undefined
+              ? null
+              : (parseOptionalNumber(parsed.interestRate)?.toFixed(2) ?? null),
+          emiAmount:
+            parsed.emiAmount === undefined
+              ? null
+              : (parseOptionalNumber(parsed.emiAmount)?.toFixed(2) ?? null),
+          maturityAmount:
+            parsed.maturityAmount === undefined
+              ? null
+              : (parseOptionalNumber(parsed.maturityAmount)?.toFixed(2) ?? null),
+          tenureMonths: parseOptionalInteger(parsed.tenureMonths),
+          startDate,
+          endDate,
+          expiryDate,
+          dueDate,
+          notes: normalizeOptionalString(parsed.notes),
+          category: normalizeOptionalString(parsed.category),
+          tags: normalizeStringArray(parsed.tags ?? []),
+        },
+        select: { id: true, name: true, type: true, currency: true, currentBalance: true },
+      });
+
+      await createAuditLog({
+        userId,
+        action: "WEALTH_ACCOUNT_CREATE",
+        metadata: {
+          source: "vaulty-agent",
+          accountId: account.id,
+          name: account.name,
+          type: account.type,
+        },
+      });
+      revalidateDashboardCache();
+
+      return {
+        accountId: account.id,
+        name: account.name,
+        type: account.type,
+        currency: account.currency,
+        currentBalance: Number(account.currentBalance),
+      };
+    }
   }
 }
 
@@ -1741,6 +2210,49 @@ export function describeWriteProposal(
       return {
         title: `Dismiss ${parsed.kind} Import`,
         description: `Mark pending ${parsed.kind} import ${parsed.importId} as dismissed.`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
+    case "update_document": {
+      const parsed = UpdateDocumentArgsSchema.parse(rawArgs);
+      const fields = [
+        ...(parsed.name !== undefined ? ["name"] : []),
+        ...(parsed.expiryDate !== undefined ? ["expiryDate"] : []),
+        ...(parsed.folderId !== undefined ? ["folder"] : []),
+        ...(parsed.tags !== undefined ? ["tags"] : []),
+      ];
+      return {
+        title: `Update Document${parsed.name ? `: ${parsed.name}` : ""}`,
+        description: `Update document ${parsed.documentId} fields: ${fields.join(", ") || "none"}.`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
+    case "update_note": {
+      const parsed = UpdateNoteArgsSchema.parse(rawArgs);
+      const fields = Object.keys(parsed).filter((k) => k !== "noteId");
+      return {
+        title: `Update Note${parsed.title ? `: ${parsed.title}` : ""}`,
+        description: `Update note ${parsed.noteId} fields: ${fields.join(", ") || "none"}.`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
+    case "delete_note": {
+      const parsed = DeleteNoteArgsSchema.parse(rawArgs);
+      return {
+        title: "Delete Note",
+        description: `Permanently delete note ${parsed.noteId}. This cannot be undone.`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
+    case "create_wealth_account": {
+      const parsed = CreateWealthAccountArgsSchema.parse(rawArgs);
+      return {
+        title: `Create ${parsed.type.replace(/_/g, " ").toLowerCase()} Account: ${parsed.name}`,
+        description: `Create a new ${parsed.type.replace(/_/g, " ").toLowerCase()} wealth account "${parsed.name}"${parsed.currency ? ` in ${parsed.currency}` : ""}. PINs are never set via the agent.`,
         args: parsed,
         risk: meta.risk,
       };
