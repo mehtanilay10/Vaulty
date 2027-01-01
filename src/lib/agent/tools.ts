@@ -7,12 +7,13 @@ import { revalidateDashboardCache } from "@/lib/cache";
 import { WEALTH_TRANSACTION_TYPES } from "@/lib/constants";
 import { validateLinkedDocumentId, validateLinkedWealthAccountId } from "@/lib/cross-module-links";
 import { prisma } from "@/lib/prisma";
+import { REMINDER_CATEGORIES, REMINDER_RECURRENCES, setReminderCompletion } from "@/lib/reminders";
 import {
-  nextOccurrence,
-  REMINDER_CATEGORIES,
-  REMINDER_RECURRENCES,
-  setReminderCompletion,
-} from "@/lib/reminders";
+  commitEmailTransactionImports,
+  dismissEmailImport,
+  hasGoogleDriveConnection,
+  importEmailDocumentCandidate,
+} from "@/lib/sync/email-import-services";
 import {
   calculateWealthSummary,
   getBalanceDelta,
@@ -404,6 +405,54 @@ export const AGENT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
       required: ["reminderId"],
     },
   },
+  {
+    name: "approve_email_transaction_import",
+    description:
+      "Propose importing a pending email-discovered bank/card transaction into a wealth account (always requires user approval). The account currency must match the transaction currency.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        importId: { type: Type.STRING, description: "EmailTransactionImport ID." },
+        accountId: {
+          type: Type.STRING,
+          description: "Wealth account ID to post the transaction to (currency must match).",
+        },
+      },
+      required: ["importId", "accountId"],
+    },
+  },
+  {
+    name: "approve_email_document_import",
+    description:
+      "Propose importing a pending email-discovered document attachment into the user's vault via Google Drive (always requires user approval). Requires an active Google Drive connection.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        importId: { type: Type.STRING, description: "EmailDocumentImport ID." },
+        folderId: {
+          type: Type.STRING,
+          description: "Optional destination folder ID; defaults to the root Documents folder.",
+        },
+      },
+      required: ["importId"],
+    },
+  },
+  {
+    name: "dismiss_email_import",
+    description:
+      "Propose dismissing a pending email import candidate so it is ignored (always requires user approval).",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        kind: {
+          type: Type.STRING,
+          description: "One of transaction, document, reminder.",
+        },
+        importId: { type: Type.STRING, description: "Import record ID to dismiss." },
+      },
+      required: ["kind", "importId"],
+    },
+  },
 ];
 
 const SearchDocsSchema = z.object({
@@ -526,6 +575,21 @@ export const CancelReminderArgsSchema = z.object({
   reminderId: z.string().trim().min(1).max(128),
 });
 
+export const ApproveEmailTransactionImportArgsSchema = z.object({
+  importId: z.string().trim().min(1).max(128),
+  accountId: z.string().trim().min(1).max(128),
+});
+
+export const ApproveEmailDocumentImportArgsSchema = z.object({
+  importId: z.string().trim().min(1).max(128),
+  folderId: z.string().trim().min(1).max(128).optional(),
+});
+
+export const DismissEmailImportArgsSchema = z.object({
+  kind: z.enum(["transaction", "document", "reminder"]),
+  importId: z.string().trim().min(1).max(128),
+});
+
 export type WriteToolName =
   | "create_reminder"
   | "create_note_checklist"
@@ -537,7 +601,10 @@ export type WriteToolName =
   | "approve_email_import"
   | "complete_reminder"
   | "update_reminder"
-  | "cancel_reminder";
+  | "cancel_reminder"
+  | "approve_email_transaction_import"
+  | "approve_email_document_import"
+  | "dismiss_email_import";
 
 export const WRITE_TOOL_META: Record<
   WriteToolName,
@@ -554,6 +621,12 @@ export const WRITE_TOOL_META: Record<
   complete_reminder: { risk: "LOW", titlePrefix: "Update Reminder" },
   update_reminder: { risk: "MEDIUM", titlePrefix: "Update Reminder" },
   cancel_reminder: { risk: "MEDIUM", titlePrefix: "Cancel Reminder" },
+  approve_email_transaction_import: {
+    risk: "MEDIUM",
+    titlePrefix: "Import Email Transaction",
+  },
+  approve_email_document_import: { risk: "MEDIUM", titlePrefix: "Import Email Document" },
+  dismiss_email_import: { risk: "MEDIUM", titlePrefix: "Dismiss Email Import" },
 };
 
 export function isWriteTool(toolName: string): toolName is WriteToolName {
@@ -614,6 +687,7 @@ export async function executeReadTool(
         prisma.document.findMany({
           where: {
             ownerId: userId,
+            storageStatus: "ACTIVE",
             expiryDate: { not: null, lte: cutoff },
           },
           orderBy: { expiryDate: "asc" },
@@ -896,11 +970,15 @@ export async function executeReadTool(
           select: {
             id: true,
             subject: true,
+            description: true,
             fromAddress: true,
             amount: true,
             currency: true,
             type: true,
+            accountId: true,
+            referenceNumber: true,
             aiConfidence: true,
+            aiReason: true,
             date: true,
           },
         }),
@@ -912,8 +990,13 @@ export async function executeReadTool(
             id: true,
             documentTitle: true,
             documentType: true,
+            filename: true,
+            mimeType: true,
+            subject: true,
+            fromAddress: true,
             expiryDate: true,
             aiConfidence: true,
+            aiReason: true,
             receivedAt: true,
           },
         }),
@@ -924,11 +1007,13 @@ export async function executeReadTool(
           select: {
             id: true,
             title: true,
+            description: true,
             category: true,
             dueAt: true,
             amount: true,
             currency: true,
             aiConfidence: true,
+            aiReason: true,
           },
         }),
       ]);
@@ -1446,6 +1531,81 @@ export async function runWriteToolExecution(params: {
         title: result.title,
       };
     }
+
+    case "approve_email_transaction_import": {
+      const parsed = ApproveEmailTransactionImportArgsSchema.parse(args);
+      const account = await prisma.wealthAccount.findFirst({
+        where: { id: parsed.accountId, ownerId: userId, status: "ACTIVE" },
+        select: { id: true, name: true, currency: true },
+      });
+      if (!account) {
+        throw new Error("Wealth account not found or inactive.");
+      }
+
+      const result = await commitEmailTransactionImports(userId, [
+        { candidateId: parsed.importId, accountId: parsed.accountId },
+      ]);
+
+      await createAuditLog({
+        userId,
+        action: "EMAIL_TRANSACTION_IMPORT",
+        metadata: {
+          source: "vaulty-agent",
+          importId: parsed.importId,
+          accountId: parsed.accountId,
+          importedCount: result.importedCount,
+        },
+      });
+      revalidateDashboardCache();
+
+      return {
+        importId: parsed.importId,
+        accountId: parsed.accountId,
+        accountName: account.name,
+        importedCount: result.importedCount,
+      };
+    }
+
+    case "approve_email_document_import": {
+      const parsed = ApproveEmailDocumentImportArgsSchema.parse(args);
+      if (!(await hasGoogleDriveConnection(userId))) {
+        throw new Error(
+          "Google Drive is not connected. Connect it in Settings before importing documents.",
+        );
+      }
+
+      const result = await importEmailDocumentCandidate({
+        userId,
+        importId: parsed.importId,
+        folderId: parsed.folderId,
+      });
+
+      await createAuditLog({
+        userId,
+        action: "EMAIL_DOCUMENT_IMPORT",
+        metadata: {
+          source: "vaulty-agent",
+          importId: parsed.importId,
+          documentId: result.documentId,
+        },
+      });
+      revalidateDashboardCache();
+
+      return {
+        importId: parsed.importId,
+        documentId: result.documentId,
+        documentName: result.name,
+      };
+    }
+
+    case "dismiss_email_import": {
+      const parsed = DismissEmailImportArgsSchema.parse(args);
+      const result = await dismissEmailImport(userId, parsed.kind, parsed.importId);
+      if (!result.dismissed) {
+        throw new Error("Pending email import not found.");
+      }
+      return { importId: parsed.importId, kind: parsed.kind, dismissed: true };
+    }
   }
 }
 
@@ -1554,6 +1714,33 @@ export function describeWriteProposal(
       return {
         title: "Cancel Reminder",
         description: `Deactivate reminder ${parsed.reminderId} so it stops notifying.`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
+    case "approve_email_transaction_import": {
+      const parsed = ApproveEmailTransactionImportArgsSchema.parse(rawArgs);
+      return {
+        title: "Import Email Transaction",
+        description: `Post email-discovered transaction ${parsed.importId} to wealth account ${parsed.accountId} and update its balance.`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
+    case "approve_email_document_import": {
+      const parsed = ApproveEmailDocumentImportArgsSchema.parse(rawArgs);
+      return {
+        title: "Import Email Document",
+        description: `Fetch the email attachment for import ${parsed.importId} and save it to the vault via Google Drive.`,
+        args: parsed,
+        risk: meta.risk,
+      };
+    }
+    case "dismiss_email_import": {
+      const parsed = DismissEmailImportArgsSchema.parse(rawArgs);
+      return {
+        title: `Dismiss ${parsed.kind} Import`,
+        description: `Mark pending ${parsed.kind} import ${parsed.importId} as dismissed.`,
         args: parsed,
         risk: meta.risk,
       };

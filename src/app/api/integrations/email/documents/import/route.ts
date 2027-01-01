@@ -1,4 +1,3 @@
-import { StorageConnectionStatus } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -7,9 +6,10 @@ import { createAuditLog, extractIpAddress, extractUserAgent } from "@/lib/audit-
 import { validateCSRFRequest } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
 import {
-  fetchEmailDocumentAttachment,
-  uploadEmailDocumentToDrive,
-} from "@/lib/sync/email-attachment-fetcher";
+  hasGoogleDriveConnection,
+  importEmailDocumentCandidate,
+  resolveEmailImportFolderId,
+} from "@/lib/sync/email-import-services";
 
 const importSchema = z.object({
   id: z.string().optional(),
@@ -28,15 +28,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Verify Google Drive connection is active for storing documents
-    const driveConnection = await prisma.storageConnection.findFirst({
-      where: {
-        userId: user.id,
-        provider: "GOOGLE_DRIVE",
-        status: StorageConnectionStatus.CONNECTED,
-      },
-    });
-
-    if (!driveConnection) {
+    if (!(await hasGoogleDriveConnection(user.id))) {
       return NextResponse.json(
         {
           error:
@@ -53,29 +45,7 @@ export async function POST(req: NextRequest) {
     }
     const { id, ids, all, folderId, folderMapping } = parsed.data;
 
-    let targetFolderId = folderId;
-    if (targetFolderId) {
-      const folder = await prisma.folder.findFirst({
-        where: { id: targetFolderId, ownerId: user.id },
-      });
-      if (!folder) targetFolderId = undefined;
-    }
-
-    if (!targetFolderId) {
-      // Find or create default root folder
-      let rootFolder = await prisma.folder.findFirst({
-        where: { ownerId: user.id, parentId: null },
-      });
-      if (!rootFolder) {
-        rootFolder = await prisma.folder.create({
-          data: {
-            name: "Documents",
-            ownerId: user.id,
-          },
-        });
-      }
-      targetFolderId = rootFolder.id;
-    }
+    const targetFolderId = await resolveEmailImportFolderId(user.id, folderId);
 
     const candidateFilter = all
       ? {}
@@ -99,55 +69,12 @@ export async function POST(req: NextRequest) {
     const importedDocs: Array<{ id: string; name: string }> = [];
 
     for (const item of candidates) {
-      // Fetch attachment from email provider
-      const attachmentData = await fetchEmailDocumentAttachment(
-        user.id,
-        item.sourceProvider as "GMAIL" | "OUTLOOK" | "FORWARDING",
-        item.emailMessageId,
-        item.filename,
-      );
-
       const specificFolderId = (folderMapping && folderMapping[item.id]) || targetFolderId;
-
-      // Upload to Google Drive and create document record
-      const uploadedDoc = await uploadEmailDocumentToDrive({
+      const uploadedDoc = await importEmailDocumentCandidate({
         userId: user.id,
+        importId: item.id,
         folderId: specificFolderId,
-        documentTitle: item.documentTitle,
-        filename: item.filename,
-        mimeType: item.mimeType,
-        expiryDate: item.expiryDate,
-        attachmentData,
-        emailDetails: {
-          subject: item.subject,
-          fromAddress: item.fromAddress,
-          receivedAt: item.receivedAt,
-          extractedSummary: item.extractedSummary,
-        },
       });
-
-      await prisma.emailDocumentImport.update({
-        where: { id: item.id },
-        data: {
-          status: "IMPORTED",
-          importedDocumentId: uploadedDoc.documentId,
-          importedAt: new Date(),
-        },
-      });
-
-      if (item.sourceProvider === "FORWARDING") {
-        await prisma.inboundEmailAttachment
-          .deleteMany({
-            where: {
-              userId: user.id,
-              emailMessageId: {
-                in: [item.emailMessageId, item.emailMessageId.replace(/^forwarding:/i, "")],
-              },
-            },
-          })
-          .catch(() => {});
-      }
-
       importedDocs.push({ id: uploadedDoc.documentId, name: uploadedDoc.name });
     }
 
