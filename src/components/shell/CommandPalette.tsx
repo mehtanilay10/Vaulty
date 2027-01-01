@@ -267,6 +267,18 @@ export function CommandPalette() {
         return;
       }
 
+      if ((e.key === "t" || e.key === "T") && e.altKey) {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent("vaulty:toggle-theme"));
+        return;
+      }
+
+      if (e.key === "u" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent("vaulty:open-upload"));
+        return;
+      }
+
       const now = Date.now();
       const lower = e.key.toLowerCase();
       if (lower === "g" && !e.metaKey && !e.ctrlKey && !e.altKey) {

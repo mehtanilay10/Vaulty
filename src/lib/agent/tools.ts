@@ -69,7 +69,7 @@ export const AGENT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
   {
     name: "get_expiring_items",
     description:
-      "Retrieve upcoming expiring documents (Passports, Emirates IDs, Visas, Ejari, Insurance), upcoming reminders, and credit card/loan payment due dates.",
+      "Retrieve upcoming expiring documents (Passports, national IDs, Visas, tenancy agreements, Insurance), upcoming reminders, and credit card/loan payment due dates.",
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -208,7 +208,7 @@ export const AGENT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
   {
     name: "remember_fact",
     description:
-      "Internal memory tool: durably remember a stable fact, preference, or goal about the user for future sessions (e.g., 'prefers AED summaries', 'Ejari renews every March'). Do NOT store secrets, passwords, or one-off details.",
+      "Internal memory tool: durably remember a stable fact, preference, or goal about the user for future sessions (e.g., 'prefers AED summaries', 'lease renews every March'). Do NOT store secrets, passwords, or one-off details.",
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -340,7 +340,7 @@ export const AGENT_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
       type: Type.OBJECT,
       properties: {
         documentId: { type: Type.STRING, description: "Document ID." },
-        tagName: { type: Type.STRING, description: "Short tag name (e.g., passport, ejari, tax)." },
+        tagName: { type: Type.STRING, description: "Short tag name (e.g., passport, lease, tax)." },
       },
       required: ["documentId", "tagName"],
     },

@@ -43,8 +43,10 @@ interface EmergencyGrantItem {
 
 export function EmergencyAccessPanel({
   ownedMemberships,
+  embedded = false,
 }: {
   ownedMemberships: FamilyMembershipSummary[];
+  embedded?: boolean;
 }) {
   const { t, locale } = useTranslation();
   const { toast, confirmAction } = useFeedback();
@@ -204,13 +206,15 @@ export function EmergencyAccessPanel({
     return <Badge variant="default">{t(K.family.emergency.statusIdle)}</Badge>;
   };
 
-  return (
-    <Card className="space-y-5">
-      <SectionHeader
-        icon={<ShieldAlert className="h-4 w-4 text-warning" />}
-        title={t(K.family.emergency.title)}
-        description={t(K.family.emergency.subtitle)}
-      />
+  const content = (
+    <>
+      {!embedded && (
+        <SectionHeader
+          icon={<ShieldAlert className="h-4 w-4 text-warning" />}
+          title={t(K.family.emergency.title)}
+          description={t(K.family.emergency.subtitle)}
+        />
+      )}
 
       {ownedMemberships.length > 0 && (
         <form
@@ -405,6 +409,12 @@ export function EmergencyAccessPanel({
           </div>
         </div>
       )}
-    </Card>
+    </>
   );
+
+  if (embedded) {
+    return <div className="space-y-5">{content}</div>;
+  }
+
+  return <Card className="space-y-5">{content}</Card>;
 }

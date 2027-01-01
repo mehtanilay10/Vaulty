@@ -3,7 +3,7 @@ export type AgentMissionId =
   | "cashflow_guardian"
   | "renewal_orchestrator"
   | "subscription_detective"
-  | "uae_relocation_compliance"
+  | "identity_travel_compliance"
   | "tax_readiness_pack"
   | "family_emergency_readiness"
   | "investment_portfolio_pulse";
@@ -115,8 +115,8 @@ export const AGENT_MISSIONS: readonly AgentMissionDefinition[] = [
     title: "Document Renewal Orchestrator",
     shortTitle: "Renewal Plan",
     description:
-      "Finds your highest-priority expiring ID, Visa, Ejari, or policy and drafts a multi-step renewal checklist.",
-    badge: "UAE + Global",
+      "Finds your highest-priority expiring ID, visa, tenancy, or policy and drafts a multi-step renewal checklist.",
+    badge: "Global",
     modules: ["Documents", "Notes", "Reminders"],
   },
   {
@@ -129,12 +129,12 @@ export const AGENT_MISSIONS: readonly AgentMissionDefinition[] = [
     modules: ["Wealth", "Email Sync", "Reminders"],
   },
   {
-    id: "uae_relocation_compliance",
-    title: "UAE & Visa Compliance Check",
-    shortTitle: "UAE Compliance",
+    id: "identity_travel_compliance",
+    title: "Identity & Travel Compliance Check",
+    shortTitle: "Identity Compliance",
     description:
-      "Audits Emirates ID, Residence Visa, Ejari, DEWA, and 6-month passport validity rules across your vault.",
-    badge: "Dubai / UAE",
+      "Audits passports, national IDs, visas, and travel-document validity rules across your vault.",
+    badge: "Identity / Travel",
     modules: ["Documents", "Reminders", "Notes"],
   },
   {
@@ -191,9 +191,9 @@ export const MISSION_PLAN_STEPS: Record<AgentMissionId, string[]> = {
     "Detect recurring charges, duplicates, and spikes",
     "Propose review reminders for flagged spend",
   ],
-  uae_relocation_compliance: [
-    "Locate passport, Emirates ID, visa, and Ejari records",
-    "Check expiry windows against UAE rules",
+  identity_travel_compliance: [
+    "Locate passport, national ID, visa, and travel records",
+    "Check expiry windows and validity rules",
     "Draft a compliance checklist",
   ],
   tax_readiness_pack: [

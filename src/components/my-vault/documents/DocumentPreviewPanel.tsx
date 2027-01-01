@@ -45,7 +45,7 @@ export function DocumentPreviewPanel({
 
   return (
     <div
-      className={`flex h-[82vh] min-h-[680px] w-full items-center justify-center overflow-hidden rounded-xl border border-border-subtle bg-surface-muted md:h-[86vh] ${
+      className={`flex h-[calc(100dvh-21rem)] min-h-[420px] w-full items-center justify-center overflow-hidden rounded-xl border border-border-subtle bg-surface-muted ${
         active ? "" : "hidden"
       }`}
     >

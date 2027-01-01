@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { Select } from "@/components/ui/Select";
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { Tab, Tabs } from "@/components/ui/Tabs";
 import { type DateInput, K, type TFunc, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
@@ -43,7 +43,6 @@ import {
   Edit3,
   ExternalLink,
   Eye,
-  FileCode,
   FileText,
   Link2,
   Lock,
@@ -173,9 +172,7 @@ export function DocumentDetailClient({
   const router = useRouter();
   const demo = useDemo();
   const { toast, confirmAction } = useFeedback();
-  const [activeTab, setActiveTab] = useState<
-    "status" | "preview" | "summary" | "interpretation" | "text"
-  >("preview");
+  const [activeTab, setActiveTab] = useState<"status" | "preview" | "summary">("preview");
   const [isPropertiesOpen, setIsPropertiesOpen] = useState(false);
   const [isRetryingAi, setIsRetryingAi] = useState(false);
   const [aiErrorMessage, setAiErrorMessage] = useState<string | null>(null);
@@ -510,22 +507,6 @@ export function DocumentDetailClient({
             >
               {t(K.documents.detail.tabSummary)}
             </Tab>
-            <Tab
-              value="interpretation"
-              active={activeTab === "interpretation"}
-              onClick={() => setActiveTab("interpretation")}
-              icon={<FileText className="h-4 w-4 text-brand" />}
-            >
-              {t(K.documents.detail.tabInterpretation)}
-            </Tab>
-            <Tab
-              value="text"
-              active={activeTab === "text"}
-              onClick={() => setActiveTab("text")}
-              icon={<FileCode className="h-4 w-4 text-success" />}
-            >
-              {t(K.documents.detail.tabText)}
-            </Tab>
           </Tabs>
         </div>
 
@@ -798,21 +779,16 @@ export function DocumentDetailClient({
 
                   {showAccountLinker && (
                     <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-surface-muted/40 px-5 py-3">
-                      <Select
+                      <SearchableSelect
                         value={selectedAccountId}
-                        onChange={(e) => setSelectedAccountId(e.target.value)}
-                        aria-label={t(K.documents.detail.selectAccountAria)}
+                        onChange={setSelectedAccountId}
+                        ariaLabel={t(K.documents.detail.selectAccountAria)}
                         className="max-w-xs text-xs"
-                      >
-                        <option value="">{t(K.documents.detail.chooseAccount)}</option>
-                        {wealthAccountOptions
+                        placeholder={t(K.documents.detail.chooseAccount)}
+                        options={wealthAccountOptions
                           .filter((opt) => !linkedAccounts.some((l) => l.accountId === opt.id))
-                          .map((opt) => (
-                            <option key={opt.id} value={opt.id}>
-                              {opt.name}
-                            </option>
-                          ))}
-                      </Select>
+                          .map((opt) => ({ value: opt.id, label: opt.name, hint: opt.type }))}
+                      />
                       <Button
                         size="sm"
                         disabled={!selectedAccountId || linkingAccount}
@@ -1008,13 +984,8 @@ export function DocumentDetailClient({
             onDeleteDocument={handleDeleteDocument}
           />
 
-          {(activeTab === "summary" || activeTab === "interpretation" || activeTab === "text") && (
-            <DocumentAiTabs
-              activeTab={activeTab}
-              summaryMarkdown={document.aiProcessing?.summaryMarkdown}
-              interpretationMarkdown={document.aiProcessing?.interpretationMarkdown}
-              extractedText={document.aiProcessing?.extractedText}
-            />
+          {activeTab === "summary" && (
+            <DocumentAiTabs summaryMarkdown={document.aiProcessing?.summaryMarkdown} />
           )}
         </div>
       </Card>

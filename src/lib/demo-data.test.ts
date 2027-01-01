@@ -17,20 +17,20 @@ import {
   ALL_FOLDER_TEMPLATES,
   HOUSEHOLD_FOLDER_TEMPLATES,
   INDIA_LIFE_ADMIN_TEMPLATES,
+  REGIONAL_LIFE_ADMIN_TEMPLATES,
   resolveFolderTemplatePack,
   resolveFolderTemplates,
-  UAE_LIFE_ADMIN_TEMPLATES,
 } from "@/lib/folder-templates";
 import { base32Decode } from "@/lib/totp";
 
 describe("demo-data & folder-templates", () => {
-  it("resolves all household folder templates by default and supports UAE & India packs", () => {
+  it("resolves all household folder templates by default and supports regional & India packs", () => {
     const all = resolveFolderTemplates();
     expect(all.invalidIds).toEqual([]);
     expect(all.templates).toHaveLength(HOUSEHOLD_FOLDER_TEMPLATES.length);
 
-    const uae = resolveFolderTemplatePack("uae");
-    expect(uae).toHaveLength(UAE_LIFE_ADMIN_TEMPLATES.length);
+    const regional = resolveFolderTemplatePack("regional");
+    expect(regional).toHaveLength(REGIONAL_LIFE_ADMIN_TEMPLATES.length);
 
     const india = resolveFolderTemplatePack("india");
     expect(india).toHaveLength(INDIA_LIFE_ADMIN_TEMPLATES.length);

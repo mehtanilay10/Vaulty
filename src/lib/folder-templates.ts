@@ -1,10 +1,10 @@
-export type FolderTemplatePack = "global" | "uae" | "india" | "all";
+export type FolderTemplatePack = "global" | "regional" | "india" | "all";
 
 export interface FolderTemplate {
   id: string;
   name: string;
   description: string;
-  pack?: "global" | "uae" | "india";
+  pack?: "global" | "regional" | "india";
 }
 
 export const HOUSEHOLD_FOLDER_TEMPLATES: readonly FolderTemplate[] = [
@@ -46,24 +46,24 @@ export const HOUSEHOLD_FOLDER_TEMPLATES: readonly FolderTemplate[] = [
   },
 ] as const;
 
-export const UAE_LIFE_ADMIN_TEMPLATES: readonly FolderTemplate[] = [
+export const REGIONAL_LIFE_ADMIN_TEMPLATES: readonly FolderTemplate[] = [
   {
-    id: "uae-emirates-visa",
-    name: "Emirates ID & UAE Visas",
-    description: "Emirates ID, Residence Visa, Golden Visa, and ICP records",
-    pack: "uae",
+    id: "regional-ids-visas",
+    name: "Government IDs & Visas",
+    description: "Passports, national IDs, residence permits, and visa records",
+    pack: "regional",
   },
   {
-    id: "uae-ejari-housing",
-    name: "Ejari & Dubai Tenancy",
-    description: "Ejari contracts, title deeds, RERA notices, and landlord receipts",
-    pack: "uae",
+    id: "regional-housing",
+    name: "Housing & Tenancy",
+    description: "Lease agreements, tenancy contracts, and landlord receipts",
+    pack: "regional",
   },
   {
-    id: "uae-dewa-rta",
-    name: "DEWA, Salik & RTA",
-    description: "DEWA utility bills, RTA Mulkiya vehicle cards, Salik, and Etisalat/du",
-    pack: "uae",
+    id: "regional-utilities",
+    name: "Utilities & Services",
+    description: "Utility bills, municipality accounts, and service registrations",
+    pack: "regional",
   },
 ] as const;
 
@@ -90,7 +90,7 @@ export const INDIA_LIFE_ADMIN_TEMPLATES: readonly FolderTemplate[] = [
 
 export const ALL_FOLDER_TEMPLATES: readonly FolderTemplate[] = [
   ...HOUSEHOLD_FOLDER_TEMPLATES,
-  ...UAE_LIFE_ADMIN_TEMPLATES,
+  ...REGIONAL_LIFE_ADMIN_TEMPLATES,
   ...INDIA_LIFE_ADMIN_TEMPLATES,
 ] as const;
 
@@ -100,7 +100,7 @@ export const FOLDER_PACK_OPTIONS: readonly {
   subtitle: string;
 }[] = [
   { id: "global", label: "Global Household", subtitle: "6 core folders" },
-  { id: "uae", label: "UAE & Dubai", subtitle: "Emirates ID, Ejari, DEWA/RTA" },
+  { id: "regional", label: "Regional Essentials", subtitle: "IDs, visas, tenancy, utilities" },
   { id: "india", label: "India Resident", subtitle: "Aadhaar/PAN, ITR/EPF, RC" },
   { id: "all", label: "All Packs", subtitle: "12 folders combined" },
 ] as const;
@@ -108,7 +108,7 @@ export const FOLDER_PACK_OPTIONS: readonly {
 const TEMPLATE_BY_ID = new Map(ALL_FOLDER_TEMPLATES.map((t) => [t.id, t]));
 
 export function resolveFolderTemplatePack(pack: FolderTemplatePack = "global"): FolderTemplate[] {
-  if (pack === "uae") return [...UAE_LIFE_ADMIN_TEMPLATES];
+  if (pack === "regional") return [...REGIONAL_LIFE_ADMIN_TEMPLATES];
   if (pack === "india") return [...INDIA_LIFE_ADMIN_TEMPLATES];
   if (pack === "all") return [...ALL_FOLDER_TEMPLATES];
   return [...HOUSEHOLD_FOLDER_TEMPLATES];

@@ -178,10 +178,10 @@ export interface OutlookMessage {
 export async function getOutlookMessages(
   accessToken: string,
   nextLink?: string | null,
-  options?: { filter?: string },
+  options?: { filter?: string; top?: number },
 ) {
   const initial = new URL(`${GRAPH_BASE}/me/messages`);
-  initial.searchParams.set("$top", "30");
+  initial.searchParams.set("$top", String(options?.top ?? 30));
   initial.searchParams.set("$orderby", "receivedDateTime desc");
   initial.searchParams.set(
     "$select",

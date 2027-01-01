@@ -465,6 +465,20 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
           >
             {t(K.notes.pinnedOnly)}
           </CommandBarButton>
+          <CommandBarDivider />
+          <CommandBarButton
+            icon={
+              sidebarOpen ? (
+                <PanelLeftClose className="h-3.5 w-3.5" />
+              ) : (
+                <PanelLeftOpen className="h-3.5 w-3.5" />
+              )
+            }
+            onClick={() => setSidebarOpen((prev) => !prev)}
+            title={sidebarOpen ? t(K.notes.hideSidebar) : t(K.notes.showSidebar)}
+          >
+            {sidebarOpen ? t(K.notes.hideSidebar) : t(K.notes.showSidebar)}
+          </CommandBarButton>
           {hasFamilyNotes && (
             <>
               <CommandBarDivider />

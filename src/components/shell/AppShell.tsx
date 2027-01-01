@@ -81,8 +81,13 @@ export function AppShell({
       window.dispatchEvent(new Event(SIDEBAR_CHANGE_EVENT));
     };
     window.addEventListener("vaulty:toggle-sidebar", onToggleSidebar);
-    return () => window.removeEventListener("vaulty:toggle-sidebar", onToggleSidebar);
-  }, []);
+    const onOpenUpload = () => openUpload();
+    window.addEventListener("vaulty:open-upload", onOpenUpload);
+    return () => {
+      window.removeEventListener("vaulty:toggle-sidebar", onToggleSidebar);
+      window.removeEventListener("vaulty:open-upload", onOpenUpload);
+    };
+  }, [openUpload]);
 
   return (
     <div className="app-shell-root flex min-h-dvh flex-col bg-background text-text-primary">

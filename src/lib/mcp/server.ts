@@ -11,6 +11,7 @@ import { prisma } from "@/lib/prisma";
 
 import type { McpScope } from "./scopes";
 import type { AuthenticatedMcpToken } from "./tokens";
+import { MCP_TOOL_REQUIRED_SCOPE } from "./tool-catalog";
 
 export interface JsonRpcRequest {
   jsonrpc?: string;
@@ -30,38 +31,8 @@ export interface JsonRpcResponse {
   };
 }
 
-const TOOL_REQUIRED_SCOPE: Record<string, McpScope> = {
-  search_documents: "documents:read",
-  get_expiring_items: "documents:read",
-  get_wealth_summary: "wealth:read",
-  query_transactions: "wealth:read",
-  get_broker_holdings: "wealth:read",
-  list_reminders: "reminders:read",
-  search_notes: "notes:read",
-  get_pending_email_imports: "email:read",
-  get_family_sharing_status: "family:read",
-  create_reminder: "actions:propose",
-  create_note_checklist: "actions:propose",
-  create_note: "actions:propose",
-  log_transaction: "actions:propose",
-  snooze_reminder: "actions:propose",
-  tag_document: "actions:propose",
-  categorize_transaction: "actions:propose",
-  approve_email_import: "actions:propose",
-  complete_reminder: "actions:propose",
-  update_reminder: "actions:propose",
-  cancel_reminder: "actions:propose",
-  approve_email_transaction_import: "actions:propose",
-  approve_email_document_import: "actions:propose",
-  dismiss_email_import: "actions:propose",
-  update_document: "actions:propose",
-  update_note: "actions:propose",
-  delete_note: "actions:propose",
-  create_wealth_account: "actions:propose",
-};
-
 function hasToolAccess(toolName: string, scopes: McpScope[]): boolean {
-  const required = TOOL_REQUIRED_SCOPE[toolName];
+  const required = MCP_TOOL_REQUIRED_SCOPE[toolName];
   if (!required) return false;
   if (required === "actions:propose") {
     return scopes.includes("actions:propose") || scopes.includes("actions:write");
@@ -135,7 +106,8 @@ const MCP_RESOURCES: readonly McpResourceDef[] = [
   {
     uri: "vaulty://overview/expiring",
     name: "Upcoming Expiries & Dues (60d)",
-    description: "Expiring passports, Emirates IDs, visas, Ejari, insurance, and reminders.",
+    description:
+      "Expiring passports, national IDs, visas, tenancy agreements, insurance, and reminders.",
     mimeType: "application/json",
     scope: "documents:read",
     toolName: "get_expiring_items",
@@ -226,7 +198,7 @@ export async function handleMcpJsonRpcRequest(
           ? (req.params.arguments as Record<string, unknown>)
           : {};
 
-      if (!toolName || !(toolName in TOOL_REQUIRED_SCOPE)) {
+      if (!toolName || !(toolName in MCP_TOOL_REQUIRED_SCOPE)) {
         return {
           jsonrpc: "2.0",
           id,
@@ -240,7 +212,7 @@ export async function handleMcpJsonRpcRequest(
           id,
           error: {
             code: -32003,
-            message: `Token "${auth.tokenName}" lacks required scope "${TOOL_REQUIRED_SCOPE[toolName]}" for tool "${toolName}".`,
+            message: `Token "${auth.tokenName}" lacks required scope "${MCP_TOOL_REQUIRED_SCOPE[toolName]}" for tool "${toolName}".`,
           },
         };
       }

@@ -242,8 +242,8 @@ export function LifeAdminChecklist({
                       >
                         {pack.id === "global"
                           ? "Global"
-                          : pack.id === "uae"
-                            ? "UAE"
+                          : pack.id === "regional"
+                            ? "Regional"
                             : pack.id === "india"
                               ? "India"
                               : t(K.dashboard.checklist.packAll)}

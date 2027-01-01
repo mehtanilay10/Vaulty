@@ -18,13 +18,13 @@ const ICONS = {
 
 const MODULE_VARIANTS: Record<
   FamilyModule,
-  "brand" | "emerald" | "violet" | "amber" | "info" | "sky"
+  "brand" | "emerald" | "purple" | "orange" | "teal" | "sky"
 > = {
   documents: "brand",
   wealth: "emerald",
-  credentials: "violet",
-  reminders: "amber",
-  notes: "info",
+  credentials: "purple",
+  reminders: "orange",
+  notes: "teal",
   emails: "sky",
 };
 

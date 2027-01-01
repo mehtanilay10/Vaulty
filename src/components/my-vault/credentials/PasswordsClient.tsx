@@ -894,6 +894,55 @@ export function PasswordsClient({
               ? t(K.credentials.client.recoveryActive)
               : t(K.credentials.client.recoverySetup)}
           </CommandBarButton>
+          {vaultUnlocked && !isAutoUnlocking && (
+            <>
+              <CommandBarDivider />
+              <div className="relative w-40 shrink-0 sm:w-52">
+                <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
+                <Input
+                  id={currentTab === "authenticator" ? "search-authenticator" : "search"}
+                  ref={searchInputRef}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={
+                    currentTab === "authenticator"
+                      ? t(K.credentials.client.searchAuthPlaceholder)
+                      : t(K.credentials.client.searchPlaceholder)
+                  }
+                  className="h-8 pl-8 pr-2 text-[12px]"
+                />
+              </div>
+              {currentTab !== "authenticator" && (
+                <Label
+                  htmlFor="favorites-toggle"
+                  className="flex shrink-0 cursor-pointer select-none items-center gap-1.5 whitespace-nowrap text-xs text-text-muted hover:text-text-primary"
+                >
+                  <input
+                    id="favorites-toggle"
+                    type="checkbox"
+                    checked={showFavorites}
+                    onChange={(e) => setShowFavorites(e.target.checked)}
+                    className="rounded border-border-subtle bg-surface accent-[var(--brand)]"
+                  />
+                  <Star className="h-3.5 w-3.5 fill-current text-warning" />
+                  <span className="hidden xl:inline">{t(K.credentials.client.favoritesOnly)}</span>
+                </Label>
+              )}
+              <div className="w-32 shrink-0">
+                <Select
+                  id={currentTab === "authenticator" ? "sort-authenticator" : "sort-credentials"}
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as "recent" | "name" | "accessed")}
+                  className="h-8 py-1 text-[12px]"
+                  aria-label={t(K.credentials.client.sortRecent)}
+                >
+                  <option value="recent">{t(K.credentials.client.sortRecent)}</option>
+                  <option value="name">{t(K.credentials.client.sortName)}</option>
+                  <option value="accessed">{t(K.credentials.client.sortAccessed)}</option>
+                </Select>
+              </div>
+            </>
+          )}
         </CommandBar>
       </div>
 
@@ -918,49 +967,6 @@ export function PasswordsClient({
           </Card>
         ) : (
           <div className="flex flex-col gap-4">
-            <div className="toolbar-surface flex flex-wrap items-center justify-between gap-3 p-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="relative min-w-[200px] max-w-xs flex-1">
-                  <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
-                  <Input
-                    id="search-authenticator"
-                    ref={searchInputRef}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={t(K.credentials.client.searchAuthPlaceholder)}
-                    className="h-8 pl-9 pr-3 text-[12px]"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="w-40 shrink-0">
-                  <Select
-                    id="sort-authenticator"
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as "recent" | "name" | "accessed")}
-                    className="h-8 py-1 text-[12px]"
-                  >
-                    <option value="recent">{t(K.credentials.client.sortRecent)}</option>
-                    <option value="name">{t(K.credentials.client.sortName)}</option>
-                    <option value="accessed">{t(K.credentials.client.sortAccessed)}</option>
-                  </Select>
-                </div>
-                <Button size="sm" onClick={() => setIsQRScannerOpen(true)}>
-                  <Camera className="mr-1 h-3.5 w-3.5" />
-                  {t(K.credentials.client.scanQr)}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => handleAddCredential("APP", true)}
-                >
-                  <Plus className="mr-1 h-3.5 w-3.5" />
-                  {t(K.credentials.client.addManually)}
-                </Button>
-              </div>
-            </div>
-
             {authenticatorCredentials.length === 0 ? (
               <EmptyState
                 icon={<ShieldCheck className="h-7 w-7 text-brand" />}
@@ -1045,48 +1051,6 @@ export function PasswordsClient({
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
-          <div className="toolbar-surface flex flex-wrap items-center justify-between gap-3 p-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="relative min-w-[200px] max-w-xs flex-1">
-                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
-                <Input
-                  id="search"
-                  ref={searchInputRef}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t(K.credentials.client.searchPlaceholder)}
-                  className="h-8 pl-9 pr-3 text-[12px]"
-                />
-              </div>
-              <Label
-                htmlFor="favorites-toggle"
-                className="flex cursor-pointer select-none items-center gap-1.5 text-xs text-text-muted hover:text-text-primary"
-              >
-                <input
-                  id="favorites-toggle"
-                  type="checkbox"
-                  checked={showFavorites}
-                  onChange={(e) => setShowFavorites(e.target.checked)}
-                  className="rounded border-border-subtle bg-surface accent-[var(--brand)]"
-                />
-                <Star className="h-3.5 w-3.5 fill-current text-warning" />
-                <span>{t(K.credentials.client.favoritesOnly)}</span>
-              </Label>
-            </div>
-            <div className="w-40 shrink-0">
-              <Select
-                id="sort-credentials"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as "recent" | "name" | "accessed")}
-                className="h-8 py-1 text-[12px]"
-              >
-                <option value="recent">{t(K.credentials.client.sortRecent)}</option>
-                <option value="name">{t(K.credentials.client.sortName)}</option>
-                <option value="accessed">{t(K.credentials.client.sortAccessed)}</option>
-              </Select>
-            </div>
-          </div>
-
           <div>
             {sortedCredentials.length === 0 ? (
               <Card className="p-0">

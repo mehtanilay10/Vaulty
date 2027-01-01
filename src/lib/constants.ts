@@ -127,7 +127,7 @@ export const CURRENCY_OPTIONS = [
   { code: "USD", label: "USD — US Dollar" },
   { code: "EUR", label: "EUR — Euro" },
   { code: "GBP", label: "GBP — British Pound" },
-  { code: "AED", label: "AED — UAE Dirham" },
+  { code: "AED", label: "AED — Dirham" },
   { code: "SGD", label: "SGD — Singapore Dollar" },
   { code: "AUD", label: "AUD — Australian Dollar" },
   { code: "CAD", label: "CAD — Canadian Dollar" },

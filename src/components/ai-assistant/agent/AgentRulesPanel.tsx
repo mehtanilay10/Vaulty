@@ -221,7 +221,7 @@ export function AgentRulesPanel() {
                   id="agent-rule-tz"
                   value={scheduleTimezone}
                   onChange={(e) => setScheduleTimezone(e.target.value)}
-                  placeholder="e.g., Asia/Dubai"
+                  placeholder="e.g., Asia/Kolkata"
                   disabled={!scheduleTime}
                 />
               </div>

@@ -13,6 +13,7 @@ import {
   Mail,
   Pencil,
   RefreshCw,
+  ShieldAlert,
   ShieldCheck,
   StickyNote,
   Trash2,
@@ -119,6 +120,7 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
   const { appUnlocked } = useVaultAutoUnlock();
 
   const [sharingTarget, setSharingTarget] = useState<SharingTarget | null>(null);
+  const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [flags, setFlags] = useState<FamilyModuleFlags>(emptyFamilyModuleFlags());
   const [inviteEmail, setInviteEmail] = useState("");
   const [modalError, setModalError] = useState<string | null>(null);
@@ -469,6 +471,12 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
             onClick={openInvite}
           >
             {t(K.family.addMember)}
+          </CommandBarButton>
+          <CommandBarButton
+            icon={<ShieldAlert className="h-3.5 w-3.5" />}
+            onClick={() => setEmergencyOpen(true)}
+          >
+            {t(K.family.emergency.title)}
           </CommandBarButton>
         </CommandBar>
       </div>
@@ -940,7 +948,16 @@ export function FamilyClient({ overview }: { overview: FamilyOverview }) {
         </div>
       </div>
 
-      <EmergencyAccessPanel ownedMemberships={overview.ownedMemberships} />
+      <Blade
+        open={emergencyOpen}
+        size="xl"
+        onClose={() => setEmergencyOpen(false)}
+        title={t(K.family.emergency.title)}
+        description={t(K.family.emergency.subtitle)}
+        icon={<ShieldAlert className="h-4 w-4" />}
+      >
+        <EmergencyAccessPanel embedded ownedMemberships={overview.ownedMemberships} />
+      </Blade>
 
       <Blade
         open={!!sharingTarget}

@@ -417,7 +417,7 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
         : undefined;
       const pack =
         body.pack === "global" ||
-        body.pack === "uae" ||
+        body.pack === "regional" ||
         body.pack === "india" ||
         body.pack === "all"
           ? (body.pack as FolderTemplatePack)
@@ -1323,7 +1323,7 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
           summary: `Matched ${reply.citedDocs.length} document(s) in vault`,
           durationMs: 36,
         },
-        ...(message.toLowerCase().match(/cash|card|wealth|due|audit|ejari|passport/)
+        ...(message.toLowerCase().match(/cash|card|wealth|due|audit|lease|passport/)
           ? [
               {
                 id: makeId("step"),
@@ -1338,7 +1338,7 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
           : []),
       ];
 
-      const shouldProposeAction = /remind|checklist|plan|audit|ejari|passport/i.test(message);
+      const shouldProposeAction = /remind|checklist|plan|audit|lease|passport/i.test(message);
       const actions = shouldProposeAction
         ? [
             {
@@ -1348,8 +1348,8 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
               title: "Reminder: Follow up on Vaulty Agent insight",
               description: `Create a scheduled reminder based on: "${message.slice(0, 60)}"`,
               args: {
-                title: message.toLowerCase().includes("ejari")
-                  ? "Renew Dubai Ejari Contract"
+                title: message.toLowerCase().includes("lease")
+                  ? "Renew Lease Agreement"
                   : "Follow up on Passport / Policy",
                 description: reply.answer.slice(0, 140),
                 category: "DOCUMENT",
@@ -1488,11 +1488,11 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
         missionId === "cashflow_guardian"
           ? "Reminder: Clear HDFC Regalia Card before Day 12"
           : missionId === "renewal_orchestrator"
-            ? "Checklist Note: Passport & UAE Ejari Renewal Pack"
+            ? "Checklist Note: Passport & Lease Renewal Pack"
             : missionId === "subscription_detective"
               ? "Reminder: Review Annual Prime Renewal (INR 1,499)"
-              : missionId === "uae_relocation_compliance"
-                ? "Checklist Note: UAE & Visa Compliance Pack"
+              : missionId === "identity_travel_compliance"
+                ? "Checklist Note: Identity & Travel Compliance Pack"
                 : missionId === "tax_readiness_pack"
                   ? "Checklist Note: Tax & Audit Readiness Pack"
                   : missionId === "family_emergency_readiness"
@@ -1504,7 +1504,7 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
       const isNoteTool =
         missionId === "life_admin_audit" ||
         missionId === "renewal_orchestrator" ||
-        missionId === "uae_relocation_compliance" ||
+        missionId === "identity_travel_compliance" ||
         missionId === "tax_readiness_pack" ||
         missionId === "family_emergency_readiness";
 
@@ -1519,11 +1519,11 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
           ? {
               title: actionTitle.replace("Checklist Note: ", ""),
               content:
-                "## Autonomous Action Checklist\n- Renew **Passport_Renewal_2026.pdf** (18d left)\n- Renew **UAE_Ejari_Dubai_Marina.pdf** (24d left)\n- Verify **ITR / PPF** and family continuity links",
+                "## Autonomous Action Checklist\n- Renew **Passport_Renewal_2026.pdf** (18d left)\n- Renew **Lease_Agreement_2026.pdf** (24d left)\n- Verify **ITR / PPF** and family continuity links",
               todos: [
                 "Book passport biometric slot (6-month rule)",
-                "Send 90-day Ejari renewal confirmation",
-                "Verify DEWA premise 394-01928-4 & family access",
+                "Send 90-day lease renewal confirmation",
+                "Verify utility accounts & family access",
               ],
             }
           : {
@@ -1540,15 +1540,15 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
 
       const responseMap: Record<string, string> = {
         life_admin_audit:
-          "## 30-Day Life-Admin Audit\n- **Urgent Expiries:** `Passport_Renewal_2026.pdf` (18 days) & `UAE_Ejari_Dubai_Marina.pdf` (24 days).\n- **Payment Due:** `Regalia Credit Card` (INR 38,400 due day 12).\n- **Pending Email Sync:** 2 utility/subscription notices ready to review.",
+          "## 30-Day Life-Admin Audit\n- **Urgent Expiries:** `Passport_Renewal_2026.pdf` (18 days) & `Lease_Agreement_2026.pdf` (24 days).\n- **Payment Due:** `Regalia Credit Card` (INR 38,400 due day 12).\n- **Pending Email Sync:** 2 utility/subscription notices ready to review.",
         cashflow_guardian:
-          "## Bill & Cashflow Guardian\n- **INR Liquid Cash:** `INR 4,85,200` in HDFC Salary Savings.\n- **Upcoming Liabilities:** `Regalia Credit Card` (`INR 38,400` due day 12) — **100% covered** with 12.6x liquidity buffer.\n- **UAE Commitment:** Ejari contract (`AED 92,000/yr`) up for renewal in 24 days.",
+          "## Bill & Cashflow Guardian\n- **INR Liquid Cash:** `INR 4,85,200` in HDFC Salary Savings.\n- **Upcoming Liabilities:** `Regalia Credit Card` (`INR 38,400` due day 12) — **100% covered** with 12.6x liquidity buffer.\n- **Housing Commitment:** Lease contract (`INR 92,000/yr`) up for renewal in 24 days.",
         renewal_orchestrator:
-          "## Renewal Plan: Passport & UAE Ejari\n1. Book passport biometric renewal immediately (18 days remaining).\n2. Confirm Dubai Marina Ejari renewal terms (`12026048192`) and link updated DEWA account.\n3. Scan renewed PDFs directly in Vaulty Camera Scanner.",
+          "## Renewal Plan: Passport & Lease\n1. Book passport biometric renewal immediately (18 days remaining).\n2. Confirm lease renewal terms (`12026048192`) and utility account updates.\n3. Scan renewed PDFs directly in Vaulty Camera Scanner.",
         subscription_detective:
-          "## Subscription & Spend Detective\n- Scanned recent ledger & email detections.\n- Flagged **Amazon Prime Annual Renewal** (`INR 1,499` in 11 days) and **BESCOM Electricity Bill** (`INR 2,340` in 6 days).",
-        uae_relocation_compliance:
-          "## UAE & Visa Compliance Check\n- **Ejari Contract:** `12026048192` expires in **24 days** (DEWA premise `394-01928-4`).\n- **Passport Rule Alert:** Passport `Z4829104` expires in **18 days** — renew before residency/travel to satisfy the 6-month validity threshold.",
+          "## Subscription & Spend Detective\n- Scanned recent ledger & email detections.\n- Flagged **Amazon Prime Annual Renewal** (`INR 1,499` in 11 days) and **Electricity Bill** (`INR 2,340` in 6 days).",
+        identity_travel_compliance:
+          "## Identity & Travel Compliance Check\n- **Lease Agreement:** `12026048192` expires in **24 days**.\n- **Passport Rule Alert:** Passport `Z4829104` expires in **18 days** — renew before upcoming travel to satisfy the 6-month validity threshold.",
         tax_readiness_pack:
           "## Tax & Audit Readiness Pack\n- Located `AY2026_27_ITR_Acknowledgement.pdf` and `Public Provident Fund` (`INR 6,15,000`).\n- Ready to bundle health policy (`HLT-2026-99412`) and rent receipts into your filing checklist.",
         family_emergency_readiness:
@@ -1585,7 +1585,7 @@ export function createDemoFetchHandler(getStore: () => DemoStore, updateStore: D
         response: finalResponse,
         referencedDocs: [
           { id: "demo-doc-passport", name: "Passport_Renewal_2026.pdf" },
-          { id: "demo-doc-ejari", name: "UAE_Ejari_Dubai_Marina.pdf" },
+          { id: "demo-doc-lease", name: "Lease_Agreement_2026.pdf" },
         ],
         steps,
         actions: [action],

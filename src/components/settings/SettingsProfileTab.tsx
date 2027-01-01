@@ -254,7 +254,7 @@ export function SettingsProfileTab({
               value={timezone}
               onChange={(e) => void handleTimezoneChange(e.target.value)}
               disabled={savingTimezone}
-              placeholder="e.g., Asia/Dubai"
+              placeholder="e.g., Asia/Kolkata"
               className="mt-1.5 w-full rounded-lg border border-border-subtle bg-surface px-3 py-2 text-sm text-text-primary transition-colors focus:border-brand focus:outline-none"
             />
             <datalist id="vaulty-timezones">

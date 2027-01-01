@@ -19,8 +19,8 @@ import { WealthInsights } from "@/components/my-vault/wealth/WealthInsights";
 import { WealthSubNav } from "@/components/my-vault/wealth/WealthSubNav";
 import { WealthSummaryCard } from "@/components/my-vault/wealth/WealthSummaryCard";
 import { PageHeader } from "@/components/shell/PageHeader";
+import { Blade } from "@/components/ui/Blade";
 import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
-import { Modal } from "@/components/ui/Modal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { K, useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -252,13 +252,14 @@ export function WealthClient({ summary, breakdown, accounts }: WealthClientProps
       )}
 
       {isImportOpen && (
-        <Modal
+        <Blade
           open={isImportOpen}
           onClose={() => setIsImportOpen(false)}
           title={t(K.wealth.importStatementTitle)}
+          size="xl"
         >
           <StatementImportClient accounts={accounts} />
-        </Modal>
+        </Blade>
       )}
 
       {isBrokersOpen && (

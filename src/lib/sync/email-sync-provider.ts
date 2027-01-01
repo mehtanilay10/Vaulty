@@ -68,6 +68,7 @@ export interface EmailSyncProvider {
       isIncremental: boolean;
       lastSyncedAt: Date | null;
       connectionEmail: string | null;
+      pageSize?: number;
     },
   ): Promise<ProviderPage>;
   /** Fetch classification-ready content for provider-native message ids. */
@@ -324,7 +325,7 @@ export const gmailSyncProvider: EmailSyncProvider = {
     const listResponse = await gmail.users.messages.list({
       userId: "me",
       q: query,
-      maxResults: 30,
+      maxResults: args.pageSize ?? 30,
       ...(args.cursor ? { pageToken: args.cursor } : {}),
     });
 
@@ -451,6 +452,7 @@ export const outlookSyncProvider: EmailSyncProvider = {
 
     const pageData = await getOutlookMessages(outlook.accessToken, args.cursor, {
       filter: args.cursor ? undefined : graphFilter,
+      top: args.pageSize,
     });
 
     // Filter out drafts and messages sent by the user so we only scan incoming mail.

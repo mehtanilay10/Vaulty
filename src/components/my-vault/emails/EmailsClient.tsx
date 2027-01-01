@@ -19,7 +19,7 @@ import {
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -200,6 +200,7 @@ export function EmailsClient({
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(Math.max(1, Math.ceil(initialTotal / 25)));
   const [loadingList, setLoadingList] = useState(false);
+  const didMountRef = useRef(false);
 
   const [selectedId, setSelectedId] = useState<string | null>(initialEmails[0]?.id ?? null);
   const [selectedEmail, setSelectedEmail] = useState<EmailDetail | null>(null);
@@ -254,6 +255,8 @@ export function EmailsClient({
   }, [searchInput]);
 
   useEffect(() => {
+    if (didMountRef.current) setLoadingList(true);
+    didMountRef.current = true;
     let cancelled = false;
     const params = new URLSearchParams({
       folder,
@@ -507,6 +510,12 @@ export function EmailsClient({
             </div>
 
             <div className="flex-1 divide-y divide-border/60 overflow-y-auto">
+              {loadingList && emails.length > 0 && (
+                <div className="flex items-center justify-center gap-2 bg-surface-muted/60 px-3 py-1.5 text-[11px] font-medium text-text-muted">
+                  <Loader2 className="h-3 w-3 animate-spin text-brand" />
+                  {t(K.emails.loading)}
+                </div>
+              )}
               {loadingList && emails.length === 0 ? (
                 <div className="divide-y divide-border-subtle" aria-label={t(K.emails.loading)}>
                   {Array.from({ length: 6 }).map((_, index) => (
@@ -641,8 +650,7 @@ export function EmailsClient({
               <Inbox className="mb-3 h-10 w-10 text-text-muted" />
               <p className="text-sm font-medium text-text-primary">Select an email to read</p>
               <p className="mt-1 text-xs text-text-secondary">
-                View full headers (From, To, Cc, Bcc), rich body, R2 attachments, and extracted
-                items.
+                View full headers (From, To, Cc, Bcc), rich body, attachments, and extracted items.
               </p>
             </div>
           ) : (

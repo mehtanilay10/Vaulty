@@ -38,11 +38,12 @@ import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
-import { DocumentLinkPicker } from "@/components/ui/DocumentLinkPicker";
+import { DocumentPickerBlade } from "@/components/ui/DocumentPickerBlade";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { MultiSelectPills } from "@/components/ui/MultiSelectPills";
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { Select } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
 import { Switch } from "@/components/ui/Switch";
@@ -392,6 +393,7 @@ export function RemindersClient({
     searchParams.get("action") === "new" ? searchParams.get("documentId") || null : null,
   );
   const [linkedDocument, setLinkedDocument] = useState<LinkedDocumentDTO | null>(null);
+  const [docPickerOpen, setDocPickerOpen] = useState(false);
   const [wealthAccountId, setWealthAccountId] = useState<string>(() =>
     searchParams.get("action") === "new" ? searchParams.get("wealthAccountId") || "" : "",
   );
@@ -1142,33 +1144,63 @@ export function RemindersClient({
                 {t(K.reminders.linkedDoc)}{" "}
                 <span className="font-normal text-text-muted">{t(K.reminders.optional)}</span>
               </Label>
-              <DocumentLinkPicker
-                value={documentId}
-                selectedDocument={linkedDocument}
-                onChange={(docId, doc) => {
-                  setDocumentId(docId);
-                  setLinkedDocument(doc ?? null);
-                }}
-                placeholder={t(K.reminders.docPickerPlaceholder)}
-              />
+              {linkedDocument && documentId ? (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <FileText className="h-4 w-4 shrink-0 text-brand" />
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-medium text-text-primary">
+                        {linkedDocument.name}
+                      </p>
+                      {linkedDocument.folder?.name && (
+                        <p className="truncate text-[11px] text-text-muted">
+                          {linkedDocument.folder.name}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDocumentId(null);
+                      setLinkedDocument(null);
+                    }}
+                    aria-label={t(K.common.pickerRemoveAria)}
+                    className="rounded p-1 text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="h-9 w-full justify-start gap-2 text-xs"
+                  onClick={() => setDocPickerOpen(true)}
+                >
+                  <FileText className="h-3.5 w-3.5 text-brand" />
+                  {t(K.reminders.docPickerPlaceholder)}
+                </Button>
+              )}
             </div>
             <div>
               <Label htmlFor="reminder-wealth-account" className="mb-1.5 block">
                 {t(K.reminders.linkedAccount)}{" "}
                 <span className="font-normal text-text-muted">{t(K.reminders.optional)}</span>
               </Label>
-              <Select
+              <SearchableSelect
                 id="reminder-wealth-account"
+                ariaLabel={t(K.reminders.linkedAccount)}
                 value={wealthAccountId}
-                onChange={(e) => setWealthAccountId(e.target.value)}
-              >
-                <option value="">{t(K.reminders.none)}</option>
-                {wealthAccounts.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.name}
-                  </option>
-                ))}
-              </Select>
+                onChange={setWealthAccountId}
+                emptyLabel={t(K.reminders.none)}
+                placeholder={t(K.reminders.none)}
+                options={wealthAccounts.map((acc) => ({
+                  value: acc.id,
+                  label: acc.name,
+                  hint: acc.type,
+                }))}
+              />
             </div>
           </div>
 
@@ -1214,6 +1246,17 @@ export function RemindersClient({
           {error && <Alert variant="danger">{error}</Alert>}
         </form>
       </Blade>
+
+      <DocumentPickerBlade
+        open={docPickerOpen}
+        onClose={() => setDocPickerOpen(false)}
+        value={documentId}
+        selectedDocument={linkedDocument}
+        onChange={(docId, doc) => {
+          setDocumentId(docId);
+          setLinkedDocument(doc ?? null);
+        }}
+      />
     </>
   );
 }

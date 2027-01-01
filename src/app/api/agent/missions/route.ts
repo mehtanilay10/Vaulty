@@ -16,7 +16,7 @@ const TriggerMissionSchema = z
       "cashflow_guardian",
       "renewal_orchestrator",
       "subscription_detective",
-      "uae_relocation_compliance",
+      "identity_travel_compliance",
       "tax_readiness_pack",
       "family_emergency_readiness",
       "investment_portfolio_pulse",

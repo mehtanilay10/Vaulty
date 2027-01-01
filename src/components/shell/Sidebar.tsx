@@ -177,6 +177,13 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
   const isItemActive = (href: string) => {
     if (href === "/dashboard") return currentPath === "/dashboard";
     if (href === "/ai-assistant/agent") return currentPath === "/ai-assistant/agent";
+    if (href === "/my-vault/documents") {
+      return (
+        currentPath === href ||
+        Boolean(currentPath?.startsWith(`${href}/`)) ||
+        Boolean(currentPath?.startsWith("/my-vault/folders"))
+      );
+    }
     return currentPath === href || Boolean(currentPath?.startsWith(`${href}/`));
   };
 

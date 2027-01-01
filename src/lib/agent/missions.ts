@@ -20,11 +20,11 @@ const MISSION_PROMPTS: Record<AgentMissionId, string> = {
   cashflow_guardian:
     "Run a Bill & Cashflow Guardian check: call get_wealth_summary, get_expiring_items, and query_transactions. Compare upcoming credit card/loan dues and payment reminders against liquid savings/current balances per currency (never mix currencies). Propose reminders for any upcoming due or shortfall risk.",
   renewal_orchestrator:
-    "Run the Document Renewal Orchestrator: call get_expiring_items and search_documents for passports, Emirates IDs, visas, Ejari tenancy, or insurance policies expiring soon. Draft a step-by-step renewal checklist note and propose staggered reminders.",
+    "Run the Document Renewal Orchestrator: call get_expiring_items and search_documents for passports, national IDs, visas, tenancy agreements, or insurance policies expiring soon. Draft a step-by-step renewal checklist note and propose staggered reminders.",
   subscription_detective:
     "Run Subscription & Spend Detective: call query_transactions and get_pending_email_imports. Identify recurring subscriptions, duplicate charges, or high spend spikes and propose review/cancellation reminders if needed.",
-  uae_relocation_compliance:
-    "Run UAE & Visa Compliance Check: call search_documents for passport, Emirates ID, visa, Ejari, DEWA, or RTA records and get_expiring_items. Verify 6-month passport validity ahead of visa/travel and propose a compliance checklist note or renewal reminder.",
+  identity_travel_compliance:
+    "Run Identity & Travel Compliance Check: call search_documents for passport, national ID, visa, or travel records and get_expiring_items. Verify validity windows ahead of visa/travel and propose a compliance checklist note or renewal reminder.",
   tax_readiness_pack:
     "Run Tax & Audit Readiness Pack: call search_documents for tax, ITR, Form 16, PPF, or insurance proofs, plus get_wealth_summary and query_transactions. Summarize tax-relevant proofs and propose a filing preparation checklist note.",
   family_emergency_readiness:
@@ -335,9 +335,9 @@ async function runDeterministicMission(
         dueAt: new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10),
       });
     }
-  } else if (missionId === "uae_relocation_compliance") {
-    const docsOut = await runRead("search_documents", "Scan UAE & Travel Documents", {
-      query: "passport emirates id visa ejari dewa rta",
+  } else if (missionId === "identity_travel_compliance") {
+    const docsOut = await runRead("search_documents", "Scan Identity & Travel Documents", {
+      query: "passport id visa travel insurance",
       limit: 12,
     });
     const exp = await runRead("get_expiring_items", "Check 180-Day Expiry Window", {
@@ -351,8 +351,8 @@ async function runDeterministicMission(
     };
 
     response = [
-      "## UAE & Visa Compliance Check",
-      `- **Matched Identity / Residency Docs:** ${docs.length}`,
+      "## Identity & Travel Compliance Check",
+      `- **Matched Identity / Travel Docs:** ${docs.length}`,
       `- **Expiring within 180 days:** ${expData.expiringDocuments.length}`,
       docs.length > 0
         ? "### Key Compliance Records\n" +
@@ -360,16 +360,16 @@ async function runDeterministicMission(
             .slice(0, 8)
             .map((d) => `- **${d.name}**${d.expiryDate ? ` — expires \`${d.expiryDate}\`` : ""}`)
             .join("\n")
-        : "No passport, Emirates ID, Visa, or Ejari documents found yet.",
+        : "No passport, ID, or visa documents found yet.",
     ].join("\n");
 
     await proposeWrite("create_note_checklist", {
-      title: "UAE & Visa Compliance Checklist",
+      title: "Identity & Travel Compliance Checklist",
       content: response,
       todos: [
-        "Verify passport has 6+ months validity before visa/travel",
-        "Confirm Ejari tenancy & DEWA premise alignment",
-        "Ensure Emirates ID and health insurance copies are backed up",
+        "Verify passport validity window before upcoming travel or visa applications",
+        "Confirm tenancy agreement and utility account details are up to date",
+        "Ensure ID and health insurance copies are backed up",
       ],
     });
   } else if (missionId === "tax_readiness_pack") {

@@ -29,6 +29,8 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["?"], descKey: K.shell.shortcuts.openShortcuts },
       { keys: ["["], descKey: K.shell.shortcuts.toggleSidebar },
       { keys: ["Alt", "M"], descKey: K.shell.shortcuts.togglePrivacy },
+      { keys: ["Alt", "T"], descKey: K.shell.shortcuts.toggleTheme },
+      { keys: ["U"], descKey: K.shell.shortcuts.uploadDocument },
       { keys: ["Esc"], descKey: K.shell.shortcuts.closeDialogs },
       { keys: ["Tab"], descKey: K.shell.shortcuts.tabNavigate },
     ],

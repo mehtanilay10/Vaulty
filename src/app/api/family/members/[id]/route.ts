@@ -15,6 +15,7 @@ const updateMembershipSchema = z.object({
   shareCredentials: z.boolean().optional(),
   shareReminders: z.boolean().optional(),
   shareNotes: z.boolean().optional(),
+  shareEmails: z.boolean().optional(),
 });
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

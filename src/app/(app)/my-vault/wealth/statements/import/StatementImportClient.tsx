@@ -4,6 +4,8 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
+  Eye,
+  EyeOff,
   FileSpreadsheet,
   FileText,
   KeyRound,
@@ -21,6 +23,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { K, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { WealthAccountDTO } from "@/types";
@@ -47,6 +50,7 @@ export function StatementImportClient({
   const { t, formatNumber } = useTranslation();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [extractedContent, setExtractedContent] = useState("");
   const [format, setFormat] = useState<"csv" | "text">("text");
   const [accountId, setAccountId] = useState(defaultAccountId || "");
@@ -331,19 +335,19 @@ export function StatementImportClient({
                 {t(K.wealth.statementImport.destinationAccountHint)}
               </span>
             </Label>
-            <select
+            <SearchableSelect
               id="account-select"
+              ariaLabel={t(K.wealth.statementImport.destinationAccount)}
               value={accountId}
-              onChange={(e) => setAccountId(e.target.value)}
-              className="input h-10 w-full text-xs sm:text-sm bg-surface border border-border-subtle rounded-xl px-3"
-            >
-              <option value="">{t(K.wealth.statementImport.selectTargetAccount)}</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name} ({a.type} • {a.currency})
-                </option>
-              ))}
-            </select>
+              onChange={setAccountId}
+              placeholder={t(K.wealth.statementImport.selectTargetAccount)}
+              className="h-10"
+              options={accounts.map((a) => ({
+                value: a.id,
+                label: a.name,
+                hint: `${a.type} • ${a.currency}`,
+              }))}
+            />
           </div>
 
           {/* Optional Password */}
@@ -358,12 +362,24 @@ export function StatementImportClient({
               <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" />
               <Input
                 id="password-input"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={t(K.wealth.statementImport.passwordPlaceholder)}
-                className="pl-9 h-10 text-xs sm:text-sm rounded-xl"
+                className="pl-9 pr-10 h-10 text-xs sm:text-sm rounded-xl"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={
+                  showPassword
+                    ? t(K.credentials.form.hidePassword)
+                    : t(K.credentials.form.showPassword)
+                }
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary transition-colors"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
             <p className="text-[11px] text-text-muted">
               {t(K.wealth.statementImport.passwordHint)}
@@ -493,18 +509,17 @@ export function StatementImportClient({
           {!accountId && (
             <div className="p-3.5 rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs flex items-center justify-between gap-3">
               <span>{t(K.wealth.statementImport.selectTargetBanner)}</span>
-              <select
+              <SearchableSelect
                 value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
-                className="input h-8 text-xs bg-surface border border-amber-500/30 rounded-lg px-2"
-              >
-                <option value="">{t(K.wealth.statementImport.chooseAccount)}</option>
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name} ({a.type})
-                  </option>
-                ))}
-              </select>
+                onChange={setAccountId}
+                placeholder={t(K.wealth.statementImport.chooseAccount)}
+                className="w-44"
+                options={accounts.map((a) => ({
+                  value: a.id,
+                  label: a.name,
+                  hint: a.type,
+                }))}
+              />
             </div>
           )}
 

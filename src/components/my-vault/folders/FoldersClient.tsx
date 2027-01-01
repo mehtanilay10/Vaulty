@@ -40,7 +40,7 @@ import type { FolderWithCounts } from "@/types";
 
 const PACK_LABEL_KEYS: Record<string, { label: TranslationKey; subtitle: TranslationKey }> = {
   global: { label: K.folders.packGlobal, subtitle: K.folders.packGlobalSub },
-  uae: { label: K.folders.packUae, subtitle: K.folders.packUaeSub },
+  regional: { label: K.folders.packRegional, subtitle: K.folders.packRegionalSub },
   india: { label: K.folders.packIndia, subtitle: K.folders.packIndiaSub },
   all: { label: K.folders.packAll, subtitle: K.folders.packAllSub },
 };

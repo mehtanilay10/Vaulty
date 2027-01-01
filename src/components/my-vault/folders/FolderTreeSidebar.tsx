@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  ChevronDown,
-  ChevronRight,
-  Folder,
-  FolderOpen,
-  Layers,
-  PanelLeftClose,
-  PanelLeftOpen,
-} from "lucide-react";
+import { ChevronDown, ChevronRight, Folder, FolderOpen, Layers } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -44,7 +36,6 @@ export function FolderTreeSidebar({
   allDocumentsLabel?: string;
 }) {
   const { t } = useTranslation();
-  const [collapsed, setCollapsed] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => {
     const set = new Set<string>();
     if (activeFolderId) {
@@ -108,22 +99,6 @@ export function FolderTreeSidebar({
       return next;
     });
   };
-
-  if (collapsed) {
-    return (
-      <aside className="hidden shrink-0 lg:block">
-        <button
-          type="button"
-          onClick={() => setCollapsed(false)}
-          title={t(K.nav.folders)}
-          aria-label={t(K.nav.folders)}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-border-subtle bg-surface text-text-muted transition-colors hover:border-border hover:text-text-primary"
-        >
-          <PanelLeftOpen className="h-4 w-4" />
-        </button>
-      </aside>
-    );
-  }
 
   const renderNode = (node: TreeNode, depth = 0) => {
     const hasChildren = node.children.length > 0;
@@ -194,19 +169,10 @@ export function FolderTreeSidebar({
   return (
     <aside className="hidden w-60 shrink-0 lg:block">
       <div className="sticky top-20 rounded-xl border border-border-subtle bg-surface p-3">
-        <div className="mb-2 flex items-center justify-between gap-2 px-1">
+        <div className="mb-2 px-1">
           <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">
             {t(K.nav.folders)}
           </span>
-          <button
-            type="button"
-            onClick={() => setCollapsed(true)}
-            title="Collapse folder tree"
-            aria-label="Collapse folder tree"
-            className="flex h-6 w-6 items-center justify-center rounded text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary"
-          >
-            <PanelLeftClose className="h-3.5 w-3.5" />
-          </button>
         </div>
 
         <div className="max-h-[calc(100vh-11rem)] space-y-0.5 overflow-y-auto pr-0.5">

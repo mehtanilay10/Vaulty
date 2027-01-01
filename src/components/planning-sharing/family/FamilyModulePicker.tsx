@@ -23,8 +23,8 @@ const MODULE_CONFIG: Record<
 > = {
   documents: {
     icon: FileText,
-    iconTile: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
-    checkedClass: "border-blue-500/30 bg-blue-500/5",
+    iconTile: "bg-brand-subtle text-brand border-brand/20",
+    checkedClass: "border-brand/30 bg-brand/5",
   },
   wealth: {
     icon: Wallet,

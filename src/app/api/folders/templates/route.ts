@@ -12,7 +12,7 @@ import { userRateLimitResponse } from "@/lib/security-rate-limit";
 const TemplatesBodySchema = z
   .object({
     templateIds: z.array(z.string().trim().min(1).max(64)).min(1).max(20).optional(),
-    pack: z.enum(["global", "uae", "india", "all"]).optional(),
+    pack: z.enum(["global", "regional", "india", "all"]).optional(),
   })
   .strict();
 

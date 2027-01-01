@@ -2,7 +2,7 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 import { K, useTranslation } from "@/i18n";
 
@@ -16,10 +16,6 @@ export function ThemeToggle() {
     () => true,
     () => false,
   );
-
-  if (!mounted) {
-    return <div className="h-8 w-8 rounded-md bg-surface-muted" />;
-  }
 
   const isDark =
     resolvedTheme === "dark" ||
@@ -43,6 +39,16 @@ export function ThemeToggle() {
       // ignore
     }
   };
+
+  useEffect(() => {
+    const onToggle = () => toggleTheme();
+    window.addEventListener("vaulty:toggle-theme", onToggle);
+    return () => window.removeEventListener("vaulty:toggle-theme", onToggle);
+  });
+
+  if (!mounted) {
+    return <div className="h-8 w-8 rounded-md bg-surface-muted" />;
+  }
 
   return (
     <button

@@ -178,22 +178,20 @@ export const DEMO_DOCUMENTS: DemoDocument[] = [
     suggestedQuestions: ["What add-ons are included on the car insurance?"],
   },
   {
-    id: "demo-doc-ejari",
-    name: "UAE_Ejari_Dubai_Marina.pdf",
+    id: "demo-doc-lease",
+    name: "Lease_Agreement_2026.pdf",
     folderName: "Home & Property",
     mimeType: "application/pdf",
     sizeLabel: "640 KB",
     expiryDaysFromNow: 24,
-    tags: ["ejari", "dubai", "uae", "tenancy"],
+    tags: ["lease", "tenancy", "rent", "home"],
     summaryMarkdown:
-      "Bilingual Arabic/English **Dubai Land Department Ejari Contract** for Dubai Marina residence. Annual rent **AED 92,000**; expires in **24 days** (90-day RERA notice applies).",
+      "Residential **lease agreement** for a rented apartment. Annual rent **INR 92,000**; expires in **24 days** (90-day notice period applies).",
     interpretationMarkdown:
-      "Under Dubai RERA tenancy rules, renewal terms or rent adjustments require **90 days** prior notice. Coordinate DEWA account renewal once Ejari certificate is renewed.",
+      "Under standard tenancy terms, renewal terms or rent adjustments require **90 days** prior notice. Coordinate utility account renewal once the lease is renewed.",
     extractedText:
-      "عقد إيجار موحد · DUBAI LAND DEPARTMENT · EJARI NO: 12026048192 · ANNUAL RENT: AED 92,000 · EXPIRY: +24 DAYS · DEWA PREMISE: 394-01928-4",
-    suggestedQuestions: [
-      "When does my Dubai Ejari contract expire and what is the DEWA premise number?",
-    ],
+      "LEASE AGREEMENT · LEASE NO: 12026048192 · ANNUAL RENT: INR 92,000 · EXPIRY: +24 DAYS · LANDLORD: M. ALI",
+    suggestedQuestions: ["When does my lease expire and what is the notice period?"],
   },
 ];
 
@@ -427,22 +425,21 @@ export function answerDemoQuestion(
   }
 
   if (
-    q.includes("ejari") ||
-    q.includes("dubai") ||
-    q.includes("dewa") ||
-    q.includes("uae") ||
-    selectedDocId === "demo-doc-ejari"
+    q.includes("lease") ||
+    q.includes("rent") ||
+    q.includes("tenan") ||
+    selectedDocId === "demo-doc-lease"
   ) {
     return {
       answer:
-        "Your bilingual **Dubai Ejari Tenancy Contract** (`12026048192`, annual rent **AED 92,000**) expires in **24 days**. Linked DEWA premise number: `394-01928-4`. Remember RERA's 90-day renewal notice window.",
-      citedDocs: [{ id: "demo-doc-ejari", name: "UAE_Ejari_Dubai_Marina.pdf" }],
+        "Your **Residential Lease Agreement** (`12026048192`, annual rent **INR 92,000**) expires in **24 days**. Remember the 90-day renewal notice window.",
+      citedDocs: [{ id: "demo-doc-lease", name: "Lease_Agreement_2026.pdf" }],
     };
   }
 
   return {
     answer:
-      "Based on your sample vault: your **Passport** expires in 18 days, your **Dubai Ejari** expires in 24 days, and your **Health Floater** (`INR 15,00,000` cover) renews in 42 days. Ask me to run an audit, check cashflow, or draft a renewal plan.",
+      "Based on your sample vault: your **Passport** expires in 18 days, your **Lease Agreement** expires in 24 days, and your **Health Floater** (`INR 15,00,000` cover) renews in 42 days. Ask me to run an audit, check cashflow, or draft a renewal plan.",
     citedDocs: [
       { id: "demo-doc-passport", name: "Passport_Renewal_2026.pdf" },
       { id: "demo-doc-health", name: "Family_Floater_Health_Policy.pdf" },
@@ -575,7 +572,7 @@ export function createInitialDemoStore(now = new Date()): DemoStore {
     inboundEmailEnabled: true,
     inboundAllowedSenders: ["statements@hdfcbank.net", "noreply@zerodha.com"],
     agentAutoApproveLowRisk: false,
-    timezone: "Asia/Dubai",
+    timezone: "Asia/Kolkata",
     onboardingCompletedAt: null,
     createdAt: addDays(now, -90),
     updatedAt: addDays(now, -1),
@@ -1094,18 +1091,18 @@ export function createInitialDemoStore(now = new Date()): DemoStore {
   }
 
   const initialAgentAction: AgentActionCard = {
-    id: "demo-action-ejari",
+    id: "demo-action-lease",
     runId: "demo-run-initial",
     toolName: "create_reminder",
-    title: "Reminder: Renew Dubai Ejari & DEWA",
+    title: "Reminder: Renew Lease Agreement",
     description:
-      "UAE_Ejari_Dubai_Marina.pdf expires in 24 days. Schedule a follow-up reminder 14 days before expiry.",
+      "Lease_Agreement_2026.pdf expires in 24 days. Schedule a follow-up reminder 14 days before expiry.",
     args: {
-      title: "Renew Dubai Ejari & DEWA",
-      description: "Ejari 12026048192 · DEWA Premise 394-01928-4",
+      title: "Renew Lease Agreement",
+      description: "Lease 12026048192",
       category: "DOCUMENT",
       dueAt: addDaysIso(now, 10).slice(0, 10),
-      documentId: "demo-doc-ejari",
+      documentId: "demo-doc-lease",
     },
     risk: "LOW",
     status: "PENDING_APPROVAL",
@@ -1117,7 +1114,7 @@ export function createInitialDemoStore(now = new Date()): DemoStore {
     goal: "Overnight 30-Day Life-Admin Audit",
     status: "AWAITING_APPROVAL",
     finalResponse:
-      "Detected **2 urgent expiries** (`Passport_Renewal_2026.pdf` in 18 days, `UAE_Ejari_Dubai_Marina.pdf` in 24 days) and **1 credit card due** (`Regalia Credit Card`, covered by liquid savings).",
+      "Detected **2 urgent expiries** (`Passport_Renewal_2026.pdf` in 18 days, `Lease_Agreement_2026.pdf` in 24 days) and **1 credit card due** (`Regalia Credit Card`, covered by liquid savings).",
     steps: [
       {
         id: "demo-step-1",
@@ -1125,7 +1122,7 @@ export function createInitialDemoStore(now = new Date()): DemoStore {
         label: "Scan Expiring Documents & Dues",
         kind: "read",
         status: "completed",
-        summary: "Found Passport (18d), Ejari (24d), and Regalia Card due on day 12",
+        summary: "Found Passport (18d), Lease (24d), and Regalia Card due on day 12",
         durationMs: 42,
       },
       {

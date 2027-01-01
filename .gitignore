@@ -83,19 +83,6 @@ Thumbs.db
 .local-delete-tokens.json
 
 # ==========================================
-# Local-Only Email Analysis Scripts
+# Local-Only Scripts
 # ==========================================
-/scripts/analyze-emails.ts
-/scripts/analyze-remaining-emails.ts
-/scripts/delete-tagged-emails.ts
-/scripts/find-large-attachments.ts
-/scripts/init-local-email-db.ts
-/scripts/inspect-to-delete-5.ts
-/scripts/organize-email-folders.ts
-/scripts/process-unsubscribes.ts
-/scripts/sync-full-mailbox.ts
-/scripts/tag-and-extract-unsubscribe.ts
-/scripts/tag-to-delete-2.ts
-/scripts/tag-to-delete-3.ts
-/scripts/tag-to-delete-4.ts
-/scripts/tag-to-delete-5.ts
+/scripts/

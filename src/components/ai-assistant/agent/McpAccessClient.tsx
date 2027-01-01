@@ -16,6 +16,7 @@ import { K, useTranslation } from "@/i18n";
 import { DEFAULT_MCP_SCOPES, MCP_SCOPE_DEFINITIONS } from "@/lib/constants";
 import { csrfHeaders } from "@/lib/csrf-client";
 import { type McpScope, type McpTokenRecord } from "@/lib/mcp/scopes";
+import { listMcpCatalogTools } from "@/lib/mcp/tool-catalog";
 import { cn } from "@/lib/utils";
 type Underscored<S extends string> = S extends `${infer A}:${infer B}` ? `${A}_${B}` : S;
 
@@ -148,6 +149,11 @@ export function McpAccessClient() {
   };
 
   const mcpEndpoint = `${origin}/api/mcp`;
+  const catalogTools = listMcpCatalogTools();
+  const toolsByScope = MCP_SCOPE_DEFINITIONS.map((def) => ({
+    def,
+    tools: catalogTools.filter((tool) => tool.requiredScope === def.id),
+  })).filter((group) => group.tools.length > 0);
   const displayBearer = revealedToken || "<YOUR_VAULTY_MCP_TOKEN>";
   const mcpConfigJson = JSON.stringify(
     {
@@ -366,6 +372,60 @@ export function McpAccessClient() {
           </Card>
         </div>
       </div>
+
+      {/* Available Tools Catalog */}
+      <Card className="overflow-hidden p-0">
+        <div className="border-b border-border-subtle px-5 py-3.5">
+          <h2 className="text-[14px] font-semibold text-text-primary">
+            {t(K.agent.mcp.toolsTitle)}
+          </h2>
+          <p className="mt-0.5 text-xs text-text-muted">{t(K.agent.mcp.toolsSubtitle)}</p>
+        </div>
+        <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2 xl:grid-cols-3">
+          {toolsByScope.map(({ def, tools }) => (
+            <div key={def.id} className="space-y-2">
+              <div className="flex items-center gap-2">
+                <p className="text-xs font-semibold text-text-primary">
+                  {t(scopeLabelKey(def.id))}
+                </p>
+                <Badge variant={def.category === "write" ? "warning" : "info"}>
+                  {def.category === "write"
+                    ? t(K.agent.mcp.writeBadge)
+                    : t(K.agent.mcp.toolsReadBadge)}
+                </Badge>
+              </div>
+              <p className="text-[11px] leading-snug text-text-muted">{t(scopeDescKey(def.id))}</p>
+              <ul className="space-y-1.5">
+                {tools.map((tool) => (
+                  <li
+                    key={tool.toolName}
+                    className="rounded-lg border border-border-subtle bg-surface-muted/40 px-2.5 py-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <code className="truncate font-mono text-[11px] font-medium text-text-primary">
+                        {tool.toolName}
+                      </code>
+                      <Badge variant={tool.access === "write" ? "warning" : "info"}>
+                        {tool.access === "write"
+                          ? t(K.agent.mcp.writeBadge)
+                          : t(K.agent.mcp.toolsReadBadge)}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-[11px] leading-snug text-text-secondary">
+                      {tool.description}
+                    </p>
+                    {tool.keyParams.length > 0 && (
+                      <p className="mt-1 text-[10px] text-text-muted">
+                        {t(K.agent.mcp.toolsParamsLabel)}: <code>{tool.keyParams.join(", ")}</code>
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       {/* Issued Tokens List */}
       <Card className="overflow-hidden p-0">
