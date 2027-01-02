@@ -22,7 +22,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/Button";
-import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
+import {
+  CommandBar,
+  CommandBarButton,
+  CommandBarDivider,
+  CommandBarFilterGroup,
+} from "@/components/ui/CommandBar";
 import { ResizableSplitPane } from "@/components/ui/ResizableSplitPane";
 import { K, type TranslationKey, useTranslation } from "@/i18n";
 import { csrfHeaders } from "@/lib/csrf-client";
@@ -441,6 +446,19 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
                   className="h-7 w-full rounded-md border border-border-subtle bg-surface-muted/70 pl-8 pr-2.5 text-xs text-text-primary placeholder:text-text-muted focus:border-brand focus:outline-none"
                 />
               </div>
+              <CommandBarFilterGroup>
+                <CommandBarButton
+                  variant="filter"
+                  icon={<Pin className="h-3.5 w-3.5" />}
+                  active={filterPinnedOnly}
+                  onClick={() => {
+                    setFilterPinnedOnly((prev) => !prev);
+                    setSelectedNoteId(null);
+                  }}
+                >
+                  {t(K.notes.pinnedOnly)}
+                </CommandBarButton>
+              </CommandBarFilterGroup>
               <span className="hidden font-mono text-[11px] tabular-nums text-text-muted sm:inline">
                 {t(K.notes.pagesCount, { n: filteredNotes.length })}
               </span>
@@ -453,17 +471,6 @@ export function NotesClient({ initialNotes, hasFamilyNotes = false }: NotesClien
             onClick={handleCreatePage}
           >
             {t(K.notes.newPage)}
-          </CommandBarButton>
-          <CommandBarDivider />
-          <CommandBarButton
-            icon={<Pin className="h-3.5 w-3.5" />}
-            active={filterPinnedOnly}
-            onClick={() => {
-              setFilterPinnedOnly((prev) => !prev);
-              setSelectedNoteId(null);
-            }}
-          >
-            {t(K.notes.pinnedOnly)}
           </CommandBarButton>
           <CommandBarDivider />
           <CommandBarButton

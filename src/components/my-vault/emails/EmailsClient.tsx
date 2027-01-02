@@ -9,8 +9,8 @@ import {
   ExternalLink,
   FileText,
   Inbox,
-  Loader2,
   Mail,
+  Maximize2,
   Paperclip,
   RefreshCw,
   Search,
@@ -23,8 +23,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/Button";
-import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
+import { CommandBar, CommandBarButton, CommandBarFilterGroup } from "@/components/ui/CommandBar";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Modal } from "@/components/ui/Modal";
 import { ResizableSplitPane } from "@/components/ui/ResizableSplitPane";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { K, useTranslation } from "@/i18n";
@@ -205,8 +206,9 @@ export function EmailsClient({
   const [selectedId, setSelectedId] = useState<string | null>(initialEmails[0]?.id ?? null);
   const [selectedEmail, setSelectedEmail] = useState<EmailDetail | null>(null);
   const [linkedItems, setLinkedItems] = useState<LinkedItems | null>(null);
-  const [loadingDetail, setLoadingDetail] = useState(false);
   const [bodyMode, setBodyMode] = useState<"html" | "text">("html");
+  const isDetailLoading = Boolean(selectedId && selectedEmail?.id !== selectedId);
+  const [isFullScreenPreview, setIsFullScreenPreview] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -325,9 +327,6 @@ export function EmailsClient({
       .catch((err) => {
         if (cancelled) return;
         setError(err instanceof Error ? err.message : "Failed to load email.");
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingDetail(false);
       });
 
     return () => {
@@ -372,31 +371,10 @@ export function EmailsClient({
         <PageHeader title="Emails" icon={<Inbox className="h-5 w-5" />} />
 
         <CommandBar
-          mobileVisibleCount={3}
+          mobileVisibleCount={2}
           farItems={
             <div className="flex items-center gap-2">
-              <div className="hidden sm:flex items-center rounded-md border border-border-subtle bg-surface-muted/50 p-0.5">
-                {(["ALL", "GMAIL", "OUTLOOK", "FORWARDING"] as const).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => {
-                      clearSelection();
-                      setProvider(p);
-                      setPage(1);
-                    }}
-                    className={cn(
-                      "rounded px-2 py-1 text-[11px] font-medium transition-colors",
-                      provider === p
-                        ? "bg-surface text-text-primary shadow-2xs"
-                        : "text-text-muted hover:text-text-primary",
-                    )}
-                  >
-                    {p === "ALL" ? "All" : providerLabel(p)}
-                  </button>
-                ))}
-              </div>
-              <div className="relative w-36 sm:w-52">
+              <div className="relative w-32 sm:w-48">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
                 <input
                   type="search"
@@ -408,6 +386,61 @@ export function EmailsClient({
                   placeholder="Search emails..."
                   className="h-7 w-full rounded-md border border-border-subtle bg-surface-muted/70 pl-8 pr-2.5 text-xs text-text-primary placeholder:text-text-muted focus:border-brand focus:outline-none"
                 />
+              </div>
+              <CommandBarFilterGroup>
+                <CommandBarButton
+                  variant="filter"
+                  icon={
+                    <Star
+                      className={cn(
+                        "h-3.5 w-3.5",
+                        folder === "starred" && "fill-amber-400 text-amber-400",
+                      )}
+                    />
+                  }
+                  active={folder === "starred"}
+                  onClick={() => {
+                    clearSelection();
+                    setFolder((f) => (f === "starred" ? "all" : "starred"));
+                    setPage(1);
+                  }}
+                >
+                  Starred
+                </CommandBarButton>
+                <CommandBarButton
+                  variant="filter"
+                  icon={<Paperclip className="h-3.5 w-3.5" />}
+                  active={hasAttachmentsOnly}
+                  onClick={() => {
+                    clearSelection();
+                    setHasAttachmentsOnly((v) => !v);
+                    setPage(1);
+                  }}
+                >
+                  Attachments
+                </CommandBarButton>
+              </CommandBarFilterGroup>
+              <div className="hidden lg:flex items-center gap-1 rounded-full border border-border-subtle/80 bg-surface-muted/35 p-0.5">
+                {(["ALL", "GMAIL", "OUTLOOK", "FORWARDING"] as const).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-pressed={provider === p}
+                    onClick={() => {
+                      clearSelection();
+                      setProvider(p);
+                      setPage(1);
+                    }}
+                    className={cn(
+                      "rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors",
+                      provider === p
+                        ? "border border-brand/35 bg-brand-subtle font-semibold text-brand"
+                        : "border border-transparent text-text-muted hover:text-text-primary",
+                    )}
+                  >
+                    {p === "ALL" ? "All" : providerLabel(p)}
+                  </button>
+                ))}
               </div>
             </div>
           }
@@ -427,36 +460,6 @@ export function EmailsClient({
               icon: <Settings2 className="h-3.5 w-3.5" />,
             }}
           />
-          <CommandBarDivider />
-          <CommandBarButton
-            icon={
-              <Star
-                className={cn(
-                  "h-3.5 w-3.5",
-                  folder === "starred" && "fill-amber-400 text-amber-400",
-                )}
-              />
-            }
-            active={folder === "starred"}
-            onClick={() => {
-              clearSelection();
-              setFolder((f) => (f === "starred" ? "all" : "starred"));
-              setPage(1);
-            }}
-          >
-            Starred
-          </CommandBarButton>
-          <CommandBarButton
-            icon={<Paperclip className="h-3.5 w-3.5" />}
-            active={hasAttachmentsOnly}
-            onClick={() => {
-              clearSelection();
-              setHasAttachmentsOnly((v) => !v);
-              setPage(1);
-            }}
-          >
-            Attachments
-          </CommandBarButton>
         </CommandBar>
       </div>
 
@@ -510,15 +513,9 @@ export function EmailsClient({
             </div>
 
             <div className="flex-1 divide-y divide-border/60 overflow-y-auto">
-              {loadingList && emails.length > 0 && (
-                <div className="flex items-center justify-center gap-2 bg-surface-muted/60 px-3 py-1.5 text-[11px] font-medium text-text-muted">
-                  <Loader2 className="h-3 w-3 animate-spin text-brand" />
-                  {t(K.emails.loading)}
-                </div>
-              )}
-              {loadingList && emails.length === 0 ? (
+              {loadingList ? (
                 <div className="divide-y divide-border-subtle" aria-label={t(K.emails.loading)}>
-                  {Array.from({ length: 6 }).map((_, index) => (
+                  {Array.from({ length: 8 }).map((_, index) => (
                     <div key={index} className="space-y-2 px-3.5 py-3">
                       <div className="flex items-center justify-between gap-2">
                         <Skeleton className="h-3.5 w-32 rounded" />
@@ -564,25 +561,11 @@ export function EmailsClient({
                       className={cn(
                         "cursor-pointer px-3.5 py-3 transition hover:bg-surface-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-ring",
                         isSelected && "bg-brand-subtle/60",
-                        !email.isRead && "bg-surface-muted/30",
                       )}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-2">
-                          {!email.isRead && (
-                            <span
-                              className="h-2 w-2 shrink-0 rounded-full bg-brand"
-                              title={t(K.emails.unread)}
-                            />
-                          )}
-                          <span
-                            className={cn(
-                              "truncate text-xs",
-                              !email.isRead
-                                ? "font-semibold text-text-primary"
-                                : "font-medium text-text-secondary",
-                            )}
-                          >
+                          <span className="truncate text-xs font-medium text-text-primary">
                             {senderDisplay}
                           </span>
                           <span
@@ -619,12 +602,7 @@ export function EmailsClient({
                           </button>
                         </div>
                       </div>
-                      <p
-                        className={cn(
-                          "mt-1 truncate text-xs",
-                          !email.isRead ? "font-semibold text-text-primary" : "text-text-primary",
-                        )}
-                      >
+                      <p className="mt-1 truncate text-xs font-medium text-text-primary">
                         {email.subject || "(No subject)"}
                       </p>
                       {email.snippet && (
@@ -640,10 +618,31 @@ export function EmailsClient({
           </>
         }
         right={
-          loadingDetail ? (
-            <div className="flex flex-1 items-center justify-center text-sm text-text-muted">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Loading message...
+          isDetailLoading ? (
+            <div
+              className="flex flex-1 flex-col overflow-hidden"
+              aria-label="Loading email preview"
+            >
+              <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+                <Skeleton className="h-5 w-16 rounded" />
+                <div className="flex items-center gap-1.5">
+                  <Skeleton className="h-7 w-7 rounded-lg" />
+                  <Skeleton className="h-7 w-7 rounded-lg" />
+                </div>
+              </div>
+              <div className="space-y-3 border-b border-border px-5 py-4">
+                <Skeleton className="h-6 w-2/3 rounded" />
+                <div className="space-y-2">
+                  <Skeleton className="h-3.5 w-64 rounded" />
+                  <Skeleton className="h-3.5 w-48 rounded" />
+                </div>
+              </div>
+              <div className="flex-1 space-y-3 p-5">
+                <Skeleton className="h-4 w-full rounded" />
+                <Skeleton className="h-4 w-11/12 rounded" />
+                <Skeleton className="h-4 w-4/5 rounded" />
+                <Skeleton className="mt-4 h-48 w-full rounded-lg" />
+              </div>
             </div>
           ) : !selectedEmail ? (
             <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
@@ -677,6 +676,15 @@ export function EmailsClient({
                 </div>
 
                 <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setIsFullScreenPreview(true)}
+                    className="rounded-lg p-1.5 text-text-secondary hover:bg-surface-muted hover:text-text-primary"
+                    title="Full screen preview"
+                    aria-label="Full screen preview"
+                  >
+                    <Maximize2 className="h-4 w-4" />
+                  </button>
                   <button
                     type="button"
                     disabled={actionBusy}
@@ -858,9 +866,9 @@ export function EmailsClient({
               )}
 
               {/* Body Mode Toggle & Viewer */}
-              <div className="flex flex-1 flex-col">
+              <div className="flex min-h-0 flex-1 flex-col">
                 {selectedEmail.htmlBody && selectedEmail.textBody && (
-                  <div className="flex items-center justify-end gap-1 border-b border-border/60 px-5 py-1.5">
+                  <div className="flex shrink-0 items-center justify-end gap-1 border-b border-border/60 px-5 py-1.5">
                     <button
                       type="button"
                       onClick={() => setBodyMode("html")}
@@ -888,25 +896,56 @@ export function EmailsClient({
                   </div>
                 )}
 
-                <div className="flex-1 p-5">
-                  {bodyMode === "html" && selectedEmail.htmlBody ? (
+                {bodyMode === "html" && selectedEmail.htmlBody ? (
+                  <div className="flex min-h-[380px] flex-1 flex-col">
                     <iframe
                       title={selectedEmail.subject || "Email body"}
                       sandbox="allow-popups allow-popups-to-escape-sandbox"
                       srcDoc={iframeDoc}
-                      className="min-h-[380px] w-full rounded-lg border border-border bg-white"
+                      className="h-full w-full flex-1 border-0 bg-white"
                     />
-                  ) : (
+                  </div>
+                ) : (
+                  <div className="flex-1 p-5">
                     <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-text-primary">
                       {selectedEmail.textBody || selectedEmail.snippet || "(Empty message body)"}
                     </pre>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             </div>
           )
         }
       />
+
+      {selectedEmail && (
+        <Modal
+          open={isFullScreenPreview}
+          onClose={() => setIsFullScreenPreview(false)}
+          title={selectedEmail.subject || "(No subject)"}
+          description={
+            selectedEmail.fromName
+              ? `${selectedEmail.fromName} <${selectedEmail.fromAddress}>`
+              : selectedEmail.fromAddress
+          }
+          maxWidth="full"
+        >
+          {bodyMode === "html" && selectedEmail.htmlBody ? (
+            <iframe
+              title={selectedEmail.subject || "Email body full screen"}
+              sandbox="allow-popups allow-popups-to-escape-sandbox"
+              srcDoc={iframeDoc}
+              className="h-full w-full flex-1 border-0 bg-white"
+            />
+          ) : (
+            <div className="flex-1 overflow-y-auto p-6">
+              <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-text-primary">
+                {selectedEmail.textBody || selectedEmail.snippet || "(Empty message body)"}
+              </pre>
+            </div>
+          )}
+        </Modal>
+      )}
     </div>
   );
 }

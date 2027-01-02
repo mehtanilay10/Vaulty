@@ -40,12 +40,12 @@ import {
   ArrowLeftRight,
   BellRing,
   Download,
-  Edit3,
   ExternalLink,
   Eye,
   FileText,
   Link2,
   Lock,
+  Pencil,
   Plus,
   RefreshCw,
   Share2,
@@ -402,24 +402,11 @@ export function DocumentDetailClient({
             }
           />
 
-          <CommandBar
-            farItems={
-              isOwner ? (
-                <CommandBarButton
-                  danger
-                  icon={<Trash2 className="h-3.5 w-3.5" />}
-                  onClick={handleDeleteDocument}
-                  disabled={isDeleting}
-                >
-                  {isDeleting ? t(K.documents.detail.deleting) : t(K.documents.detail.delete)}
-                </CommandBarButton>
-              ) : undefined
-            }
-          >
+          <CommandBar>
             {isOwner && (
               <>
                 <CommandBarButton
-                  icon={<Edit3 className="h-3.5 w-3.5" />}
+                  icon={<Pencil className="h-3.5 w-3.5" />}
                   onClick={() => setIsPropertiesOpen(true)}
                 >
                   {t(K.documents.detail.edit)}
@@ -462,6 +449,19 @@ export function DocumentDetailClient({
                   href: document.storageWebViewLink,
                 }}
               />
+            )}
+            {isOwner && (
+              <>
+                <CommandBarDivider />
+                <CommandBarButton
+                  danger
+                  icon={<Trash2 className="h-3.5 w-3.5" />}
+                  onClick={handleDeleteDocument}
+                  disabled={isDeleting}
+                >
+                  {isDeleting ? t(K.documents.detail.deleting) : t(K.documents.detail.delete)}
+                </CommandBarButton>
+              </>
             )}
           </CommandBar>
         </div>

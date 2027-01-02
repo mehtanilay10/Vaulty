@@ -1,6 +1,6 @@
 "use client";
 
-import { MoreVertical } from "lucide-react";
+import { Filter, MoreVertical } from "lucide-react";
 import React from "react";
 
 import { Dropdown, DropdownItem } from "@/components/ui/Dropdown";
@@ -15,6 +15,7 @@ export interface CommandBarItem {
   primary?: boolean;
   danger?: boolean;
   active?: boolean;
+  variant?: "action" | "filter";
   href?: string;
   title?: string;
   className?: string;
@@ -27,6 +28,7 @@ export interface CommandBarButtonProps {
   primary?: boolean;
   danger?: boolean;
   active?: boolean;
+  variant?: "action" | "filter";
   disabled?: boolean;
   onClick?: () => void;
   title?: string;
@@ -47,10 +49,24 @@ type FlattenedEntry =
   | { kind: "button"; key: string; props: CommandBarButtonProps }
   | { kind: "custom"; key: string; node: React.ReactNode };
 
-const itemBase =
+const actionBase =
   "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:text-current";
 
-function itemTone(opts: { primary: boolean; danger: boolean; active: boolean }) {
+const filterBase =
+  "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:text-current";
+
+function itemTone(opts: {
+  primary: boolean;
+  danger: boolean;
+  active: boolean;
+  variant: "action" | "filter";
+}) {
+  if (opts.variant === "filter") {
+    if (opts.active) {
+      return "border border-brand/35 bg-brand-subtle text-brand font-semibold hover:bg-brand-subtle/90";
+    }
+    return "border border-border-subtle bg-surface/80 text-text-secondary hover:bg-surface-muted hover:text-text-primary";
+  }
   if (opts.active) {
     return "bg-surface-muted text-text-primary border border-border font-semibold hover:bg-surface-muted/90";
   }
@@ -213,7 +229,7 @@ export function CommandBar({
                   aria-label="More actions"
                   title="More actions"
                   className={cn(
-                    itemBase,
+                    actionBase,
                     "w-8 justify-center px-0 text-text-secondary hover:bg-surface-muted/85 hover:text-text-primary active:bg-surface-muted",
                   )}
                 >
@@ -328,6 +344,7 @@ export function CommandBarButton({
   primary = false,
   danger = false,
   active = false,
+  variant = "action",
   disabled = false,
   onClick,
   title,
@@ -336,12 +353,19 @@ export function CommandBarButton({
   const isPrimary = item?.primary ?? primary;
   const isDanger = item?.danger ?? danger;
   const isActive = item?.active ?? active;
+  const resolvedVariant = item?.variant ?? variant;
   const isDisabled = item?.disabled ?? disabled;
   const clickHandler = item?.onClick ?? onClick;
   const label = item?.label ?? children;
   const buttonIcon = item?.icon ?? icon;
   const tooltip = item?.title ?? title;
-  const tone = itemTone({ primary: isPrimary, danger: isDanger, active: isActive });
+  const baseClass = resolvedVariant === "filter" ? filterBase : actionBase;
+  const tone = itemTone({
+    primary: isPrimary,
+    danger: isDanger,
+    active: isActive,
+    variant: resolvedVariant,
+  });
 
   if (item?.href) {
     return (
@@ -349,7 +373,7 @@ export function CommandBarButton({
         href={item.href}
         title={tooltip}
         className={cn(
-          itemBase,
+          baseClass,
           tone,
           isDisabled && "pointer-events-none opacity-50",
           item?.className,
@@ -368,11 +392,39 @@ export function CommandBarButton({
       onClick={clickHandler}
       disabled={isDisabled}
       title={tooltip}
-      className={cn(itemBase, tone, item?.className, className)}
+      aria-pressed={resolvedVariant === "filter" ? isActive : undefined}
+      className={cn(baseClass, tone, item?.className, className)}
     >
       {buttonIcon && <span className="shrink-0">{buttonIcon}</span>}
       {label && <span>{label}</span>}
     </button>
+  );
+}
+
+export function CommandBarFilterGroup({
+  children,
+  label,
+  className,
+}: {
+  children: React.ReactNode;
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label ?? "Filters"}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1 rounded-full border border-border-subtle/80 bg-surface-muted/35 px-1.5 py-0.5",
+        className,
+      )}
+    >
+      <span className="hidden items-center gap-1 pl-1 pr-0.5 text-[11px] font-medium text-text-muted sm:inline-flex">
+        <Filter className="h-3 w-3" aria-hidden="true" />
+        {label && <span>{label}</span>}
+      </span>
+      {children}
+    </div>
   );
 }
 

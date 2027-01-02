@@ -3,6 +3,7 @@
 import {
   ArrowRightLeft,
   Gem,
+  KeyRound,
   Mail,
   PieChart,
   Plus,
@@ -47,6 +48,10 @@ const BrokerIntegrationBlade = dynamic(
     ),
   { ssr: false },
 );
+const PdfPasswordSettings = dynamic(
+  () => import("@/components/settings/PdfPasswordSettings").then((mod) => mod.PdfPasswordSettings),
+  { ssr: false },
+);
 
 export interface WealthClientProps {
   summary: {
@@ -86,6 +91,7 @@ export function WealthClient({ summary, breakdown, accounts }: WealthClientProps
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isAddAssetOpen, setIsAddAssetOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isPdfPasswordsOpen, setIsPdfPasswordsOpen] = useState(false);
   const [isBrokersOpen, setIsBrokersOpen] = useState(false);
 
   // Filter out USD as requested ("on wealth usd should not be visible")
@@ -164,6 +170,12 @@ export function WealthClient({ summary, breakdown, accounts }: WealthClientProps
             onClick={() => setIsImportOpen(true)}
           >
             {t(K.nav.importStatement)}
+          </CommandBarButton>
+          <CommandBarButton
+            icon={<KeyRound className="h-3.5 w-3.5" />}
+            onClick={() => setIsPdfPasswordsOpen(true)}
+          >
+            {t(K.settings.sections.pdfPasswords)}
           </CommandBarButton>
           <CommandBarButton
             icon={<TrendingUp className="h-3.5 w-3.5" />}
@@ -259,6 +271,18 @@ export function WealthClient({ summary, breakdown, accounts }: WealthClientProps
           size="xl"
         >
           <StatementImportClient accounts={accounts} />
+        </Blade>
+      )}
+
+      {isPdfPasswordsOpen && (
+        <Blade
+          open={isPdfPasswordsOpen}
+          onClose={() => setIsPdfPasswordsOpen(false)}
+          title={t(K.settings.security.pdfTitle)}
+          description={t(K.settings.security.pdfDesc)}
+          size="xl"
+        >
+          <PdfPasswordSettings />
         </Blade>
       )}
 

@@ -9,7 +9,12 @@ import { PageHeader } from "@/components/shell/PageHeader";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
+import {
+  CommandBar,
+  CommandBarButton,
+  CommandBarDivider,
+  CommandBarFilterGroup,
+} from "@/components/ui/CommandBar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -846,7 +851,61 @@ export function PasswordsClient({
           </Tab>
         </Tabs>
 
-        <CommandBar>
+        <CommandBar
+          farItems={
+            vaultUnlocked && !isAutoUnlocking ? (
+              <div className="flex items-center gap-2">
+                <div className="relative w-36 shrink-0 sm:w-52">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
+                  <Input
+                    id={currentTab === "authenticator" ? "search-authenticator" : "search"}
+                    ref={searchInputRef}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={
+                      currentTab === "authenticator"
+                        ? t(K.credentials.client.searchAuthPlaceholder)
+                        : t(K.credentials.client.searchPlaceholder)
+                    }
+                    className="h-7 pl-8 pr-2 text-xs"
+                  />
+                </div>
+                {currentTab !== "authenticator" && (
+                  <CommandBarFilterGroup>
+                    <CommandBarButton
+                      variant="filter"
+                      active={showFavorites}
+                      onClick={() => setShowFavorites(!showFavorites)}
+                      icon={
+                        <Star
+                          className={cn(
+                            "h-3.5 w-3.5",
+                            showFavorites ? "fill-amber-400 text-amber-400" : "text-text-muted",
+                          )}
+                        />
+                      }
+                    >
+                      {t(K.credentials.client.favoritesOnly)}
+                    </CommandBarButton>
+                  </CommandBarFilterGroup>
+                )}
+                <div className="w-40 shrink-0 sm:w-44">
+                  <Select
+                    id={currentTab === "authenticator" ? "sort-authenticator" : "sort-credentials"}
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as "recent" | "name" | "accessed")}
+                    className="h-7 py-0.5 text-xs"
+                    aria-label={t(K.credentials.client.sortRecent)}
+                  >
+                    <option value="recent">{t(K.credentials.client.sortRecent)}</option>
+                    <option value="name">{t(K.credentials.client.sortName)}</option>
+                    <option value="accessed">{t(K.credentials.client.sortAccessed)}</option>
+                  </Select>
+                </div>
+              </div>
+            ) : undefined
+          }
+        >
           {currentTab === "authenticator" ? (
             <>
               <CommandBarButton
@@ -894,55 +953,6 @@ export function PasswordsClient({
               ? t(K.credentials.client.recoveryActive)
               : t(K.credentials.client.recoverySetup)}
           </CommandBarButton>
-          {vaultUnlocked && !isAutoUnlocking && (
-            <>
-              <CommandBarDivider />
-              <div className="relative w-40 shrink-0 sm:w-52">
-                <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
-                <Input
-                  id={currentTab === "authenticator" ? "search-authenticator" : "search"}
-                  ref={searchInputRef}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={
-                    currentTab === "authenticator"
-                      ? t(K.credentials.client.searchAuthPlaceholder)
-                      : t(K.credentials.client.searchPlaceholder)
-                  }
-                  className="h-8 pl-8 pr-2 text-[12px]"
-                />
-              </div>
-              {currentTab !== "authenticator" && (
-                <Label
-                  htmlFor="favorites-toggle"
-                  className="flex shrink-0 cursor-pointer select-none items-center gap-1.5 whitespace-nowrap text-xs text-text-muted hover:text-text-primary"
-                >
-                  <input
-                    id="favorites-toggle"
-                    type="checkbox"
-                    checked={showFavorites}
-                    onChange={(e) => setShowFavorites(e.target.checked)}
-                    className="rounded border-border-subtle bg-surface accent-[var(--brand)]"
-                  />
-                  <Star className="h-3.5 w-3.5 fill-current text-warning" />
-                  <span className="hidden xl:inline">{t(K.credentials.client.favoritesOnly)}</span>
-                </Label>
-              )}
-              <div className="w-32 shrink-0">
-                <Select
-                  id={currentTab === "authenticator" ? "sort-authenticator" : "sort-credentials"}
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as "recent" | "name" | "accessed")}
-                  className="h-8 py-1 text-[12px]"
-                  aria-label={t(K.credentials.client.sortRecent)}
-                >
-                  <option value="recent">{t(K.credentials.client.sortRecent)}</option>
-                  <option value="name">{t(K.credentials.client.sortName)}</option>
-                  <option value="accessed">{t(K.credentials.client.sortAccessed)}</option>
-                </Select>
-              </div>
-            </>
-          )}
         </CommandBar>
       </div>
 

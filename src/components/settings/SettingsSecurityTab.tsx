@@ -3,7 +3,6 @@
 import { Activity, KeyRound, ShieldCheck, Trash2 } from "lucide-react";
 
 import { MasterPasswordManager } from "@/components/settings/MasterPasswordManager";
-import { PdfPasswordSettings } from "@/components/settings/PdfPasswordSettings";
 import {
   SettingsSection,
   type SettingsSecurityEvent,
@@ -138,15 +137,6 @@ export function SettingsSecurityTab({
         }
       >
         <MasterPasswordManager hasVault={hasVault} />
-      </SettingsSection>
-
-      <SettingsSection
-        id="pdf-passwords"
-        icon={<KeyRound className="h-4 w-4" />}
-        title={t(K.settings.security.pdfTitle)}
-        description={t(K.settings.security.pdfDesc)}
-      >
-        <PdfPasswordSettings />
       </SettingsSection>
 
       <SettingsSection

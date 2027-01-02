@@ -81,7 +81,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Blade } from "@/components/ui/Blade";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { CommandBar, CommandBarButton } from "@/components/ui/CommandBar";
+import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
 import { Modal } from "@/components/ui/Modal";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Tab, Tabs } from "@/components/ui/Tabs";
@@ -418,17 +418,7 @@ export function AccountDetailClient({
           />
 
           {!readOnly && (
-            <CommandBar
-              farItems={
-                <CommandBarButton
-                  danger
-                  icon={<Trash2 className="h-3.5 w-3.5" />}
-                  onClick={() => setIsDeleteOpen(true)}
-                >
-                  {t(K.common.delete)}
-                </CommandBarButton>
-              }
-            >
+            <CommandBar>
               <CommandBarButton
                 primary
                 icon={<Edit className="h-3.5 w-3.5 text-white" />}
@@ -494,6 +484,14 @@ export function AccountDetailClient({
                   </CommandBarButton>
                 );
               })}
+              <CommandBarDivider />
+              <CommandBarButton
+                danger
+                icon={<Trash2 className="h-3.5 w-3.5" />}
+                onClick={() => setIsDeleteOpen(true)}
+              >
+                {t(K.common.delete)}
+              </CommandBarButton>
             </CommandBar>
           )}
         </div>

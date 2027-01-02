@@ -12,6 +12,10 @@ vi.mock("@/lib/sync/inbound-email-service", () => ({
   processInboundEmail: vi.fn(),
 }));
 
+vi.mock("@/lib/security-rate-limit", () => ({
+  consumeSecurityAttempt: vi.fn().mockResolvedValue({ allowed: true }),
+}));
+
 describe("POST /api/webhooks/resend/inbound", () => {
   const secret = "whsec_MfKQ9r8GKYqrTwjUPA1ZqqMyTCyaEdjy";
   const rawKey = Buffer.from("MfKQ9r8GKYqrTwjUPA1ZqqMyTCyaEdjy", "base64");

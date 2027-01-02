@@ -28,15 +28,6 @@ export default function CredentialsLoading() {
         ))}
       </div>
 
-      {/* Toolbar surface */}
-      <div className="toolbar-surface flex flex-wrap items-center justify-between gap-3 p-3">
-        <div className="flex items-center gap-3">
-          <Skeleton className="h-8 w-56 rounded-lg" />
-          <Skeleton className="h-4 w-24" />
-        </div>
-        <Skeleton className="h-8 w-36 rounded-lg" />
-      </div>
-
       {/* Expandable credential rows */}
       <div className="grid grid-cols-1 gap-3">
         {Array.from({ length: 5 }).map((_, i) => (

@@ -6,7 +6,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { TransactionList } from "@/components/my-vault/wealth/TransactionList";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/Button";
-import { CommandBar, CommandBarButton, CommandBarDivider } from "@/components/ui/CommandBar";
+import { CommandBar, CommandBarButton, CommandBarFilterGroup } from "@/components/ui/CommandBar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -108,11 +108,25 @@ export function TransactionsClient({ transactions }: TransactionsClientProps) {
 
         <CommandBar
           farItems={
-            <span className="text-xs text-text-muted px-2">
-              {filteredTransactions.length === 1
-                ? t(K.wealth.transactions.countOne, { count: filteredTransactions.length })
-                : t(K.wealth.transactions.countOther, { count: filteredTransactions.length })}
-            </span>
+            <div className="flex items-center gap-2">
+              {hasFilters && (
+                <CommandBarFilterGroup>
+                  <CommandBarButton
+                    variant="filter"
+                    active
+                    icon={<X className="h-3.5 w-3.5" />}
+                    onClick={clearFilters}
+                  >
+                    {t(K.search.clearFilters)}
+                  </CommandBarButton>
+                </CommandBarFilterGroup>
+              )}
+              <span className="px-2 text-xs text-text-muted">
+                {filteredTransactions.length === 1
+                  ? t(K.wealth.transactions.countOne, { count: filteredTransactions.length })
+                  : t(K.wealth.transactions.countOther, { count: filteredTransactions.length })}
+              </span>
+            </div>
           }
         >
           <CommandBarButton
@@ -123,14 +137,6 @@ export function TransactionsClient({ transactions }: TransactionsClientProps) {
               href: "/my-vault/wealth",
             }}
           />
-          {hasFilters && (
-            <>
-              <CommandBarDivider />
-              <CommandBarButton icon={<X className="h-3.5 w-3.5" />} onClick={clearFilters}>
-                {t(K.search.clearFilters)}
-              </CommandBarButton>
-            </>
-          )}
         </CommandBar>
       </div>
 

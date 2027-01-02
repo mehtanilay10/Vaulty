@@ -36,7 +36,7 @@ import {
   FolderPlus,
   Layers,
   Lock,
-  Settings,
+  Pencil,
   Sparkles,
   Upload,
 } from "lucide-react";
@@ -147,7 +147,7 @@ export function FolderDetailClient({
               </>
             )}
             <CommandBarButton
-              icon={<Settings className="h-3.5 w-3.5" />}
+              icon={<Pencil className="h-3.5 w-3.5" />}
               onClick={() => setIsPropertiesOpen(true)}
               title={t(K.folders.detail.editTitle)}
             >

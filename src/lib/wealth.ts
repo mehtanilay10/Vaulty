@@ -546,6 +546,7 @@ export function getCurrencySymbol(currency: string): string {
 export type WealthAccountGroupId =
   | "BANKING"
   | "INVESTMENTS"
+  | "DEPOSITS"
   | "CREDIT_LOANS"
   | "VOUCHERS_OTHER"
   | "PROPERTY"
@@ -560,11 +561,12 @@ export function getWealthAccountGroup(type: string): WealthAccountGroupId {
       return "BANKING";
     case "STOCK_PORTFOLIO":
     case "MUTUAL_FUND":
+      return "INVESTMENTS";
     case "PPF":
     case "PF":
     case "FIXED_DEPOSIT":
     case "RECURRING_DEPOSIT":
-      return "INVESTMENTS";
+      return "DEPOSITS";
     case "CREDIT_CARD":
     case "LOAN":
       return "CREDIT_LOANS";

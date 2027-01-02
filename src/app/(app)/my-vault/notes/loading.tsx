@@ -2,8 +2,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 export default function NotesLoading() {
   return (
-    <div className="space-y-4">
-      <div className="space-y-3">
+    <div className="flex h-[calc(100dvh-11rem)] flex-col md:h-[calc(100dvh-7rem)]">
+      <div className="mb-3 shrink-0 space-y-2">
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5">
             <Skeleton className="h-3 w-16" />
@@ -18,19 +18,17 @@ export default function NotesLoading() {
         <Skeleton className="-mx-3 h-[44px] w-[calc(100%+1.5rem)] rounded-none sm:-mx-4 sm:w-[calc(100%+2rem)]" />
       </div>
 
-      <div className="flex h-[calc(100vh-225px)] min-h-[600px] flex-col gap-2 md:flex-row">
-        <div className="card flex w-full shrink-0 flex-col overflow-hidden p-0 md:w-[35%] lg:w-[25%]">
-          <div className="divide-y divide-border-subtle">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="space-y-2 p-3">
-                <Skeleton className="h-3.5 w-3/4" />
-                <Skeleton className="h-2.5 w-20" />
-              </div>
-            ))}
-          </div>
+      <div className="flex min-h-0 flex-1 overflow-hidden rounded-xl border border-border-subtle bg-surface">
+        <div className="flex w-full shrink-0 flex-col divide-y divide-border-subtle border-r border-border-subtle md:w-[35%] lg:w-[25%]">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="space-y-2 p-3">
+              <Skeleton className="h-3.5 w-3/4" />
+              <Skeleton className="h-2.5 w-20" />
+            </div>
+          ))}
         </div>
 
-        <div className="card hidden flex-1 flex-col overflow-hidden p-0 md:flex">
+        <div className="hidden flex-1 flex-col overflow-hidden md:flex">
           <div className="flex items-center justify-between border-b border-border-subtle px-6 py-4">
             <div className="space-y-2">
               <Skeleton className="h-7 w-64" />

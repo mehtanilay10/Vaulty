@@ -41,7 +41,7 @@ interface ModalProps {
   description?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
-  maxWidth?: "sm" | "md" | "lg" | "xl";
+  maxWidth?: "sm" | "md" | "lg" | "xl" | "full";
   fullScreenMobile?: boolean;
 }
 
@@ -139,7 +139,9 @@ export function Modal({
     md: "sm:max-w-md",
     lg: "sm:max-w-lg",
     xl: "sm:max-w-xl",
+    full: "max-w-none",
   };
+  const isFullScreen = maxWidth === "full";
 
   return createPortal(
     <dialog
@@ -160,20 +162,21 @@ export function Modal({
       }}
       className={cn(
         "vaulty-dialog fixed inset-0 z-50 m-0 h-full w-full max-h-none max-w-none border-0 bg-transparent p-0 text-text-primary outline-none",
-        open ? "flex items-center justify-center sm:p-4" : "hidden",
+        open ? (isFullScreen ? "flex" : "flex items-center justify-center sm:p-4") : "hidden",
       )}
     >
       <div
         className={cn(
           "modal-content w-full bg-surface-elevated border border-border shadow-fluent-64",
-          fullScreenMobile
-            ? "max-sm:fixed max-sm:inset-0 max-sm:h-[100dvh] max-sm:w-full max-sm:max-h-[100dvh] max-sm:rounded-none max-sm:flex max-sm:flex-col max-sm:overflow-hidden"
-            : "max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-b-none max-sm:rounded-t-xl max-sm:max-h-[90svh] max-sm:overflow-y-auto",
-          "sm:relative sm:rounded-xl sm:max-h-[85vh] sm:mx-auto",
+          isFullScreen
+            ? "fixed inset-0 flex h-[100dvh] w-full max-h-[100dvh] flex-col overflow-hidden rounded-none border-0"
+            : fullScreenMobile
+              ? "max-sm:fixed max-sm:inset-0 max-sm:h-[100dvh] max-sm:w-full max-sm:max-h-[100dvh] max-sm:rounded-none max-sm:flex max-sm:flex-col max-sm:overflow-hidden sm:relative sm:rounded-xl sm:max-h-[85vh] sm:mx-auto"
+              : "max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-b-none max-sm:rounded-t-xl max-sm:max-h-[90svh] max-sm:overflow-y-auto sm:relative sm:rounded-xl sm:max-h-[85vh] sm:mx-auto",
           maxWidthClasses[maxWidth],
         )}
       >
-        {!fullScreenMobile && (
+        {!fullScreenMobile && !isFullScreen && (
           <div className="flex justify-center pt-2.5 pb-0 sm:hidden">
             <div className="h-1 w-8 rounded-full bg-border" />
           </div>
@@ -198,8 +201,10 @@ export function Modal({
 
         <div
           className={cn(
-            "px-5 py-5 sm:px-6",
-            fullScreenMobile && "max-sm:flex-1 max-sm:min-h-0 max-sm:overflow-y-auto",
+            isFullScreen ? "flex min-h-0 flex-1 flex-col overflow-hidden p-0" : "px-5 py-5 sm:px-6",
+            !isFullScreen &&
+              fullScreenMobile &&
+              "max-sm:flex-1 max-sm:min-h-0 max-sm:overflow-y-auto",
           )}
         >
           {children}
@@ -209,7 +214,7 @@ export function Modal({
           <div
             className={cn(
               "flex items-center justify-end gap-2 border-t border-border-subtle bg-surface-muted/40 px-5 py-3.5 sm:px-6",
-              fullScreenMobile && "max-sm:shrink-0",
+              (fullScreenMobile || isFullScreen) && "shrink-0",
             )}
           >
             {footer}

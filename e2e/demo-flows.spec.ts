@@ -17,7 +17,7 @@ test.describe("demo workspace flows", () => {
       .getByRole("link", { name: /documents/i })
       .first()
       .click();
-    await expect(page.getByRole("heading", { name: /documents/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /documents/i }).first()).toBeVisible();
 
     // Navigate to Reminders in sidebar
     await page

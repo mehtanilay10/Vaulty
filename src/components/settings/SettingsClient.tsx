@@ -718,7 +718,6 @@ export function SettingsClient({
       sections: [
         { id: "app-lock", labelKey: K.settings.sections.appLock },
         { id: "master-password", labelKey: K.settings.sections.masterPassword },
-        { id: "pdf-passwords", labelKey: K.settings.sections.pdfPasswords },
         { id: "sessions", labelKey: K.settings.sections.sessions },
         { id: "security-activity", labelKey: K.settings.sections.securityLog },
       ],

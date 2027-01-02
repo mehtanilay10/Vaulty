@@ -59,7 +59,7 @@ Always reuse the 33 primitives in `src/components/ui/` rather than hand-rolling 
   - `Blade.tsx`: Right-side slide-over drawer (`sm` to `full`) with focus trap (`Tab`/`Shift+Tab`), Esc handling, focus restoration, sticky header/subheader/footer, and wheel scroll locking.
 - **Navigation, Command Bars & AI Iconography:**
   - `PageHeader.tsx` + `Breadcrumbs.tsx`: Resolves `STATIC_CRUMBS` and dynamic `/planning-sharing/family/[ownerId]/[module]` breadcrumbs for every `(app)` route.
-  - `CommandBar.tsx`: (1) single primary solid CTA (`primary`), (2) secondary create/edit/workflow actions, (3) divider + AI/cross-page links, (4) `farItems` on the right for view/currency toggles or isolated `danger` **Delete** actions.
+  - `CommandBar.tsx`: (1) single primary solid CTA (`primary`), (2) secondary create/edit/workflow actions, (3) divider + `CommandBarFilterGroup` / `CommandBarButton variant="filter"` pill toggles for filters, (4) `farItems` on the right for view/currency toggles or isolated `danger` **Delete** actions.
   - `WealthSubNav.tsx` / `WealthHubClient.tsx`: `WealthTabsContext` switches Overview, Accounts (`?view=accounts`), and Assets (`?view=assets`) client-side via `window.history.pushState`, falling back to `<Link>` on nested pages.
   - **Iconography:** AI triggers/badges use `Sparkles`; Autonomous Agent uses `Bot` + `ShieldCheck` (`AgentClient.tsx`, `AgentActionCards.tsx`); `ScanText` is scoped to optical document crop/scan (`CameraScanModal.tsx`).
 - **Agent Components (`src/components/ai-assistant/agent/`):**

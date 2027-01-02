@@ -188,7 +188,8 @@ export const DEFAULT_EXPIRY_NOTIFY_DAYS: readonly number[] = [7, 0];
 
 export const WEALTH_GROUP_LABELS: Record<WealthAccountGroupId, string> = {
   BANKING: "Banking & Cash",
-  INVESTMENTS: "Investments & Deposits",
+  INVESTMENTS: "Investments",
+  DEPOSITS: "Deposits",
   CREDIT_LOANS: "Credit & Loans",
   VOUCHERS_OTHER: "Gift Cards & Other",
   PROPERTY: "Real Estate",
@@ -199,6 +200,7 @@ export const WEALTH_GROUP_LABELS: Record<WealthAccountGroupId, string> = {
 export const FINANCIAL_GROUP_ORDER: readonly WealthAccountGroupId[] = [
   "BANKING",
   "INVESTMENTS",
+  "DEPOSITS",
   "CREDIT_LOANS",
   "VOUCHERS_OTHER",
 ];

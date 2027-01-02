@@ -4,7 +4,7 @@ test.describe("public entry points", () => {
   test("landing page explains what Vaulty does", async ({ page }) => {
     await page.goto("/");
     await expect(
-      page.getByRole("heading", { name: /the important things in your life/i }),
+      page.getByRole("heading", { name: /every document, account, and due date/i }),
     ).toBeVisible();
     await expect(page.getByRole("link", { name: /sign in/i }).first()).toBeVisible();
   });

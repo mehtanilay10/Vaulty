@@ -45,6 +45,23 @@ function resolveTrustedAttachmentUrl(rawUrl: string): URL | null {
   return parsed;
 }
 
+async function getResendReceivedEmailContent(
+  emailId: string,
+): Promise<{ text?: string | null; html?: string | null } | null> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return null;
+
+  try {
+    const resend = new Resend(apiKey);
+    const { data, error } = await resend.emails.receiving.get(emailId);
+    if (error || !data) return null;
+    return { text: data.text, html: data.html };
+  } catch {
+    console.warn("[resend-inbound-webhook] Failed to fetch received email body.");
+    return null;
+  }
+}
+
 async function getResendAttachmentDownloadUrl(
   emailId: string,
   attachmentId: string,
@@ -184,22 +201,40 @@ export async function POST(req: NextRequest) {
           ? data.reply_to
           : undefined;
     const subject = (data.subject as string) || "No Subject";
-    const textBody = (data.text as string) || "";
-    const htmlBody = (data.html as string) || "";
+    let textBody = (data.text as string) || "";
+    let htmlBody = (data.html as string) || "";
 
-    if (toRecipients.length === 0) {
+    const allRecipients = [...toRecipients, ...ccRecipients, ...bccRecipients].filter(Boolean);
+    if (allRecipients.length === 0) {
       return NextResponse.json({ error: "Missing recipient address." }, { status: 400 });
     }
 
-    // Resolve user from primary recipient
-    const recipient = toRecipients[0];
-    const user = await resolveUserForInboundEmail(recipient, from);
+    // Resolve user across To, Cc, and Bcc recipients (not only toRecipients[0])
+    let recipient = allRecipients[0];
+    let user: Awaited<ReturnType<typeof resolveUserForInboundEmail>> = null;
+    for (const candidate of allRecipients) {
+      const resolved = await resolveUserForInboundEmail(candidate, from);
+      if (resolved) {
+        recipient = candidate;
+        user = resolved;
+        break;
+      }
+    }
+
     if (!user) {
       console.warn("[resend-inbound-webhook] No active user matching recipient.");
       return NextResponse.json({
         received: true,
         message: "Recipient not recognized or inbound forwarding disabled for user.",
       });
+    }
+
+    if (!textBody && !htmlBody && resendEmailId) {
+      const fetchedBody = await getResendReceivedEmailContent(resendEmailId);
+      if (fetchedBody) {
+        textBody = fetchedBody.text || "";
+        htmlBody = fetchedBody.html || "";
+      }
     }
 
     const rawAttachments = Array.isArray(data.attachments)

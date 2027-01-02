@@ -17,7 +17,7 @@ export default function FoldersLoading() {
             <Skeleton className="h-7 w-32" />
           </div>
         </div>
-        <Skeleton className="h-[44px] w-full rounded-xl" />
+        <Skeleton className="-mx-3 h-[44px] w-[calc(100%+1.5rem)] rounded-none sm:-mx-4 sm:w-[calc(100%+2rem)]" />
       </div>
 
       <div className="space-y-3">
