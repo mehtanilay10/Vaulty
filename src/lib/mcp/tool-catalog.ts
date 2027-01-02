@@ -14,24 +14,24 @@ export const MCP_TOOL_REQUIRED_SCOPE: Record<string, McpScope> = {
   search_notes: "notes:read",
   get_pending_email_imports: "email:read",
   get_family_sharing_status: "family:read",
-  create_reminder: "actions:propose",
-  create_note_checklist: "actions:propose",
-  create_note: "actions:propose",
-  log_transaction: "actions:propose",
-  snooze_reminder: "actions:propose",
-  tag_document: "actions:propose",
-  categorize_transaction: "actions:propose",
-  approve_email_import: "actions:propose",
-  complete_reminder: "actions:propose",
-  update_reminder: "actions:propose",
-  cancel_reminder: "actions:propose",
-  approve_email_transaction_import: "actions:propose",
-  approve_email_document_import: "actions:propose",
-  dismiss_email_import: "actions:propose",
-  update_document: "actions:propose",
-  update_note: "actions:propose",
-  delete_note: "actions:propose",
-  create_wealth_account: "actions:propose",
+  create_reminder: "reminders:write",
+  create_note_checklist: "notes:write",
+  create_note: "notes:write",
+  log_transaction: "wealth:write",
+  snooze_reminder: "reminders:write",
+  tag_document: "documents:write",
+  categorize_transaction: "wealth:write",
+  approve_email_import: "email:write",
+  complete_reminder: "reminders:write",
+  update_reminder: "reminders:write",
+  cancel_reminder: "reminders:write",
+  approve_email_transaction_import: "email:write",
+  approve_email_document_import: "email:write",
+  dismiss_email_import: "email:write",
+  update_document: "documents:write",
+  update_note: "notes:write",
+  delete_note: "notes:write",
+  create_wealth_account: "wealth:write",
 };
 
 export interface McpToolCatalogEntry {
@@ -188,10 +188,7 @@ export function listMcpCatalogTools() {
         description: meta?.description ?? "",
         keyParams: meta?.keyParams ?? [],
         requiredScope,
-        access:
-          requiredScope === "actions:propose" || requiredScope === "actions:write"
-            ? ("write" as const)
-            : ("read" as const),
+        access: requiredScope.endsWith(":write") ? ("write" as const) : ("read" as const),
       };
     })
     .sort((a, b) => a.toolName.localeCompare(b.toolName));

@@ -80,8 +80,6 @@ package-lock.json
 .DS_Store
 Thumbs.db
 
-.local-delete-tokens.json
-
 # ==========================================
 # Local-Only Scripts
 # ==========================================

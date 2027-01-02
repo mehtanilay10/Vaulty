@@ -9,6 +9,7 @@
 - **Typecheck Note (`next.config.ts`):** `typescript.ignoreBuildErrors` is `true` inside `next build` for build speed; type integrity is enforced pre-push (`.husky/pre-push`) and in CI (`.github/workflows/ci.yml`) via `yarn type-check`.
 - **Vercel Cron (`vercel.json`):**
   - `GET /api/cron/reminders` at `30 3 * * *` (03:30 UTC daily).
+  - `GET /api/cron/emergency-access` at `0 4 * * *` (04:00 UTC daily).
 
 ---
 

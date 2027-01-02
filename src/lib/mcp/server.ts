@@ -13,6 +13,10 @@ import type { McpScope } from "./scopes";
 import type { AuthenticatedMcpToken } from "./tokens";
 import { MCP_TOOL_REQUIRED_SCOPE } from "./tool-catalog";
 
+// Vaulty is in beta: speak only the latest stable MCP revision. Clients that
+// cannot negotiate it will fail fast at `initialize`, which is acceptable.
+const PROTOCOL_VERSION = "2025-11-25";
+
 export interface JsonRpcRequest {
   jsonrpc?: string;
   id?: string | number | null;
@@ -33,11 +37,7 @@ export interface JsonRpcResponse {
 
 function hasToolAccess(toolName: string, scopes: McpScope[]): boolean {
   const required = MCP_TOOL_REQUIRED_SCOPE[toolName];
-  if (!required) return false;
-  if (required === "actions:propose") {
-    return scopes.includes("actions:propose") || scopes.includes("actions:write");
-  }
-  return scopes.includes(required);
+  return required !== undefined && scopes.includes(required);
 }
 
 function convertSchemaToJsonSchema(schema?: Schema): Record<string, unknown> {
@@ -156,19 +156,20 @@ export async function handleMcpJsonRpcRequest(
 
   switch (method) {
     case "initialize": {
-      const requestedVersion =
-        typeof req.params?.protocolVersion === "string" ? req.params.protocolVersion : "2025-03-26";
       return {
         jsonrpc: "2.0",
         id,
         result: {
-          protocolVersion: requestedVersion === "2024-11-05" ? "2024-11-05" : "2025-03-26",
+          protocolVersion: PROTOCOL_VERSION,
           capabilities: {
             tools: { listChanged: false },
             resources: { subscribe: false, listChanged: false },
           },
           serverInfo: {
             name: "vaulty-mcp",
+            title: "Vaulty",
+            description:
+              "User-scoped personal documents, wealth, reminders, notes, and email sync tools.",
             version: "1.0.0",
           },
           instructions:
@@ -231,13 +232,14 @@ export async function handleMcpJsonRpcRequest(
             },
           });
 
-          const allowLowRiskAuto = auth.scopes.includes("actions:write");
+          // Module :write scopes authorize the call; LOW-risk actions execute
+          // immediately while MEDIUM/HIGH still stage for in-app approval.
           const card = await stageOrExecuteWriteTool({
             runId: run.id,
             userId: auth.userId,
             toolName,
             rawArgs,
-            autoApproveLowRisk: allowLowRiskAuto,
+            autoApproveLowRisk: true,
           });
 
           await prisma.agentRun.update({

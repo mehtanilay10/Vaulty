@@ -7,7 +7,7 @@
   - `include: ["src/**/*.test.ts"]`
   - Path alias `@` -> `./src`
   - `clearMocks: true`, `restoreMocks: true`
-- **Coverage:** **59** test files colocated with source modules across:
+- **Coverage:** **66** test files colocated with source modules across:
   - Crypto & security (`envelope-crypto.test.ts`, `key-recovery.test.ts`, `key-wrap.test.ts`, `csrf.test.ts`, `authz.test.ts`, `family-access.test.ts`, `app-lock/verify/route.test.ts`)
   - AI, agent & MCP (`gemini.test.ts`, `agent/tools-and-missions.test.ts`, `agent/embeddings.test.ts`, `mcp/server.test.ts`, `statement-parser.test.ts`)
   - Wealth & brokers (`wealth.test.ts`, `wealth-analytics.test.ts`, `wealth-balance.test.ts`, `broker/zerodha.test.ts`, `broker/upstox.test.ts`, `broker/sync-engine.test.ts`, `broker/csv-import.test.ts`, `broker/crypto.test.ts`, `broker/config.test.ts`)

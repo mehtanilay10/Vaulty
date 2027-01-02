@@ -2,8 +2,8 @@
 
 ```text
 prisma/
-  schema.prisma                 # PostgreSQL schema (47 models, 25 enums)
-  migrations/                   # 13 ordered SQL migrations
+  schema.prisma                 # PostgreSQL schema (51 models, 27 enums)
+  migrations/                   # 16 ordered SQL migrations
   seed.ts                       # Database seed script (`yarn db:seed`)
 
 public/
@@ -11,13 +11,7 @@ public/
   sw.js                         # Service worker (offline fallback, static cache, Web Push)
   favicon.svg, vaulty-*.svg     # App icons & branding
 
-scripts/
-  codemod-i18n-keys.mjs         # One-off codemod rewriting string keys to K.*
-  download-emails.ts            # `yarn emails:download`
-  identify-bank-senders.ts      # `yarn emails:identify-senders`
-  process-emails-local.ts       # `yarn emails:process`
-  reset-emails-and-wealth.ts    # `yarn emails:reset`
-  reset-stale-ai.mjs            # Stale AI job cleanup helper
+scripts/                        # Gitignored local-only CLI utilities (not required by app)
 
 src/
   auth.ts                       # Auth.js v5 config (Google + Resend, resilientAdapter, JWT)
@@ -54,7 +48,7 @@ src/
     auth/                       # signin, signout, verify-request, reset-password
     contexts/UploadContext.tsx  # Shared UploadModal & CameraScanModal state
     (app)/                      # Authenticated workspace routes + loading.tsx + error.tsx
-    api/                        # 130 REST, MCP, cron, webhook, OAuth, and admin route handlers
+    api/                        # 136 REST, MCP, cron, webhook, OAuth, and admin route handlers
   components/
     ai-assistant/               # AgentClient, AgentActionCards, McpAccessClient, ChatClient
     app-lock/                   # AppLockProvider & AppLockScreen (PIN + Passkey)
@@ -77,7 +71,7 @@ src/
     search/                     # SearchClient
     settings/                   # SettingsClient, MasterPasswordManager, PdfPasswordSettings
     shell/                      # AppShell, Navbar, Sidebar, MobileNav, PageHeader, CommandPalette, AppFooter, SiteFooter
-    ui/                         # 30 reusable UI primitives (Button, Modal, Blade, Card, etc.)
+    ui/                         # 33 reusable UI primitives (Button, Modal, Blade, Card, etc.)
   lib/
     agent/                      # runner.ts, tools.ts, missions.ts, embeddings.ts, types.ts
     ai/                         # job-service.ts, worker.ts, processor.ts, retry.ts

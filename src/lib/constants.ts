@@ -279,65 +279,95 @@ export const FAMILY_RSA_IMPORT: RsaHashedImportParams = {
 // MCP Server
 export const MCP_SCOPE_VALUES = [
   "documents:read",
+  "documents:write",
   "wealth:read",
+  "wealth:write",
   "reminders:read",
+  "reminders:write",
   "notes:read",
+  "notes:write",
   "email:read",
+  "email:write",
   "family:read",
-  "actions:propose",
-  "actions:write",
 ] as const;
+
+export const MCP_MODULE_IDS = [
+  "documents",
+  "wealth",
+  "reminders",
+  "notes",
+  "email",
+  "family",
+] as const;
+
+export type McpModuleId = (typeof MCP_MODULE_IDS)[number];
 
 export const MCP_SCOPE_DEFINITIONS: readonly McpScopeDefinition[] = [
   {
     id: "documents:read",
-    label: "Documents & Expiries",
+    label: "Documents",
     description: "Hybrid search over OCR text, AI summaries, tags, and expiring documents.",
     category: "read",
   },
   {
+    id: "documents:write",
+    label: "Documents write",
+    description: "Stage document tag and metadata updates for your approval.",
+    category: "write",
+  },
+  {
     id: "wealth:read",
-    label: "Wealth & Transactions",
+    label: "Wealth",
     description: "Multi-currency net worth, active accounts, transactions, and broker holdings.",
     category: "read",
   },
   {
+    id: "wealth:write",
+    label: "Wealth write",
+    description: "Stage ledger transactions, categorization, and new account creation.",
+    category: "write",
+  },
+  {
     id: "reminders:read",
-    label: "Reminders & Dues",
+    label: "Reminders",
     description: "List active, upcoming, and overdue reminders.",
     category: "read",
   },
   {
+    id: "reminders:write",
+    label: "Reminders write",
+    description: "Stage create, update, snooze, complete, and cancel reminder actions.",
+    category: "write",
+  },
+  {
     id: "notes:read",
-    label: "Notes & Checklists",
+    label: "Notes",
     description: "Search Markdown notes and interactive to-do checklists.",
     category: "read",
   },
   {
+    id: "notes:write",
+    label: "Notes write",
+    description: "Stage note creation, edits, checklists, and deletion for approval.",
+    category: "write",
+  },
+  {
     id: "email:read",
-    label: "Email Sync Queue",
+    label: "Email Sync",
     description: "Inspect pending transactions, documents, and reminders from Email Sync.",
     category: "read",
   },
   {
+    id: "email:write",
+    label: "Email Sync write",
+    description: "Stage approval or dismissal of pending Email Sync imports.",
+    category: "write",
+  },
+  {
     id: "family:read",
-    label: "Family Sharing Status",
+    label: "Family",
     description: "Read household sharing coverage and module permissions (no credentials).",
     category: "read",
-  },
-  {
-    id: "actions:propose",
-    label: "Propose Actions (Confirm-to-Execute)",
-    description:
-      "Allow external agents to stage reminders, checklists, and tags for your approval in Vaulty.",
-    category: "write",
-  },
-  {
-    id: "actions:write",
-    label: "Auto-Execute Low-Risk Actions",
-    description:
-      "Allow external agents to execute low-risk actions (reminders, checklist notes, tags) immediately.",
-    category: "write",
   },
 ] as const;
 
@@ -346,7 +376,8 @@ export const DEFAULT_MCP_SCOPES: McpScope[] = [
   "wealth:read",
   "reminders:read",
   "notes:read",
-  "actions:propose",
+  "email:read",
+  "family:read",
 ];
 
 export const MCP_TOKEN_PREFIX = "vlt_mcp_";

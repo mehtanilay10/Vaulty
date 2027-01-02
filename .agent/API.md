@@ -1,6 +1,6 @@
 # Vaulty — API Route Catalog
 
-All **130** route handlers live under `src/app/api/`.
+All **136** route handlers live under `src/app/api/`.
 
 ## Standard Boundary Rules
 
@@ -105,6 +105,7 @@ All **130** route handlers live under `src/app/api/`.
 - `POST /api/family/invitations/{accept,reject}` — Accept/reject invite
 - `/api/family/members/[id]` — Update per-module toggles or remove member
 - `GET /api/family/credentials`, `GET, POST /api/family/credentials/key`, `/api/family/credentials/key/[membershipId]` — RSA-OAEP wrapped credential keys
+- `GET, POST, PATCH /api/family/emergency` — Break-glass emergency access status, request, approve/reject/revoke
 - `GET /api/family/{documents,wealth,notes}` — Read-only family portal feeds
 
 ## 7. Notes, Reminders, Search, Notifications & Settings
@@ -118,12 +119,13 @@ All **130** route handlers live under `src/app/api/`.
 - `GET, PATCH /api/settings/inbound-email` — Inbound forwarding alias & sender allowlist
 - `GET, PUT /api/settings/pdf-passwords` — Encrypted reusable PDF password templates
 
-## 8. Integrations, Webhooks, Cron & Admin
+## 8. Emails, Integrations, Webhooks, Cron & Admin
 
-- `/api/integrations/google-drive/{connect,callback,disconnect,status,sync,webhook}`
+- `GET /api/emails`, `GET, PATCH, DELETE /api/emails/[id]`, `GET /api/emails/[id]/attachments/[attachmentId]` — Unified email inbox & attachment streaming
+- `/api/integrations/google-drive/{connect,callback,disconnect,status,sync}`
 - `/api/integrations/gmail/{connect,callback,disconnect,status,sync,imports,imports/commit}`
 - `/api/integrations/outlook/{connect,callback,disconnect,status,sync}`
 - `/api/integrations/email/{documents,documents/import,documents/dismiss,reminders,reminders/import,reminders/dismiss}`
 - `POST /api/webhooks/resend/inbound` — Svix-verified inbound email ingestion
-- `/api/cron/{agent-briefing,ai-worker,broker-sync,email-sync,reminders}` — `CRON_SECRET` Bearer endpoints
+- `/api/cron/{agent-briefing,ai-worker,broker-sync,email-sync,emergency-access,reminders}` — `CRON_SECRET` Bearer endpoints
 - `GET, POST /api/admin/ai-worker`, `POST /api/admin/cleanup-ai` — `ADMIN_EMAILS`-gated operations

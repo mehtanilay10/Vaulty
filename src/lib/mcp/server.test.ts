@@ -100,7 +100,7 @@ describe("mcp/tokens & server", () => {
       tokenId: "tok-1",
       userId: "user-1",
       tokenName: "Claude Desktop",
-      scopes: ["documents:read" as const, "actions:propose" as const],
+      scopes: ["documents:read" as const, "reminders:write" as const],
     };
 
     // Denied tool outside granted scopes
@@ -136,7 +136,8 @@ describe("mcp/tokens & server", () => {
       "user-1",
     );
 
-    // Allowed write proposal staged with autoApproveLowRisk=false because token only has actions:propose
+    // Allowed write call: module write scope authorizes it; LOW-risk tools auto-execute
+    // while MEDIUM/HIGH still stage for in-app approval.
     mockAgentRunCreate.mockResolvedValue({ id: "run-mcp-1" });
     mockAgentRunUpdate.mockResolvedValue({});
     mockStageOrExecuteWriteTool.mockResolvedValue({
@@ -164,7 +165,58 @@ describe("mcp/tokens & server", () => {
     );
     expect(proposeRes?.error).toBeUndefined();
     expect(mockStageOrExecuteWriteTool).toHaveBeenCalledWith(
-      expect.objectContaining({ autoApproveLowRisk: false }),
+      expect.objectContaining({ autoApproveLowRisk: true }),
+    );
+  });
+
+  it("enforces per-module write scopes independently", async () => {
+    mockAgentRunCreate.mockResolvedValue({ id: "run-mcp-2" });
+    mockAgentRunUpdate.mockResolvedValue({});
+    mockStageOrExecuteWriteTool.mockResolvedValue({
+      id: "act-2",
+      runId: "run-mcp-2",
+      toolName: "create_reminder",
+      title: "Reminder",
+      description: "Staged",
+      args: {},
+      risk: "LOW",
+      status: "PENDING_APPROVAL",
+    });
+
+    const remindersOnly = {
+      tokenId: "tok-2",
+      userId: "user-1",
+      tokenName: "Reminders bot",
+      scopes: ["reminders:write" as const],
+    };
+
+    // reminders:write unlocks reminder writes but not notes writes
+    const noteDenied = await handleMcpJsonRpcRequest(
+      {
+        jsonrpc: "2.0",
+        id: 10,
+        method: "tools/call",
+        params: { name: "create_note", arguments: { title: "Hi", content: "x" } },
+      },
+      remindersOnly,
+    );
+    expect(noteDenied?.error?.code).toBe(-32003);
+
+    const reminderOk = await handleMcpJsonRpcRequest(
+      {
+        jsonrpc: "2.0",
+        id: 11,
+        method: "tools/call",
+        params: {
+          name: "create_reminder",
+          arguments: { title: "Renew Passport", dueAt: "2027-01-10" },
+        },
+      },
+      remindersOnly,
+    );
+    expect(reminderOk?.error).toBeUndefined();
+    expect(mockStageOrExecuteWriteTool).toHaveBeenCalledWith(
+      expect.objectContaining({ toolName: "create_reminder", autoApproveLowRisk: true }),
     );
   });
 });

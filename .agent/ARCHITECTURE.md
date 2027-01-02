@@ -9,9 +9,9 @@ Browser (React 19 + Web Crypto + PWA public/sw.js)
    │
    ├──► src/proxy.ts (Auth.js JWT + sessionVersion check, signed csrf-token cookie)
    │       ├──► App Router Pages (src/app/(app)/*, /demo, /share/[token], /auth/*)
-   │       └──► REST / SSE / MCP Handlers (src/app/api/* — 130 route.ts files)
+   │       └──► REST / SSE / MCP Handlers (src/app/api/* — 136 route.ts files)
    │
-   ├──► PostgreSQL (Prisma: 47 models, 25 enums, SecurityRateLimit)
+   ├──► PostgreSQL (Prisma: 51 models, 27 enums, SecurityRateLimit)
    ├──► Google Drive API (Primary document binary storage + changes.list + webhook)
    ├──► Google Gemini (@google/genai: GEMINI_API_KEY_1..3 rotation, 30s cooldown)
    ├──► Gmail API / Microsoft Graph v1.0 / Resend (Email sync & Svix inbound)

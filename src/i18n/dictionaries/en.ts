@@ -104,7 +104,7 @@ export const en = {
     groupMyVault: "My Vault",
     groupPlanning: "Planning & Sharing",
     groupAi: "AI Assistant",
-    groupConnections: "Connections & System",
+    groupConnections: "Connections",
   },
   shell: {
     navAria: "Main navigation",
@@ -492,7 +492,7 @@ export const en = {
         missionsMeta: "On-demand · Scheduled daily briefings",
         mcpTitle: "External MCP Server (/api/mcp)",
         mcpBody:
-          "Connect Claude Desktop, Cursor, or Antigravity over Streamable HTTP JSON-RPC 2.0 using SHA-256 hashed, expiring, least-privilege Bearer tokens (documents:read, wealth:read, actions:propose) with full audit logs.",
+          "Connect Claude Desktop, Cursor, or Antigravity over Streamable HTTP JSON-RPC 2.0 using SHA-256 hashed, expiring, least-privilege Bearer tokens with per-module read/write scopes and full audit logs.",
         mcpMeta: "JSON-RPC 2.0 · Scoped Bearer tokens",
         ocrTitle: "Multi-Language OCR & Hybrid Search",
         ocrBody:
@@ -3370,9 +3370,17 @@ export const en = {
       expiry365: "1 year",
       expiryNever: "No expiration",
       scopesLabel: "Allowed Module Scopes ({n} selected)",
-      toolsTitle: "Available MCP Tools",
+      newConnection: "New MCP connection",
+      createDesc:
+        "Name the client and pick per-module read/write permissions. Write access stages proposals for your approval; low-risk writes execute immediately.",
+      doneBtn: "Done",
+      docsBtn: "Supported tools",
+      tokenConfigHint:
+        'Paste this into your MCP client config (Streamable HTTP) — the Bearer token is already filled in. Works with Claude Desktop, Cursor, Windsurf, and Claude Code (`claude mcp add --transport http vaulty <endpoint> --header "Authorization: Bearer <token>"`). Endpoint:',
+      toolsTitle: "Supported MCP Tools",
       toolsSubtitle:
-        "Every tool an external agent can call, grouped by the scope required to unlock it.",
+        "Every tool an external agent can call, grouped by module and required permission.",
+      viewToolsBtn: "Browse {n} supported tools",
       toolsReadBadge: "Read",
       toolsParamsLabel: "Params",
       resetDefaults: "Reset to safe defaults",
@@ -3409,39 +3417,49 @@ export const en = {
       revokedToast: 'Revoked token "{name}".',
       scopes: {
         documents_read: {
-          label: "Documents & Expiries",
+          label: "Documents",
           description: "Hybrid search over OCR text, AI summaries, tags, and expiring documents.",
         },
+        documents_write: {
+          label: "Documents write",
+          description: "Stage document tag and metadata updates for your approval.",
+        },
         wealth_read: {
-          label: "Wealth & Transactions",
+          label: "Wealth",
           description:
             "Multi-currency net worth, active accounts, transactions, and broker holdings.",
         },
+        wealth_write: {
+          label: "Wealth write",
+          description: "Stage ledger transactions, categorization, and new account creation.",
+        },
         reminders_read: {
-          label: "Reminders & Dues",
+          label: "Reminders",
           description: "List active, upcoming, and overdue reminders.",
         },
+        reminders_write: {
+          label: "Reminders write",
+          description: "Stage create, update, snooze, complete, and cancel reminder actions.",
+        },
         notes_read: {
-          label: "Notes & Checklists",
+          label: "Notes",
           description: "Search Markdown notes and interactive to-do checklists.",
         },
+        notes_write: {
+          label: "Notes write",
+          description: "Stage note creation, edits, checklists, and deletion for approval.",
+        },
         email_read: {
-          label: "Email Sync Queue",
+          label: "Email Sync",
           description: "Inspect pending transactions, documents, and reminders from Email Sync.",
         },
+        email_write: {
+          label: "Email Sync write",
+          description: "Stage approval or dismissal of pending Email Sync imports.",
+        },
         family_read: {
-          label: "Family Sharing Status",
+          label: "Family",
           description: "Read household sharing coverage and module permissions (no credentials).",
-        },
-        actions_propose: {
-          label: "Propose Actions (Confirm-to-Execute)",
-          description:
-            "Allow external agents to stage reminders, checklists, and tags for your approval in Vaulty.",
-        },
-        actions_write: {
-          label: "Auto-Execute Low-Risk Actions",
-          description:
-            "Allow external agents to execute low-risk actions (reminders, checklist notes, tags) immediately.",
         },
       },
     },

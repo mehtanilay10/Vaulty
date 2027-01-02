@@ -1,6 +1,6 @@
 # Vaulty — PostgreSQL & Prisma Data Model
 
-PostgreSQL database managed via Prisma `6.3`: **51 models**, **27 enums**, and **15 ordered migrations** under `prisma/migrations/`.
+PostgreSQL database managed via Prisma `6.3`: **51 models**, **27 enums**, and **16 ordered migrations** under `prisma/migrations/`.
 
 ## Migration Rules & History (`prisma/migrations/`)
 
@@ -23,10 +23,11 @@ Never hand-edit applied historical migrations. Modify `prisma/schema.prisma`, ru
 | `20261227160000_agent_plan_memory_metrics`     | `AgentRun.planSummary`/`planJson`/`metricsJson` and `AgentMemory` (`kind`, `content`, `[userId, createdAt]`)                                  |
 | `20261228000000_agent_rule_schedules`          | `AgentRule.scheduleTime`/`scheduleTimezone`/`scheduleDaysOfWeek` (defensive: also creates `AgentRule`/`AgentRuleTrigger` where missing)       |
 | `20261228010000_user_timezone`                 | `User.timezone` (`VARCHAR(64)`) for locale-aware agent dates and scheduled rules                                                              |
+| `20261229090000_add_emergency_access_grant`    | `EmergencyAccessGrant` model & `EmergencyAccessStatus` enum for break-glass household access                                                  |
 
 ---
 
-## Models by Domain (47 Total)
+## Models by Domain (51 Total)
 
 ### 1. Auth, Sessions & Rate Limiting (5)
 
@@ -66,19 +67,19 @@ Never hand-edit applied historical migrations. Modify `prisma/schema.prisma`, ru
 - `BrokerConnection`: Zerodha/Upstox connection (`provider`, `authMode`, `status`, AES-256-GCM encrypted `apiKeyEncrypted`/`apiSecretEncrypted`/`accessTokenEncrypted`, `syncStocks`, `syncMutualFunds`, `stockAccountId`, `mfAccountId`, `lastSyncedAt`, `lastTradeSyncedAt`, `historicalBackfilledAt`, `lastSyncSummary`).
 - `BrokerHolding`: Equity/MF snapshot (`@@unique([accountId, connectionId, assetClass, symbol, exchange])`).
 
-### 5. Credentials Vault, Email Sync, Family & Productivity (19)
+### 5. Credentials Vault, Email Sync, Family & Productivity (21)
 
 - **Credentials Vault (5):** `PasswordVault` (KEK salt/iterations, lockout counters, recovery verifiers), `AppCredential` (`type`, client-encrypted envelope + `totpSecret`), `BankCredential`, `VaultShare` (`permission`), `PasswordAuditLog`.
-- **Email Sync & Inbound (6):** `GmailConnection`, `OutlookConnection`, `EmailTransactionImport`, `EmailDocumentImport`, `EmailReminderImport`, `InboundEmailAttachment`.
+- **Email Sync & Inbound (8):** `GmailConnection`, `OutlookConnection`, `EmailTransactionImport`, `EmailDocumentImport`, `EmailReminderImport`, `InboundEmailAttachment`, `EmailMessage`, `EmailAttachment`.
 - **Family Sharing (3):** `FamilyInvitation` (`status`), `FamilyMembership` (`shareDocuments`, `shareWealth`, `shareCredentials`, `shareReminders`, `shareNotes`), `FamilyCredentialKey` (RSA-OAEP wrapped vault key).
 - **Notes, Reminders, Notifications & Settings (5):** `NotePage` (`content`, `todosJson`, `imagesJson`, `color`, `isPinned`, `isArchived`), `Reminder` (`category`, `recurrence`, `dueDate`, optional `documentId` & `wealthAccountId`), `Notification`, `PushSubscription`, `PdfPasswordSettings`.
 
 ---
 
-## Enums (25 Total)
+## Enums (27 Total)
 
 - **Storage & Sync (5):** `StorageProvider` (`GOOGLE_DRIVE`), `StorageConnectionStatus` (`CONNECTED`, `SYNCING`, `SYNCED`, `PENDING`, `FAILED`, `DISCONNECTED`, `RECONNECT_REQUIRED`), `DocumentStorageStatus` (`ACTIVE`, `DELETED_EXTERNALLY`, `PENDING`, `FAILED`, `CONFLICT`), `SyncEventStatus` (`SUCCESS`, `FAILED`, `PENDING`), `SyncEventOperation` (`UPLOAD`, `DOWNLOAD`, `UPDATE`, `RENAME`, `MOVE`, `DELETE`, `CONFLICT`, `IMPORT`)
-- **Sharing (3):** `FolderSharePermission` (`READ_ONLY`), `VaultSharePermission` (`READ_ONLY`, `FULL_ACCESS`), `FamilyInvitationStatus` (`PENDING`, `ACCEPTED`, `REJECTED`, `REVOKED`, `EXPIRED`)
-- **AI & Agent (5):** `AiStatus`, `AiJobStatus`, `AgentRunStatus`, `AgentActionStatus`, `AgentActionRisk` (`LOW`, `MEDIUM`, `HIGH`)
+- **Sharing (4):** `FolderSharePermission` (`READ_ONLY`), `VaultSharePermission` (`READ_ONLY`, `FULL_ACCESS`), `FamilyInvitationStatus` (`PENDING`, `ACCEPTED`, `REJECTED`, `REVOKED`, `EXPIRED`), `EmergencyAccessStatus`
+- **AI & Agent (6):** `AiStatus`, `AiJobStatus`, `AgentRunStatus`, `AgentActionStatus`, `AgentActionRisk` (`LOW`, `MEDIUM`, `HIGH`), `AgentRuleTrigger`
 - **Wealth & Brokers (7):** `WealthAccountType` (20 values), `WealthAccountStatus` (`ACTIVE`, `INACTIVE`, `CLOSED`, `FROZEN`), `TransactionType`, `BrokerProvider` (`ZERODHA`, `UPSTOX`), `BrokerAuthMode`, `BrokerConnectionStatus`, `BrokerAssetClass`
 - **Credentials, Email & Reminders (5):** `CredentialType`, `GmailConnectionStatus`, `EmailTransactionImportStatus`, `ReminderCategory`, `ReminderRecurrence`

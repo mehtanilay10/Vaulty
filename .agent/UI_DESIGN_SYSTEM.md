@@ -52,7 +52,7 @@ Dual-theme **"Obsidian Atelier" (Dark Default)** / **"Warm Alabaster & Ink" (Lig
 
 ## 3. Core UI Primitives (`src/components/ui/` & `src/components/ai-assistant/agent/`)
 
-Always reuse the 30 primitives in `src/components/ui/` rather than hand-rolling overlays, badges, or controls:
+Always reuse the 33 primitives in `src/components/ui/` rather than hand-rolling overlays, badges, or controls:
 
 - **Overlays & Panels:**
   - `Modal.tsx`: Native `<dialog>` + `showModal()`, `closedby="any"` (with pointer fallback), discrete top-layer exit animation (`closeWithAnimation`), mobile bottom-sheet (`rounded-t-xl`) or `fullScreenMobile`, Esc/backdrop dismissal.
@@ -66,8 +66,8 @@ Always reuse the 30 primitives in `src/components/ui/` rather than hand-rolling 
   - `AgentClient.tsx` (collapsible Runs sidebar/drawer, mission thread, low-risk auto-run `Switch`, workflow launcher) and `AgentActionCards.tsx` (`AgentStepsTrace`, `AgentPlanCard`, `AgentRunMetricsBar`, `AgentActionList`).
 - **Feedback, Inputs & Viewers:**
   - `Skeleton`, `EmptyState`, `Alert`, `Badge`, `AiStatusBadge`, `LoadingSpinner`, `ErrorBoundary`.
-  - `Button` (max one primary solid CTA per visual section), `Input`, `Select`, `Textarea`, `Checkbox`, `Switch`, `Label`, `MultiSelectPills`, `FolderTreeSelect`, `Dropdown`, `Tabs`, `SectionHeader`.
-  - `DocumentViewer`, `DocumentLinkPicker`, `MermaidChart`, `StatCard`, `Card`, `UserAvatar`, `PWAInstallButton`.
+  - `Button` (max one primary solid CTA per visual section), `Input`, `Select`, `SearchableSelect`, `Textarea`, `Checkbox`, `Switch`, `Label`, `MultiSelectPills`, `FolderTreeSelect`, `Dropdown`, `Tabs`, `SectionHeader`.
+  - `DocumentViewer`, `DocumentLinkPicker`, `DocumentPickerBlade`, `ResizableSplitPane`, `MermaidChart`, `StatCard`, `Card`, `UserAvatar`, `PWAInstallButton`.
 
 ---
 

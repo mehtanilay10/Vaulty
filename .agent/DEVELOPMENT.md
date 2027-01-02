@@ -31,10 +31,10 @@ yarn dev
 | `yarn db:studio` / `yarn db:seed`  | `prisma studio` / `tsx prisma/seed.ts`                                                          |
 | `yarn ai:worker`                   | `tsx src/workers/ai-worker.ts` (continuous Gemini `AiJob` worker)                               |
 | `yarn worker:email`                | `tsx src/workers/email-worker.ts` (continuous Gmail/Outlook polling worker)                     |
-| `yarn emails:download`             | `tsx scripts/download-emails.ts`                                                                |
-| `yarn emails:identify-senders`     | `tsx scripts/identify-bank-senders.ts`                                                          |
-| `yarn emails:process`              | `tsx scripts/process-emails-local.ts`                                                           |
-| `yarn emails:reset`                | `tsx scripts/reset-emails-and-wealth.ts`                                                        |
+| `yarn emails:download`             | `tsx scripts/download-emails.ts` (local-only; `scripts/` is gitignored)                         |
+| `yarn emails:identify-senders`     | `tsx scripts/identify-bank-senders.ts` (local-only; `scripts/` is gitignored)                   |
+| `yarn emails:process`              | `tsx scripts/process-emails-local.ts` (local-only; `scripts/` is gitignored)                    |
+| `yarn emails:reset`                | `tsx scripts/reset-emails-and-wealth.ts` (local-only; `scripts/` is gitignored)                 |
 
 ## Troubleshooting
 
